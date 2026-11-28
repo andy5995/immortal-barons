@@ -8,6 +8,8 @@ Immortal Barons ChangeLog
   * Initial mod support; see docs/mods.md
   * A pirate raid that takes nothing grants its faction no land and gives no
     chance of another raid that turn
+  * Play is refused before a scheduled Game Start Date
+  * A realm never played is removed only once the game is over three days old
 
 2026-11-11 (v0.2.9)
   * Updating from v0.1.0 or later needs no game reset
