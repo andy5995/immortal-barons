@@ -226,6 +226,13 @@ Immortal Barons is made with these open-source tools:
   like the title splash.
 - The documentation is translated with [po4a](https://po4a.org/).
 
+## How it is written
+
+Much of Immortal Barons is written by an LLM (Claude, made by Anthropic) at
+Andy Alt's direction. If you find code here that looks like it came from another
+person or project, please open an issue. Where that code's license allows it, we
+will add the credit. Where it does not, we will rewrite the code.
+
 ## License
 
 Free software under the [MIT License](LICENSE).
