@@ -247,7 +247,8 @@ see "Boards playing by different rules" under [For the League
 Coordinator](#for-the-league-coordinator). Whatever the reason, **a held packet
 is deleted after 14 days**, or after the number of days set by
 [`HeldPacketDays`](bbs-cfg.md#heldpacketdays). That is the timer the rest of
-this guide means by the held-packet timer.
+this guide means by the held-packet timer. The run that deletes held packets
+names each file in its notices and in `planetary.log`.
 
 ## Quarantined packets
 

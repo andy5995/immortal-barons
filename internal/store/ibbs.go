@@ -87,11 +87,25 @@ func RunPlanetary(w *game.World, inboundDir, outboundDir string, verbose bool, s
 	// The ledger will not deliver it twice, so this is where a sysop who made
 	// its mods playable gets the new game without another league-wide reset.
 	w.RetryPendingLeagueReset()
-	released, err := releaseHeld(w.Config.DataDir, inboundDir, w.Config.HeldMaxAge())
+	maxAge := w.Config.HeldMaxAge()
+	released, expired, err := releaseHeld(w.Config.DataDir, inboundDir, maxAge)
 	if err != nil {
 		return run, err
 	}
 	run.Released = released
+	// The files are already gone, so the line naming them reaches the log even
+	// when the run stops before the log is written.
+	logged := false
+	if len(expired) > 0 {
+		notice := fmt.Sprintf("Deleted %d held packet(s) that waited more than %d days and were never applied: %s.",
+			len(expired), int(maxAge/(24*time.Hour)), strings.Join(expired, ", "))
+		w.SysopNotices = append(w.SysopNotices, notice)
+		defer func() {
+			if !logged {
+				AppendPlanetaryLog(w.Config.DataDir, []string{notice}, time.Now())
+			}
+		}()
+	}
 	inResult, err := ReadInbound(w, inboundDir, verbose)
 	// A batch the run could not save is logged with that said, or its packets
 	// would read as applied when the next run applies them again.
@@ -206,6 +220,7 @@ func RunPlanetary(w *game.World, inboundDir, outboundDir string, verbose bool, s
 		logNotices = append(append([]string(nil), logNotices...), RecoveryPausedNotice(run.RecoveryPaused))
 	}
 	AppendPlanetaryLog(w.Config.DataDir, logNotices, time.Now())
+	logged = true
 	run.Sent, err = SendOutbox(w, outboundDir, verbose, func() error {
 		if err := save(); err != nil {
 			return err

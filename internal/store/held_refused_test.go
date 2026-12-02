@@ -63,11 +63,15 @@ func TestHeldPacketsAgeOut(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := releaseHeld(dir, inbound, maxAge); err != nil {
+	_, expired, err := releaseHeld(dir, inbound, maxAge)
+	if err != nil {
 		t.Fatalf("releaseHeld: %v", err)
 	}
 	if _, err := os.Stat(stale); !os.IsNotExist(err) {
 		t.Error("a packet past its age was kept")
+	}
+	if len(expired) != 1 || expired[0] != "stale.brp" {
+		t.Errorf("expired = %v, want [stale.brp]: a deleted packet must be named to the sysop", expired)
 	}
 	if _, err := os.Stat(filepath.Join(inbound, "fresh.brp")); err != nil {
 		t.Errorf("a packet within its age was not released: %v", err)
