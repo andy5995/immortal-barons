@@ -497,38 +497,12 @@ func formingGroupRows(s session.Session, w *ctx) []gaRow {
 			return
 		}
 		for _, ga := range formingGroups(w, now) {
-			tgt := ga.TargetEmpire
-			if tgt == "" {
-				// A party aimed at the whole planet names no baron, and the
-				// original fills the column with ALL rather than a sentence
-				// (cap/20240527-134Pho_Lazarus_Public.cap).
-				tgt = tr(s, "ALL")
-			}
-			r := gaRow{
-				// The party's SLOT, which is what the two-column Id field holds
-				// and what the prompt is answered with; ga.ID is the world-wide
-				// counter behind it and never reaches the screen.
-				id:     ga.Slot,
-				attack: ga.ID,
-				by:     "?",
-				planet: ga.TargetBoard,
-				target: tgt,
-				left:   leftUntil(now, ga),
-			}
-			if len(ga.Contributors) > 0 {
-				if creator := w.FindByOwner(ga.Contributors[0].Owner); creator != nil {
-					r.by = creator.Letter()
-				}
-			}
-			// The columns show the force ALREADY POOLED, every contributor's
-			// detachment together -- what the player is deciding whether to
-			// reinforce, not what any one baron put in.
-			for _, c := range ga.Contributors {
-				r.troopers += c.Troopers
-				r.jets += c.Jets
-				r.tanks += c.Tanks
-				r.bombers += c.Bombers
-			}
+			r := forceRow(s, w, ga.TargetBoard, ga.TargetEmpire, ga.Contributors)
+			// The party's SLOT, which is what the two-column Id field holds and
+			// what the prompt is answered with; ga.ID is the world-wide counter
+			// behind it and never reaches the screen.
+			r.id, r.attack = ga.Slot, ga.ID
+			r.left = leftUntil(now, ga)
 			rows = append(rows, r)
 		}
 	})

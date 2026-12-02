@@ -54,7 +54,7 @@ func TestGroupAttackTableMatchesTheCapture(t *testing.T) {
 	fs = &fakeSession{}
 	printGroupAttackRow(fs, Term{UTF8: true}, gaRow{
 		id: 3, by: "A", planet: "The Undermine", target: "ALL", tanks: 1_000_000, left: 12 * time.Hour,
-	})
+	}, false)
 	if got := strings.TrimRight(stripANSI(fs.out.String()), "\n"); got != gaCapturedAllRow {
 		t.Errorf("whole-planet row:\n got %q\nwant %q", got, gaCapturedAllRow)
 	}
@@ -103,7 +103,7 @@ func TestGroupAttackLeaveCountsDown(t *testing.T) {
 		{"legacy, day only", game.GroupAttack{DepartDay: 4}, "?"},
 	}
 	for _, c := range cases {
-		if got := gaLeave(leftUntil(now, c.ga)); got != c.want {
+		if got := gaLeave(leftUntil(now, c.ga), false); got != c.want {
 			t.Errorf("%s: Leave = %q, want %q", c.name, got, c.want)
 		}
 	}

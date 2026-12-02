@@ -5435,6 +5435,14 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   carries its forming parties: a group attack until it departs (nothing records
   when it lands), a Gooie until it lands.
 
+  **IB adds an Attacks Away view, keyed `W` on the same menu (#379).** Join
+  Group Attack lists a party only until it departs; this lists every military
+  strike in `World.InFlight`, group and individual, to every baron on the
+  planet, in the Join table's columns with `Leave` turned into `Gone` (time
+  since departure, rounded down). An individual strike has no slot and shows
+  `-` for its Id. A row leaves when its result comes home or the lost-forces
+  timer gives the force back. The item carries the row count as `(n)`.
+
   IB implements all of it. **What IB had before was its own invention** — a
   per-baron Send Recon that spent an agent, warned the target, and filed figures
   in the Spy Database. That errand is gone; the Spy Database is now filled the

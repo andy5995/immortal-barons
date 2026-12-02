@@ -340,6 +340,9 @@ func BuildMenus() *Menus {
 		// aimed at this one, counting down. The original has no such screen — its
 		// warnings are news lines, frozen at the moment they were written.
 		{Key: 'I', Label: "Incoming Attacks", Do: showIncoming, Count: incomingCount},
+		// IB's own (#379): this planet's strikes in flight, group and individual,
+		// until their results come home.
+		{Key: 'W', Label: "Attacks Away", Do: showAttacksAway, Count: awayCount},
 		{Key: 'A', Label: "SDI Program", Do: sdiProgram},
 		{Key: 'D', Label: "Diplomacy List", Do: planetaryTreaties},
 		{Key: 'S', Label: "Spy Database", Do: spyDatabase},

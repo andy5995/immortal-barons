@@ -59,10 +59,47 @@ var gaColumns = []tableColumn{
 	{"Leave", gaWidthLeave},
 }
 
+// awayColumns is gaColumns for Attacks Away: a force already away has no wait
+// left, so the last column holds how long it has been gone. The three-index
+// slice makes append copy rather than write into gaColumns, and the head is a
+// literal row so scripts/gen-ui-pot.py extracts it.
+var awayColumns = append(gaColumns[:len(gaColumns)-1:len(gaColumns)-1], []tableColumn{
+	{"Gone", gaWidthLeave},
+}...)
+
+// forceRow is one table row for a force aimed at empire on board, by the
+// contributors in cs: its creator's letter, its target, and the units pooled.
+// The caller fills in the Id and the time. Must run under the world lock.
+func forceRow(s session.Session, w *ctx, board, empire string, cs []game.Contribution) gaRow {
+	if empire == "" {
+		// A party aimed at the whole planet names no baron, and the original
+		// fills the column with ALL rather than a sentence
+		// (cap/20240527-134Pho_Lazarus_Public.cap).
+		empire = tr(s, "ALL")
+	}
+	r := gaRow{by: "?", planet: board, target: empire}
+	if len(cs) > 0 {
+		if creator := w.FindByOwner(cs[0].Owner); creator != nil {
+			r.by = creator.Letter()
+		}
+	}
+	// The columns show the force ALREADY POOLED, every contributor's
+	// detachment together -- what the player is deciding whether to
+	// reinforce, not what any one baron put in.
+	for _, c := range cs {
+		r.troopers += c.Troopers
+		r.jets += c.Jets
+		r.tanks += c.Tanks
+		r.bombers += c.Bombers
+	}
+	return r
+}
+
 // gaRow is one forming attack, gathered under the lock so the whole table
 // reflects a single moment.
 type gaRow struct {
 	id       int    // the party's slot -- the two-column Id the table shows
+	indiv    bool   // an individual strike, which has no slot (Attacks Away)
 	attack   int    // the world-wide GroupAttack.ID behind it, never displayed
 	by       string // the creating realm's slot letter, its public identity
 	planet   string // the target board
@@ -71,7 +108,7 @@ type gaRow struct {
 	jets     int
 	tanks    int
 	bombers  int
-	left     time.Duration // until the force leaves; negative when unknown
+	left     time.Duration // until the force leaves, or since it left; negative when unknown
 }
 
 // gaSep is the column separator, and gaCross the rule's junction under it. The
@@ -87,10 +124,21 @@ const (
 // separators and rule, a bright-yellow By letter, bright-white names, bright-cyan
 // unit counts and a bright-green Leave.
 func printGroupAttackTable(s session.Session, t Term, rows []gaRow) {
+	printAttackTable(s, t, rows, false)
+}
+
+// printAttackTable draws the table for forming parties, or with gone for forces
+// already away (Attacks Away), whose last column counts up from the departure.
+// The one flag picks both the heading and how the figures under it are read.
+func printAttackTable(s session.Session, t Term, rows []gaRow, gone bool) {
+	cols := gaColumns
+	if gone {
+		cols = awayColumns
+	}
 	fmt.Fprintln(s)
-	printTableHead(s, t, gaColumns)
+	printTableHead(s, t, cols)
 	for _, r := range rows {
-		printGroupAttackRow(s, t, r)
+		printGroupAttackRow(s, t, r, gone)
 	}
 }
 
@@ -115,10 +163,14 @@ func printTableHead(s session.Session, t Term, cols []tableColumn) {
 // one column short of its cell and given a trailing space, which is how the
 // capture spaces the figures off the separator to their right; the text columns
 // are centerd in theirs.
-func printGroupAttackRow(s session.Session, t Term, r gaRow) {
+func printGroupAttackRow(s session.Session, t Term, r gaRow, gone bool) {
 	sep := ansi.FgBrightBlack + gaSep
+	id := gaSlot(r.id)
+	if r.indiv {
+		id = "-"
+	}
 	cells := []string{
-		ansi.FgWhite + fmt.Sprintf("%*s", gaWidthID, gaSlot(r.id)),
+		ansi.FgWhite + fmt.Sprintf("%*s", gaWidthID, id),
 		ansi.FgBrightYellow + padColumn(t, r.by, gaWidthBy),
 		ansi.FgBrightWhite + gaPad(t, r.planet, gaWidthPlanet, false),
 		ansi.FgBrightWhite + gaPad(t, r.target, gaWidthTarget, false),
@@ -126,7 +178,7 @@ func printGroupAttackRow(s session.Session, t Term, r gaRow) {
 		ansi.FgBrightCyan + gaFigure(numfmt.Short(r.jets), gaWidthJets),
 		ansi.FgBrightCyan + gaFigure(numfmt.Short(r.tanks), gaWidthTanks),
 		ansi.FgBrightCyan + gaFigure(numfmt.Short(r.bombers), gaWidthBombers),
-		ansi.FgBrightGreen + gaFigure(gaLeave(r.left), gaWidthLeave),
+		ansi.FgBrightGreen + gaFigure(gaLeave(r.left, gone), gaWidthLeave),
 	}
 	fmt.Fprintf(s, "%s%s\n", strings.TrimRight(strings.Join(cells, sep), " "), ansi.Reset)
 }
@@ -179,9 +231,14 @@ func gaPad(t Term, text string, width int, oddLeft bool) string {
 // An attack saved before departures carried an hour (GroupAttack.DepartDay)
 // knows only the game day it leaves on, which cannot be rendered as a wait; it
 // shows "?" rather than a figure invented for it.
-func gaLeave(left time.Duration) string {
+//
+// gone renders a time since departure instead, for Attacks Away.
+func gaLeave(left time.Duration, gone bool) string {
 	if left < 0 {
 		return "?"
+	}
+	if gone {
+		return shortElapsed(left)
 	}
 	return shortDuration(left)
 }

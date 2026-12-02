@@ -36,3 +36,20 @@ func shortDuration(d time.Duration) string {
 	}
 	return fmt.Sprintf("%ds", int((d+time.Second-1)/time.Second))
 }
+
+// shortElapsed is shortDuration for time already passed, in the same form. It
+// rounds DOWN, so a force six hours gone reads "6h" for that whole hour rather
+// than "7h" a second after it leaves. It steps to hours only at two, so the
+// figure never falls as time goes on: "119m" is followed by "2h", where a step
+// at shortDurationMinutes would follow "100m" with "1h".
+func shortElapsed(d time.Duration) string {
+	switch {
+	case d <= 0:
+		return "0s"
+	case d >= 2*time.Hour:
+		return fmt.Sprintf("%dh", int(d/time.Hour))
+	case d >= time.Minute:
+		return fmt.Sprintf("%dm", int(d/time.Minute))
+	}
+	return fmt.Sprintf("%ds", int(d/time.Second))
+}
