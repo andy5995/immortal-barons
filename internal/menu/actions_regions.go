@@ -77,6 +77,7 @@ func printRegionTable(s session.Session, t Term, p *game.Empire, advisors bool) 
 // label (the captured-region picker uses BRE's "[N Regions left] Your choice?",
 // distinct from the plain "Your choice?" of the sell/buy screens).
 func promptRegionType(s session.Session, prompt string) int {
+	fmt.Fprint(s, "\n")
 	return promptRegionChoice(s, prompt, false, "")
 }
 
@@ -90,8 +91,11 @@ func promptRegionType(s session.Session, prompt string) int {
 // caller on v0.1.2 was stuck there until the idle timeout dropped them. It is
 // printed once per line typed, so "12" and Enter, which a line-mode client
 // sends in one burst, is answered once rather than three times.
+//
+// The prompt is written where the cursor is: a caller that wants a blank line
+// above it writes that itself.
 func promptRegionChoice(s session.Session, prompt string, extras bool, hint string) int {
-	fmt.Fprintf(s, "\n%s%s%s ", ansi.FgBrightWhite, prompt, ansi.Reset)
+	fmt.Fprintf(s, "%s%s%s ", ansi.FgBrightWhite, prompt, ansi.Reset)
 	hinted := false
 	for {
 		r, err := readKey(s)
@@ -226,6 +230,7 @@ func buyLand(s session.Session, w *ctx) Result {
 			}
 			n := promptSuggested(s, fmt.Sprintf("Buy how many %s regions?", game.BuyableRegions[t].Name), 0, w.MaxAffordableRegions(p))
 			if n <= 0 {
+				fmt.Fprint(s, "\n")
 				continue
 			}
 			// Re-resolve inside the transaction: BuyRegions re-checks gold and the
@@ -237,9 +242,9 @@ func buyLand(s session.Session, w *ctx) Result {
 			if err != nil {
 				// No pause: the message stays above the next prompt; the player
 				// keeps buying without the region list rescrolling each time.
-				fmt.Fprintf(s, "\n  %s%s%s\n", ansi.FgBrightRed, tr(s, err.Error()), ansi.Reset)
+				fmt.Fprintf(s, "%s%s%s\n", ansi.FgBrightRed, tr(s, err.Error()), ansi.Reset)
 			} else {
-				fmt.Fprintf(s, "\n  %s%s%s\n", ansi.FgGreen,
+				fmt.Fprintf(s, "%s%s%s\n", ansi.FgGreen,
 					fmt.Sprintf(tr(s, "%s %s regions purchased."), comma(n), game.BuyableRegions[t].Name), ansi.Reset)
 			}
 			// A concurrent node may have hit this empire while the player was
@@ -252,6 +257,7 @@ func buyLand(s session.Session, w *ctx) Result {
 			if err == nil && w.MaxAffordableRegions(p) == 0 {
 				return Stay
 			}
+			fmt.Fprint(s, "\n")
 		}
 	}
 }
@@ -332,6 +338,7 @@ func allocateRegions(s session.Session, w *ctx, n int, headline string) bool {
 		// "How many <Type> regions? (0; N)" — distinct from the buy/sell screens.
 		// The Advisors and redisplay keys are the buy screen's, and BRE offers
 		// them here too: one routine draws both region screens.
+		fmt.Fprint(s, "\n")
 		t := promptRegionChoice(s, fmt.Sprintf(tr(s, "[%d Regions left] Your choice?"), remaining), true,
 			fmt.Sprintf(tr(s, "Press the letter of a region type to place the remaining %d."), remaining))
 		if t == advisorsChoice {
