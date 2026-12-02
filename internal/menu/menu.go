@@ -29,6 +29,14 @@ import (
 type ctx struct {
 	*game.World
 	handle string
+	// justPaused is set when a Paused bar was dismissed and nothing has been drawn
+	// since. The next screen starts on the row under the Paused line, so a menu
+	// header that would open with a blank line leaves it out (#5). Touched only by
+	// the session's own goroutine.
+	justPaused bool
+	// justBack is set when a sub-menu was left with Quit, so the menu it returns
+	// to is drawn one blank line below the echoed "Quit".
+	justBack bool
 	// cached memoizes the active empire so unlocked reads (the macro expander on
 	// each keypress, output-time language, action-body gathers) don't scan
 	// w.Empires and race a concurrent AddHuman. It is re-resolved by handle
@@ -265,6 +273,9 @@ type langSession struct {
 }
 
 func (l *langSession) Lang() string { return playerLang(l.c) }
+
+// NotePause records that a Paused bar was just dismissed; see ctx.justPaused.
+func (l *langSession) NotePause() { l.c.justPaused = true }
 
 // Zone is read live from the active empire, for the same reason Lang is: a
 // change in Preferences shows on the next screen drawn.
@@ -666,6 +677,7 @@ func Run(s session.Session, g *ctx, root *Menu) error {
 			// redraw on next iteration
 		case kindBack:
 			stack = stack[:len(stack)-1]
+			g.justBack = true
 		case kindQuit:
 			return nil
 		case kindGoto:
@@ -1025,14 +1037,23 @@ func draw(s session.Session, g *ctx, m *Menu) {
 			col = ansi.FgBrightCyan
 		}
 		lang := playerLang(g)
+		headed := false
 		if m.Header != nil {
 			if h := m.Header(g); h != "" {
 				// Figures in bright-white against white body text, the same accent the
 				// footer uses. The blank line above it separates the header from
 				// whatever answered the last prompt, which otherwise sits directly
 				// against it.
-				fmt.Fprintf(&b, "\n%s%s%s\n", ansi.FgWhite, hiNumsReset(h, ansi.FgBrightWhite, ansi.FgWhite), ansi.Reset)
+				lead := "\n"
+				if g.justPaused {
+					lead = "" // the header starts on the row under the Paused line
+				}
+				fmt.Fprintf(&b, "%s%s%s%s\n", lead, ansi.FgWhite, hiNumsReset(h, ansi.FgBrightWhite, ansi.FgWhite), ansi.Reset)
+				headed = true
 			}
+		}
+		if g.justBack && !headed {
+			b.WriteString("\n") // a headed menu already opens with its blank
 		}
 		// The item block is built FIRST and the rules sized from it: a box has to
 		// fit what is in it, and what is in it depends on the caller's language.
@@ -1123,8 +1144,11 @@ func draw(s session.Session, g *ctx, m *Menu) {
 		if m.Notice != nil {
 			b.WriteString(m.Notice(g, width))
 		}
-		b.WriteString("\n")
+		// No blank line before the prompt: it sits directly under the closing rule
+		// or footer (#5).
 	})
+	g.justPaused = false
+	g.justBack = false
 	fmt.Fprint(s, b.String())
 }
 

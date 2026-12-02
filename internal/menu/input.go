@@ -480,6 +480,14 @@ func pauseTight(s session.Session) {
 	readKey(s)
 	drainInput(s)
 	endPausedLine(s)
+	notePause(s)
+}
+
+// notePause tells a context-carrying session that a Paused bar was dismissed.
+func notePause(s session.Session) {
+	if n, ok := s.(interface{ NotePause() }); ok {
+		n.NotePause()
+	}
 }
 
 // Pause is pause for internal/play, whose closing notices run before the menu
@@ -493,6 +501,7 @@ func pause(s session.Session) {
 	readKey(s)
 	drainInput(s) // drop a trailing Enter sent in one burst with the dismissing key
 	endPausedLine(s)
+	notePause(s)
 }
 
 // endPausedLine closes the line the Paused bar sits on, once the key that

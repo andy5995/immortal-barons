@@ -172,7 +172,7 @@ func showTurnEvents(s session.Session, w *ctx) bool {
 		rows += entryRows
 		fmt.Fprintf(s, "%s\n%s\n\n", eventRule(i+1, ev.When, sessionZone(s)), hiNums(body))
 	}
-	pause(s)
+	pauseTight(s)
 	return true
 }
 

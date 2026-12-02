@@ -499,7 +499,7 @@ func showLottery(s session.Session, w *ctx) {
 	if !offered {
 		return
 	}
-	if !AskYesNo(s, "Care to try your luck on the Queen's lottery?", true) {
+	if !askYesNoHere(s, "Care to try your luck on the Queen's lottery?", true) {
 		return
 	}
 	bought := false
@@ -518,7 +518,7 @@ func showLottery(s session.Session, w *ctx) {
 		prize = w.World.PayLotteryPrize(p, matches)
 	})
 
-	fmt.Fprintf(s, "\n%s%s%s ", ansi.FgBrightWhite, tr(s, "Drawn:"), ansi.Reset)
+	fmt.Fprintf(s, "%s%s%s ", ansi.FgBrightWhite, tr(s, "Drawn:"), ansi.Reset)
 	for i, c := range draw {
 		// A matched letter is bright yellow and an unmatched one bright red, but
 		// the count below says the same thing in words: color alone must not be
@@ -538,8 +538,8 @@ func showLottery(s session.Session, w *ctx) {
 	if prize > 0 {
 		result = fmt.Sprintf(tr(s, "%d matched! You win %s gold, paid straight into your bank."), matches, comma(prize))
 	}
-	fmt.Fprintf(s, "\n%s%s%s\n", ansi.FgWhite,
-		hiNumsReset(WrapIndented(result, "  "), ansi.FgBrightYellow, ansi.FgWhite), ansi.Reset)
+	fmt.Fprintf(s, "%s%s%s\n", ansi.FgWhite,
+		hiNumsReset(WrapIndented(result, ""), ansi.FgBrightYellow, ansi.FgWhite), ansi.Reset)
 	pause(s)
 }
 
@@ -558,7 +558,7 @@ func readLotteryTicket(s session.Session, w *ctx) []byte {
 		}
 	})
 
-	fmt.Fprintf(s, "\n%s%s%s ", ansi.FgBrightWhite, tr(s, "Pick your six letters:"), ansi.Reset)
+	fmt.Fprintf(s, "%s%s%s ", ansi.FgBrightWhite, tr(s, "Pick your six letters:"), ansi.Reset)
 	ticket := make([]byte, 0, game.LotteryLetters)
 	for len(ticket) < game.LotteryLetters {
 		r, err := readKey(s)
