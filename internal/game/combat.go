@@ -463,7 +463,7 @@ func loseForces(e *Empire, frac float64) UnitLoss {
 func FullForce(e *Empire) AttackForce {
 	return AttackForce{
 		Troopers: e.Troopers,
-		Jets:     min(e.Jets, e.Carriers*JetsPerCarrier),
+		Jets:     UsableJets(e),
 		Tanks:    e.Tanks,
 		Bombers:  e.Bombers,
 	}
@@ -472,10 +472,9 @@ func FullForce(e *Empire) AttackForce {
 // clampTo trims the committed force to what e actually holds (jets to usable),
 // so a stale or over-stated force can't attack with units the empire lacks.
 func (f AttackForce) clampTo(e *Empire) AttackForce {
-	usableJets := min(e.Jets, e.Carriers*JetsPerCarrier)
 	return AttackForce{
 		Troopers: min(max(f.Troopers, 0), e.Troopers),
-		Jets:     min(max(f.Jets, 0), usableJets),
+		Jets:     min(max(f.Jets, 0), UsableJets(e)),
 		Tanks:    min(max(f.Tanks, 0), e.Tanks),
 		Bombers:  min(max(f.Bombers, 0), e.Bombers),
 	}
@@ -538,6 +537,17 @@ func addScore(e *Empire, n int) {
 // holds can reach a battle. Zero when its lift already covers them.
 func CarrierShortfall(e *Empire) int {
 	return max(CarriersToLift(e.Jets)-e.Carriers, 0)
+}
+
+// UsableJets is how many of e's jets its carriers can lift. The plain
+// min(jets, carriers × JetsPerCarrier) wraps on a 32-bit build past about 21.4
+// million carriers; here the product is formed only when the carriers fall
+// short of the jets, so it is always below the jet count.
+func UsableJets(e *Empire) int {
+	if CarriersToLift(e.Jets) <= e.Carriers {
+		return e.Jets
+	}
+	return e.Carriers * JetsPerCarrier
 }
 
 // CarriersToLift is how many carriers jets need: a part-load still takes a

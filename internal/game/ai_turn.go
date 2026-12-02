@@ -308,7 +308,7 @@ func (w *World) aiListSurplus(e *Empire) {
 			w.SetMarketListing(e, good, qty, shop*(100-AIMarketUndercutPct)/100)
 		}
 	}
-	list("Jet", e.Jets-e.Carriers*JetsPerCarrier, w.UnitPrice(e, Jet))
+	list("Jet", e.Jets-UsableJets(e), w.UnitPrice(e, Jet))
 	list("Food", e.Food-w.FoodDue(e)*AIFoodBufferTurns, w.FoodBuyPrice())
 }
 
