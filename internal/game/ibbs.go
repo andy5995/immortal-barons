@@ -735,7 +735,9 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	for _, r := range p.TradeReceipts {
 		w.applyTradeReceipt(p.FromBoard, r)
 	}
-	result := Packet{FromBoard: w.Config.BoardID, ToBoard: p.FromBoard, Date: w.LastMaintDate}
+	// Addressed by node as well as name, for when this board's roster does not
+	// know the sender's name (StampOutbox).
+	result := Packet{FromBoard: w.Config.BoardID, ToBoard: p.FromBoard, ToNode: p.FromNode, Date: w.LastMaintDate}
 	// One-way shipments land straight on the realm they name (#195). The
 	// recipient gets no say; the sender gets a receipt.
 	for _, d := range p.TradeDeals {
@@ -830,7 +832,7 @@ func (w *World) bounceVersion(p Packet) Packet {
 	w.noteSysop("A packet from %s was refused: it runs %s, and this league requires v%s.",
 		p.FromBoard, ver, w.Config.MinBoardVersion)
 	return Packet{
-		FromBoard: w.Config.BoardID, ToBoard: p.FromBoard, Date: w.LastMaintDate,
+		FromBoard: w.Config.BoardID, ToBoard: p.FromBoard, ToNode: p.FromNode, Date: w.LastMaintDate,
 		Notice: fmt.Sprintf("this league requires v%s and your board runs %s; upgrade and the packet will be accepted",
 			w.Config.MinBoardVersion, ver),
 	}
@@ -851,7 +853,7 @@ func (w *World) bounceVersion(p Packet) Packet {
 // matters.
 func (w *World) BounceRuleset(p Packet) Packet {
 	return Packet{
-		FromBoard: w.Config.BoardID, ToBoard: p.FromBoard, Date: w.LastMaintDate,
+		FromBoard: w.Config.BoardID, ToBoard: p.FromBoard, ToNode: p.FromNode, Date: w.LastMaintDate,
 		Notice: "your packets are being held here: the league rules your board is playing by are not the ones the League Coordinator sent. Take the Coordinator's ruleset, which goes out on every planetary run, and anything you send afterward is applied",
 	}
 }
