@@ -137,13 +137,13 @@ func (w *World) GlobalReconRequest(e *Empire) (int, error) {
 	var boards []string
 	seen := map[string]bool{w.Config.BoardID: true}
 	for _, n := range w.LeagueNodes {
-		if !seen[n.Name] {
+		if !seen[n.Name] && !n.Relay {
 			seen[n.Name] = true
 			boards = append(boards, n.Name)
 		}
 	}
 	for _, b := range w.RemoteBoards {
-		if !seen[b.BoardID] {
+		if !seen[b.BoardID] && !w.IsRelay(b.BoardID) {
 			seen[b.BoardID] = true
 			boards = append(boards, b.BoardID)
 		}

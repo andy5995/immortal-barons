@@ -701,6 +701,10 @@ func farewell(s session.Session, term menu.Term, lang string) {
 // the Max Players Per BBS cap is the sysop's choice and may never move. BRE
 // tells a caller much the same in one message; this is IB's own wording.
 func joinRefusal(w *game.World, handle, lang string) string {
+	// A relay board's realms would be played on a planet no other board lists.
+	if w.IsRelay(w.Config.BoardID) {
+		return "This board relays the league's packets and has no realms of its own."
+	}
 	// Reached only when findCaller found no realm, so a realm owned by this
 	// handle belongs to another account's key. A second realm under one handle
 	// would leave the roster and packets unable to tell them apart.

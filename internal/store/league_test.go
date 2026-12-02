@@ -239,3 +239,28 @@ func TestNodeListDropsHostOutOfRange(t *testing.T) {
 		t.Errorf("roster parsed as %+v", nodes)
 	}
 }
+
+// The RELAY mark has to survive a member writing the Coordinator's roster back
+// to disk, or the relay reappears to players on the next restart.
+func TestNodeListRelayRoundTrips(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, NodeListFile)
+	const roster = "1 HOST 2 3 RELAY\nHub\n1:1/1\nCity\nST\nUS\n\n2\nAlpha\n1:1/2\nTown\nST\nUS\n"
+	if err := os.WriteFile(path, []byte(roster), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	nodes, err := ParseNodeList(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(nodes) != 2 || !nodes[0].Relay || nodes[1].Relay || !slices.Equal(nodes[0].Hosts, []int{2, 3}) {
+		t.Fatalf("roster parsed as %+v", nodes)
+	}
+	round := filepath.Join(dir, "round.dat")
+	if err := WriteNodeList(round, nodes); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(round); string(got) != roster {
+		t.Errorf("rewrite changed the roster:\n got %q\nwant %q", got, roster)
+	}
+}

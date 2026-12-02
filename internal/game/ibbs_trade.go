@@ -236,7 +236,7 @@ func (w *World) RemoteMarket(board string) []RemoteListing {
 func (w *World) AlliedMarketBoards() []string {
 	var out []string
 	for _, b := range w.RemoteBoards {
-		if b.BoardID != w.Config.BoardID && w.PlanetRelationWith(b.BoardID) == PlanetAllied {
+		if b.BoardID != w.Config.BoardID && !w.IsRelay(b.BoardID) && w.PlanetRelationWith(b.BoardID) == PlanetAllied {
 			out = append(out, b.BoardID)
 		}
 	}

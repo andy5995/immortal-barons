@@ -176,6 +176,7 @@ LeagueNode:
   Country
   PublicKey
   Hosts
+  Relay `json:",omitempty"`
 ReconRequest:
   ID
   FromBoard

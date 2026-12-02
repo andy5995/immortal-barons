@@ -338,7 +338,11 @@ func runLeagueRoutes(cfg game.Config) error {
 		if !ok {
 			dir = cfg.Outbound()
 		}
-		fmt.Printf("%-24s %-24s %s\n", p.Name, hop, dir)
+		mark := ""
+		if p.Relay {
+			mark = "  (relay)"
+		}
+		fmt.Printf("%-24s %-24s %s%s\n", p.Name, hop, dir, mark)
 	}
 	return nil
 }

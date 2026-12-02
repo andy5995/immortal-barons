@@ -49,7 +49,7 @@ func (w *World) SetPlanetRelationWith(board string, r PlanetRelation) {
 // order the planet list shows them, for the Allied Planets message target.
 func (w *World) AlliedPlanetNames() []string {
 	var allied []string
-	for _, p := range w.KnownBoards() {
+	for _, p := range w.PlayerBoards() {
 		if w.PlanetRelationWith(p) == PlanetAllied {
 			allied = append(allied, p)
 		}

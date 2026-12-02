@@ -22,11 +22,11 @@ import (
 // columns before the location.
 const planetNameWidth = 27
 
-// knownPlanets is World.LeaguePlanets under the world lock. Callers must not
+// knownPlanets is World.PlayerPlanets under the world lock. Callers must not
 // already hold it.
 func knownPlanets(w *ctx) []game.LeagueNode {
 	var planets []game.LeagueNode
-	w.Read(func() { planets = w.LeaguePlanets() })
+	w.Read(func() { planets = w.PlayerPlanets() })
 	return planets
 }
 
@@ -54,7 +54,7 @@ func planetsNamed(w *ctx, want []string) []game.LeagueNode {
 func addressablePlanets(w *ctx) []game.LeagueNode {
 	var list []game.LeagueNode
 	w.Read(func() {
-		for _, p := range w.LeaguePlanets() {
+		for _, p := range w.PlayerPlanets() {
 			if w.Routable(p.Name) {
 				list = append(list, p)
 			}
@@ -582,7 +582,7 @@ func ipMessageSelect(s session.Session, w *ctx) Result {
 func ipMessageAll(s session.Session, w *ctx) Result {
 	var home string
 	var all []string
-	w.Read(func() { home, all = w.Config.BoardID, w.KnownBoards() })
+	w.Read(func() { home, all = w.Config.BoardID, w.PlayerBoards() })
 	if noPlanets(s, len(all)) {
 		return Stay
 	}

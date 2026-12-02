@@ -458,6 +458,21 @@ addressed, goes to board 2, and board 2 passes it on. When a board joins, the
 Coordinator edits one roster and broadcasts it, and only the new board's uplink
 touches its own setup.
 
+### A relay board
+
+A board that only carries packets and has no players, such as the copy of the
+game a [nova-hub](https://github.com/lime-red/nova-hub) runs as node 1, ends its
+first line with the word `RELAY`:
+
+```
+1 HOST 2 3 4 RELAY
+```
+
+Players then see that board only in Travel Times. It is left out of the planet
+list, the scores, the diplomacy chart and every list a player picks a planet
+from, and the board itself refuses new realms. Packets reach it and pass
+through it as before.
+
 Check what your board makes of the roster it has:
 
 ```
