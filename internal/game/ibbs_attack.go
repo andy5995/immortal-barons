@@ -26,6 +26,33 @@ type AttackForce struct {
 	Carriers int `json:",omitempty"`
 }
 
+// perType is f with fn applied to each unit type's count.
+func (f AttackForce) perType(fn func(n int) int) AttackForce {
+	var out AttackForce
+	for _, g := range MilitaryGoods {
+		if g.Force != nil {
+			*g.Force(&out) = fn(*g.Force(&f))
+		}
+	}
+	return out
+}
+
+// perTypeWith pairs each unit type's count in f with the same type's in o.
+func (f AttackForce) perTypeWith(o AttackForce, fn func(a, b int) int) AttackForce {
+	var out AttackForce
+	for _, g := range MilitaryGoods {
+		if g.Force != nil {
+			*g.Force(&out) = fn(*g.Force(&f), *g.Force(&o))
+		}
+	}
+	return out
+}
+
+// plus is f and o together.
+func (f AttackForce) plus(o AttackForce) AttackForce {
+	return f.perTypeWith(o, func(a, b int) int { return a + b })
+}
+
 // Empty reports whether no units were committed.
 func (f AttackForce) Empty() bool { return f.Units() == 0 }
 
@@ -446,18 +473,20 @@ type InFlightStrike struct {
 // trunc(jets/100 + 0.99) (+0x1c8..+0x1ed), and they are subtracted beside the
 // other units (+0x6ff..+0x70f).
 func (e *Empire) commitForce(f AttackForce) (AttackForce, error) {
-	if e.Troopers < f.Troopers || e.Jets < f.Jets || e.Tanks < f.Tanks || e.Bombers < f.Bombers {
-		return f, ErrCantAfford
+	for _, g := range MilitaryGoods {
+		if g.Force != nil && g != Carrier && *g.Count(e) < *g.Force(&f) {
+			return f, ErrCantAfford
+		}
 	}
 	f.Carriers = CarriersToLift(f.Jets)
 	if f.Carriers > e.Carriers {
 		return f, ErrJetsNeedCarriers
 	}
-	e.Troopers -= f.Troopers
-	e.Jets -= f.Jets
-	e.Tanks -= f.Tanks
-	e.Bombers -= f.Bombers
-	e.Carriers -= f.Carriers
+	for _, g := range MilitaryGoods {
+		if g.Force != nil {
+			*g.Count(e) -= *g.Force(&f)
+		}
+	}
 	return f, nil
 }
 
@@ -605,11 +634,7 @@ func (g *GroupAttack) addContribution(e *Empire, f AttackForce) {
 	for i := range g.Contributors {
 		c := &g.Contributors[i]
 		if c.Owner == e.Owner {
-			c.Troopers += f.Troopers
-			c.Jets += f.Jets
-			c.Tanks += f.Tanks
-			c.Bombers += f.Bombers
-			c.Carriers += f.Carriers
+			c.AttackForce = c.plus(f)
 			c.Tech = tech
 			return
 		}
@@ -1038,11 +1063,7 @@ func invasionReport(atk RemoteAttack, won bool, lost UnitLoss, regions int, thei
 func forceOf(cs []Contribution) AttackForce {
 	var f AttackForce
 	for _, c := range cs {
-		f.Troopers += c.Troopers
-		f.Jets += c.Jets
-		f.Tanks += c.Tanks
-		f.Bombers += c.Bombers
-		f.Carriers += c.Carriers
+		f = f.plus(c.AttackForce)
 	}
 	return f
 }
@@ -1136,13 +1157,7 @@ func survivorsOfFrac(cs []Contribution, lost float64) []Contribution {
 	}
 	out := make([]Contribution, 0, len(cs))
 	for _, c := range cs {
-		out = append(out, Contribution{Owner: c.Owner, Tech: c.Tech, AttackForce: AttackForce{
-			Troopers: keptShare(c.Troopers, keep),
-			Jets:     keptShare(c.Jets, keep),
-			Tanks:    keptShare(c.Tanks, keep),
-			Bombers:  keptShare(c.Bombers, keep),
-			Carriers: keptShare(c.Carriers, keep),
-		}})
+		out = append(out, Contribution{Owner: c.Owner, Tech: c.Tech, AttackForce: c.perType(func(n int) int { return keptShare(n, keep) })})
 	}
 	return out
 }
@@ -1167,18 +1182,7 @@ func (a RemoteAttack) bombers(d *Empire) int {
 // forces that come home after the strike. Used where no battle was fought (the
 // target had vanished, or was under New Realm Protection).
 func survivorsOf(cs []Contribution, lossPct int) []Contribution {
-	keep := float64(100-lossPct) / 100
-	out := make([]Contribution, 0, len(cs))
-	for _, c := range cs {
-		out = append(out, Contribution{Owner: c.Owner, Tech: c.Tech, AttackForce: AttackForce{
-			Troopers: keptShare(c.Troopers, keep),
-			Jets:     keptShare(c.Jets, keep),
-			Tanks:    keptShare(c.Tanks, keep),
-			Bombers:  keptShare(c.Bombers, keep),
-			Carriers: keptShare(c.Carriers, keep),
-		}})
-	}
-	return out
+	return survivorsOfFrac(cs, float64(lossPct)/100)
 }
 
 // remoteTarget finds the empire a remote attack should hit: the named baron, or

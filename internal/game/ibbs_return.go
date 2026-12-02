@@ -158,14 +158,7 @@ func terrorReturnReport(sent InFlightStrike, res AttackResult) Msg {
 // result packet is written by the defending board, and only the sender knows
 // what left home: no more can come back than went out.
 func (f AttackForce) within(sent AttackForce) AttackForce {
-	clamp := func(n, most int) int { return min(max(n, 0), max(most, 0)) }
-	return AttackForce{
-		Troopers: clamp(f.Troopers, sent.Troopers),
-		Jets:     clamp(f.Jets, sent.Jets),
-		Tanks:    clamp(f.Tanks, sent.Tanks),
-		Bombers:  clamp(f.Bombers, sent.Bombers),
-		Carriers: clamp(f.Carriers, sent.Carriers),
-	}
+	return f.perTypeWith(sent, func(n, most int) int { return min(max(n, 0), max(most, 0)) })
 }
 
 func survivorFor(cs []Contribution, owner string) AttackForce {
@@ -364,13 +357,7 @@ func strikeRealm(sent InFlightStrike, res AttackResult) (name string, whole bool
 
 // forceLosses is what a detachment lost, by unit type.
 func forceLosses(committed, back AttackForce) AttackForce {
-	return AttackForce{
-		Troopers: max(committed.Troopers-back.Troopers, 0),
-		Jets:     max(committed.Jets-back.Jets, 0),
-		Tanks:    max(committed.Tanks-back.Tanks, 0),
-		Bombers:  max(committed.Bombers-back.Bombers, 0),
-		Carriers: max(committed.Carriers-back.Carriers, 0),
-	}
+	return committed.perTypeWith(back, func(c, b int) int { return max(c-b, 0) })
 }
 
 // returnNews is the planet-wide line about a strike of ours coming home. BRE
