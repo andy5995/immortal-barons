@@ -170,7 +170,11 @@ func gameSetup(s session.Session, w *ctx) Result {
 		var declaration, coordBoard, faultsSince string
 		w.Read(func() {
 			faults, faultsSince = w.FaultsSeen, w.FaultsSince
-			boards = len(w.LeagueNodes)
+			for _, n := range w.LeagueNodes {
+				if !n.Relay {
+					boards++
+				}
+			}
 			declaration = w.LeagueDiplomacy
 			coordBoard = w.CoordinatorBoardID()
 		})

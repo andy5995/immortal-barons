@@ -402,6 +402,11 @@ type LeagueNode struct {
 	// Coordinator maintains it for the whole league, so a member board
 	// configures one link to its uplink instead of one to every other board.
 	Hosts []int
+	// Relay marks a board that only carries the league's packets and has no
+	// players, such as a nova-hub's own copy of the game (#358): "RELAY" on the
+	// roster's first line. Players are not shown it, except in Travel Times,
+	// and the board itself refuses new realms.
+	Relay bool `json:",omitempty"`
 }
 
 // LeaguePlanets lists the league's planets in the order the screens show them:
@@ -456,6 +461,40 @@ func (w *World) AllPlanets() []LeagueNode {
 	return append(planets, LeagueNode{Number: next + 1, Name: w.Config.BoardID})
 }
 
+// IsRelay reports whether the roster marks board as a relay (LeagueNode.Relay).
+func (w *World) IsRelay(board string) bool {
+	for _, n := range w.LeagueNodes {
+		if n.Name == board {
+			return n.Relay
+		}
+	}
+	return false
+}
+
+// PlayerPlanets is LeaguePlanets without the relay boards, for the screens that
+// show players the league. LeaguePlanets keeps them, because routing and the
+// sysop's views need every board.
+func (w *World) PlayerPlanets() []LeagueNode {
+	var planets []LeagueNode
+	for _, p := range w.LeaguePlanets() {
+		if !p.Relay {
+			planets = append(planets, p)
+		}
+	}
+	return planets
+}
+
+// PlayerBoards is KnownBoards without the relay boards.
+func (w *World) PlayerBoards() []string {
+	var boards []string
+	for _, b := range w.KnownBoards() {
+		if !w.IsRelay(b) {
+			boards = append(boards, b)
+		}
+	}
+	return boards
+}
+
 // KnownBoards names every planet BUT this one — who a packet can be addressed
 // to, and who Travel Times measures.
 func (w *World) KnownBoards() []string {
@@ -481,8 +520,9 @@ func (w *World) KnownBoards() []string {
 func (w *World) ScoredBoards() []string {
 	boards := make([]string, 0, len(w.RemoteBoards))
 	for _, b := range w.RemoteBoards {
-		// A planet that reported it has no realms has nobody to act against.
-		if len(b.Scores) > 0 {
+		// A planet that reported it has no realms has nobody to act against, and
+		// a relay's realms are on a planet players are not shown.
+		if len(b.Scores) > 0 && !w.IsRelay(b.BoardID) {
 			boards = append(boards, b.BoardID)
 		}
 	}
@@ -628,7 +668,7 @@ func withoutKeys(nodes []LeagueNode) []LeagueNode {
 func sameNode(a, b LeagueNode) bool {
 	if a.Number != b.Number || a.Name != b.Name || a.Address != b.Address ||
 		a.City != b.City || a.State != b.State || a.Country != b.Country ||
-		a.PublicKey != b.PublicKey || len(a.Hosts) != len(b.Hosts) {
+		a.PublicKey != b.PublicKey || a.Relay != b.Relay || len(a.Hosts) != len(b.Hosts) {
 		return false
 	}
 	for i := range a.Hosts {

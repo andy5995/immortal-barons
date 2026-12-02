@@ -46,7 +46,7 @@ func ParseNodeListReport(path string) (nodes []game.LeagueNode, problems []strin
 	var block []string
 	flush := func() {
 		if len(block) >= 6 {
-			n, hosts, err := parseNodeNumber(block[0])
+			n, hosts, relay, err := parseNodeNumber(block[0])
 			if err != nil {
 				problems = append(problems, fmt.Sprintf("%q (%s) was skipped: a node number must be 1 to %d",
 					strings.TrimSpace(block[1]), strings.TrimSpace(block[0]), game.MaxNodeNumber))
@@ -71,6 +71,7 @@ func ParseNodeListReport(path string) (nodes []game.LeagueNode, problems []strin
 					State:     strings.TrimSpace(block[4]),
 					Country:   strings.TrimSpace(block[5]),
 					PublicKey: key,
+					Relay:     relay,
 				})
 			}
 		}
@@ -91,15 +92,16 @@ func ParseNodeListReport(path string) (nodes []game.LeagueNode, problems []strin
 }
 
 // parseNodeNumber reads a roster block's first line: a node number, optionally
-// followed by "HOST" and the numbers this board forwards for ("2 HOST 3 4 8").
-func parseNodeNumber(line string) (int, []int, error) {
+// followed by "HOST" and the numbers this board forwards for ("2 HOST 3 4 8"),
+// and "RELAY" for a board with no players ("1 HOST 2 3 4 RELAY").
+func parseNodeNumber(line string) (int, []int, bool, error) {
 	fields := strings.Fields(line)
 	if len(fields) == 0 {
-		return 0, nil, strconv.ErrSyntax
+		return 0, nil, false, strconv.ErrSyntax
 	}
 	n, err := strconv.Atoi(fields[0])
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, false, err
 	}
 	// Node numbers are 1-based. A 0 here would be looked up by every board
 	// whose own name is absent from the roster, since NodeNumber answers 0 for
@@ -107,18 +109,23 @@ func parseNodeNumber(line string) (int, []int, error) {
 	// its own origin, silently.
 	if n < 1 || n > game.MaxNodeNumber {
 		// game.MaxNodeNumber says why the ceiling is where it is.
-		return 0, nil, strconv.ErrRange
+		return 0, nil, false, strconv.ErrRange
 	}
 	var hosts []int
+	relay := false
 	for i := 1; i < len(fields); i++ {
 		if strings.EqualFold(fields[i], "HOST") {
+			continue
+		}
+		if strings.EqualFold(fields[i], "RELAY") {
+			relay = true
 			continue
 		}
 		if h, err := strconv.Atoi(fields[i]); err == nil && h >= 1 && h <= game.MaxNodeNumber {
 			hosts = append(hosts, h)
 		}
 	}
-	return n, hosts, nil
+	return n, hosts, relay, nil
 }
 
 // BoardConfig is an original BRE BBS.CFG, read to import a board's settings
@@ -190,6 +197,9 @@ func WriteNodeList(path string, nodes []game.LeagueNode) error {
 			for _, h := range n.Hosts {
 				fmt.Fprintf(&b, " %d", h)
 			}
+		}
+		if n.Relay {
+			b.WriteString(" RELAY")
 		}
 		fmt.Fprintf(&b, "\n%s\n%s\n%s\n%s\n%s\n", n.Name, n.Address, n.City, n.State, n.Country)
 		// Only written when set, so a keyless roster round-trips byte for byte.

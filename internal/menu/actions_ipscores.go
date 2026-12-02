@@ -46,6 +46,9 @@ func ipScoreRows(w *ctx) []ipScoreRow {
 func ipScoreRowsLocked(w *ctx) []ipScoreRow {
 	var rows []ipScoreRow
 	for _, b := range w.RemoteBoards {
+		if w.IsRelay(b.BoardID) {
+			continue
+		}
 		for _, sc := range b.Scores {
 			score := sc.Score
 			if score == 0 {

@@ -13,6 +13,8 @@ Immortal Barons ChangeLog
   * An interplanetary attack's jets need carriers, which go with them
   * InterPlanetary "Attacks Away" lists the group and individual attacks
     still in flight, with how long each has been gone
+  * A board marked RELAY in ibnodes.dat is shown to players only in Travel
+    Times, and refuses new realms
 
 2026-11-11 (v0.2.9)
   * Updating from v0.1.0 or later needs no game reset

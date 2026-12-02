@@ -69,7 +69,7 @@ func sendSpyGuy(s session.Session, w *ctx) Result {
 	var perDay int64
 	var out []game.SpyGuyPosted
 	w.Read(func() {
-		planets = w.KnownBoards()
+		planets = w.PlayerBoards()
 		perDay = w.SpyGuyCostPerDay()
 		out = w.SpyGuysOut()
 	})
@@ -343,9 +343,13 @@ func spyPlanets(w *ctx, db []game.SpyEntry) []game.LeagueNode {
 	}
 	var list []game.LeagueNode
 	next := 0
-	for _, p := range knownPlanets(w) {
+	// Numbered from every board, relays included, so a board the roster does
+	// not know never takes a relay's number.
+	var all []game.LeagueNode
+	w.Read(func() { all = w.LeaguePlanets() })
+	for _, p := range all {
 		next = max(next, p.Number)
-		if slices.Contains(boards, p.Name) {
+		if !p.Relay && slices.Contains(boards, p.Name) {
 			list = append(list, p)
 		}
 	}

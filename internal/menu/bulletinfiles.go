@@ -322,6 +322,9 @@ func writePlanetsBulletin(s session.Session, w *ctx) {
 			heard[b.BoardID] = true
 		}
 		for _, n := range w.AllPlanets() {
+			if n.Relay {
+				continue
+			}
 			p := planet{node: n, heard: heard[n.Name], players: players[n.Name]}
 			sort.Slice(p.players, func(i, j int) bool {
 				return strings.ToLower(p.players[i]) < strings.ToLower(p.players[j])

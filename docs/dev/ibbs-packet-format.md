@@ -724,6 +724,12 @@ the numbers it forwards for. The roster is the league's routing table, and it is
 signed and broadcast by the Coordinator (#64), so every board gets the tree
 without any sysop editing anything.
 
+A trailing `RELAY` on the same line (`1 HOST 2 4 RELAY`) sets
+`LeagueNode.Relay`: a board with no players (#358). It stays in `KnownBoards`,
+so routing and Travel Times still reach it; `PlayerPlanets` and `PlayerBoards`
+drop it for the player screens, and the board refuses new realms. The flag rides
+the signed roster broadcast as the JSON key `Relay`, at protocol 8.
+
 Routing applies only once a roster carries a HOST line. Until then a league is a
 mesh and the transport fans packets out, which is what every existing board
 does.

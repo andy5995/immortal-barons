@@ -36,7 +36,7 @@ func planetaryTreaties(s session.Session, w *ctx) Result {
 	}
 	var rows []row
 	w.Read(func() {
-		for _, p := range w.LeaguePlanets() {
+		for _, p := range w.PlayerPlanets() {
 			if p.Name == w.Config.BoardID {
 				continue
 			}
@@ -81,7 +81,7 @@ func diplomacyModification(s session.Session, w *ctx) Result {
 		fmt.Fprintf(s, "%s%s%s\n", ansi.FgWhite, tr(s, line), ansi.Reset)
 	}
 	var planets []string
-	w.Read(func() { planets = w.KnownBoards() })
+	w.Read(func() { planets = w.PlayerBoards() })
 	if noPlanets(s, len(planets)) {
 		return Stay
 	}
