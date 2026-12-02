@@ -42,9 +42,9 @@ type Threat struct {
 	// packet shape, where a Go release could move them. Empty where the far
 	// board could not say: a Gooie still being funded has no launch date yet.
 	At string `json:",omitempty"`
-	// Gone marks a threat called off: the party disbanded, the weapon
-	// dismantled. It travels as a record of its own so the reader's list can
-	// drop the row rather than counting down to something that is not coming.
+	// Gone marks a threat called off: the weapon dismantled. It travels as a
+	// record of its own so the reader's list can drop the row rather than
+	// counting down to something that is not coming.
 	Gone bool `json:",omitempty"`
 }
 

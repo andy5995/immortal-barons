@@ -567,9 +567,6 @@ func BuildMenus() *Menus {
 		{Key: '3', Label: "Global Recon Request", Do: globalReconRequest},
 		{Key: '4', Label: "View Diplomacy", Do: planetaryTreaties},
 		{Key: '5', Label: "Player List", Do: playerList},
-		// IB's own, keyed past the original's four for the reason Player List is.
-		{Key: '6', Label: "Call Off Attack Party", Do: disbandGroupAttack,
-			Hidden: func(w *ctx) bool { return len(w.GroupAttacks) == 0 }},
 		{Key: '0', Label: "Quit", Do: back},
 	}
 	coord.DefaultOnEnter = quitOnEnter(coord)

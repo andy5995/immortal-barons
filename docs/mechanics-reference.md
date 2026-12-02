@@ -1185,16 +1185,10 @@ overlay, and *Dismantle Gooie* sits on the Coordinator Ops menu
 (`run_interbbs_operations_menu`) beside Modify Diplomacy and Global Recon
 Request, not on the weapon's own desk.
 
-**The Coordinator can call off a group attack too — IB's own, keyed past the
-original's four (#270).** *Call Off Attack Party* lists the parties still
-assembling here and disbands the one chosen: every contributor's troopers, jets,
-tanks and bombers go back to the realm that sent them, each contributor is told
-in their recap, and the planet's news carries it. The gold is not refunded and
-the day's group-attack allowance is not given back, both as on a dismantled
-Gooie. It applies only before the force departs — once it has left, the
-lost-forces timer governs it. The reasoning is the Gooie's: a group attack is a
-planet-level commitment other barons join, so the office that can stand down the
-doomsday weapon can stand down the war party.
+**The Coordinator cannot call off a group attack.** IB had a *Call Off Attack
+Party* item (#270) through v0.2.9, removed because it let a board hide forces:
+units in an assembling party are out of reach of any attack, and a call-off just
+before departure handed them all back (#381).
 
 The **funding cost is binary-verified** from BRE.OVR's overlay unit at 0x27441
 (the routine at 0x277A0-0x27950), in millions of gold:

@@ -3202,10 +3202,9 @@ redraws the menu.
 the three items it had built `1`-`3`, so each sat on the original's key for its
 neighbor, and its own Player List sat on `4`, View Diplomacy's key. Key `1` now
 holds IB's Dismantle Gooie (#45), and Player List has moved to `5`,
-past the original's four. **Call Off Attack Party** (#270) is IB's own too, on
-`6` for the same reason: it disbands a group attack still assembling here and
-hands every contributor their forces back, which is the Gooie lever applied to
-the other planet-level commitment barons join.
+past the original's four. IB's own **Call Off Attack Party** (#270) sat on `6`
+through v0.2.9, and was removed because it let a board hide forces in a group
+attack (#381).
 
 **The Coordinator gets no player list in the original.** The two coordinator
 roles are different offices: the **BBS Coordinator** whose menu this is was

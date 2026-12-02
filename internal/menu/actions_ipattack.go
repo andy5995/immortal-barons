@@ -487,8 +487,6 @@ func pickRemoteTarget(s session.Session, w *ctx, planetPrompt, baronPrompt strin
 }
 
 // formingGroupRows is every party still assembling here, as the table's rows.
-// Two screens read it: Join Group Attack, and the Coordinator's own call-off
-// (#270), which lists the same parties before asking which one to disband.
 func formingGroupRows(s session.Session, w *ctx) []gaRow {
 	var rows []gaRow
 	now := game.Now()

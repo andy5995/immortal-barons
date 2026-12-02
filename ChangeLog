@@ -16,6 +16,7 @@ Immortal Barons ChangeLog
   * A board marked RELAY in ibnodes.dat is shown to players only in Travel
     Times, and refuses new realms
   * Line breaks around prompts, Paused bars and the lottery match the original
+  * The BBS Coordinator can no longer call off an attack party
 
 2026-11-11 (v0.2.9)
   * Updating from v0.1.0 or later needs no game reset

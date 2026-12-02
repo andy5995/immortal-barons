@@ -85,36 +85,6 @@ func TestThreatsExpire(t *testing.T) {
 	}
 }
 
-// The Coordinator calling a party off tells the planet it was aimed at (#270),
-// as a record and not only as a sentence.
-func TestCallingOffAPartyClearsTheTargetsRecord(t *testing.T) {
-	cfg := DefaultConfig()
-	cfg.IBBS, cfg.BoardID = true, "boardA"
-	w := NewWorldSeed(cfg, 1)
-	coord := w.AddHuman("c", "Coord")
-	coord.Regions = RegionMix{Desert: 5000}
-	coord.Troopers, coord.Gold = 100_000, 10_000_000
-	coord.CoordinatorVote = "c"
-	w.receiveSpyGuy(SpyGuyDispatch{FromBoard: "Wildside", Days: 3})
-
-	ga, err := w.CreateGroupAttack(coord, "Wildside", "", 24, AttackForce{Troopers: 100})
-	if err != nil {
-		t.Fatalf("create: %v", err)
-	}
-	if err := w.DisbandGroupAttackByCoordinator(coord, ga.ID, time.Now()); err != nil {
-		t.Fatalf("call off: %v", err)
-	}
-	var gone bool
-	for _, tr := range w.outboxFor("Wildside").Threats {
-		if tr.Kind == ThreatAttack && tr.ID == ga.ID && tr.Gone {
-			gone = true
-		}
-	}
-	if !gone {
-		t.Errorf("the target was not told the party was called off: %+v", w.outboxFor("Wildside").Threats)
-	}
-}
-
 // A launch reaches the target's news and Incoming view only through a watcher,
 // and then names the hour it LANDS, not the hour it left.
 func TestALaunchIsReportedOnlyToAWatcher(t *testing.T) {
