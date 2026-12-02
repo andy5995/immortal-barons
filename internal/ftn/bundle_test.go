@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -794,9 +795,17 @@ func TestRunInForwardsRawToARawPeer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(forwarded) != string(raw) {
-		t.Fatalf("forwarded a %d-byte file beginning %q; want the packet verbatim",
-			len(forwarded), string(forwarded[:min(2, len(forwarded))]))
+	// A bare packet carries its hop count in Hops, since it has no route.
+	var got, want map[string]json.RawMessage
+	if err := json.Unmarshal(forwarded, &got); err != nil {
+		t.Fatalf("forwarded a file that is not a packet (%v): %q", err, forwarded)
+	}
+	if err := json.Unmarshal(raw, &want); err != nil {
+		t.Fatal(err)
+	}
+	want["Hops"] = json.RawMessage("1")
+	if !maps.EqualFunc(got, want, func(a, b json.RawMessage) bool { return bytes.Equal(a, b) }) {
+		t.Fatalf("forwarded %s; want the packet with only Hops raised to 1", forwarded)
 	}
 }
 
