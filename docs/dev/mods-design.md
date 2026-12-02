@@ -155,10 +155,15 @@ mods are read, applied, checked or sent.
     a per-script circuit breaker (below).
     *Memory* (`ScriptMemory`, 256 MiB): on Linux and the BSDs the worker sets
     its own `RLIMIT_DATA` to that plus 128 MiB before it reads anything (on
-    Linux it counts private writable mappings, which is Go's heap; measured:
-    the runtime runs with 8 MiB over a 64 MiB limit, and a single 1 GB string
-    dies of `cannot allocate memory`); on Windows the game puts it in a Job
-    Object with a process memory limit and kill-on-close; on macOS the system
+    Linux it counts private writable mappings: Go's heap, but also reserved
+    address space, about 70 MiB in an idle worker, and on a cgo build a
+    pthread stack per thread the size of `RLIMIT_STACK`; a single 1 GB string
+    dies of `cannot allocate memory`). First it lowers its `RLIMIT_STACK` to
+    1 MiB and starts itself again, since the C library reads it only at
+    start: with an inherited 8 MiB, a new worker under load could not start a
+    thread, and 32 MiB failed even with 256 MiB of room (#383). On Windows the
+    game puts it in a Job Object with a process memory limit and
+    kill-on-close; on macOS the system
     enforces neither, so the worker's own watchdog (`workerWatchdog`, heap
     objects sampled every 5 ms, a collection before it decides, `os.Exit(3)`)
     is the limit. The watchdog runs everywhere (a test turns the system limit off

@@ -8,4 +8,5 @@ import "os/exec"
 // all there is.
 func workerSelfLimit(limit uint64)                             {}
 func workerArmCPU()                                            {}
+func workerPinStack()                                          {}
 func attachLimits(cmd *exec.Cmd, limit uint64) (func(), error) { return nil, nil }
