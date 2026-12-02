@@ -5106,6 +5106,24 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   `cap/20240527-134Pho_Lazarus_Public.cap` has one realm running four parties at
   once on a board allowing two a day, each joined alone at "100.00%", and two
   08/13/2024 reports departing at 10:56:05 with different forces returning.
+- **Jets need carriers on an interplanetary strike too, and the carriers go
+  with them — BINARY-VERIFIED** (#380). The same routine offers at most
+  `min(jets, carriers × 100)` jets (`configure_attack_forces`, `BRE.OVR`
+  `ovr_02b783` +0x138..+0x15b), takes `trunc(jets / 100 + 0.99)` carriers,
+  which is the ceiling of jets / 100 (+0x1c8..+0x1ed), and subtracts them
+  beside the other units (+0x6ff..+0x70f). The force record holds them as a
+  count of their own. They do not fight. Survivors come home as the same share
+  of every type sent, rounded, carriers included (`resolve_returning_attack`;
+  IB truncated until 2026-12-02, which left a lone carrier behind), and a
+  force that gives up waiting brings all of them back
+  (`reconcile_missing_attack`). The captures agree: 10,536,803 jets and
+  104,398 carriers are offered 10,439,800 (`cap/eots-ibbs-02.cap`), a realm
+  with 3,988 jets and no carriers is offered 0
+  (`cap/20240527-134Pho_Lazarus_Public.cap`), 5,137,672 jets took 51,377
+  carriers (52,281 to 904), and after "5137k Jets and 10k Bombers returned"
+  the carriers went from 895 to 52,272. The returning report does not list
+  them. IB does the same in `commitForce`; until 2026-12-02 it offered every
+  jet held and sent no carriers.
 - **The price of a strike — BINARY-VERIFIED, and it is charged on all three
   paths** (#252). ONE routine prompts for the four counts, quotes the price and
   refuses a baron who cannot pay (`configure_attack_forces`, `BRE.OVR`

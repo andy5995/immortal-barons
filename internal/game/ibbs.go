@@ -16,6 +16,8 @@ import (
 var (
 	ErrNoAttack = errors.New("no such group attack")
 	ErrDeparted = errors.New("that attack force has already left")
+	// Jets need carriers to reach another planet, as they do at home.
+	ErrJetsNeedCarriers = errors.New("You do not have enough carriers to send that many jets.")
 	// The per-day interplanetary allowances (Config.MaxGroupAttacks and
 	// MaxTerrorOps), the counterparts of the individual-attack cap.
 	ErrGroupAttacksExhausted = errors.New("You have already launched all of your group attacks for today.")

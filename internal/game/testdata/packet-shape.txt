@@ -67,6 +67,7 @@ AttackForce:
   Jets
   Tanks
   Bombers
+  Carriers `json:",omitempty"`
 RemoteTerror:
   ID
   FromBoard

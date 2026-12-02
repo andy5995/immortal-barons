@@ -409,12 +409,16 @@ func TestCaptureValidation(t *testing.T) {
 			"attacker.capture_from_stock: an attacker's capture is always of the force it sent"},
 		"attacker turrets": {set(EffectConventionalWon, "attacker", func(s *EffectSet) { capSet(s, Turret, 5) }),
 			"attacker.capture_turret: an attack sends no Turrets"},
-		"attacker carriers": {set(EffectIPAttackLost, "attacker", func(s *EffectSet) { capSet(s, Carrier, 5) }),
+		"attacker carriers": {set(EffectConventionalLost, "attacker", func(s *EffectSet) { capSet(s, Carrier, 5) }),
 			"attacker.capture_carrier: an attack sends no Carriers"},
 	} {
 		if got := try(c.edit); !strings.Contains(got, c.want) {
 			t.Errorf("%s: Validate said %q, want it to contain %q", name, got, c.want)
 		}
+	}
+	// An interplanetary strike's jets take their carriers along.
+	if got := try(set(EffectIPAttackLost, "attacker", func(s *EffectSet) { capSet(s, Carrier, 5) })); got != "" {
+		t.Errorf("capturing an interplanetary attacker's carriers: Validate said %q, want it accepted", got)
 	}
 }
 

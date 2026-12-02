@@ -10,6 +10,7 @@ Immortal Barons ChangeLog
     chance of another raid that turn
   * Play is refused before a scheduled Game Start Date
   * A realm never played is removed only once the game is over three days old
+  * An interplanetary attack's jets need carriers, which go with them
 
 2026-11-11 (v0.2.9)
   * Updating from v0.1.0 or later needs no game reset

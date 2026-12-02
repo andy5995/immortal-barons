@@ -350,8 +350,9 @@ chooses them, and members install nothing.
   not believe the packet for units: `capturedHome` credits only a unit its own
   rules let that kind capture, never below 0 and never past `MaxUnits`, and
   `seizedOf` holds the report's figure to what the contributor sent. Both
-  fields are omitempty and ride Protocol 8. A `capture_turret` or
-  `capture_carrier` in an attacker set is refused, since no attack sends them.
+  fields are omitempty and ride Protocol 8. A `capture_turret` in an attacker
+  set is refused, since no attack sends turrets, and so is a `capture_carrier`
+  on a same-planet kind; an interplanetary strike's carriers go with its jets.
 - **The combat levels are one table per figure, and an interplanetary capture
   resolves on the defending board (#359).** `[combat]` holds a percent for
   each Attack Rewards level (same-planet and interplanetary) and each Attack

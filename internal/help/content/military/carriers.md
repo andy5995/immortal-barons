@@ -11,7 +11,9 @@ Carriers are a support unit with no attack or defense strength of their own.
 They do two jobs.
 
 First, they move your jets to a battle: one carrier carries up to 100 jets.
-Without enough carriers, your jets cannot reach the enemy.
+Without enough carriers, your jets cannot reach the enemy. On an attack on
+another planet the carriers go with the jets, and come back with the
+survivors.
 
 Second, they carry goods for trade between empires.
 

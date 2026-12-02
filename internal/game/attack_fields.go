@@ -133,7 +133,9 @@ func (r *Rules) validateAttacks(bad func(format string, a ...any)) {
 			bad("attacks.%s.attacker.%s: an attacker's capture is always of the force it sent", kind, keyCaptureFromStock)
 		}
 		for i, g := range MilitaryGoods {
-			if g.Force == nil && !fx.Attacker.CaptureUnits[i].IsZero() {
+			// Carriers go only with an interplanetary strike's jets.
+			sent := g.Force != nil && (g != Carrier || row.AttackerAway)
+			if !sent && !fx.Attacker.CaptureUnits[i].IsZero() {
 				bad("attacks.%s.attacker.%s: an attack sends no %s", kind, captureKey(g), g.Plural)
 			}
 		}

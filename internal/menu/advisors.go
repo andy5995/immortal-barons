@@ -334,7 +334,7 @@ func advisorReport(s session.Session, d advisorData, dom advisorDomain) []adviso
 		for _, row := range forceTable(s, p, d.away) {
 			out = append(out, advisorLine{Text: row, Raw: true})
 		}
-		if away := d.away.Units(); away > 0 {
+		if away := d.away.Units() + d.away.Carriers; away > 0 {
 			add(fmt.Sprintf(tr(s, "Of these, %s units are away on attacks."), count(away)))
 		}
 		switch {
