@@ -555,12 +555,14 @@ entry are durable. A restart uses the same alias and bytes, recognizes an
 already-created attach message, and completes only unfinished targets.
 
 Inbound rejection is per packet member, not per bundle. A wrong-league packet,
-unknown destination, or routing cycle is recorded in the receipt while valid
-members are still delivered or forwarded. After those valid members finish,
-the complete original transport wrapper moves to `ftn-spool/bad` so the rejected
-routing context remains available for diagnosis; it is not retried on every
-later run. A local canonical-name collision is different: the receipt
-and source stay pending because the operator must decide which bytes are valid.
+unknown destination, routing cycle, or (in a roster with no `HOST` lines) a
+packet addressed by node number to another board is recorded in the receipt
+while valid members are still delivered or forwarded. After those valid
+members finish, the complete original transport wrapper moves to
+`ftn-spool/bad` so the rejected routing context remains available for
+diagnosis; it is not retried on every later run. A local canonical-name
+collision is different: the receipt and source stay pending because the
+operator must decide which bytes are valid.
 
 Both halves of the transport hold `barons-ftn.lock`. Movement between the
 connector spool and the private game directories also holds `game.lock`. The

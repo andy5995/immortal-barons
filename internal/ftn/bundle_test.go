@@ -746,6 +746,45 @@ func deliverAttach(t *testing.T, data string, body []byte, origin, destination A
 	return attachment, message
 }
 
+// Without HOST lines nothing passes a packet on. One sent here by node number
+// for another board is kept in the bad spool and named in the run's warnings,
+// not deleted. One with no node number is a copy of a packet its sender sent
+// to every board, so it is set aside quietly.
+func TestUnroutedPacketForAnotherBoard(t *testing.T) {
+	mesh := "1\nAlpha BBS\n1:229/100\nDetroit\nMI\nUSA\n\n" +
+		"2\nBravo BBS\n1:229/200\nLansing\nMI\nUSA\n\n" +
+		"3\nCharlie BBS\n1:229/300\nFlint\nMI\nUSA\n"
+	for _, tc := range []struct {
+		name   string
+		toNode int
+		kept   bool
+	}{
+		{"by node", 3, true},
+		{"sent to every board", 0, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data := newBundledSetup(t, "Bravo BBS", "")
+			if err := os.WriteFile(filepath.Join(data, store.NodeListFile), []byte(mesh), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			raw, _ := json.Marshal(game.Packet{FromBoard: "Alpha BBS", ToBoard: "Charlie BBS", FromNode: 1, ToNode: tc.toNode, Seq: 9, League: 100})
+			if err := os.WriteFile(filepath.Join(data, "transport-in", "10000009.BRP"), raw, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			result, err := RunIn(data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, statErr := os.Stat(filepath.Join(data, spoolDir, badSpoolDir, "10000009.BRP"))
+			warned := strings.Contains(strings.Join(result.Warnings, "\n"), "quarantined")
+			if result.Delivered != 0 || warned != tc.kept || (statErr == nil) != tc.kept {
+				t.Fatalf("delivered = %d, warnings = %v, in the bad spool = %v; want kept = %v",
+					result.Delivered, result.Warnings, statErr == nil, tc.kept)
+			}
+		})
+	}
+}
+
 func TestRunInForwardsOpaquePacketAtHub(t *testing.T) {
 	data := newBundledSetup(t, "Alpha BBS", "Link 3 Obox obox3 Bundled\n")
 	if err := os.Mkdir(filepath.Join(data, "obox3"), 0o755); err != nil {

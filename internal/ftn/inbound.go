@@ -410,6 +410,15 @@ func buildInboundReceipt(dir, id, source, envelope, via string, entries []transp
 			}
 			receipt.Local = append(receipt.Local, inboundLocal{Name: entry.Name, SpoolFile: spoolFile})
 		}
+		// Only a routed league passes on a packet meant for another board. Without
+		// HOST lines one sent here by node number means two rosters disagree
+		// about where a board is, and deleting it would lose it with nobody told.
+		// One with no node number is a copy of a packet its sender could not
+		// place and so sent to every board; the board it names gets its own.
+		if entry.Packet.ToNode != 0 && !addressedToMe && !world.Routed() {
+			reject(entry, fmt.Errorf("addressed to node %d (%q), not this board, and a roster with no HOST lines passes nothing on", entry.Packet.ToNode, entry.Packet.ToBoard))
+			continue
+		}
 		if !forward {
 			continue
 		}
