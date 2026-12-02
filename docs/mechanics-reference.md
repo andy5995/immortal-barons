@@ -7458,6 +7458,17 @@ checks.
   Without it a saved packet could be dropped back in to pay a strike's results
   out twice, or re-run a reset.
 
+  **A lost packet ledger restarts the numbering.** If the file goes missing
+  while the world it was saved with remains, or is older than that world
+  (restored from a backup), or a reset finds `world.json` unreadable and the
+  file gone, the board restarts its numbers from the clock (Unix seconds ×
+  2^20), above any it has used unless the clock is wrong. A clock that reads
+  earlier than the board's last maintenance run counts from the day after it
+  instead. The first save after the restart says so in `planetary.log`, clock
+  included. The record of packets applied here is lost or out of date with the
+  file, so a packet applied before can be applied again if it is delivered
+  again.
+
   **A packet that arrives behind a later one is applied (#311).** Two routes,
   or a mailer holding a bundle back for one exchange, deliver one board's
   packets out of order across runs. Until 0.2.7 the guard kept only the highest

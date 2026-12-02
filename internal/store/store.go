@@ -145,7 +145,7 @@ func readLedger(cfg game.Config, worldGen uint64) (l ledger, found bool, err err
 		return l, false, fmt.Errorf("the packet ledger could not be read: %w", err)
 	}
 	if err := json.Unmarshal(data, &l); err != nil {
-		return l, false, fmt.Errorf("the packet ledger %s could not be read (%v); restore it from a backup, or delete it to number this board's packets from 1 again", ledgerPath(cfg), err)
+		return l, false, fmt.Errorf("the packet ledger %s could not be read (%v); restore it from a backup, or delete it and this board restarts its packet numbers above any it has used", ledgerPath(cfg), err)
 	}
 	if l.Gen == worldGen+1 {
 		l.rollBack()
@@ -161,7 +161,9 @@ func readLedger(cfg game.Config, worldGen uint64) (l ledger, found bool, err err
 //
 // A ledger that exists but cannot be read is an error, not an empty ledger:
 // starting OutSeq from 0 would have every other board drop this board's
-// packets as replays, silently, until the count passed where it had been.
+// packets as replays, silently, until the count passed where it had been. One
+// that is gone, or older than the world, is restarted for the same reason
+// (restartedLedger).
 func loadLedger(w *game.World, cfg game.Config, worldData []byte) error {
 	var saved struct{ LedgerGen uint64 }
 	if worldData != nil {
@@ -172,18 +174,75 @@ func loadLedger(w *game.World, cfg game.Config, worldData []byte) error {
 	if err != nil {
 		return err
 	}
+	var lost, record string
 	switch {
 	case worldData == nil:
 		saved.LedgerGen = l.Gen
+		// A reset from a world.json it could not read: that board has played,
+		// so it had a ledger, and the ledger is gone.
+		if !found && fileExists(worldPath(cfg)) {
+			lost, record = "was missing", "gone"
+		}
 	case !found:
 		if err := json.Unmarshal(worldData, &l); err != nil {
 			return err
+		}
+		// The world was saved beside a ledger that is gone (deleted, or not
+		// restored with it).
+		if l.OutSeq == 0 && saved.LedgerGen > 0 {
+			lost, record = "was missing", "gone"
+		}
+	case l.Gen < saved.LedgerGen:
+		// Restored from a backup older than the world: its count is behind
+		// numbers this board has already sent.
+		lost, record = "is older than world.json", "out of date"
+	}
+	w.LedgerRestart = ""
+	if lost != "" {
+		now := game.Now()
+		var from time.Time
+		var behind bool
+		l, from, behind = restartedLedger(l, w.LastMaintRun, now)
+		w.LedgerRestart = fmt.Sprintf("The packet ledger %s %s, so this board's packet numbers restart from %d, taken from the clock. "+
+			"Packets it sent before that have not arrived yet may be refused as already seen, and with its record of the packets applied here %s, "+
+			"one applied before may be applied again if it is delivered again.",
+			ledgerPath(cfg), lost, l.OutSeq, record)
+		if behind {
+			w.LedgerRestart += fmt.Sprintf(" The system clock reads %s, earlier than this board has already run, so the count starts from %s; set the clock right.",
+				now.Format(time.DateOnly), from.Format(time.DateOnly))
 		}
 	}
 	w.OutSeq, w.HighSeq, w.ReplayFloor, w.SeenSeqs = l.OutSeq, l.HighSeq, l.ReplayFloor, l.SeenSeqs
 	w.BattleSeq = l.BattleSeq
 	w.LedgerGen = saved.LedgerGen
 	return nil
+}
+
+// ledgerRestartFloor is the earliest instant a restarted ledger counts from. No
+// board restarted one before this code was written, so a clock that reads
+// earlier is wrong, and one before 1970 would wrap the count.
+var ledgerRestartFloor = time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC)
+
+// restartedLedger renumbers l from the clock, for a board whose ledger was lost
+// or is older than its world: above any count a board reaches by sending, and
+// above an earlier restart unless more than 2^20 packets a second were sent
+// since it. It never lowers a count l already holds. A clock that reads earlier
+// than lastMaintRun, the last day this board ran maintenance, is wrong, so the
+// count starts from the day after it instead and behind is true; a clock that
+// is behind an earlier restart but not behind that day goes unnoticed. BattleSeq
+// is an int, 32 bits on the 386 builds, so it counts minutes rather than
+// seconds.
+func restartedLedger(l ledger, lastMaintRun string, now time.Time) (_ ledger, from time.Time, behind bool) {
+	from = now
+	if from.Before(ledgerRestartFloor) {
+		from, behind = ledgerRestartFloor, true
+	}
+	if d, err := time.ParseInLocation(time.DateOnly, lastMaintRun, time.Local); err == nil && from.Before(d) {
+		from, behind = d.AddDate(0, 0, 1), true
+	}
+	l.OutSeq = max(l.OutSeq, uint64(from.Unix())<<20)
+	l.BattleSeq = max(l.BattleSeq, int(from.Unix()/60))
+	return l, from, behind
 }
 
 // writeLedgerTemp writes w's ledger, as generation gen, to a temporary file
@@ -465,6 +524,11 @@ func Save(w *game.World, cfg game.Config) error {
 	}
 	if err := renameWorldFile(ledgerTmp, ledgerPath(cfg)); err != nil {
 		return err
+	}
+	// From here the restart is on disk, so this is where it is logged, once.
+	if w.LedgerRestart != "" {
+		AppendPlanetaryLog(cfg.DataDir, []string{w.LedgerRestart}, time.Now())
+		w.LedgerRestart = ""
 	}
 	if err := renameWorldFile(tmp, worldPath(cfg)); err != nil {
 		return err

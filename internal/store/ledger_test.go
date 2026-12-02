@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/andy5995/immortal-barons/internal/game"
 )
@@ -222,5 +223,140 @@ func TestAnUnreadableLedgerStopsTheLoad(t *testing.T) {
 	}
 	if _, err := NewGame(cfg); err == nil {
 		t.Error("NewGame started over an unreadable ledger")
+	}
+}
+
+// A lost ledger restarts this board's numbering above anything it sent, and
+// planetary.log says so once, from the save that keeps the restart. A load that
+// is never saved, such as a door screen or the sysop panel's refresh, logs
+// nothing.
+func TestALostLedgerRestartsNumberingAboveTheOld(t *testing.T) {
+	cfg := game.DefaultConfig()
+	cfg.DataDir = t.TempDir()
+	w := game.NewWorldSeed(cfg, 1)
+	w.OutSeq, w.BattleSeq = 75278, 412
+	if err := Save(w, cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(cfg.DataDir, LedgerFile)); err != nil {
+		t.Fatal(err)
+	}
+	logPath := filepath.Join(cfg.DataDir, PlanetaryLogFile)
+	got, err := Load(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(logPath); !os.IsNotExist(err) {
+		t.Fatalf("a load nothing saved logged the restart (%v)", err)
+	}
+	if got.OutSeq <= 75278 || got.BattleSeq <= 412 {
+		t.Fatalf("after the loss OutSeq = %d, BattleSeq = %d; want both above the old 75278 and 412", got.OutSeq, got.BattleSeq)
+	}
+	if err := Save(got, cfg); err != nil {
+		t.Fatal(err)
+	}
+	again, err := Load(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Save(again, cfg); err != nil {
+		t.Fatal(err)
+	}
+	if again.OutSeq != got.OutSeq {
+		t.Errorf("OutSeq %d after the save, %d before it; the restart was not kept", again.OutSeq, got.OutSeq)
+	}
+	log, err := os.ReadFile(logPath)
+	if n := strings.Count(string(log), "packet ledger"); err != nil || n != 1 {
+		t.Errorf("planetary.log reports the loss %d times, want once: %q, %v", n, log, err)
+	}
+}
+
+// A ledger restored from a backup older than the world is behind numbers this
+// board has already sent, so its count restarts too. Its record of the packets
+// applied here is still the best there is, so that is kept.
+func TestALedgerOlderThanTheWorldRestartsNumbering(t *testing.T) {
+	cfg := game.DefaultConfig()
+	cfg.DataDir = t.TempDir()
+	w := game.NewWorldSeed(cfg, 1)
+	w.OutSeq, w.HighSeq = 100, map[string]uint64{"Far BBS": 7}
+	if err := Save(w, cfg); err != nil {
+		t.Fatal(err)
+	}
+	backup, err := os.ReadFile(filepath.Join(cfg.DataDir, LedgerFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.OutSeq = 200
+	for range 2 {
+		if err := Save(w, cfg); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(cfg.DataDir, LedgerFile), backup, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.OutSeq <= 200 || got.HighSeq["Far BBS"] != 7 {
+		t.Fatalf("OutSeq %d, HighSeq %v; want OutSeq above 200 and Far BBS still at 7", got.OutSeq, got.HighSeq)
+	}
+	if err := Save(got, cfg); err != nil {
+		t.Fatal(err)
+	}
+	log, err := os.ReadFile(filepath.Join(cfg.DataDir, PlanetaryLogFile))
+	if err != nil || !strings.Contains(string(log), "older than world.json") {
+		t.Errorf("planetary.log does not report the old ledger: %q, %v", log, err)
+	}
+}
+
+// A reset from a world.json it cannot read has no world to say the ledger was
+// lost, but the file being there says this board has played.
+func TestAResetAfterALostLedgerRestartsNumbering(t *testing.T) {
+	cfg := game.DefaultConfig()
+	cfg.DataDir = t.TempDir()
+	w := game.NewWorldSeed(cfg, 1)
+	w.OutSeq = 75278
+	if err := Save(w, cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(cfg.DataDir, LedgerFile)); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(worldPath(cfg), []byte("{"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := NewGame(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.OutSeq <= 75278 {
+		t.Errorf("a reset after the loss numbers from OutSeq %d; want above the old 75278", got.OutSeq)
+	}
+}
+
+// A clock that reads earlier than the board's last maintenance run, or before
+// 1970, would number below a count already used, or wrap. The count starts from
+// the day after that run instead, or from the floor, and the clock is reported.
+func TestALedgerRestartOnAWrongClock(t *testing.T) {
+	dayAfter := time.Date(2027, 3, 2, 0, 0, 0, 0, time.Local)
+	for _, tc := range []struct {
+		now          time.Time
+		lastMaintRun string
+		want         time.Time
+	}{
+		{time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC), "2027-03-01", dayAfter},
+		{time.Unix(-86400, 0), "2027-03-01", dayAfter},
+		{time.Unix(-86400, 0), "", ledgerRestartFloor},
+	} {
+		l, from, behind := restartedLedger(ledger{}, tc.lastMaintRun, tc.now)
+		if !behind || !from.Equal(tc.want) || l.OutSeq != uint64(tc.want.Unix())<<20 {
+			t.Errorf("clock %v, last run %q: counts from %v (OutSeq %d), behind %v; want %v, reported",
+				tc.now, tc.lastMaintRun, from, l.OutSeq, behind, tc.want)
+		}
+	}
+	if _, _, behind := restartedLedger(ledger{}, "2027-03-01", dayAfter); behind {
+		t.Error("a clock on the day after the last run was reported as wrong")
 	}
 }
