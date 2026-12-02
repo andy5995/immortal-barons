@@ -92,7 +92,10 @@ func TestTheHeapWatchdogStopsWhatTheSystemDoesNot(t *testing.T) {
 	// The watchdog is under test, not the timeout: give a loaded CI runner
 	// (the 32-bit job took past 3s) all the time it needs.
 	limTimeout = 30 * time.Second
-	_, err := regionAnswer(t, "def region(realm, row):\n    x = [0]\n    for i in range(27):\n        x = x + x\n    return {}\n")
+	// It grows 1 MiB at a time to 96 MiB and holds it, within the step limit.
+	// Doubling a list asks for hundreds of megabytes at once, which a runner
+	// short of memory refuses before the watchdog looks (#383).
+	_, err := regionAnswer(t, "def region(realm, row):\n    x = ['a' * 1048576 for i in range(96)]\n    for i in range(100000):\n        x[0].count('a')\n    return {}\n")
 	if err == nil || !strings.Contains(err.Error(), "used more than 64 MiB") {
 		t.Fatalf("err = %v, want the watchdog's message", err)
 	}

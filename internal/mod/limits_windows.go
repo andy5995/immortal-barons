@@ -13,6 +13,7 @@ import (
 // also ends the worker if the game does. This has not been run on Windows.
 func workerSelfLimit(limit uint64) {}
 func workerArmCPU()                {}
+func workerPinStack()              {}
 
 func attachLimits(cmd *exec.Cmd, limit uint64) (func(), error) {
 	job, err := windows.CreateJobObject(nil, nil)

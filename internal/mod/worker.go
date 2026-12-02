@@ -141,6 +141,7 @@ func runWorker(in io.Reader, out io.Writer) {
 		}
 	}
 	if os.Getenv(workerNoLimitEnv) == "" && !raceBuild {
+		workerPinStack()
 		workerSelfLimit(limit)
 	}
 	debug.SetMemoryLimit(int64(limit))

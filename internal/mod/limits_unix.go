@@ -27,10 +27,49 @@ func workerSelfLimit(limit uint64) {
 	syscall.Setrlimit(syscall.RLIMIT_DATA, &r)
 }
 
-// workerRuntimeRoom is what the Go runtime needs beyond the script's own
-// memory: the garbage collector's bookkeeping, goroutine stacks, the binary's
-// writable data. Measured on Linux: the runtime starts and runs with as little as 8 MiB beyond a 64 MiB limit, so this leaves room for the collector to work near the limit.
+// workerRuntimeRoom is what the Go runtime maps beyond the script's own
+// memory. RLIMIT_DATA counts address space, not memory in use: on a cgo build
+// an idle worker maps about 70 MiB of it (the heap index, the binary's data)
+// before its thread stacks, while using under 20 MiB. workerPinStack keeps
+// each thread's stack small, so this holds however many threads load starts.
 const workerRuntimeRoom = 128 << 20
+
+// workerThreadStack is the stack limit a worker runs under. With cgo, every
+// thread gets a pthread stack the size of RLIMIT_STACK, which counts against
+// RLIMIT_DATA. Inherited from the BBS, 8 MiB each left a new worker unable to
+// start a thread under load, and 32 MiB failed even with 256 MiB of room
+// (#383). Go code runs on its own goroutine stacks, not these.
+const workerThreadStack = 1 << 20
+
+// workerStackEnv marks a worker that has set its stack limit and started
+// again, so it does not do it twice.
+const workerStackEnv = "IB_SCRIPT_STACK_SET"
+
+// workerPinStack lowers the worker's stack limit to workerThreadStack. The C
+// library reads it once, when the process starts, so the worker starts itself
+// again under it. If either step fails the worker goes on as it is.
+func workerPinStack() {
+	if runtime.GOOS == "darwin" || os.Getenv(workerStackEnv) != "" {
+		return
+	}
+	var r syscall.Rlimit
+	if syscall.Getrlimit(syscall.RLIMIT_STACK, &r) != nil {
+		return
+	}
+	var want uint64 = workerThreadStack
+	if uint64(r.Cur) <= want && uint64(r.Max) >= want {
+		return
+	}
+	setLimit(&r.Cur, min(want, uint64(r.Max)))
+	if syscall.Setrlimit(syscall.RLIMIT_STACK, &r) != nil {
+		return
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	syscall.Exec(exe, os.Args, append(os.Environ(), workerStackEnv+"=1"))
+}
 
 var cpuExitOnce sync.Once
 
