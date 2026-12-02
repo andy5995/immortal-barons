@@ -76,8 +76,8 @@ type UnitRules struct {
 	PriceLo, PriceHi, PriceStep int
 	// Offense and Defense are the unit's strength in a same-planet battle, in
 	// hundredths of a trooper. A tank's are its strength with no HeadQuarters;
-	// unitStrength raises them with HQ. A unit that cannot be sent on an attack
-	// (turret, carrier) has no Offense. Pirate raids, an ally's aid and the
+	// unitStrength raises them with HQ. A unit that never attacks (turret,
+	// carrier) has no Offense. Pirate raids, an ally's aid and the
 	// interplanetary resolvers value units by their own constants.
 	Offense, Defense int64
 	// HQBonus is the part of the unit's strength a point of HeadQuarters
@@ -290,8 +290,8 @@ func (r *Rules) Validate() error {
 		if u.Offense < 0 || u.Offense > ModUnitStrengthMax {
 			bad(g, "offense %s is outside 0 to %s", hundredths(u.Offense), hundredths(ModUnitStrengthMax))
 		}
-		if g.Force == nil && u.Offense != 0 {
-			bad(g, "offense must be 0: a %s is never sent on an attack", g.ID)
+		if (g.Force == nil || g == Carrier) && u.Offense != 0 {
+			bad(g, "offense must be 0: a %s never attacks", g.ID)
 		}
 		if u.Defense < 0 || u.Defense > ModUnitStrengthMax {
 			bad(g, "defense %s is outside 0 to %s", hundredths(u.Defense), hundredths(ModUnitStrengthMax))

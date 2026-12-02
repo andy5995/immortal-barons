@@ -172,7 +172,8 @@ func joinGroupAttack(s session.Session, w *ctx) Result {
 	}
 	// JoinGroupAttack re-validates against fresh state: the attack must still exist
 	// (ErrNoAttack), not yet have departed (ErrDeparted), and the baron must still
-	// hold the committed units (ErrCantAfford).
+	// hold the committed units (ErrCantAfford) and the carriers to lift the jets
+	// (ErrJetsNeedCarriers).
 	err := w.mutatePlayer(func(p *game.Empire) error {
 		return w.World.JoinGroupAttack(p, id, force)
 	})
@@ -199,12 +200,13 @@ func joinGroupAttack(s session.Session, w *ctx) Result {
 // promptAttackForce asks how many of each unit type to commit. Captured live
 // from BRE (docs/dev/bre-screens.md): both the individual and the group picker
 // ask about every type, including ones held at zero — "Send how many Jets?
-// (0; 0)" — and every default is 0, never "send everything".
+// (0; 0)" — and every default is 0, never "send everything". The jets ceiling
+// is what the carriers lift, as in the original (game.FullForce).
 func promptAttackForce(s session.Session, p *game.Empire) game.AttackForce {
 	var f game.AttackForce
 	fmt.Fprint(s, "\n")
 	f.Troopers = promptSuggestedTight(s, "Send how many Troopers?", 0, p.Troopers)
-	f.Jets = promptSuggestedTight(s, "Send how many Jets?", 0, p.Jets)
+	f.Jets = promptSuggestedTight(s, "Send how many Jets?", 0, game.FullForce(p).Jets)
 	f.Tanks = promptSuggestedTight(s, "Send how many Tanks?", 0, p.Tanks)
 	f.Bombers = promptSuggestedTight(s, "Send how many Bombers?", 0, p.Bombers)
 	return f

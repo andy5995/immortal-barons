@@ -223,7 +223,7 @@ func (w *World) aiBuyCarriers(e *Empire) {
 	if price <= 0 {
 		return
 	}
-	need := (e.Jets + JetsPerCarrier - 1) / JetsPerCarrier
+	need := CarriersToLift(e.Jets)
 	short := need - e.Carriers
 	if short <= 0 {
 		return

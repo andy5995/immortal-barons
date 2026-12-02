@@ -524,6 +524,11 @@ func shareOf(n int, frac float64) int {
 	return min(max(int(float64(n)*frac), 0), n)
 }
 
+// keptShare is frac of n, rounded to the nearest and never more than n.
+func keptShare(n int, frac float64) int {
+	return min(max(roundShare(n, frac), 0), n)
+}
+
 // addScore adjusts an empire's Score, never letting it fall below zero.
 func addScore(e *Empire, n int) {
 	e.Score = fitInt(max(int64(e.Score)+int64(n), 0))
@@ -532,6 +537,15 @@ func addScore(e *Empire, n int) {
 // CarrierShortfall is how many more carriers the realm needs before every jet it
 // holds can reach a battle. Zero when its lift already covers them.
 func CarrierShortfall(e *Empire) int {
-	need := (e.Jets + JetsPerCarrier - 1) / JetsPerCarrier
-	return max(need-e.Carriers, 0)
+	return max(CarriersToLift(e.Jets)-e.Carriers, 0)
+}
+
+// CarriersToLift is how many carriers jets need: a part-load still takes a
+// whole carrier. Divided first so a count near MaxUnits cannot wrap.
+func CarriersToLift(jets int) int {
+	n := jets / JetsPerCarrier
+	if jets%JetsPerCarrier > 0 {
+		n++
+	}
+	return n
 }

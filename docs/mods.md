@@ -274,8 +274,9 @@ The percent is of the units still alive after the kills in the same table, so a
 unit a `kill_<unit>` destroyed cannot also be captured. What the percent is of:
 
 - From an attacker, the survivors of the force it sent. Units it held back are
-  safe, and an attacker table cannot capture turrets or carriers, which an
-  attack never sends.
+  safe. An attack never sends turrets, and only an interplanetary attack sends
+  carriers, so an attacker table cannot capture turrets, or carriers on a
+  same-planet attack.
 - From a defender, the survivors among the units that stood in the defense:
   troopers, jets, turrets and tanks. `capture_from_stock = 1` in a `target`
   table widens that to the defender's whole remaining stock, bombers and

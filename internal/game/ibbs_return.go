@@ -65,10 +65,7 @@ func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
 			continue
 		}
 		back := survivorFor(res.Survivors, c.Owner).within(c.AttackForce)
-		e.Troopers += back.Troopers
-		e.Jets += back.Jets
-		e.Tanks += back.Tanks
-		e.Bombers += back.Bombers
+		e.creditForce(back)
 		land := 0
 		if shares != nil {
 			land = shares[i].Land
@@ -167,6 +164,7 @@ func (f AttackForce) within(sent AttackForce) AttackForce {
 		Jets:     clamp(f.Jets, sent.Jets),
 		Tanks:    clamp(f.Tanks, sent.Tanks),
 		Bombers:  clamp(f.Bombers, sent.Bombers),
+		Carriers: clamp(f.Carriers, sent.Carriers),
 	}
 }
 
@@ -371,6 +369,7 @@ func forceLosses(committed, back AttackForce) AttackForce {
 		Jets:     max(committed.Jets-back.Jets, 0),
 		Tanks:    max(committed.Tanks-back.Tanks, 0),
 		Bombers:  max(committed.Bombers-back.Bombers, 0),
+		Carriers: max(committed.Carriers-back.Carriers, 0),
 	}
 }
 

@@ -20,12 +20,17 @@ type AttackForce struct {
 	Jets     int
 	Tanks    int
 	Bombers  int
+	// Carriers are the lift the jets took with them, CarriersToLift(Jets) at
+	// departure. They do not fight, are not chosen by the player, and come home
+	// with the survivors like any other unit. Units leaves them out.
+	Carriers int `json:",omitempty"`
 }
 
 // Empty reports whether no units were committed.
 func (f AttackForce) Empty() bool { return f.Units() == 0 }
 
-// Units counts the whole detachment, whatever the type.
+// Units counts the fighting detachment, whatever the type; the carriers lifting
+// it are not counted.
 func (f AttackForce) Units() int { return f.Troopers + f.Jets + f.Tanks + f.Bombers }
 
 // offense values the detachment by the combat table (trooper 1, jet 2, tank 4).
@@ -433,22 +438,43 @@ type InFlightStrike struct {
 	HeldSince int  `json:",omitempty"`
 }
 
-// commitForce deducts the detachment f from e's army; ErrCantAfford if e lacks
-// any unit type.
-func (e *Empire) commitForce(f AttackForce) error {
+// commitForce deducts the detachment f from e's army, with the carriers its jets
+// need, and returns it with those carriers filled in; ErrCantAfford if e lacks
+// any unit type, ErrJetsNeedCarriers if it lacks the lift. BINARY-VERIFIED,
+// configure_attack_forces (BRE.OVR ovr_02b783): the jets prompt is capped at
+// min(jets, carriers*100) (+0x138..+0x15b), the carriers sent are
+// trunc(jets/100 + 0.99) (+0x1c8..+0x1ed), and they are subtracted beside the
+// other units (+0x6ff..+0x70f).
+func (e *Empire) commitForce(f AttackForce) (AttackForce, error) {
 	if e.Troopers < f.Troopers || e.Jets < f.Jets || e.Tanks < f.Tanks || e.Bombers < f.Bombers {
-		return ErrCantAfford
+		return f, ErrCantAfford
+	}
+	f.Carriers = CarriersToLift(f.Jets)
+	if f.Carriers > e.Carriers {
+		return f, ErrJetsNeedCarriers
 	}
 	e.Troopers -= f.Troopers
 	e.Jets -= f.Jets
 	e.Tanks -= f.Tanks
 	e.Bombers -= f.Bombers
-	return nil
+	e.Carriers -= f.Carriers
+	return f, nil
+}
+
+// creditForce puts a detachment back into e's army, each count held at
+// MaxUnits.
+func (e *Empire) creditForce(f AttackForce) {
+	for _, g := range MilitaryGoods {
+		if g.Force != nil {
+			*g.Count(e) = addUnits(*g.Count(e), max(*g.Force(&f), 0))
+		}
+	}
 }
 
 // CreateGroupAttack starts a new group strike led by e, aimed at targetEmpire
 // on targetBoard, leaving after hours hours (BRE's 12-120 window). e commits the
-// detachment f (deducted from its army); ErrCantAfford if it lacks the units.
+// detachment f (deducted from its army); ErrCantAfford if it lacks the units,
+// ErrJetsNeedCarriers if its carriers cannot lift the jets.
 func (w *World) CreateGroupAttack(e *Empire, targetBoard, targetEmpire string, hours int, f AttackForce) (*GroupAttack, error) {
 	if !w.CanGroupAttack(e) {
 		return nil, ErrGroupAttacksExhausted
@@ -461,7 +487,8 @@ func (w *World) CreateGroupAttack(e *Empire, targetBoard, targetEmpire string, h
 	if e.Gold < cost {
 		return nil, ErrCantAfford
 	}
-	if err := e.commitForce(f); err != nil {
+	f, err := e.commitForce(f)
+	if err != nil {
 		return nil, err
 	}
 	e.Gold -= cost
@@ -504,7 +531,8 @@ func (w *World) CreateIndividualAttack(e *Empire, targetBoard, targetEmpire stri
 	if e.Gold < cost {
 		return 0, ErrCantAfford
 	}
-	if err := e.commitForce(f); err != nil {
+	f, err := e.commitForce(f)
+	if err != nil {
 		return 0, err
 	}
 	e.Gold -= cost
@@ -534,7 +562,8 @@ func (w *World) CreateIndividualAttack(e *Empire, targetBoard, targetEmpire stri
 }
 
 // JoinGroupAttack commits e's detachment f to a pending group attack (before it
-// leaves). ErrCantAfford if e lacks the units.
+// leaves). ErrCantAfford if e lacks the units, ErrJetsNeedCarriers if its
+// carriers cannot lift the jets.
 func (w *World) JoinGroupAttack(e *Empire, id int, f AttackForce) error {
 	for i := range w.GroupAttacks {
 		ga := &w.GroupAttacks[i]
@@ -550,7 +579,8 @@ func (w *World) JoinGroupAttack(e *Empire, id int, f AttackForce) error {
 		if e.Gold < cost {
 			return ErrCantAfford
 		}
-		if err := e.commitForce(f); err != nil {
+		f, err := e.commitForce(f)
+		if err != nil {
 			return err
 		}
 		e.Gold -= cost
@@ -579,6 +609,7 @@ func (g *GroupAttack) addContribution(e *Empire, f AttackForce) {
 			c.Jets += f.Jets
 			c.Tanks += f.Tanks
 			c.Bombers += f.Bombers
+			c.Carriers += f.Carriers
 			c.Tech = tech
 			return
 		}
@@ -618,10 +649,7 @@ func (w *World) DisbandGroupAttackByCoordinator(e *Empire, id int, now time.Time
 			if owner == nil {
 				continue
 			}
-			owner.Troopers += c.Troopers
-			owner.Jets += c.Jets
-			owner.Tanks += c.Tanks
-			owner.Bombers += c.Bombers
+			owner.creditForce(c.AttackForce)
 			// Told, rather than left to find the forces back with no explanation:
 			// this is a planet-politics act by somebody else, the same as the
 			// Gooie being stood down over its builder's head.
@@ -1014,6 +1042,7 @@ func forceOf(cs []Contribution) AttackForce {
 		f.Jets += c.Jets
 		f.Tanks += c.Tanks
 		f.Bombers += c.Bombers
+		f.Carriers += c.Carriers
 	}
 	return f
 }
@@ -1095,7 +1124,9 @@ func unitList(units []unitCount, count func(int) Arg) []Msg {
 }
 
 // survivorsOfFrac returns each contributor's detachment reduced by the fraction
-// the battle actually cost the attacker, for a strike that was fought. A force
+// the battle actually cost the attacker, for a strike that was fought. Each type
+// is rounded, as BRE's resolve_returning_attack does (#380); a lone carrier
+// comes home from a light loss. A force
 // far stronger than the defense is barely touched; an evenly matched one pays
 // close to the full retreat share.
 func survivorsOfFrac(cs []Contribution, lost float64) []Contribution {
@@ -1106,10 +1137,11 @@ func survivorsOfFrac(cs []Contribution, lost float64) []Contribution {
 	out := make([]Contribution, 0, len(cs))
 	for _, c := range cs {
 		out = append(out, Contribution{Owner: c.Owner, Tech: c.Tech, AttackForce: AttackForce{
-			Troopers: shareOf(c.Troopers, keep),
-			Jets:     shareOf(c.Jets, keep),
-			Tanks:    shareOf(c.Tanks, keep),
-			Bombers:  shareOf(c.Bombers, keep),
+			Troopers: keptShare(c.Troopers, keep),
+			Jets:     keptShare(c.Jets, keep),
+			Tanks:    keptShare(c.Tanks, keep),
+			Bombers:  keptShare(c.Bombers, keep),
+			Carriers: keptShare(c.Carriers, keep),
 		}})
 	}
 	return out
@@ -1135,14 +1167,15 @@ func (a RemoteAttack) bombers(d *Empire) int {
 // forces that come home after the strike. Used where no battle was fought (the
 // target had vanished, or was under New Realm Protection).
 func survivorsOf(cs []Contribution, lossPct int) []Contribution {
-	keep := 100 - lossPct
+	keep := float64(100-lossPct) / 100
 	out := make([]Contribution, 0, len(cs))
 	for _, c := range cs {
 		out = append(out, Contribution{Owner: c.Owner, Tech: c.Tech, AttackForce: AttackForce{
-			Troopers: c.Troopers * keep / 100,
-			Jets:     c.Jets * keep / 100,
-			Tanks:    c.Tanks * keep / 100,
-			Bombers:  c.Bombers * keep / 100,
+			Troopers: keptShare(c.Troopers, keep),
+			Jets:     keptShare(c.Jets, keep),
+			Tanks:    keptShare(c.Tanks, keep),
+			Bombers:  keptShare(c.Bombers, keep),
+			Carriers: keptShare(c.Carriers, keep),
 		}})
 	}
 	return out
@@ -1343,10 +1376,7 @@ func (w *World) ReturnLostForces(held map[string]bool) int {
 			if e == nil {
 				continue
 			}
-			e.Troopers += c.Troopers
-			e.Jets += c.Jets
-			e.Tanks += c.Tanks
-			e.Bombers += c.Bombers
+			e.creditForce(c.AttackForce)
 			e.addEvent(say("No word came back from {board}. Your force sent against {target} has come home: {units}.",
 				"board", f.TargetBoard, "target", strikeAim(f), "units", unitList(attackUnits(c.AttackForce), comma[int])))
 		}

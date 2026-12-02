@@ -153,7 +153,7 @@ func TestJoinGroupAttackDrawsTheTableAndJoins(t *testing.T) {
 	var slot int
 	commitOnFile(t, cfg, func(w *game.World) {
 		leader := w.AddHuman("leader", "Leaderland")
-		leader.Troopers, leader.Jets = 500_000, 20_000
+		leader.Troopers, leader.Jets, leader.Carriers = 500_000, 20_000, 200
 		leader.Gold = 10_000_000 // the strike is charged for (#252)
 		w.GameDay = 0
 		// A game's worth of ids already spent, so the party's own ID is four

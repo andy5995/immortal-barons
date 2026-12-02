@@ -43,8 +43,9 @@ type Good struct {
 	// one; gold is the exception the trade code handles beside the loop, since
 	// it alone is held in money width.
 	Basket func(b *TradeBasket) *int
-	// Force points at an attack detachment's number of it. Nil for a good an
-	// interplanetary attack cannot carry (turrets, carriers, agents, food).
+	// Force points at an attack detachment's number of it. Nil for a good no
+	// attack sends (turrets, agents, food). Carriers go only with an
+	// interplanetary strike's jets.
 	Force func(f *AttackForce) *int
 	// Price is a good whose price follows a rule of its own rather than the
 	// walk — the covert agent's, which climbs with the realm's age. Nil for the
@@ -133,6 +134,7 @@ var (
 		Count:      func(e *Empire) *int { return &e.Carriers },
 		Prod:       func(e *Empire) *int { return &e.ProdCarriers },
 		Made:       func(e *Empire) *int { return &e.MadeCarriers },
+		Force:      func(f *AttackForce) *int { return &f.Carriers },
 		Basket:     func(b *TradeBasket) *int { return &b.Carriers },
 		Stored:     func(p *Prices) *int { return &p.Carrier },
 		WalkTag:    "carrier",

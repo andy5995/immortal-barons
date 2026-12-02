@@ -630,7 +630,8 @@ type battleForces struct {
 	allies []allyDetachment
 }
 
-// survivingForce is what is left of the committed force f after losses l.
+// survivingForce is what is left of the committed force f after losses l. Same
+// planet only: l has no carriers because such an attack sends none.
 func survivingForce(f AttackForce, l UnitLoss) unitCounts {
 	lost := AttackForce{Troopers: l.Troopers, Jets: l.Jets, Tanks: l.Tanks, Bombers: l.Bombers}
 	var u unitCounts
