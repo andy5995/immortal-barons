@@ -628,3 +628,24 @@ func TestCasualtyListsGroupFigures(t *testing.T) {
 		t.Errorf("attacker casualties = %q, want %q", got, want)
 	}
 }
+
+// The carriers' lift is never formed as carriers × JetsPerCarrier, which wraps
+// negative on a 32-bit build past about 21.4 million carriers. Run under
+// GOARCH=386 to see the difference.
+func TestUsableJetsDoesNotWrap(t *testing.T) {
+	for _, c := range []struct{ jets, carriers, want int }{
+		{MaxUnits, 25_000_000, MaxUnits},
+		{MaxUnits, 21_474_837, MaxUnits},
+		{MaxUnits, 21_474_836, 2_147_483_600},
+		{MaxUnits, 0, 0},
+		{1_000, 3, 300},
+		{1_000, 10, 1_000},
+		{1_001, 10, 1_000},
+		{0, 0, 0},
+	} {
+		e := &Empire{Jets: c.jets, Carriers: c.carriers}
+		if got := UsableJets(e); got != c.want {
+			t.Errorf("%d jets, %d carriers: UsableJets = %d, want %d", c.jets, c.carriers, got, c.want)
+		}
+	}
+}

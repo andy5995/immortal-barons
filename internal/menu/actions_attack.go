@@ -187,7 +187,7 @@ func regularAttack(s session.Session, w *ctx) Result {
 	// transport). Held-back units stay home and out of harm's way. clampTo in
 	// Attack re-checks against the reloaded empire, so a concurrent change is safe.
 	p := w.Player()
-	usableJets := min(p.Jets, p.Carriers*game.JetsPerCarrier)
+	usableJets := game.UsableJets(p)
 	// The four counts are shortened (numfmt.Short) — the original's
 	// create_individual_attack runs each through the same helper its score table
 	// uses. The prompts below still quote the exact figure, because that is the
@@ -227,7 +227,7 @@ func regularAttack(s session.Session, w *ctx) Result {
 		// concurrent node's strike thinned them meanwhile, clampTo in Attack sends
 		// only what remains — note it so the player learns the numbers moved.
 		trimmed = force.Troopers > p.Troopers || force.Tanks > p.Tanks ||
-			force.Bombers > p.Bombers || force.Jets > min(p.Jets, p.Carriers*game.JetsPerCarrier)
+			force.Bombers > p.Bombers || force.Jets > game.UsableJets(p)
 		// The captured land arrives as Coastal; park it untyped in the same save
 		// so the picker below types it (#58) and a dropped session cannot lose it.
 		report, captured = w.World.Attack(p, d, force)
