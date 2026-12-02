@@ -350,8 +350,14 @@ func (w *World) StampOutbox() {
 		w.Outbox[i].Protocol = Protocol
 		w.Outbox[i].Ruleset = w.RulesetFingerprint()
 		w.Outbox[i].FromNode = w.NodeNumber(w.Config.BoardID)
+		// A node number already set (a reply, from its sender's packet) stands
+		// when the roster cannot place the name; clearing it would send the
+		// packet to every board. Only the FTN transport routes by the number;
+		// per-node outbound directories still go by the name.
 		if w.Outbox[i].ToBoard != "" {
-			w.Outbox[i].ToNode = w.NodeNumber(w.Outbox[i].ToBoard)
+			if n := w.NodeNumber(w.Outbox[i].ToBoard); n != 0 {
+				w.Outbox[i].ToNode = n
+			}
 		}
 		if w.Outbox[i].Seq == 0 {
 			w.Outbox[i].Seq = w.NextSeq()

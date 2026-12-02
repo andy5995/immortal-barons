@@ -402,3 +402,26 @@ func TestForwardPacketKeepsFieldsThisBuildDoesNotKnow(t *testing.T) {
 		}
 	}
 }
+
+// A board whose roster does not know the sender's name still answers it by the
+// node number the sender stamped. With the number cleared, the answer was sent
+// to every board and the strike's owner never heard back.
+func TestAReplyToAnUnrosteredNameGoesBackByNode(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.BoardID, cfg.LeagueNumber = "Alpha BBS", 100
+	w := NewWorldSeed(cfg, 1)
+	w.LeagueNodes = []LeagueNode{{Number: 1, Name: "Alpha BBS", Hosts: []int{2}}, {Number: 2, Name: "Bravo BBS"}}
+
+	reply := w.ApplyPacket(Packet{
+		FromBoard: "Bravo Renamed BBS", FromNode: 2, Seq: 1, League: 100, Protocol: Protocol,
+		TradeDeals: []IPTradeDeal{{ID: 7, FromEmpire: "Sender", FromBoard: "Bravo Renamed BBS", ToEmpire: "Nobody Here"}},
+	})
+	if len(reply.TradeReceipts) != 1 {
+		t.Fatalf("reply = %+v, want the trade receipt", reply)
+	}
+	w.Outbox = append(w.Outbox, reply)
+	w.StampOutbox()
+	if got := w.Outbox[0].ToNode; got != 2 {
+		t.Errorf("reply ToNode = %d, want 2, the sender's node", got)
+	}
+}
