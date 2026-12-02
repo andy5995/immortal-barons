@@ -676,15 +676,7 @@ func TestRunInValidatesAndDeletesStoredAttach(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	attachment := filepath.Join(data, "transport-in", "10000001.BRP")
-	if err := os.WriteFile(attachment, body, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	messageConfig := Config{OutgoingNetmailDir: filepath.Join(data, "transport-in"), SubjectMode: SubjectBasename}
-	message, err := createFileAttach(messageConfig, attachment, Address{Zone: 1, Net: 229, Node: 100}, Address{Zone: 1, Net: 229, Node: 200})
-	if err != nil {
-		t.Fatal(err)
-	}
+	attachment, message := deliverAttach(t, data, body, Address{Zone: 1, Net: 229, Node: 100}, Address{Zone: 1, Net: 229, Node: 200})
 	result, err := RunIn(data)
 	if err != nil {
 		t.Fatal(err)
@@ -697,6 +689,61 @@ func TestRunInValidatesAndDeletesStoredAttach(t *testing.T) {
 			t.Errorf("consumed attach file remains at %s: %v", path, err)
 		}
 	}
+}
+
+// A hub relays a raw packet verbatim, so the envelope comes from the hub while
+// the packet names the board that wrote it. That is not a mismatch.
+func TestRunInTakesARawPacketRelayedByAHub(t *testing.T) {
+	data := newBundledSetup(t, "Charlie BBS", "")
+	raw, _ := json.Marshal(game.Packet{FromBoard: "Bravo BBS", ToBoard: "Charlie BBS", FromNode: 2, ToNode: 3, Seq: 12, League: 100})
+	deliverAttach(t, data, raw, Address{Zone: 1, Net: 229, Node: 100}, Address{Zone: 1, Net: 229, Node: 300})
+	result, err := RunIn(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Delivered != 1 {
+		t.Fatalf("delivered = %d, warnings=%v", result.Delivered, result.Warnings)
+	}
+}
+
+// A bundle names its transmitting hop, so an envelope from any other board is
+// still refused.
+func TestRunInRefusesABundleFromTheWrongEnvelope(t *testing.T) {
+	data := newBundledSetup(t, "Charlie BBS", "")
+	raw, _ := json.Marshal(game.Packet{FromBoard: "Bravo BBS", ToBoard: "Charlie BBS", FromNode: 2, ToNode: 3, Seq: 12, League: 100})
+	var packet game.Packet
+	if err := json.Unmarshal(raw, &packet); err != nil {
+		t.Fatal(err)
+	}
+	body, _, err := makeBundle(2, "attach", []transportEntry{{Name: "mail.brp", Raw: raw, Packet: packet, Route: []int{2}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	deliverAttach(t, data, body, Address{Zone: 1, Net: 229, Node: 100}, Address{Zone: 1, Net: 229, Node: 300})
+	result, err := RunIn(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Delivered != 0 || !strings.Contains(strings.Join(result.Warnings, "\n"), "stored-message origin") {
+		t.Fatalf("delivered = %d, warnings=%v; want the bundle refused", result.Delivered, result.Warnings)
+	}
+}
+
+// deliverAttach puts body in the transport inbound with a stored-message
+// envelope from origin to destination, as a mailer leaves a file attach, and
+// returns both paths.
+func deliverAttach(t *testing.T, data string, body []byte, origin, destination Address) (attachment, message string) {
+	t.Helper()
+	attachment = filepath.Join(data, "transport-in", "10000001.BRP")
+	if err := os.WriteFile(attachment, body, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	messageConfig := Config{OutgoingNetmailDir: filepath.Join(data, "transport-in"), SubjectMode: SubjectBasename}
+	message, err := createFileAttach(messageConfig, attachment, origin, destination)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return attachment, message
 }
 
 func TestRunInForwardsOpaquePacketAtHub(t *testing.T) {
