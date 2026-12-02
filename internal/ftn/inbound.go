@@ -353,9 +353,12 @@ func ingestTransportFile(root string, board game.Config, dataDir string, transpo
 	if manifest.Format == bundleFormat && (!hasTransmitter || nodeByNumber(nodes, transmitter) == nil) {
 		return fmt.Errorf("bundle transmitting hop is not in the roster")
 	}
+	// A raw packet names only the board that wrote it, not the hub that relayed
+	// it, so its envelope origin can rightly differ. The game checks the packet's
+	// own origin, as it does for one that arrives with no envelope.
 	if sender != (Address{}) {
 		node := nodeByAddress(nodes, sender)
-		if node == nil || hasTransmitter && transmitter != node.Number {
+		if node == nil || manifest.Format == bundleFormat && hasTransmitter && transmitter != node.Number {
 			return fmt.Errorf("bundle transmitter does not match its stored-message origin")
 		}
 	}
