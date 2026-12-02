@@ -111,20 +111,22 @@ func holdPacket(dataDir, path string) error {
 
 // releaseHeld moves every held packet this build can now read back into the
 // inbound directory, and reports how many moved. The ones it still cannot read
-// stay put.
+// stay put, until they are older than maxAge; those are deleted and named in
+// expired, so the sysop learns what was never applied.
 //
 // Moving them back rather than applying them here is deliberate: they then go
 // through the ordinary inbound path, so the league check, the duplicate check,
 // the addressing check and both signature checks all apply exactly as they would
 // have on the day the packet arrived. A second, shorter path into the world is
 // how a check gets skipped by accident.
-func releaseHeld(dataDir, inboundDir string, maxAge time.Duration) (int, error) {
-	var moved int
-	err := eachHeldPacket(dataDir, func(path string, e os.DirEntry, p *game.Packet) {
+func releaseHeld(dataDir, inboundDir string, maxAge time.Duration) (moved int, expired []string, err error) {
+	err = eachHeldPacket(dataDir, func(path string, e os.DirEntry, p *game.Packet) {
 		// Age it out first, so a packet that will never verify cannot be
 		// released, re-refused and re-held on every run forever.
 		if info, err := e.Info(); err == nil && time.Since(info.ModTime()) > maxAge {
-			os.Remove(path)
+			if os.Remove(path) == nil {
+				expired = append(expired, e.Name())
+			}
 			return
 		}
 		if p == nil || !game.SpeaksOurProtocol(p.Protocol) {
@@ -135,7 +137,7 @@ func releaseHeld(dataDir, inboundDir string, maxAge time.Duration) (int, error) 
 		}
 		moved++
 	})
-	return moved, err
+	return moved, expired, err
 }
 
 // protocolHeldBoards names the boards whose traffic this board is holding for a
