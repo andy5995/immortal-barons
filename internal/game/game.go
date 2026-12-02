@@ -441,7 +441,11 @@ type World struct {
 	//
 	// LedgerGen counts the saves of the world and ledger as a pair, and belongs
 	// to the store (store.Save), which writes it into both files.
+	// LedgerRestart is the store's too: the log line for a ledger it had to
+	// restart on load, written by the save that keeps the restart, so a load
+	// nothing saves logs nothing.
 	LedgerGen       uint64              `json:"-"`
+	LedgerRestart   string              `json:"-"`
 	OutSeq          uint64              `json:"-"`
 	BattleSeq       int                 `json:"-"`
 	HighSeq         map[string]uint64   `json:"-"`
