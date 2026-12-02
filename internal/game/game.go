@@ -466,7 +466,7 @@ type World struct {
 	// it reported it from: a board updated while frozen reports again, so the
 	// Coordinator learns which version each board is now running. QuietBoards
 	// is the Coordinator's record of every board's report.
-	FreezeSerial     int               `json:",omitempty"`
+	FreezeSerial     uint64            `json:",omitempty"`
 	Frozen           bool              `json:",omitempty"`
 	FreezeMessage    string            `json:",omitempty"`
 	FrozenAt         time.Time         `json:",omitzero"`

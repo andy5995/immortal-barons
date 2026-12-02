@@ -34,7 +34,7 @@ import (
 // LeagueFreeze is the Coordinator's order to freeze or thaw the league. Serial
 // increases with every order, so a board can tell a new one from a replay.
 type LeagueFreeze struct {
-	Serial  int
+	Serial  uint64
 	Frozen  bool
 	Message string `json:",omitempty"` // shown to callers while frozen
 }
@@ -44,7 +44,7 @@ type LeagueFreeze struct {
 // answers, so a report left over from an earlier freeze is ignored. QuietSince
 // is a StoredStamp, the form every instant crossing between boards takes.
 type QuietReport struct {
-	Serial     int
+	Serial     uint64
 	QuietSince string
 }
 
@@ -73,7 +73,7 @@ func (w *World) DeclareLeagueFreeze(frozen bool, message string) error {
 	// ledger, which no reset touches, so it keeps rising when the Coordinator's
 	// board resets and every member still sees each new order as newer.
 	p := Packet{FromBoard: w.Config.BoardID, Date: w.LastMaintDate, Seq: w.NextSeq()}
-	f := &LeagueFreeze{Serial: int(p.Seq), Frozen: frozen, Message: message}
+	f := &LeagueFreeze{Serial: p.Seq, Frozen: frozen, Message: message}
 	p.Freeze = f
 	if err := w.SignAsCoordinator(&p); err != nil {
 		return err
