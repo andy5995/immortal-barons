@@ -371,7 +371,8 @@ routing manifest — a receiver rebuilds the route from the packet's own origin
 and learns nothing about which peers a broadcast already reached, bounded by
 the hop limit and by replay detection instead. That is exactly how the
 transport behaved before bundles existed, and it is the price of reaching a
-board that cannot read one.
+board that cannot read one. A board that passes a raw packet on raises its
+`Hops`, so the hop limit holds without a manifest.
 
 **On a routed league only the Coordinator has to do anything.** Every member
 sends it plain packets already, and its unwrap step reads those whatever they

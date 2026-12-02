@@ -536,7 +536,16 @@ func buildInboundReceipt(dir, id, source, envelope, via string, entries []transp
 				}
 				rawTarget.BundleFile = fmt.Sprintf("target-%03d-%03d.raw", number, i)
 				rawTarget.Packets = entryNames([]transportEntry{entry})
-				if err := replaceFileAtomic(filepath.Join(dir, rawTarget.BundleFile), entry.Raw, 0o644); err != nil {
+				// A bare file has no route to carry, so the hops it has made go
+				// into the packet's own Hops, or a loop that never passes its
+				// origin would never end.
+				p := entry.Packet
+				p.Hops = transportHops(entry)
+				body, err := game.RelayBytes(p, entry.Raw)
+				if err != nil {
+					return receipt, err
+				}
+				if err := replaceFileAtomic(filepath.Join(dir, rawTarget.BundleFile), body, 0o644); err != nil {
 					return receipt, err
 				}
 				receipt.Targets = append(receipt.Targets, rawTarget)

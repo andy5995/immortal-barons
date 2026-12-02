@@ -152,7 +152,9 @@ Every ZIP member CRC must pass before any entry is published. Readers reject:
 Each manifest entry supplies transport state for the packet member at the
 same ZIP order position; it does not repeat the member name. A member is decoded as
 `game.Packet` to validate its shape, derive its canonical filename, and choose a
-route. Its raw bytes are copied unchanged when delivered or forwarded.
+route. Its raw bytes are copied unchanged when delivered or forwarded in a
+bundle. Forwarded to a raw peer, it goes out with `Hops` set to the hops it has
+made, since a bare file has no route to carry them.
 
 - `delivery` records only the distinction the receiver needs. An `attach`
   bundle waits for a matching validated `.msg`; a `direct` obox or BSO bundle is

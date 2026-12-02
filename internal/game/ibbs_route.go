@@ -185,7 +185,7 @@ func (w *World) ForwardPacket(p Packet, raw []byte) bool {
 		return false
 	}
 	p.Hops++
-	out, err := relayBytes(p, raw)
+	out, err := RelayBytes(p, raw)
 	if err != nil {
 		w.noteSysop("A packet from %s for %s was destroyed: it could not be re-encoded to pass on (%v).",
 			p.FromBoard, p.ToBoard, err)
@@ -195,10 +195,10 @@ func (w *World) ForwardPacket(p Packet, raw []byte) bool {
 	return true
 }
 
-// relayBytes is raw with its Hops set to p.Hops, every other field kept
+// RelayBytes is raw with its Hops set to p.Hops, every other field kept
 // exactly, known to this build or not. The keys come back sorted, which is
 // harmless: a receiver verifies what it decodes, never the bytes as sent.
-func relayBytes(p Packet, raw []byte) (json.RawMessage, error) {
+func RelayBytes(p Packet, raw []byte) (json.RawMessage, error) {
 	if raw == nil {
 		return json.Marshal(p)
 	}
