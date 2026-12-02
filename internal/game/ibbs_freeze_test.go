@@ -1,6 +1,7 @@
 package game
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -355,6 +356,26 @@ func TestAFreezeAfterTheCoordinatorResetsStillApplies(t *testing.T) {
 	if !m.Frozen || m.FreezeMessage != "again" || m.FreezeSerial <= before {
 		t.Errorf("frozen=%v message=%q serial %d (was %d): the freeze after the reset was dropped",
 			m.Frozen, m.FreezeMessage, m.FreezeSerial, before)
+	}
+}
+
+// A Coordinator whose packet numbers restarted from the clock (the packet
+// ledger was lost) numbers its orders far past 2^32, and every board must still
+// read and obey one, a 32-bit build included.
+func TestAFreezeNumberedPastThirtyTwoBitsApplies(t *testing.T) {
+	lc, m := freezePair(t)
+	lc.OutSeq = 1 << 50
+	data, err := json.Marshal(declare(t, lc, true, "", "BravoBBS"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var p Packet
+	if err := json.Unmarshal(data, &p); err != nil {
+		t.Fatalf("the member could not read the order: %v", err)
+	}
+	m.ApplyPacket(p)
+	if !m.Frozen || m.FreezeSerial != 1<<50+1 {
+		t.Errorf("frozen=%v serial=%d; want the order numbered %d applied", m.Frozen, m.FreezeSerial, uint64(1<<50+1))
 	}
 }
 
