@@ -71,3 +71,12 @@ jobs:
           docker tag "$REF" "${REF%:*}:latest"
           docker push "$REF"
           docker push "${REF%:*}:latest"
+
+      # Every docker/ change publishes a new content tag. Keep the newest ten;
+      # a branch whose tag was removed builds the image itself.
+      - name: Prune old images
+        uses: actions/delete-package-versions@v5
+        with:
+          package-name: immortal-barons-rig
+          package-type: container
+          min-versions-to-keep: 10
