@@ -24,6 +24,7 @@ time goes.
 | `internal/game` harness | "is this number right", "what does the engine do to a world" | milliseconds |
 | `internal/menu` scripted session | "what does a PLAYER get" — every gate, prompt and refusal | milliseconds |
 | Scripted two-board league | "does this inter-BBS feature move a packet" | a minute |
+| `internal/leaguetest` (`go test`) | "does an inter-BBS flow survive lost, late or misrouted packets" — real store, ledger and planetary step over N boards with a fake mailer | milliseconds |
 | Live BBS boards | "does a real sysop's setup work end to end" | tens of minutes, and a configured rig |
 
 **Pick between the first two by where the rule lives, and the engine enforces
