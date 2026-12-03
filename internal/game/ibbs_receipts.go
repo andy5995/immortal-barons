@@ -47,8 +47,12 @@ type Await struct {
 	// Heard says a packet from the board has arrived since this one went out,
 	// so the board is still sending and a packet it never confirms was lost
 	// rather than gone quiet with it.
-	Heard   bool `json:",omitempty"`
-	Resends int  `json:",omitempty"` // how many times it has been sent again
+	Heard bool `json:",omitempty"`
+	// Strikes are the in-flight items (InFlightStrike.ID) the packet carries.
+	// The lost-forces timer does not give one back while its packet is still
+	// waited for, since a resend may yet deliver it.
+	Strikes []int `json:",omitempty"`
+	Resends int   `json:",omitempty"` // how many times it has been sent again
 }
 
 // destinations are the boards packet p goes to: its addressee, or for an
@@ -149,8 +153,40 @@ func (w *World) awaitReceipt(p Packet) {
 		if w.Awaiting[d] == nil {
 			w.Awaiting[d] = map[uint64]Await{}
 		}
-		w.Awaiting[d][p.Seq] = Await{Sent: Recorded(timeNow()), After: p.Seq}
+		w.Awaiting[d][p.Seq] = Await{Sent: Recorded(timeNow()), After: p.Seq, Strikes: strikesIn(p)}
 	}
+}
+
+// strikesIn lists the in-flight items packet p carries, by their IDs.
+func strikesIn(p Packet) []int {
+	var ids []int
+	for _, a := range p.Attacks {
+		ids = append(ids, a.ID)
+	}
+	for _, t := range p.Terrors {
+		ids = append(ids, t.ID)
+	}
+	for _, s := range p.SpecialOps {
+		ids = append(ids, s.ID)
+	}
+	for _, b := range p.TradeBids {
+		ids = append(ids, b.ID)
+	}
+	for _, d := range p.TradeDeals {
+		ids = append(ids, d.ID)
+	}
+	return ids
+}
+
+// strikeAwaited says whether the packet carrying in-flight item id to board is
+// still waiting for a receipt.
+func (w *World) strikeAwaited(board string, id int) bool {
+	for _, a := range w.Awaiting[board] {
+		if slices.Contains(a.Strikes, id) {
+			return true
+		}
+	}
+	return false
 }
 
 // noteReceipts reads the answer on p, a packet just applied: each packet of

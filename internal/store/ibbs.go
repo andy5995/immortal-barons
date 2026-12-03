@@ -163,6 +163,10 @@ func RunPlanetary(w *game.World, inboundDir, outboundDir string, verbose bool, s
 		run.Frozen = true
 		run.Bulletins = 0 // synced to disk, but nothing is broadcast while frozen
 	} else {
+		// Before the timer, so a packet given up on this run frees the strike
+		// it carries on this run too. Not while frozen: a frozen board sends
+		// nothing but its quiet report.
+		resendLost(w, outboundDir, game.Now())
 		// After the inbound packets, so a result that arrived this run is never
 		// overtaken by the recovery timer.
 		// A board whose packets are held for a protocol difference is stalled, not
@@ -186,8 +190,6 @@ func RunPlanetary(w *game.World, inboundDir, outboundDir string, verbose bool, s
 		// never reported as quiet.
 		w.NoteSilentLinks(time.Now())
 		w.NoteUnansweredProbes(time.Now())
-		// Not while frozen: a frozen board sends nothing but its quiet report.
-		resendLost(w, outboundDir, game.Now())
 		w.ExportAnnihilatorStatus()
 	}
 	run.Forwarded = len(w.Transit)

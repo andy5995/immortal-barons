@@ -110,45 +110,54 @@ func TestStrikeRoundTripAcrossAMesh(t *testing.T) {
 	}
 }
 
-// A lost attack packet is not noticed until the lost-forces timer runs out:
-// with the default LostForcesDays of 2 the force comes home on the third game
-// day after the launch day, and not before. The mailer loses every copy, so
-// the resends of #393 never get through and the timer is still what ends it.
+// A lost attack packet is not noticed until the lost-forces timer runs out,
+// and the timer waits while the packet is still being sent again (#393): the
+// far board must never act on a strike whose force is already home. The mailer
+// loses every copy, so the resends never get through, the sender gives up on
+// the packet, and the timer then brings the force home.
 func TestLostAttackPacketReturnsForcesByTheTimer(t *testing.T) {
 	// The wait is set here, not taken from the default, so the days below
 	// follow from this line.
 	l, launched := strikeLeague(t, 3, Configure(func(c *game.Config) { c.LostForcesDays = 2 }))
 	l.Lose(attackPacket)
 
-	for day := 1; day <= 3; day++ {
+	home, gaveUp := 0, false
+	for day := 1; day <= 8 && home == 0; day++ {
 		l.Day()
-		n, e, last := alice(l)
+		for _, n := range l.Board(0).LastRun.Notices {
+			gaveUp = gaveUp || strings.Contains(n, "even sent 2 more times")
+		}
+		n, e, _ := alice(l)
 		var gameDay int
 		l.Board(0).Read(func(w *game.World) { gameDay = w.GameDay })
 		if gameDay != launched+day {
 			t.Fatalf("day %d: board A is on game day %d, want %d", day, gameDay, launched+day)
 		}
-		if day < 3 {
-			if n != 1 {
-				t.Fatalf("game day launch+%d: %d in flight, want the strike still out", day, n)
-			}
-			if e.Troopers != 500_000 {
-				t.Fatalf("game day launch+%d: alice holds %d troopers, want the 500000 left at home", day, e.Troopers)
-			}
+		if n == 0 {
+			home = day
 			continue
 		}
-		if n != 0 {
-			t.Fatalf("game day launch+3: %d still in flight, want the timer to have returned them", n)
+		if e.Troopers != 500_000 {
+			t.Fatalf("game day launch+%d: alice holds %d troopers with the strike still out, want 500000", day, e.Troopers)
 		}
-		if !strings.Contains(last, "No word came back from Board B") {
-			t.Errorf("alice's report should be the lost-forces notice:\n%s", last)
-		}
-		if end := lastStrikeEnd(l); !end.Timer || end.TargetBoard != "Board B" {
-			t.Errorf("StrikeEnds says %+v, want the strike on Board B ended by the timer", end)
-		}
-		if e.Troopers != 1_000_000 || e.Tanks != 10_000 {
-			t.Errorf("alice holds %d troopers and %d tanks, want all 1000000 and 10000 back", e.Troopers, e.Tanks)
-		}
+	}
+	// Each resend here takes two game days to judge, one each way, so the
+	// sender gives up on day 7 and the timer, long overdue, ends it that run.
+	if home != 7 {
+		t.Fatalf("the force came home on game day launch+%d, want 7: when the two resends were given up", home)
+	}
+	if !gaveUp {
+		t.Error("board A's sysop was not told the attack packet never arrived")
+	}
+	_, e, last := alice(l)
+	if !strings.Contains(last, "No word came back from Board B") {
+		t.Errorf("alice's report should be the lost-forces notice:\n%s", last)
+	}
+	if end := lastStrikeEnd(l); !end.Timer || end.TargetBoard != "Board B" {
+		t.Errorf("StrikeEnds says %+v, want the strike on Board B ended by the timer", end)
+	}
+	if e.Troopers != 1_000_000 || e.Tanks != 10_000 {
+		t.Errorf("alice holds %d troopers and %d tanks, want all 1000000 and 10000 back", e.Troopers, e.Tanks)
 	}
 	// The mailer loses every copy, so the resends of #393 never get through
 	// and the timer is still what ends the strike.
