@@ -1,0 +1,64 @@
+# Integration rig
+
+A Docker image that runs Immortal Barons leagues over real transports, so the
+FTN and nova code is exercised by real mailers and not only by the in-process
+harness (`internal/leaguetest`). Each run generates its boards in a temporary
+directory inside the container; the image holds no keys or game data.
+
+The image holds only the tools ([binkd](https://github.com/pgul/binkd),
+[nova-hub](https://github.com/lime-red/nova-hub) and
+[nova-client](https://github.com/lime-red/nova-client)). The game and
+`rigseed` are NOT in it: they are mounted from `docker/bin`, so the rig always
+tests your checkout. Needs Go, Docker and the Compose plugin. From this
+directory:
+
+    rig/build-bins.sh                              # again after changing Go code
+    docker compose run --rm rig                    # the binkd rig
+    RIG_TRANSPORT=nova docker compose run --rm rig
+    RIG_TRANSPORT=all docker compose run --rm rig  # binkd, negative control, nova
+
+`docker compose build` builds the image from this checkout; without a build it
+pulls `ghcr.io/andy5995/immortal-barons-rig:latest`. CI tags the image by its
+inputs, `docker-<hash>` of the `docker/` tree and `.dockerignore`, and every run
+uses the tag for its own checkout, building it if it is not published; trunk
+also publishes it as `:latest`. The image is amd64 only. Settings are in
+`env.example`; copy it to `.env` to change them. The rig exits non-zero on any
+failure and gives up after `RIG_BINKD_LIMIT` / `RIG_NOVA_LIMIT` seconds.
+
+## What each rig proves
+
+**binkd** (about 7 seconds). Three boards, each with its own data directory and
+its own binkd, in a star: node 1 is the Coordinator and hosts nodes 2 and 3.
+IB's FTN transport hands bundles to binkd through BSO outbound (`Link N BSO`),
+binkd carries them over localhost, and the receiver's `-maint` unwraps them.
+Days 0 to 2 settle the league, then two strikes are launched (node 1 to node 3,
+and node 2 to node 3 relayed through node 1) and days run until both are home,
+usually day 5. It passes when every binkd both sent and received, every board's
+`-lastpacket` shows a packet from each other board, every board passes
+`-league-check` at the end, and both strikes came home with a result packet
+rather than the lost-forces timer.
+
+**binkd-lossy**. The negative control: the same run with every file queued for
+node 3 removed after the strikes launch. It must fail, and because the forces
+came home by the timer. If it passes, the check above cannot fail.
+
+**nova**. The same three-board league run by nova-hub and nova-client, pinned to
+upstream commits in the Dockerfile. The hub holds node 1; the clients upload and
+download over HTTP. It passes on the same checks as binkd, plus a strike from a
+member and one from the hub.
+
+## Working on it
+
+The scripts are in `rig/`, and `rigseed/` is a small test-only Go command that
+founds realms and launches strikes through the real store, because the game has
+no non-interactive way to do either. A failed run leaves its directory in
+`/tmp` inside the container; set `RIG_OUTPUT_DIR` to a host path to read it.
+Rebuild the image after changing any script (they are copied in); rebuild the
+binaries with `rig/build-bins.sh` after changing Go code. The rig fails at once,
+naming the path, when the binaries are not mounted.
+
+The image is published only when `docker/**` or the workflow changes; CI builds
+the binaries on every relevant change and mounts them into it.
+
+The hub's `requirements.txt` pins `sr-harness` from a private git server, so the
+Dockerfile removes that line. The hub imports it only for DOS games.

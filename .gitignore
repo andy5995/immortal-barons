@@ -40,3 +40,7 @@ BRE.OVR
 brev988.exe
 MEMDUMP.BIN
 LOGCPU.TXT
+
+# Local compose settings (docker/env.example is the tracked template)
+/docker/.env
+/docker/bin/

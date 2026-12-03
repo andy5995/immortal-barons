@@ -1,0 +1,42 @@
+# Integration-test rig. From this directory:
+#
+#   rig/build-bins.sh            # builds ./bin/immortal-barons and ./bin/rigseed
+#   cp env.example .env          # optional; every setting has a default
+#   docker compose run --rm rig  # RIG_TRANSPORT picks what runs
+#
+# or one-off:  RIG_TRANSPORT=nova docker compose run --rm rig
+x-logging: &rig_logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  rig:
+    image: ${IB_RIG_IMAGE:-ghcr.io/andy5995/immortal-barons-rig:latest}
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    # binkd, binkd-lossy, nova or all. The image's entrypoint is `rig`.
+    command: ["${RIG_TRANSPORT:-binkd}"]
+    # A reaper for the binkd and hub processes a failed run can leave behind.
+    init: true
+    environment:
+      - BINKD_LIMIT=${RIG_BINKD_LIMIT:-300}
+      - NOVA_LIMIT=${RIG_NOVA_LIMIT:-300}
+    # Each run builds its boards under /tmp. Keeping /tmp in a volume lets you
+    # read the logs of a failed run afterwards (docker compose run --rm
+    # --entrypoint sh rig); the rig never reuses a directory.
+    volumes:
+      - "${RIG_BIN_DIR:-./bin}:/ib/bin:ro"
+      - "${RIG_OUTPUT_DIR:-rig_output}:/tmp"
+    # The rig talks only over loopback inside the container.
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging: *rig_logging
+
+volumes:
+  rig_output:

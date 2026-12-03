@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# rig binkd | rig binkd-lossy | rig nova | rig all
+# Runs the integration rigs inside the container. Exit status is non-zero on
+# any failure; each rig has a hard time limit.
+set -uo pipefail
+set -m
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+. "$here/lib.sh"
+. "$here/binkd.sh"
+. "$here/nova.sh"
+trap cleanup_pids EXIT
+
+for f in "$IB" "$SEED"; do
+	[ -x "$f" ] || die "$f is missing or not executable: mount the binaries at $BIN_DIR (docker/rig/build-bins.sh builds them)"
+done
+
+BINKD_LIMIT=${BINKD_LIMIT:-300}
+NOVA_LIMIT=${NOVA_LIMIT:-300}
+
+# Job control gives each rig its own process group, and the rig itself turns it
+# off again so its binkd servers and the nova hub share that group. A timeout
+# then kills the group, and nothing outlives a timed-out run.
+run_bounded() { # SECONDS FUNCTION
+	local limit=$1 fn=$2
+	( set +m; trap cleanup_pids EXIT; "$fn" ) &
+	local pid=$! waited=0
+	while kill -0 "$pid" 2>/dev/null; do
+		if ((waited >= limit)); then
+			kill -- -"$pid" 2>/dev/null
+			wait "$pid" 2>/dev/null
+			die "$fn exceeded ${limit}s"
+		fi
+		sleep 1
+		((waited++))
+	done
+	wait "$pid"
+}
+
+case ${1:-all} in
+binkd) run_bounded "$BINKD_LIMIT" binkd_rig ;;
+nova) run_bounded "$NOVA_LIMIT" nova_rig ;;
+binkd-lossy)
+	# Negative control: files are removed in transit, so the rig MUST fail, and
+	# fail because the strikes came home by the lost-forces timer.
+	out=$(RIG_DROP=1 run_bounded "$BINKD_LIMIT" binkd_rig 2>&1) && { echo "$out"; die "negative control: the rig passed with packets lost"; }
+	echo "$out" | tail -5
+	grep -q 'lost-forces timer' <<<"$out" || die "negative control failed for the wrong reason"
+	log "negative control ok: the rig fails when the packets do not arrive"
+	;;
+all)
+	run_bounded "$BINKD_LIMIT" binkd_rig || exit 1
+	"$0" binkd-lossy || exit 1
+	run_bounded "$NOVA_LIMIT" nova_rig || exit 1
+	;;
+*)
+	echo "usage: rig binkd|binkd-lossy|nova|all" >&2
+	exit 2
+	;;
+esac
