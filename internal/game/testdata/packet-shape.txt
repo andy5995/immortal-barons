@@ -39,6 +39,8 @@ Packet:
   FromNode
   ToNode
   Battles `json:",omitempty"`
+  Received `json:",omitempty"`
+  Waiting `json:",omitempty"`
 RemoteScore:
   Empire
   NetWorth

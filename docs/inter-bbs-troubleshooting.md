@@ -172,6 +172,34 @@ no packet files. An `ftn  in` line names each packet unwrapped and the file the
 mailer delivered it in. Transport warnings, and a handoff that failed, are
 written to `planetary.log`.
 
+Boards also find lost packets on their own. Each packet lists which of the
+receiving board's packets arrived at the board that wrote it, so a sender
+learns a packet was lost when a later one is listed and it is not. It then sends
+the lost one again, the same file, up to two more times
+(an `out` line in `packets.log` saying "sent again"). It keeps a copy of every
+packet it writes for this, in `sent/` under the data directory, for four days.
+When a packet still has not arrived after the second resend, the sender's run
+report says so once:
+
+```
+1 packet(s) to The Eclipse never arrived, even sent 2 more times (numbers 5012). A mailer or route between the two boards is losing them.
+```
+
+Trace that number as above. The link between the two boards is losing packets
+that other traffic gets through, which points at that link's mailer or routing
+rather than at either game.
+
+A sender stops waiting for a packet four days after it first sent it. If the
+other board has sent packets since and none of them confirmed this one, the run
+report says so:
+
+```
+1 packet(s) to The Eclipse were never confirmed as arrived within 4 days (numbers 5012), though packets from that board have arrived since.
+```
+
+This usually means a slow route: the packet and its resends took longer than
+four days to be confirmed. Compare the board's figure in Travel Times.
+
 ## Refused packets
 
 A refusal is the one skip that always means something is wrong somewhere. There

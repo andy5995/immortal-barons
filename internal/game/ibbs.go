@@ -182,6 +182,16 @@ type Packet struct {
 	// were numbered (BattleLogEntry.Seq), a hop that added one entry numbered
 	// far ahead could keep the sender's real battles out of every report.
 	Battles []BattleLogEntry `json:",omitempty"`
+	// Waiting and Received are the receipts (#393), keyed by the board each
+	// part is for; an unaddressed broadcast carries every board's. Waiting asks
+	// about the packets this board still waits on from that board. Received
+	// answers that board's last question: which of the packets it asked about,
+	// and the packet that asked, arrived here. It is how a sender learns a
+	// packet was lost: one left out while a later one is listed never arrived.
+	// Signed with the rest of the packet, so no other board can make the far
+	// end think a packet was lost.
+	Received map[string][]uint64 `json:",omitempty"`
+	Waiting  map[string][]uint64 `json:",omitempty"`
 }
 
 // PacketType returns a short human-readable label for the packet's primary
@@ -597,6 +607,7 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	if w.SeenPacket(p) {
 		return Packet{}
 	}
+	w.noteReceipts(p, late)
 	// Checked before anything is taken out of the packet: the signature covers
 	// every order it carries, and a refusal is reported for what it claimed.
 	claimsOrders := CarriesCoordinatorOrders(p)

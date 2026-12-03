@@ -65,7 +65,9 @@ func TestMailerDeliversAMessage(t *testing.T) {
 
 func TestDelayHoldsAPacketForKRuns(t *testing.T) {
 	l := mailLeague(t, 3)
-	l.Delay(2, func(m Mail) bool { return hasText(m, "late") })
+	// Once: B's receipts show the packet missing while it is held, and the copy
+	// A sends again must not be held as well.
+	l.Delay(2, Once(func(m Mail) bool { return hasText(m, "late") }))
 	send(l, 0, "Board B", "late")
 	l.Run()
 	l.Run()
@@ -90,13 +92,22 @@ func TestLoseDropsAPacketForGood(t *testing.T) {
 	if got := mailOf(l, 1); len(got) != 0 {
 		t.Fatalf("a lost packet arrived: %q", got)
 	}
-	if got := l.Find(Dropped, Any); len(got) != 1 || got[0].Mail.From != "Board A" {
-		t.Errorf("dropped events = %+v, want one from Board A", got)
+	// The sender sends again a packet a receipt shows was lost (#393), and the
+	// knob drops every copy: all the drops are that one packet.
+	got := l.Find(Dropped, Any)
+	if len(got) == 0 {
+		t.Fatal("nothing was dropped")
+	}
+	for _, e := range got {
+		if e.Mail.From != "Board A" || e.Mail.Packet.Seq != got[0].Mail.Packet.Seq {
+			t.Errorf("dropped %s #%d, want only Board A's #%d", e.Mail.From, e.Mail.Packet.Seq, got[0].Mail.Packet.Seq)
+		}
 	}
 }
 
 // In a mesh a board has no business holding another board's packet, so a
-// misrouted one is skipped on arrival and never reaches its addressee.
+// misrouted one is skipped on arrival. It reaches its addressee only because
+// B's receipts show it missing and A sends it again (#393).
 func TestMisrouteInAMeshIsSkipped(t *testing.T) {
 	l := mailLeague(t, 3)
 	l.Misroute("Board C", Once(func(m Mail) bool { return hasText(m, "stray") }))
@@ -109,9 +120,12 @@ func TestMisrouteInAMeshIsSkipped(t *testing.T) {
 	if n := l.Board(2).LastRun.MeshCopy; n != 1 {
 		t.Fatalf("C skipped %d mesh copies, want the stray packet", n)
 	}
-	l.Days(2)
 	if got := mailOf(l, 1); len(got) != 0 {
-		t.Errorf("B's mail = %q, want nothing: the packet went to C and C is a mesh member", got)
+		t.Errorf("B's mail = %q, want nothing yet: the packet went to C and C is a mesh member", got)
+	}
+	l.Days(2)
+	if got := mailOf(l, 1); len(got) != 1 {
+		t.Errorf("B's mail = %q, want the message, sent again", got)
 	}
 }
 

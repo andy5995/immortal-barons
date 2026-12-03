@@ -269,6 +269,21 @@ func (w *World) replayFloor(board string) uint64 {
 	return w.HighSeq[board]
 }
 
+// forgetOldGamePackets counts every packet numbered at or below the highest
+// already applied from each board as seen, for a reset. Those were written
+// before the board sent one this board applied in the old game, so they belong
+// to it: a late copy, or one the sender resends because the reset lost the
+// record of its arrival (#393), is dropped instead of applied to the new game.
+func (w *World) forgetOldGamePackets() {
+	for b, high := range w.HighSeq {
+		if w.ReplayFloor == nil {
+			w.ReplayFloor = map[string]uint64{}
+		}
+		w.ReplayFloor[b] = high
+		delete(w.SeenSeqs, b)
+	}
+}
+
 // RefusedUnnumbered refuses a packet with no sequence number or no board name,
 // telling the sysop, and reports whether it did. Replay protection rests on the
 // two, which every board stamps on everything it sends (StampOutbox); a packet
@@ -362,6 +377,8 @@ func (w *World) StampOutbox() {
 		if w.Outbox[i].Seq == 0 {
 			w.Outbox[i].Seq = w.NextSeq()
 		}
+		w.stampReceipts(&w.Outbox[i])
+		w.awaitReceipt(w.Outbox[i])
 		if len(w.Outbox[i].Signature) == 0 {
 			// A board with no key simply sends unsigned, and the far side refuses
 			// any orders in it — which is the intended outcome, not a failure to

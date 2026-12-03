@@ -108,8 +108,8 @@ func TestStrikeRoundTripAcrossAMesh(t *testing.T) {
 
 // A lost attack packet is not noticed until the lost-forces timer runs out:
 // with the default LostForcesDays of 2 the force comes home on the third game
-// day after the launch day, and not before. This pins today's behavior; a
-// change that detects the loss sooner (#393) is meant to change it.
+// day after the launch day, and not before. The mailer loses every copy, so
+// the resends of #393 never get through and the timer is still what ends it.
 func TestLostAttackPacketReturnsForcesByTheTimer(t *testing.T) {
 	// The wait is set here, not taken from the default, so the days below
 	// follow from this line.
@@ -143,8 +143,16 @@ func TestLostAttackPacketReturnsForcesByTheTimer(t *testing.T) {
 			t.Errorf("alice holds %d troopers and %d tanks, want all 1000000 and 10000 back", e.Troopers, e.Tanks)
 		}
 	}
-	if got := l.Find(Dropped, attackPacket); len(got) != 1 {
-		t.Errorf("the mailer dropped %d attack packets, want exactly 1", len(got))
+	// The mailer loses every copy, so the resends of #393 never get through
+	// and the timer is still what ends the strike.
+	drops := l.Find(Dropped, attackPacket)
+	for _, e := range drops {
+		if e.Mail.Packet.Seq != drops[0].Mail.Packet.Seq {
+			t.Errorf("the mailer dropped attack packets #%d and #%d, want only copies of one", drops[0].Mail.Packet.Seq, e.Mail.Packet.Seq)
+		}
+	}
+	if len(drops) == 0 {
+		t.Error("the mailer dropped no attack packet")
 	}
 	if got := l.Find(Delivered, attackPacket); len(got) != 0 {
 		t.Errorf("an attack packet got through: %d", len(got))
