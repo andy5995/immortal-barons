@@ -17,7 +17,10 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    # binkd, binkd-lossy, nova or all. The image's entrypoint is rig/rig.
+    # Set here as well as in the image, so an older image pulled before the
+    # scripts were mounted still runs the checkout's scripts.
+    entrypoint: ["bash", "/ib/rig/rig"]
+    # binkd, binkd-lossy, nova or all.
     command: ["${RIG_TRANSPORT:-binkd}"]
     # A reaper for the binkd and hub processes a failed run can leave behind.
     init: true

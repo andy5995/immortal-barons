@@ -2,8 +2,8 @@ name: integration rig
 
 # Runs the rigs against the game built from this checkout. The image holds only
 # the tools (binkd, nova-hub, nova-client); the rig scripts, the game and
-# rigseed are mounted into it. This workflow never publishes: rig-image.yml does that, and is the
-# only one with write access to packages.
+# rigseed are mounted into it. This workflow never publishes: rig-image.yml
+# does that, and is the only one with write access to packages.
 on:
   push:
     branches: [trunk]

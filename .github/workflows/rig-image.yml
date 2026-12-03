@@ -1,13 +1,14 @@
 name: rig image
 
-# Builds and publishes the integration rig image (docker/), tagged by its
-# inputs and as :latest. Trunk only. The only workflow with write access to
+# Builds and publishes the integration rig image (docker/Dockerfile), tagged
+# by a hash of that file and as :latest. Trunk only. The only workflow with write access to
 # packages.
 on:
   push:
     branches: [trunk]
     paths:
       - 'docker/Dockerfile'
+      - 'docker/rig/image-tag.sh'
       - '.github/workflows/rig-image.yml'
   workflow_dispatch:
 
@@ -71,7 +72,7 @@ jobs:
           docker push "$REF"
           docker push "${REF%:*}:latest"
 
-      # Every docker/ change publishes a new content tag. Keep the newest ten;
+      # Every Dockerfile change publishes a new content tag. Keep the newest ten;
       # a branch whose tag was removed builds the image itself.
       - name: Prune old images
         uses: actions/delete-package-versions@v5

@@ -46,6 +46,6 @@ RUN apt-get update \
 COPY --from=build --chown=rig /opt/ /opt/
 USER rig
 WORKDIR /home/rig
-# docker/rig, mounted read-only.
-ENTRYPOINT ["/ib/rig/rig"]
+# docker/rig, mounted read-only. Run through bash so the exec bit is not needed.
+ENTRYPOINT ["bash", "/ib/rig/rig"]
 CMD ["all"]

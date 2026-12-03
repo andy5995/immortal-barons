@@ -55,13 +55,14 @@ no non-interactive way to do either. A failed run leaves its directory in
 `/tmp` inside the container; set `RIG_OUTPUT_DIR` to a host path to read it.
 A script change takes effect on the next run; rebuild the binaries with
 `rig/build-bins.sh` after changing Go code, and the image only after changing
-the `Dockerfile`. The rig fails at once,
-naming the path, when the binaries are not mounted.
+the `Dockerfile`. A run needs both mounts, `rig/` at `/ib/rig` and the
+binaries at `/ib/bin`; the rig fails at once, naming the path, when the
+binaries are missing.
 
 CI runs the rigs in `.github/workflows/rig.yml`, which builds the binaries on
 every relevant change and mounts them into the image. The image is published
 only by `.github/workflows/rig-image.yml`, on a trunk push that changes the
-`Dockerfile`; `rig/image-tag.sh` names the tag both workflows use.
+`Dockerfile` or `rig/image-tag.sh`; `rig/image-tag.sh` names the tag both workflows use.
 
 The hub's `requirements.txt` pins `sr-harness` from a private git server, so the
 Dockerfile removes that line. The hub imports it only for DOS games.
