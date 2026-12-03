@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"time"
 
@@ -1198,7 +1199,40 @@ func (w *World) takeInFlight(id int) (InFlightStrike, bool) {
 	}
 	f := w.InFlight[i]
 	w.InFlight = append(w.InFlight[:i], w.InFlight[i+1:]...)
+	w.noteStrikeEnded(f, false)
 	return f, true
+}
+
+// StrikeEnd is how one strike, bid or deal that left this board ended: by its
+// result coming home, or by the lost-forces timer when none did. Kept so a
+// check of inter-BBS delivery (the integration rig, a sysop's question) reads
+// a fact rather than the wording of the realm's event.
+type StrikeEnd struct {
+	ID          int
+	Kind        string
+	Owners      []string // the realm owners it belonged to: the sender, or an attack's contributors
+	TargetBoard string
+	Day         int  // game day it ended
+	Timer       bool `json:",omitempty"` // the lost-forces timer ended it, not a result
+}
+
+// maxStrikeEnds is how many StrikeEnds are kept, the newest last.
+const maxStrikeEnds = 50
+
+func (w *World) noteStrikeEnded(f InFlightStrike, timer bool) {
+	end := StrikeEnd{ID: f.ID, Kind: f.Kind, TargetBoard: f.TargetBoard, Day: w.GameDay, Timer: timer}
+	if f.Owner != "" {
+		end.Owners = append(end.Owners, f.Owner)
+	}
+	for _, c := range f.Contributors {
+		if !slices.Contains(end.Owners, c.Owner) {
+			end.Owners = append(end.Owners, c.Owner)
+		}
+	}
+	w.StrikeEnds = append(w.StrikeEnds, end)
+	if over := len(w.StrikeEnds) - maxStrikeEnds; over > 0 {
+		w.StrikeEnds = slices.Delete(w.StrikeEnds, 0, over)
+	}
 }
 
 // findInFlight is the index in InFlight of the strike with this id, or -1.
@@ -1285,6 +1319,7 @@ func (w *World) ReturnLostForces(held map[string]bool) int {
 			continue
 		}
 		recovered++
+		w.noteStrikeEnded(f, true)
 		if f.Kind == "trade" {
 			if e := w.FindByOwner(f.Owner); e != nil {
 				w.creditGold(e, f.Gold, say("a bid that never came home"))

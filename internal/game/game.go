@@ -332,6 +332,11 @@ type World struct {
 	// comes home), and no other action is referred to again once it is sent, so
 	// none of them shows a number at all.
 	NextAttackID int
+
+	// StrikeEnds records how the most recent strikes from here ended: by a
+	// result or by the lost-forces timer (#393).
+	StrikeEnds []StrikeEnd `json:",omitempty"`
+
 	// InFlight holds strikes that have left this board and are waiting for a
 	// result packet. A result clears the matching entry; one that waits too long
 	// has its forces given back instead (Config.LostForcesDays, #96).
