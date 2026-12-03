@@ -83,6 +83,9 @@ jobs:
       - name: negative control (the binkd rig must fail when packets are lost)
         run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" binkd-lossy
 
+      - name: resend (the binkd rig must recover packets lost once)
+        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" binkd-resend
+
       - name: duplicate delivery (every file arrives twice)
         run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" binkd-dup
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# rig binkd | binkd-lossy | binkd-dup | binkd-reorder | sbbs | nova | all
+# rig binkd | binkd-lossy | binkd-resend | binkd-dup | binkd-reorder | sbbs | nova | all
 # Runs the integration rigs inside the container. Exit status is non-zero on
 # any failure; each rig has a hard time limit.
 set -uo pipefail
@@ -47,6 +47,11 @@ binkd-lossy)
 	grep -q 'lost-forces timer' <<<"$out" || die "negative control failed for the wrong reason"
 	log "negative control ok: the rig fails when the packets do not arrive"
 	;;
+binkd-resend)
+	# Files queued for node 3 are removed once, after the strikes launch; the
+	# boards must find the loss from receipts and send the packets again.
+	RIG_DROP=once run_bounded "$BINKD_LIMIT" binkd_rig
+	;;
 sbbs)
 	# The binkd rig with node 3 on Synchronet's BinkIT instead of binkd.
 	RIG_SBBS=1 run_bounded "$BINKD_LIMIT" binkd_rig
@@ -64,13 +69,14 @@ binkd-reorder)
 all)
 	run_bounded "$BINKD_LIMIT" binkd_rig || exit 1
 	"$0" binkd-lossy || exit 1
+	"$0" binkd-resend || exit 1
 	"$0" binkd-dup || exit 1
 	"$0" binkd-reorder || exit 1
 	"$0" sbbs || exit 1
 	run_bounded "$NOVA_LIMIT" nova_rig || exit 1
 	;;
 *)
-	echo "usage: rig binkd|binkd-lossy|binkd-dup|binkd-reorder|sbbs|nova|all" >&2
+	echo "usage: rig binkd|binkd-lossy|binkd-resend|binkd-dup|binkd-reorder|sbbs|nova|all" >&2
 	exit 2
 	;;
 esac

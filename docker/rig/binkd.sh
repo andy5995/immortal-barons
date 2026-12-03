@@ -106,13 +106,20 @@ maint_all() { # DAY
 		(
 			((day > 0)) && export IB_CLOCK_OFFSET=$((day * 24))h
 			timeout 60 "$IB" -maint -data "${BOARD_DATA[i]}" -detailed
-		) >>"$d/maint.log" 2>&1 || die "board $((i + 1)) -maint failed (day $day); see $d/maint.log: $(tail -5 "$d/maint.log")"
+		) >>"$d/maint.log" 2>&1 && continue
+		# -maint exits 1 to alarm the sysop about a new fault. A run that loses
+		# packets on purpose raises one for the lost packets, which is expected.
+		[ -n "${RIG_DROP:-}" ] && tail -1 "$d/maint.log" | grep -qE '^immortal-barons -maint: .*(never confirmed as arrived|never arrived, even sent)' && continue
+		die "board $((i + 1)) -maint failed (day $day); see $d/maint.log: $(tail -5 "$d/maint.log")"
 	done
 }
 
 # RIG_DROP=1 (the negative control) removes everything queued for node 3 once
 # the strikes are launched, as a mailer losing the files in transit would.
+# RIG_DROP=once removes it on the first poll only, so the boards' resends
+# (#393) are what bring the strikes' results home. DROPPED counts the files.
 DROPPING=0
+DROPPED=0
 # RIG_MANGLE=dup or reorder changes what the mailers delivered, once the strikes
 # are launched, before any board reads it:
 #   dup      every file arrives a second time, on the next poll
@@ -171,11 +178,14 @@ mangle_inbound() {
 	done
 }
 poll_all() {
-	local i d
+	local i d f
 	if ((DROPPING)); then
 		for ((i = 0; i < ${#BOARD_DIR[@]}; i++)); do
-			rm -f "${BOARD_DIR[i]}"/out/00010003.* 2>/dev/null
+			for f in "${BOARD_DIR[i]}"/out/00010003.*; do
+				[ -e "$f" ] && rm -f "$f" && DROPPED=$((DROPPED + 1))
+			done
 		done
+		[ "${RIG_DROP:-}" = once ] && DROPPING=0
 	fi
 	# Synchronet's node calls first: otherwise node 1's call collects what it
 	# has queued, and BinkIT's own outbound sessions are never exercised.
@@ -301,6 +311,12 @@ binkd_rig() {
 
 	log "checking"
 	check_binkd "$W"
+	if [ "${RIG_DROP:-}" = once ]; then
+		((DROPPED > 0)) || die "RIG_DROP=once removed nothing, so no resend was needed"
+		grep -qs 'sent again' "${BOARD_DATA[0]}/packets.log" "${BOARD_DATA[1]}/packets.log" ||
+			die "the strikes came home but no board logged a resend; logs in $W"
+		echo "  $DROPPED file(s) for node 3 were removed once, and the resends delivered them"
+	fi
 	[ -n "${RIG_MANGLE:-}" ] && check_mangled
 	log "binkd rig passed"
 }
