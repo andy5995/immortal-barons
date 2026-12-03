@@ -7,8 +7,7 @@ on:
   push:
     branches: [trunk]
     paths:
-      - 'docker/**'
-      - '.dockerignore'
+      - 'docker/Dockerfile'
       - '.github/workflows/rig-image.yml'
   workflow_dispatch:
 
@@ -56,7 +55,7 @@ jobs:
 
       # A broken image is never published.
       - name: Smoke test (binkd rig)
-        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" "${{ steps.img.outputs.ref }}" binkd
+        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" binkd
 
       - uses: docker/login-action@v4
         with:

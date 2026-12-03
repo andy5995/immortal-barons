@@ -1,8 +1,8 @@
 name: integration rig
 
 # Runs the rigs against the game built from this checkout. The image holds only
-# the tools (binkd, nova-hub, nova-client); the game and rigseed are mounted
-# into it. This workflow never publishes: rig-image.yml does that, and is the
+# the tools (binkd, nova-hub, nova-client); the rig scripts, the game and
+# rigseed are mounted into it. This workflow never publishes: rig-image.yml does that, and is the
 # only one with write access to packages.
 on:
   push:
@@ -47,9 +47,9 @@ jobs:
       - name: Build the game and rigseed
         run: docker/rig/build-bins.sh "$RUNNER_TEMP/ib-bin"
 
-      # The image for THIS checkout's docker/ tree: published by rig-image.yml,
-      # or built here when it is not (a PR changing docker/, or a trunk push
-      # whose publish run has not finished).
+      # The image for THIS checkout's Dockerfile: published by rig-image.yml,
+      # or built here when it is not (a PR changing the Dockerfile, or a trunk
+      # push whose publish run has not finished).
       - name: Image for this checkout
         id: img
         run: |
@@ -78,10 +78,10 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: binkd rig
-        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" "${{ steps.img.outputs.ref }}" binkd
+        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" binkd
 
       - name: negative control (the binkd rig must fail when packets are lost)
-        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" "${{ steps.img.outputs.ref }}" binkd-lossy
+        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" binkd-lossy
 
       - name: nova rig
-        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" "${{ steps.img.outputs.ref }}" nova
+        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" nova

@@ -1,2 +1,2 @@
+# The rig image copies nothing from the repository (docker/Dockerfile).
 *
-!docker/rig

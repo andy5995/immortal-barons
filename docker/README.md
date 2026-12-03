@@ -7,9 +7,9 @@ directory inside the container; the image holds no keys or game data.
 
 The image holds only the tools ([binkd](https://github.com/pgul/binkd),
 [nova-hub](https://github.com/lime-red/nova-hub) and
-[nova-client](https://github.com/lime-red/nova-client)). The game and
-`rigseed` are NOT in it: they are mounted from `docker/bin`, so the rig always
-tests your checkout. Needs Go, Docker and the Compose plugin. From this
+[nova-client](https://github.com/lime-red/nova-client)). The rig scripts, the
+game and `rigseed` are NOT in it: they are mounted from `docker/rig` and
+`docker/bin`, so the rig always runs your checkout. Needs Go, Docker and the Compose plugin. From this
 directory:
 
     rig/build-bins.sh                              # again after changing Go code
@@ -18,10 +18,10 @@ directory:
     RIG_TRANSPORT=all docker compose run --rm rig  # binkd, negative control, nova
 
 `docker compose build` builds the image from this checkout; without a build it
-pulls `ghcr.io/andy5995/immortal-barons-rig:latest`. CI tags the image by its
-inputs, `docker-<hash>` of the `docker/` tree and `.dockerignore`, and every run
-uses the tag for its own checkout, building it if it is not published; trunk
-also publishes it as `:latest`. The image is amd64 only. Settings are in
+pulls `ghcr.io/andy5995/immortal-barons-rig:latest`. CI tags the image
+`docker-<hash>` of `docker/Dockerfile`, and every run uses the tag for its own
+checkout, building it if it is not published; trunk also publishes it as
+`:latest`. The image is amd64 only. Settings are in
 `env.example`; copy it to `.env` to change them. The rig exits non-zero on any
 failure and gives up after `RIG_BINKD_LIMIT` / `RIG_NOVA_LIMIT` seconds.
 
@@ -53,14 +53,15 @@ The scripts are in `rig/`, and `rigseed/` is a small test-only Go command that
 founds realms and launches strikes through the real store, because the game has
 no non-interactive way to do either. A failed run leaves its directory in
 `/tmp` inside the container; set `RIG_OUTPUT_DIR` to a host path to read it.
-Rebuild the image after changing any script (they are copied in); rebuild the
-binaries with `rig/build-bins.sh` after changing Go code. The rig fails at once,
+A script change takes effect on the next run; rebuild the binaries with
+`rig/build-bins.sh` after changing Go code, and the image only after changing
+the `Dockerfile`. The rig fails at once,
 naming the path, when the binaries are not mounted.
 
 CI runs the rigs in `.github/workflows/rig.yml`, which builds the binaries on
 every relevant change and mounts them into the image. The image is published
-only by `.github/workflows/rig-image.yml`, on a trunk push that changes
-`docker/**`; `rig/image-tag.sh` names the tag both workflows use.
+only by `.github/workflows/rig-image.yml`, on a trunk push that changes the
+`Dockerfile`; `rig/image-tag.sh` names the tag both workflows use.
 
 The hub's `requirements.txt` pins `sr-harness` from a private git server, so the
 Dockerfile removes that line. The hub imports it only for DOS games.
