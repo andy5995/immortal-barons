@@ -57,8 +57,10 @@ Rebuild the image after changing any script (they are copied in); rebuild the
 binaries with `rig/build-bins.sh` after changing Go code. The rig fails at once,
 naming the path, when the binaries are not mounted.
 
-The image is published only when `docker/**` or the workflow changes; CI builds
-the binaries on every relevant change and mounts them into it.
+CI runs the rigs in `.github/workflows/rig.yml`, which builds the binaries on
+every relevant change and mounts them into the image. The image is published
+only by `.github/workflows/rig-image.yml`, on a trunk push that changes
+`docker/**`; `rig/image-tag.sh` names the tag both workflows use.
 
 The hub's `requirements.txt` pins `sr-harness` from a private git server, so the
 Dockerfile removes that line. The hub imports it only for DOS games.

@@ -1,9 +1,9 @@
 name: integration rig
 
-# The rig image holds only the tools (binkd, nova-hub, nova-client). The game and
-# rigseed are built here from the checkout and mounted into it, so any change to
-# the game runs the rigs. The image is rebuilt and published only when docker/**
-# or this file changed.
+# Runs the rigs against the game built from this checkout. The image holds only
+# the tools (binkd, nova-hub, nova-client); the game and rigseed are mounted
+# into it. This workflow never publishes: rig-image.yml does that, and is the
+# only one with write access to packages.
 on:
   push:
     branches: [trunk]
@@ -26,20 +26,12 @@ on:
       - '.github/workflows/rig.yml'
   workflow_dispatch:
 
-# A pull request has its own group, and every push shares one per ref instead of
-# one per sha: two quick trunk pushes must collapse, or the older one can finish
-# last and leave :latest a commit behind. A killed build leaves only unreferenced
-# blobs in the registry, so cancelling is safe.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-env:
-  GHCR_REGISTRY_IMAGE: ghcr.io/andy5995/immortal-barons-rig
-
 permissions:
   contents: read
-  packages: write
 
 jobs:
   rig:
@@ -47,8 +39,6 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
       - uses: actions/setup-go@v7
         with:
@@ -57,19 +47,15 @@ jobs:
       - name: Build the game and rigseed
         run: docker/rig/build-bins.sh "$RUNNER_TEMP/ib-bin"
 
-      # The image is tagged by its inputs (the docker/ tree and .dockerignore),
-      # so each run uses the image for ITS OWN checkout: a cancelled run cannot
-      # leave a stale one behind, and a PR never meets trunk's newer scripts.
-      - name: Image tag
-        id: tag
+      # The image for THIS checkout's docker/ tree: published by rig-image.yml,
+      # or built here when it is not (a PR changing docker/, or a trunk push
+      # whose publish run has not finished).
+      - name: Image for this checkout
+        id: img
         run: |
-          h=$(printf '%s\n%s\n' "$(git rev-parse HEAD:docker)" "$(git hash-object .dockerignore)" | sha256sum | cut -c1-12)
-          echo "ref=$GHCR_REGISTRY_IMAGE:docker-$h" >> "$GITHUB_OUTPUT"
-
-      - name: Use the published image for this tag
-        id: pull
-        run: |
-          if docker pull "${{ steps.tag.outputs.ref }}"; then
+          ref=$(docker/rig/image-tag.sh)
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          if docker pull "$ref"; then
             echo "build=false" >> "$GITHUB_OUTPUT"
           else
             echo "Not published yet; building it."
@@ -77,44 +63,25 @@ jobs:
           fi
 
       - uses: docker/setup-buildx-action@v4
-        if: steps.pull.outputs.build == 'true'
+        if: steps.img.outputs.build == 'true'
 
       - name: Build the image
-        if: steps.pull.outputs.build == 'true'
+        if: steps.img.outputs.build == 'true'
         uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/Dockerfile
           load: true
           push: false
-          tags: ${{ steps.tag.outputs.ref }}
+          tags: ${{ steps.img.outputs.ref }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: binkd rig
-        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" "${{ steps.tag.outputs.ref }}" binkd
+        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" "${{ steps.img.outputs.ref }}" binkd
 
       - name: negative control (the binkd rig must fail when packets are lost)
-        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" "${{ steps.tag.outputs.ref }}" binkd-lossy
+        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" "${{ steps.img.outputs.ref }}" binkd-lossy
 
       - name: nova rig
-        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" "${{ steps.tag.outputs.ref }}" nova
-
-      # Only a push to trunk or a manual run ON trunk publishes, and only an
-      # image built in this run, after the rigs passed against it. It goes out
-      # under its content tag and as :latest. The package is public, so pulling
-      # needs no login; only the push does.
-      - name: Log in to ghcr.io
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/trunk' && steps.pull.outputs.build == 'true'
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Publish the image
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/trunk' && steps.pull.outputs.build == 'true'
-        run: |
-          docker tag "${{ steps.tag.outputs.ref }}" "$GHCR_REGISTRY_IMAGE:latest"
-          docker push "${{ steps.tag.outputs.ref }}"
-          docker push "$GHCR_REGISTRY_IMAGE:latest"
+        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" "${{ steps.img.outputs.ref }}" nova

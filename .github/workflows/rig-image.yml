@@ -1,0 +1,73 @@
+name: rig image
+
+# Builds and publishes the integration rig image (docker/), tagged by its
+# inputs and as :latest. Trunk only. The only workflow with write access to
+# packages.
+on:
+  push:
+    branches: [trunk]
+    paths:
+      - 'docker/**'
+      - '.dockerignore'
+      - '.github/workflows/rig-image.yml'
+  workflow_dispatch:
+
+# Queued, not cancelled: runs publish :latest in push order, and a cancelled
+# run would leave its content tag unpublished.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: rig-image
+    if: github.ref == 'refs/heads/trunk'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Image tag
+        id: img
+        run: echo "ref=$(docker/rig/image-tag.sh)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Build the game and rigseed
+        run: docker/rig/build-bins.sh "$RUNNER_TEMP/ib-bin"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          load: true
+          push: false
+          tags: ${{ steps.img.outputs.ref }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # A broken image is never published.
+      - name: Smoke test (binkd rig)
+        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" "${{ steps.img.outputs.ref }}" binkd
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish
+        env:
+          REF: ${{ steps.img.outputs.ref }}
+        run: |
+          docker tag "$REF" "${REF%:*}:latest"
+          docker push "$REF"
+          docker push "${REF%:*}:latest"

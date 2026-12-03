@@ -7,6 +7,7 @@ real [binkd](https://github.com/pgul/binkd) (BSO outbound) and over
 that must fail. See [`docker/README.md`](../../docker/README.md) for how to run
 it and what each rig proves.
 
-CI builds and runs it in `.github/workflows/rig.yml`. The image does not contain
-the game: the rig mounts binaries built from the checkout. The image is tagged
-by its inputs and published to `ghcr.io/andy5995/immortal-barons-rig` from trunk.
+CI runs it in `.github/workflows/rig.yml`. The image does not contain the game:
+the rig mounts binaries built from the checkout. `.github/workflows/rig-image.yml`
+tags the image by its inputs and publishes it to
+`ghcr.io/andy5995/immortal-barons-rig` from trunk.
