@@ -1313,8 +1313,11 @@ func (w *World) ReturnLostForces(held map[string]bool) int {
 		// Nothing is given up in the middle of a hold, even an item whose wait
 		// ran out before the hold was first seen: its packet may have sat in
 		// inbound for a day before this run met it.
+		// Nor while the packet carrying it is still waited for (#393): a
+		// resend may yet deliver it, and the far board would then act on a
+		// strike whose forces were already home. That wait is ReceiptAge at most.
 		days := w.waitDays(f)
-		if days <= 0 || f.lostForcesDaysLeft(w.GameDay, days) > 0 {
+		if days <= 0 || f.lostForcesDaysLeft(w.GameDay, days) > 0 || w.strikeAwaited(f.TargetBoard, f.ID) {
 			waiting = append(waiting, f)
 			continue
 		}

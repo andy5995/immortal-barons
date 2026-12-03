@@ -160,3 +160,19 @@ func TestLostForcesWaitOfOneIsAFullDay(t *testing.T) {
 		t.Errorf("troopers = %d, want all 1000 home", e.Troopers)
 	}
 }
+
+// A strike whose packet is still waited for is not given back at
+// LostForcesDays: a resend may yet deliver it, and the far board would then
+// act on forces already home (#393). Once the packet is confirmed or let go,
+// the timer runs as before.
+func TestLostForcesWaitForThePacketCarryingThem(t *testing.T) {
+	w, _ := launchedStrike(t, 3)
+	w.Awaiting = map[string]map[uint64]Await{"faraway": {7: {Strikes: []int{w.InFlight[0].ID}}}}
+	if got := recoveryDay(t, w, "faraway", 0, 0, 10); got != -1 {
+		t.Fatalf("recovered on day %d while the packet carrying the strike was still awaited", got)
+	}
+	w.Awaiting = nil
+	if got := recoveryDay(t, w, "faraway", 0, 0, 0); got != 0 {
+		t.Errorf("recovery came %d days after the packet was let go, want at once", got)
+	}
+}
