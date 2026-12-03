@@ -58,6 +58,10 @@ launch over anything random: the rig names each operation and checks it.
 
 ## Writing a check
 
+- **How a strike ended comes from the record, not the text.** `IB_RIG_STATUS`
+  prints `ends` (`World.StrikeEnds`: by result or by the timer) and
+  `expect_returned` reads that. Event text is only for counting reports, where
+  a duplicate applied twice shows as two.
 - **A check on a random outcome must hold for every roll.** A spy is caught
   some runs and gets through on others; the spy check matches the target's
   board ("on Bravo BBS"), which every terror report carries, not the success

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -29,7 +30,8 @@ import (
 //	IB_RIG_TERROR=HANDLE:BOARD:TARGET:OP
 //	                                   send 5 agents on terror op OP (1 = Send Spy … 9 = Sabotage HQ)
 //	IB_RIG_STATUS=HANDLE               print the realm's strikes in flight (and group
-//	                                   strikes not yet left) and events as JSON
+//	                                   strikes not yet left), how each one ended, and
+//	                                   its events, as JSON
 
 var rigHookVars = []string{"IB_RIG_REALM", "IB_RIG_ATTACK", "IB_RIG_GROUP", "IB_RIG_TERROR", "IB_RIG_STATUS"}
 
@@ -150,11 +152,18 @@ func runRigHook(cfg game.Config, name, value string) error {
 		if e == nil {
 			return fmt.Errorf("no realm for %q", value)
 		}
+		type end struct {
+			TargetBoard string `json:"target_board"`
+			Kind        string `json:"kind"`
+			Day         int    `json:"day"`
+			Timer       bool   `json:"timer"`
+		}
 		st := struct {
 			GameDay  int      `json:"game_day"`
 			InFlight int      `json:"in_flight"`
+			Ends     []end    `json:"ends"`
 			Events   []string `json:"events"`
-		}{GameDay: w.GameDay}
+		}{GameDay: w.GameDay, Ends: []end{}}
 		for _, s := range w.InFlight {
 			if ownsStrike(s, e.Owner) {
 				st.InFlight++
@@ -166,6 +175,13 @@ func runRigHook(cfg game.Config, name, value string) error {
 					st.InFlight++
 					break
 				}
+			}
+		}
+		// How each of this realm's strikes ended: by its result, or by the
+		// lost-forces timer (World.StrikeEnds).
+		for _, se := range w.StrikeEnds {
+			if slices.Contains(se.Owners, e.Owner) {
+				st.Ends = append(st.Ends, end{se.TargetBoard, se.Kind, se.Day, se.Timer})
 			}
 		}
 		for _, ev := range e.Events {
