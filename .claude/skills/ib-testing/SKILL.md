@@ -205,7 +205,7 @@ IB_RIG_REALM=alice:Alethia:rich ./immortal-barons -data DIR   # found a realm; :
 IB_RIG_ATTACK="alice:Charlie BBS:Carthage" ./immortal-barons -data DIR
 IB_RIG_GROUP="dave:Bravo BBS:Brigantia:alice" ./immortal-barons -data DIR   # dave leads, alice joins
 IB_RIG_TERROR="carol:Bravo BBS:Brigantia:1" ./immortal-barons -data DIR     # 5 agents, op 1-9
-IB_RIG_STATUS=alice ./immortal-barons -data DIR               # strikes in flight + events, JSON
+IB_RIG_STATUS=alice ./immortal-barons -data DIR               # strikes in flight, how each ended, events: JSON
 ```
 
 They work on league boards, which is the point: a strike is the one

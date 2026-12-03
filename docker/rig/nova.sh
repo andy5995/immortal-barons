@@ -237,7 +237,7 @@ nova_rig() {
 	{ grep -q "Bravo BBS" "${BOARD_DATA[0]}/LASTPACKET.LST" && grep -q "Charlie BBS" "${BOARD_DATA[0]}/LASTPACKET.LST"; } ||
 		die "the hub has not processed a packet from both members"
 	echo "  the hub heard from both members and each member heard from the hub"
-	expect_returned "${BOARD_DATA[1]}" bob Carthage "Brigantia's strike on Carthage (node 2 -> 3, through the hub)"
-	expect_returned "${BOARD_DATA[0]}" alice Carthage "Alethia's strike on Carthage (hub -> node 3)"
+	expect_returned "${BOARD_DATA[1]}" bob "Charlie BBS" "Brigantia's strike on Carthage (node 2 -> 3, through the hub)"
+	expect_returned "${BOARD_DATA[0]}" alice "Charlie BBS" "Alethia's strike on Carthage (hub -> node 3)"
 	log "nova rig passed"
 }

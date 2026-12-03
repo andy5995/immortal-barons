@@ -305,19 +305,19 @@ binkd_rig() {
 	log "binkd rig passed"
 }
 
-# Every operation the binkd rig launches, as BOARD|HANDLE|TARGET|MARKER|RETURNED|LABEL:
-# the 0-based board the launching realm is on, what its report for TARGET must
-# contain (MARKER, and RETURNED unless empty), and how a failure names it. A
-# terror report names the target and its board whatever became of the agents
-# (terrorOpReport, ibbs_terror.go), so the spy's marker is the board: a spy that
-# is caught is a result too.
+# Every operation the binkd rig launches, as
+# BOARD|HANDLE|TARGET|TARGET_BOARD|KIND|MARKER|LABEL: the 0-based board the
+# launching realm is on, the strike record expect_returned looks for, and the
+# text its one report must carry (check_mangled). A terror report names the
+# target's board whatever became of the agents (terrorOpReport,
+# ibbs_terror.go), so the spy's marker is the board.
 RIG_OPS=(
-	"0|alice|Carthage|Normal Attack Results|$RIG_RETURNED_TEXT|Alethia's strike on Carthage (node 1 -> 3)"
-	"1|bob|Carthage|Normal Attack Results|$RIG_RETURNED_TEXT|Brigantia's strike on Carthage (node 2 -> 3, relayed)"
-	"2|carol|Alethia|Normal Attack Results|$RIG_RETURNED_TEXT|Carthage's strike on Alethia (node 3 -> 1)"
-	"0|dave|Brigantia|Group Attack Results|$RIG_RETURNED_TEXT|Dacia's group strike on Brigantia (node 1 -> 2)"
-	"0|alice|Brigantia|Group Attack Results|$RIG_RETURNED_TEXT|Alethia's part in that group strike"
-	"2|carol|Brigantia|on Bravo BBS||Carthage's spy on Brigantia (node 3 -> 2, relayed)"
+	"0|alice|Carthage|Charlie BBS|attack|Normal Attack Results|Alethia's strike on Carthage (node 1 -> 3)"
+	"1|bob|Carthage|Charlie BBS|attack|Normal Attack Results|Brigantia's strike on Carthage (node 2 -> 3, relayed)"
+	"2|carol|Alethia|Alpha BBS|attack|Normal Attack Results|Carthage's strike on Alethia (node 3 -> 1)"
+	"0|dave|Brigantia|Bravo BBS|attack|Group Attack Results|Dacia's group strike on Brigantia (node 1 -> 2)"
+	"0|alice|Brigantia|Bravo BBS|attack|Group Attack Results|Alethia's part in that group strike"
+	"2|carol|Brigantia|Bravo BBS|terror|on Bravo BBS|Carthage's spy on Brigantia (node 3 -> 2, relayed)"
 )
 
 check_binkd() {
@@ -359,10 +359,10 @@ check_binkd() {
 	done
 	echo "  all three boards pass -league-check"
 	# 4. The strikes completed by result, not by the lost-forces timer.
-	local op b who target marker returned label
+	local op b who target board kind label
 	for op in "${RIG_OPS[@]}"; do
-		IFS='|' read -r b who target marker returned label <<<"$op"
-		expect_returned "${BOARD_DATA[b]}" "$who" "$target" "$label" "$marker" "$returned"
+		IFS='|' read -r b who target board kind _ label <<<"$op"
+		expect_returned "${BOARD_DATA[b]}" "$who" "$board" "$label" "$kind"
 	done
 	# 5. No stale .bsy lock left in any outbound.
 	for i in 0 1 2; do
@@ -388,7 +388,7 @@ check_mangled() {
 	# would show as two.
 	local op b who target marker st
 	for op in "${RIG_OPS[@]}"; do
-		IFS='|' read -r b who target marker _ <<<"$op"
+		IFS='|' read -r b who target _ _ marker _ <<<"$op"
 		st=$(status_of "${BOARD_DATA[b]}" "$who") || die "status for $who failed"
 		python3 - "$st" "$who" "$target" "$marker" <<'PY2' || exit 1
 import json, sys
