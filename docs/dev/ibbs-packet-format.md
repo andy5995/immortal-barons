@@ -284,9 +284,27 @@ map of it, not a second definition.
                                      // recognized as stale rather than applied (#104). 0 = sender
                                      // predates the field, trusted rather than rejected.
   "FromNode": 2,                    // sender's roster node number, preferred over FromBoard for
-  "ToNode": 1                       // identity (auth, addressing, the Coordinator check, #105).
+  "ToNode": 1,                      // identity (auth, addressing, the Coordinator check, #105).
                                      // 0 = unaddressed (ToNode) or no roster yet (FromNode);
                                      // FromBoard/ToBoard are the fallback either way.
+  "Received": { "Board B": [5011, 5013] },
+  "Waiting": { "Board B": [912, 915] }
+                                     // receipts (#393), ask and answer, keyed by the board each
+                                     // part is for; an unaddressed broadcast carries every board's.
+                                     // Waiting asks about this board's packets to that board still
+                                     // unconfirmed, the oldest 256. Received answers that board's
+                                     // last question, sorted: which of the Seqs it asked about, and
+                                     // the packet that asked, arrived here. Every arrival counts:
+                                     // applied, held, refused, or a copy already seen. A number
+                                     // below the asking packet that it no longer asks about is
+                                     // forgotten, so the answer stays small. Signed. One left out
+                                     // while a later one is named was lost, and is written again
+                                     // from its copy in sent/, byte for byte, through the next hop
+                                     // the roster gives. A resend is judged only by answers naming
+                                     // a packet sent after it. After two resends the sender tells
+                                     // its sysop and stops. It stops waiting after four days in any
+                                     // case, and tells its sysop then too if that board has sent
+                                     // anything since.
 }
 ```
 

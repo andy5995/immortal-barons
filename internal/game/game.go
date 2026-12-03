@@ -453,6 +453,18 @@ type World struct {
 	SeenSeqs        map[string][]uint64 `json:"-"`
 	LeagueDiplomacy string              // coordinator's league-wide declaration, made with a league reset
 	LeagueNodes     []LeagueNode        `json:"-"` // league roster, loaded from ibnodes.dat at startup
+
+	// Awaiting holds, for each board, this board's packets to it that no
+	// receipt has confirmed yet (#393, ibbs_receipts.go). Saved with the world,
+	// not the ledger, because it names packets in the world's own outbox: a
+	// world rolled back past a save must not wait on a packet it never sent.
+	Awaiting map[string]map[uint64]Await `json:",omitempty"`
+	// Arrived is, for each board, the numbers of its packets that most recently
+	// arrived here, oldest first (NoteArrival), which receipts list. Saved with
+	// the world rather than the ledger, so a lost ledger does not make every
+	// sender resend what was already applied here.
+	Arrived map[string][]uint64 `json:",omitempty"`
+
 	// Transit holds packets that arrived here addressed to another board and are
 	// waiting to be handed on. Kept apart from the Outbox because they must go
 	// out exactly as they came in — see ForwardPacket — so each is the packet's
@@ -590,6 +602,7 @@ func (w *World) initFreshGame() {
 	// applyLeagueReset clears it once an order is carried out.
 	w.Mods, w.PendingLeagueReset = mods, pending
 	w.PendingLeagueNumber, w.PendingLeagueKey = pendingNum, pendingKey
+	w.forgetOldGamePackets()
 	w.Prices = w.defaultPrices()
 	w.InvestRate = DefaultInvestRate
 	w.FoodMarketSupply = FoodMarketDailySupply
