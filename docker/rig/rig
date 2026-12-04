@@ -48,9 +48,9 @@ binkd-lossy)
 	log "negative control ok: the rig fails when the packets do not arrive"
 	;;
 binkd-resend)
-	# Files queued for node 3 are removed once, after the strikes launch; the
-	# boards must find the loss from receipts and send the packets again.
-	RIG_DROP=once run_bounded "$BINKD_LIMIT" binkd_rig
+	# Node 3's results are removed in transit; it must find the loss from
+	# receipts and send them again.
+	RIG_DROP=results run_bounded "$BINKD_LIMIT" binkd_rig
 	;;
 sbbs)
 	# The binkd rig with node 3 on Synchronet's BinkIT instead of binkd.

@@ -29,7 +29,7 @@ func TestAnswersFollowTheQuestion(t *testing.T) {
 	// Answered, B asks about nothing older than its next packet.
 	w.NoteArrival(Packet{FromBoard: "B", Seq: 301})
 	w.NoteArrival(Packet{FromBoard: "C", Seq: 7})
-	w.awaitReceipt(Packet{FromBoard: "A", ToBoard: "C", Seq: 40})
+	w.awaitReceipt(answer("C", 40))
 	p = Packet{}
 	w.stampReceipts(&p)
 	want := map[string][]uint64{"B": {301}, "C": {7}}
@@ -52,13 +52,19 @@ func TestAResetDropsOldGamePackets(t *testing.T) {
 	}
 }
 
-// awaiting makes a board that sent packets seqs to B and is waiting on them.
+// answer is packet seq from A to board carrying a result, the kind sent again
+// when lost.
+func answer(board string, seq uint64) Packet {
+	return Packet{FromBoard: "A", ToBoard: board, Seq: seq, Results: []AttackResult{{}}}
+}
+
+// awaiting makes a board that sent answers seqs to B and is waiting on them.
 func awaiting(seqs ...uint64) *World {
 	cfg := DefaultConfig()
 	cfg.BoardID = "A"
 	w := NewWorldSeed(cfg, 1)
 	for _, s := range seqs {
-		w.awaitReceipt(Packet{FromBoard: "A", ToBoard: "B", Seq: s})
+		w.awaitReceipt(answer("B", s))
 		w.OutSeq = s
 	}
 	return w
@@ -97,7 +103,7 @@ func TestAResendIsJudgedByLaterReceipts(t *testing.T) {
 	if w.Awaiting["B"][10].Lost {
 		t.Error("the resend of 10 counts as lost on a receipt that names nothing sent after it")
 	}
-	w.awaitReceipt(Packet{FromBoard: "A", ToBoard: "B", Seq: 13})
+	w.awaitReceipt(answer("B", 13))
 	w.noteReceipts(receipt(11, 13), false)
 	if !w.Awaiting["B"][10].Lost {
 		t.Error("the resend of 10 is not lost, though a receipt names 13, sent after it")
@@ -138,7 +144,7 @@ func TestPlanResendsCapsAPacket(t *testing.T) {
 	now := time.Now()
 	next := uint64(20)
 	for i := range MaxResends {
-		w.awaitReceipt(Packet{FromBoard: "A", ToBoard: "B", Seq: next})
+		w.awaitReceipt(answer("B", next))
 		w.OutSeq = next
 		w.noteReceipts(receipt(next), false)
 		next++
@@ -148,7 +154,7 @@ func TestPlanResendsCapsAPacket(t *testing.T) {
 		}
 		w.NoteResent("B", 10)
 	}
-	w.awaitReceipt(Packet{FromBoard: "A", ToBoard: "B", Seq: next})
+	w.awaitReceipt(answer("B", next))
 	w.noteReceipts(receipt(next), false)
 	resend, giveUp := w.PlanResends(now)
 	if resend != nil || !reflect.DeepEqual(giveUp, map[string][]uint64{"B": {10}}) {
@@ -160,5 +166,37 @@ func TestPlanResendsCapsAPacket(t *testing.T) {
 	}
 	if len(w.SysopNotices) != 1 {
 		t.Errorf("notices = %q, want one", w.SysopNotices)
+	}
+}
+
+// Only a packet carrying in-flight items or answers is waited on, and only an
+// answer is sent again. A lost strike is let go so the lost-forces timer can
+// bring it home; one confirmed arrived holds its force for ReceiptAge, while
+// the far board may still be resending its result (#393).
+func TestOnlyAnswersAreSentAgain(t *testing.T) {
+	w := awaiting(10)
+	w.awaitReceipt(Packet{FromBoard: "A", ToBoard: "B", Seq: 11, IPMessages: []IPMessage{{}}})
+	w.InFlight = []InFlightStrike{{ID: 1, Kind: "attack", TargetBoard: "B"}, {ID: 2, Kind: "attack", TargetBoard: "B"}}
+	w.awaitReceipt(Packet{FromBoard: "A", ToBoard: "B", Seq: 12, Attacks: []RemoteAttack{{ID: 1}}})
+	w.awaitReceipt(Packet{FromBoard: "A", ToBoard: "B", Seq: 13, Attacks: []RemoteAttack{{ID: 2}}})
+	w.OutSeq = 14
+	if _, ok := w.Awaiting["B"][11]; ok {
+		t.Error("a packet of mail is waited on")
+	}
+	now := time.Now()
+	w.awaitReceipt(answer("B", 14))
+	w.noteReceipts(receipt(13, 14), false)
+	resend, _ := w.PlanResends(now)
+	if !reflect.DeepEqual(resend, map[string][]uint64{"B": {10}}) {
+		t.Errorf("resend = %v, want only the answer, 10", resend)
+	}
+	if w.awaitingAnswer(w.InFlight[0], now) {
+		t.Error("strike 1's packet was lost, but the timer still waits on it")
+	}
+	if !w.awaitingAnswer(w.InFlight[1], now) {
+		t.Error("strike 2 arrived, but the timer may return it before its result can be resent")
+	}
+	if w.awaitingAnswer(w.InFlight[1], now.Add(ReceiptAge+time.Hour)) {
+		t.Error("strike 2 is still held after ReceiptAge")
 	}
 }

@@ -172,14 +172,15 @@ no packet files. An `ftn  in` line names each packet unwrapped and the file the
 mailer delivered it in. Transport warnings, and a handoff that failed, are
 written to `planetary.log`.
 
-Boards also find lost packets on their own. Each packet lists which of the
+Boards also find lost answers on their own. Each packet lists which of the
 receiving board's packets arrived at the board that wrote it, so a sender
-learns a packet was lost when a later one is listed and it is not. It then sends
-the lost one again, the same file, up to two more times
-(an `out` line in `packets.log` saying "sent again"). It keeps a copy of every
-packet it writes for this, in `sent/` under the data directory, for four days.
-When a packet still has not arrived after the second resend, the sender's run
-report says so once:
+learns a packet was lost when a later one is listed and it is not. A lost
+strike result, trade fill or trade receipt is sent again, the same file, up to
+two more times (an `out` line in `packets.log` saying "sent again"). Other
+packets are not: a lost strike, bid or deal comes home by the lost-forces timer.
+A board keeps a copy of every answer it writes for this, in `sent/` under the
+data directory, for four days. When an answer still has not arrived after the
+second resend, the sender's run report says so once:
 
 ```
 1 packet(s) to The Eclipse never arrived, even sent 2 more times (numbers 5012). A mailer or route between the two boards is losing them.

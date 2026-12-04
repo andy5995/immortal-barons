@@ -50,10 +50,11 @@ lost-forces timer.
 node 3 removed after the strikes launch. It must fail, and because the forces
 came home by the timer. If it passes, the check above cannot fail.
 
-**binkd-resend**. The same run with the files queued for node 3 removed once,
-right after the strikes launch. The boards must learn of the loss from each
-other's receipts and send the packets again: it passes on the binkd checks, plus
-at least one file removed and a "sent again" line in a board's `packets.log`.
+**binkd-resend**. The same run with what node 3 sends on the three polls after
+the strikes launch removed, which takes both strikes' results. Node 3 must learn
+of the loss from the other boards' receipts and send the results again: it
+passes on the binkd checks, plus at least one file removed and a "sent again"
+line in node 3's `packets.log`.
 
 **binkd-dup**. The binkd run with every file the mailers deliver after the
 strikes launch delivered a second time on the next poll. It passes on the same

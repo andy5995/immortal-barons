@@ -358,7 +358,7 @@ func writeOutbox(w *game.World, dir string, verbose bool) (int, error) {
 		if err := writePacketAtomic(filepath.Join(target, name), data); err != nil {
 			return 0, err
 		}
-		if !o.relay {
+		if !o.relay && p.CarriesAnswers() {
 			saveSentCopy(w.Config.DataDir, p.Seq, data, game.Now())
 		}
 		to := viaHop(p.ToBoard, hop)

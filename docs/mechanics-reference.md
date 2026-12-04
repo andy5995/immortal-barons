@@ -1791,11 +1791,12 @@ span, and nothing is given up while its board is held. A strike launched on day
 other reasons (a divergent ruleset, a failed signature) do not pause it, since
 those packets never become an answer.
 
-Nothing is given up either while the packet carrying the item is still waiting
-for a receipt from the far board (#393): a resend of that packet may yet deliver
-the strike, and the far board would then act on forces already home. The sender
-stops waiting for a receipt after four days at most, so this adds at most that
-long to the wait.
+Nothing is given up either for four days after a receipt from the far board
+confirms the packet carrying the item arrived (#393). The far board has acted on
+it, and a lost answer is sent again for up to four days, so giving the forces
+back sooner would let a resent result arrive for a strike already home. An item
+whose packet is never confirmed waits only for the timer. A lost strike, bid or
+deal is never sent again.
 
 The pause has a **backstop**: an item is given up while still held once
 `LostForcesHeldBackstop` (5) × `LostForcesDays` days have passed since launch —
