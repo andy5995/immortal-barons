@@ -1791,9 +1791,9 @@ span, and nothing is given up while its board is held. A strike launched on day
 other reasons (a divergent ruleset, a failed signature) do not pause it, since
 those packets never become an answer.
 
-Nothing is given up either for four days after a receipt from the far board
+Nothing is given up either for seven days after a receipt from the far board
 confirms the packet carrying the item arrived (#393). The far board has acted on
-it, and a lost answer is sent again for up to four days, so giving the forces
+it, and a lost answer is sent again for up to seven days, so giving the forces
 back sooner would let a resent result arrive for a strike already home. An item
 whose packet is never confirmed waits only for the timer. A lost strike, bid or
 deal is never sent again.

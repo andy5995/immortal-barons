@@ -33,9 +33,10 @@ import (
 const maxAsks = 256
 
 // ReceiptAge is how long a sender waits for a receipt for a packet, and keeps
-// a copy of an answer to send again, before it stops waiting. Four days covers a first send and MaxResends
-// resends a day apart, with time to spare for a slow mailer.
-const ReceiptAge = 4 * 24 * time.Hour
+// a copy of an answer to send again, before it stops waiting. Boards that
+// exchange once a day take two days to judge each copy, one each way, so seven
+// days covers a first send and MaxResends resends with a day to spare.
+const ReceiptAge = 7 * 24 * time.Hour
 
 // MaxResends is how many times a lost answer is sent again before the sender
 // gives up on it and tells its sysop.
@@ -93,11 +94,12 @@ func (w *World) asksFor(board string) []uint64 {
 }
 
 // NoteArrival records that packet p, addressed here, arrived, whatever then
-// happens to it: applied, held, refused, or a copy already seen. A packet this
-// board refuses has still arrived, and resending it would not help, so the
-// sender is told so; the refusal has its own notice here. Called before any of
-// those checks, so an unsigned packet can name itself as arrived, which costs
-// the sender at most the resends it would have made.
+// happens to it: applied, held for its ruleset, refused, or a copy already
+// seen. A packet this board refuses has still arrived, and resending it would
+// not help, so the sender is told so; the refusal has its own notice here.
+// Called once p's origin has been checked, so no other board can name a lost
+// answer as arrived; a packet held for its protocol, which cannot be checked,
+// is not counted until it is read again.
 //
 // p's question also says what to forget: a number below p that it does not
 // ask about is no longer waited on, since a board stops waiting on a packet
@@ -118,9 +120,19 @@ func (w *World) NoteArrival(p Packet) {
 		return s == p.Seq || (s <= settled && !slices.Contains(asked, s))
 	})
 	got = append(got, p.Seq)
-	if len(got) > 2*maxAsks { // only a sender writing far out of order gets here
+	// Past the cap only when the question was cut at maxAsks and many more
+	// packets arrived above it, as when this board's answers stop reaching the
+	// sender. The oldest unasked numbers go first; one still asked about is
+	// never dropped, or the sender would think it lost.
+	if over := len(got) - 2*maxAsks; over > 0 {
 		slices.Sort(got)
-		got = got[len(got)-2*maxAsks:]
+		got = slices.DeleteFunc(got, func(s uint64) bool {
+			if over > 0 && !slices.Contains(asked, s) {
+				over--
+				return true
+			}
+			return false
+		})
 	}
 	if w.Arrived == nil {
 		w.Arrived = map[string][]uint64{}

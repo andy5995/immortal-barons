@@ -1010,7 +1010,6 @@ func applyStagedPacket(w *game.World, result *InboundResult, path string, p game
 		result.discard(p, path, fate)
 		return nil
 	}
-	w.NoteArrival(p)
 	// Held, not applied: this build cannot read the format. See HeldDir.
 	// Checked only for a packet addressed HERE — a hub passes on bytes it
 	// never interprets, and holding one in transit would stall delivery to a
@@ -1020,6 +1019,12 @@ func applyStagedPacket(w *game.World, result *InboundResult, path string, p game
 		result.Held++
 		w.NoteProtocolHold(p.FromBoard, p.Protocol)
 		return result.settle(p, fmt.Sprintf("held: protocol %d", p.Protocol), holdPacket(w.Config.DataDir, path))
+	}
+	// Only once its origin is known, so a forged packet cannot name a lost
+	// answer as arrived and stop its resend (#393). A protocol hold cannot be
+	// checked, and counts when it is released and read again.
+	if reason != HeldSignature {
+		w.NoteArrival(p)
 	}
 	if w.RefusedUnnumbered(p) {
 		if verbose {

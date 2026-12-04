@@ -294,8 +294,10 @@ map of it, not a second definition.
                                      // Waiting asks about this board's packets to that board still
                                      // unconfirmed, the oldest 256. Received answers that board's
                                      // last question, sorted: which of the Seqs it asked about, and
-                                     // the packet that asked, arrived here. Every arrival counts:
-                                     // applied, held, refused, or a copy already seen. A number
+                                     // the packet that asked, arrived here. An arrival counts once
+                                     // its origin checks out: applied, held for its ruleset, or a
+                                     // copy already seen. A packet held for its protocol counts
+                                     // only when it is read again. A number
                                      // below the asking packet that it no longer asks about is
                                      // forgotten, so the answer stays small. Signed. Only packets
                                      // carrying strikes, bids, deals or answers to them (Results,
@@ -306,7 +308,7 @@ map of it, not a second definition.
                                      // for byte, through the next hop the roster gives. A resend is
                                      // judged only by answers naming a packet sent after it. After
                                      // two resends the sender tells its sysop and stops. It stops
-                                     // waiting after four days in any case, and tells its sysop then
+                                     // waiting after seven days in any case, and tells its sysop then
                                      // too if that board has sent anything since.
 }
 ```
