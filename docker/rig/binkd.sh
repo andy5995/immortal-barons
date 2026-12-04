@@ -11,6 +11,19 @@
 # the bundles, and the receiving board's -maint unwraps them from
 # IncomingFileDir. Nothing here moves a packet by hand.
 
+# RIG_SBBS=1 swaps node 3's binkd for Synchronet: a services-only sbbs runs
+# BinkIT's binkp listener, and BinkIT (through jsexec) makes its calls. IB on
+# node 3 writes straight to BinkIT's BSO outbound, as docs/inter-bbs.md tells a
+# Synchronet sysop to, so nodes 1 and 2 (binkd) exchange with BinkIT.
+SBBS=/opt/sbbs
+sbbs_node() { [ -n "${RIG_SBBS:-}" ] && (($1 == 2)); }
+# BinkIT's per-link totals, data/binkstats.ini (written by exec/binkit.js).
+# Check 1 reads them rather than log lines: under jsexec BinkIT's calls log
+# nowhere the rig can read. A renamed key fails the check loudly.
+binkit_stat() { # DIR KEY -> the sum of KEY across every [totals: ...] section
+	awk -F' = ' -v k="$2" '/^\[/ { t = /^\[totals:/ } t && $1 ~ "^[ \t]*" k "$" { n += $2 } END { print n + 0 }' "$1/sbbs/data/binkstats.ini"
+}
+
 BINKD_DAYS=${BINKD_DAYS:-4}
 BINKD_BASE_PORT=24550
 NAMES=("Alpha BBS" "Bravo BBS" "Charlie BBS")
@@ -42,6 +55,35 @@ binkd_conf() { # INDEX(0-based)
 			echo "node 99:1/$((j + 1))@iblocal 127.0.0.1:$((BINKD_BASE_PORT + j + 1)) rigsecret"
 		done
 	} >"$d/binkd.conf"
+}
+
+# sbbs_conf INDEX  -- a Synchronet board in $d/sbbs: the image's stock ctrl/
+# and text/, its own node folders, and only what BinkIT reads changed: the
+# FTN address, the binkp port, and sbbsecho.ini's folders and links. Zone 99
+# must be declared as a domain or BinkIT cannot match its links' addresses.
+sbbs_conf() {
+	local i=$1 d=${BOARD_DIR[$1]} s n j
+	s=$d/sbbs
+	mkdir -p "$s"/{data,temp,mods}
+	cp -r "$SBBS/ctrl" "$s/ctrl"
+	ln -s "$SBBS/exec" "$s/exec"
+	ln -s "$SBBS/text" "$s/text"
+	for n in 1 2 3 4; do
+		mkdir -p "$s/node$n"
+		cp "$SBBS/node1/node.ini" "$s/node$n/"
+	done
+	sed -i "s|^\(\s*addr_list=\).*|\199:1/$((i + 1))@iblocal|" "$s/ctrl/msgs.ini"
+	grep -q "addr_list=99:1/$((i + 1))@iblocal" "$s/ctrl/msgs.ini" || die "could not set node $((i + 1))'s FTN address in msgs.ini"
+	printf '[BINKP]\nEnabled=true\nPort=%d\nCommand=binkit.js\n' $((BINKD_BASE_PORT + i + 1)) >"$s/ctrl/services.ini"
+	{
+		printf 'Inbound=%s\nSecureInbound=%s\nOutbound=%s\nBinkleyStyleOutbound=true\n' "$d/in-ns" "$d/in" "$d/out"
+		printf '[domain:iblocal]\nZones=99\n[BinkP]\nSysop=Rig\n'
+		for ((j = 0; j < ${#BOARD_DIR[@]}; j++)); do
+			((j == i)) && continue
+			printf '[node:99:1/%d@iblocal]\nSessionPwd=rigsecret\nBinkpHost=127.0.0.1\nBinkpPort=%d\n' \
+				$((j + 1)) $((BINKD_BASE_PORT + j + 1))
+		done
+	} >"$s/ctrl/sbbsecho.ini"
 }
 
 # Members link only to the Coordinator; the Coordinator links to everyone.
@@ -78,8 +120,17 @@ poll_all() {
 			rm -f "${BOARD_DIR[i]}"/out/00010003.* 2>/dev/null
 		done
 	fi
-	for ((i = 0; i < ${#BOARD_DIR[@]}; i++)); do
+	# Synchronet's node calls first: otherwise node 1's call collects what it
+	# has queued, and BinkIT's own outbound sessions are never exercised.
+	local order=(0 1 2)
+	[ -n "${RIG_SBBS:-}" ] && order=(2 0 1)
+	for i in "${order[@]}"; do
 		d=${BOARD_DIR[i]}
+		if sbbs_node "$i"; then
+			SBBSCTRL=$d/sbbs/ctrl timeout 30 "$SBBS/exec/jsexec" -c "$d/sbbs/ctrl" binkit.js >>"$d/binkit-poll.log" 2>&1 ||
+				log "  BinkIT poll from board $((i + 1)) exited $? (see $d/binkit-poll.log)"
+			continue
+		fi
 		timeout 30 binkd -p "$d/binkd.conf" >>"$d/binkd-poll.log" 2>&1 ||
 			log "  binkd poll from board $((i + 1)) exited $? (see $d/binkd-poll.log)"
 	done
@@ -95,6 +146,10 @@ exchange() {
 binkd_rig() {
 	local W i d links
 	W=$(mktemp -d /tmp/ib-rig-binkd.XXXXXX)
+	# The Synchronet run gets ports of its own: earlier runs in the same
+	# container leave connections to 24553 in TIME_WAIT, which binkd binds
+	# through and sbbs does not, so its listener gives up before they clear.
+	[ -n "${RIG_SBBS:-}" ] && BINKD_BASE_PORT=24560
 	log "binkd rig in $W"
 	BOARD_DIR=()
 	BOARD_DATA=()
@@ -118,7 +173,7 @@ binkd_rig() {
 			"IncomingFileDir $d/in-ns" \
 			"AttachDir $d/att" \
 			"${links[@]}"
-		binkd_conf "$i"
+		if sbbs_node "$i"; then sbbs_conf "$i"; else binkd_conf "$i"; fi
 	done
 	gen_keys
 	for i in 0 1 2; do write_roster "${BOARD_DATA[i]}/ibnodes.dat"; done
@@ -132,9 +187,14 @@ binkd_rig() {
 	"$SEED" realm -data "${BOARD_DATA[1]}" -handle bob -realm Brigantia -rich >/dev/null || die "founding Brigantia failed"
 	"$SEED" realm -data "${BOARD_DATA[2]}" -handle carol -realm Carthage >/dev/null || die "founding Carthage failed"
 
-	log "starting three binkd servers"
+	log "starting three binkp servers${RIG_SBBS:+ (node 3: Synchronet)}"
 	for i in 0 1 2; do
-		binkd -s "${BOARD_DIR[i]}/binkd.conf" >"${BOARD_DIR[i]}/binkd-server.log" 2>&1 &
+		d=${BOARD_DIR[i]}
+		if sbbs_node "$i"; then
+			SBBSCTRL=$d/sbbs/ctrl "$SBBS/exec/sbbs" s! nd ne "$d/sbbs/ctrl" >"$d/sbbs.log" 2>&1 &
+		else
+			binkd -s "$d/binkd.conf" >"$d/binkd-server.log" 2>&1 &
+		fi
 		PIDS+=($!)
 	done
 	for i in 0 1 2; do
@@ -178,9 +238,19 @@ binkd_rig() {
 
 check_binkd() {
 	local W=$1 i j d f n
-	# 1. binkd carried files in both directions on every board.
+	# 1. The mailer carried files in both directions on every board, and on
+	#    Synchronet's node BinkIT also completed a session it placed itself.
 	for i in 0 1 2; do
 		d=${BOARD_DIR[i]}
+		if sbbs_node "$i"; then
+			n=$(binkit_stat "$d" received_files)
+			f=$(binkit_stat "$d" sent_files)
+			((n > 0 && f > 0)) || die "board $((i + 1)): BinkIT received $n and sent $f files; see $d/sbbs/data/binkstats.ini"
+			grep -q '^\[callout success:' "$d/sbbs/data/binkstats.ini" ||
+				die "board $((i + 1)): BinkIT never completed a call of its own; see $d/sbbs/data/binkstats.ini and $d/binkit-poll.log"
+			echo "  board $((i + 1)): BinkIT received $n files, sent $f, and placed calls of its own"
+			continue
+		fi
 		n=$(grep -c 'rcvd:' "$d/binkd.log" || true)
 		f=$(grep -c 'sent:' "$d/binkd.log" || true)
 		((n > 0 && f > 0)) || die "board $((i + 1)): binkd received $n and sent $f files; see $d/binkd.log"

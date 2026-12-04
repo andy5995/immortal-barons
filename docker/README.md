@@ -6,6 +6,7 @@ harness (`internal/leaguetest`). Each run generates its boards in a temporary
 directory inside the container; the image holds no keys or game data.
 
 The image holds only the tools ([binkd](https://github.com/pgul/binkd),
+[Synchronet](https://www.synchro.net/), built from source for its BinkIT mailer,
 [nova-hub](https://github.com/lime-red/nova-hub) and
 [nova-client](https://github.com/lime-red/nova-client)). The rig scripts, the
 game and `rigseed` are NOT in it: they are mounted from `docker/rig` and
@@ -15,7 +16,7 @@ directory:
     rig/build-bins.sh                              # again after changing Go code
     docker compose run --rm rig                    # the binkd rig
     RIG_TRANSPORT=nova docker compose run --rm rig
-    RIG_TRANSPORT=all docker compose run --rm rig  # binkd, negative control, nova
+    RIG_TRANSPORT=all docker compose run --rm rig  # binkd, negative control, sbbs, nova
 
 `docker compose build` builds the image from this checkout; without a build it
 pulls `ghcr.io/andy5995/immortal-barons-rig:latest`. CI tags the image
@@ -41,6 +42,14 @@ rather than the lost-forces timer.
 **binkd-lossy**. The negative control: the same run with every file queued for
 node 3 removed after the strikes launch. It must fail, and because the forces
 came home by the timer. If it passes, the check above cannot fail.
+
+**sbbs**. The binkd run with node 3 on Synchronet instead of binkd: a
+services-only `sbbs` runs BinkIT's binkp listener and BinkIT makes node 3's
+calls. Node 3's game writes straight to BinkIT's BSO outbound, the setup
+`docs/inter-bbs.md` gives a Synchronet sysop. Node 3 is polled first, so BinkIT
+sends its own queue rather than handing it to node 1's call. It passes on the
+same checks, with check 1 read from BinkIT's `binkstats.ini` and also requiring
+a call BinkIT placed itself.
 
 **nova**. The same three-board league run by nova-hub and nova-client, pinned to
 upstream commits in the Dockerfile. The hub holds node 1; the clients upload and
