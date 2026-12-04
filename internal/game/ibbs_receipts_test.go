@@ -2,6 +2,7 @@ package game
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 )
@@ -198,5 +199,37 @@ func TestOnlyAnswersAreSentAgain(t *testing.T) {
 	}
 	if w.awaitingAnswer(w.InFlight[1], now.Add(ReceiptAge+time.Hour)) {
 		t.Error("strike 2 is still held after ReceiptAge")
+	}
+}
+
+// A sender whose receipts stop coming back keeps asking about its oldest
+// maxAsks packets while thousands more arrive. The receiver's record is capped,
+// but never drops a number still asked about, so none of them looks lost when
+// answers flow again (#393).
+func TestTheArrivalRecordKeepsWhatIsAsked(t *testing.T) {
+	for _, total := range []uint64{2*maxAsks + 1, 1000, 5000} {
+		cfg := DefaultConfig()
+		cfg.BoardID = "A"
+		w := NewWorldSeed(cfg, 1)
+		var asked []uint64
+		for s := uint64(1); s <= total; s++ {
+			w.NoteArrival(Packet{FromBoard: "B", Seq: s, Waiting: map[string][]uint64{"A": asked}})
+			if len(asked) < maxAsks {
+				asked = append(asked, s)
+			}
+		}
+		got := w.Arrived["B"]
+		if len(got) > 2*maxAsks {
+			t.Errorf("%d packets: the record holds %d numbers, over the cap of %d", total, len(got), 2*maxAsks)
+		}
+		for _, s := range asked {
+			if !slices.Contains(got, s) {
+				t.Errorf("%d packets: asked-about packet %d was dropped from the record", total, s)
+				break
+			}
+		}
+		if !slices.Contains(got, total) {
+			t.Errorf("%d packets: the newest arrival is missing", total)
+		}
 	}
 }

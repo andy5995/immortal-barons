@@ -35,35 +35,38 @@ func TestALostResultIsSentAgain(t *testing.T) {
 	}
 }
 
-// A result lost every time is sent again until the target gives up on it,
-// with one notice to its sysop. Boards exchanging once a day take two days to
-// judge each copy, so ReceiptAge runs out before the last of MaxResends and the
-// notice is the one for an unconfirmed packet. The attacker's force comes home
-// once the target can no longer be resending: ReceiptAge after the strike was
-// confirmed arrived, a span of real time, so the clock moves a day a day here
-// (#393).
+// A result lost every time is sent again MaxResends times, then given up on
+// with one notice to the target board's sysop, even between boards that
+// exchange once a day. The attacker's force comes home once the target can no
+// longer be resending: ReceiptAge after the strike was confirmed arrived, a
+// span of real time, so the clock moves a day a day here (#393).
 func TestAResultLostEveryTimeIsGivenUp(t *testing.T) {
 	t.Cleanup(func() { game.SetClockOffset(0) })
 	l, _ := strikeLeague(t, 3)
 	l.Lose(resultPacket)
 	var warned []int
-	for d := 1; d <= 10; d++ {
+	home := 0
+	for d := 1; d <= 12 && home == 0; d++ {
 		game.SetClockOffset(time.Duration(d) * 24 * time.Hour)
 		l.Day()
 		for _, n := range l.Board(1).LastRun.Notices {
-			if strings.Contains(n, "to Board A never arrived, even sent") || strings.Contains(n, "to Board A were never confirmed") {
+			if strings.Contains(n, "Board A") && (strings.Contains(n, "never arrived") || strings.Contains(n, "never confirmed")) {
 				warned = append(warned, d)
 			}
 		}
+		if n, _, _ := alice(l); n == 0 {
+			home = d
+		}
 	}
-	if drops := l.Find(Dropped, resultPacket); len(drops) < 2 || len(drops) > 1+game.MaxResends {
-		t.Errorf("the result was dropped %d times, want the first send and 1 to %d resends", len(drops), game.MaxResends)
+	t.Logf("result given up on day %v, force home on day %d", warned, home)
+	if drops := l.Find(Dropped, resultPacket); len(drops) != 1+game.MaxResends {
+		t.Errorf("the result was dropped %d times, want the first send and %d resends", len(drops), game.MaxResends)
 	}
 	if len(warned) != 1 {
 		t.Errorf("B warned its sysop on days %v, want exactly once", warned)
 	}
-	if n, _, _ := alice(l); n != 0 {
-		t.Errorf("%d strikes still in flight once the result was given up", n)
+	if home == 0 {
+		t.Error("the strike was still in flight after 12 days")
 	}
 	if end := lastStrikeEnd(l); !end.Timer {
 		t.Errorf("StrikeEnds says %+v, want the strike ended by the timer", end)

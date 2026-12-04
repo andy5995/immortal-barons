@@ -179,7 +179,7 @@ strike result, trade fill or trade receipt is sent again, the same file, up to
 two more times (an `out` line in `packets.log` saying "sent again"). Other
 packets are not: a lost strike, bid or deal comes home by the lost-forces timer.
 A board keeps a copy of every answer it writes for this, in `sent/` under the
-data directory, for four days. When an answer still has not arrived after the
+data directory, for seven days. When an answer still has not arrived after the
 second resend, the sender's run report says so once:
 
 ```
@@ -190,16 +190,16 @@ Trace that number as above. The link between the two boards is losing packets
 that other traffic gets through, which points at that link's mailer or routing
 rather than at either game.
 
-A sender stops waiting for a packet four days after it first sent it. If the
+A sender stops waiting for a packet seven days after it first sent it. If the
 other board has sent packets since and none of them confirmed this one, the run
 report says so:
 
 ```
-1 packet(s) to The Eclipse were never confirmed as arrived within 4 days (numbers 5012), though packets from that board have arrived since.
+1 packet(s) to The Eclipse were never confirmed as arrived within 7 days (numbers 5012), though packets from that board have arrived since.
 ```
 
 This usually means a slow route: the packet and its resends took longer than
-four days to be confirmed. Compare the board's figure in Travel Times.
+seven days to be confirmed. Compare the board's figure in Travel Times.
 
 ## Refused packets
 
