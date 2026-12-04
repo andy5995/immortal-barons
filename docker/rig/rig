@@ -10,7 +10,7 @@ here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 . "$here/nova.sh"
 trap cleanup_pids EXIT
 
-for f in "$IB" "$SEED"; do
+for f in "$IB"; do
 	[ -x "$f" ] || die "$f is missing or not executable: mount the binaries at $BIN_DIR (docker/rig/build-bins.sh builds them)"
 done
 

@@ -195,6 +195,20 @@ A banner prints on stderr on every run while a shift is in force. That is
 deliberate: a shifted board is fine on a rig and an accident anywhere else, and
 the banner is the only thing between them.
 
+## Founding realms and launching strikes: `IB_RIG_*`
+
+Three more hooks of the same kind, written for the Docker rig and usable on any
+test board. Each does one thing and exits; set one at a time.
+
+```
+IB_RIG_REALM=alice:Alethia:rich ./immortal-barons -data DIR   # found a realm; :rich arms it
+IB_RIG_ATTACK="alice:Charlie BBS:Carthage" ./immortal-barons -data DIR
+IB_RIG_STATUS=alice ./immortal-barons -data DIR               # strikes in flight + events, JSON
+```
+
+They work on league boards, which is the point: a strike is the one
+interplanetary exchange nothing else can start without a terminal.
+
 ## Changing game state without the menus
 
 `config.json` holds the game rules, and `store.repair` overwrites

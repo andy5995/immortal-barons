@@ -183,9 +183,9 @@ binkd_rig() {
 	done
 
 	log "founding realms"
-	"$SEED" realm -data "${BOARD_DATA[0]}" -handle alice -realm Alethia -rich >/dev/null || die "founding Alethia failed"
-	"$SEED" realm -data "${BOARD_DATA[1]}" -handle bob -realm Brigantia -rich >/dev/null || die "founding Brigantia failed"
-	"$SEED" realm -data "${BOARD_DATA[2]}" -handle carol -realm Carthage >/dev/null || die "founding Carthage failed"
+	IB_RIG_REALM=alice:Alethia:rich "$IB" -data "${BOARD_DATA[0]}" >/dev/null || die "founding Alethia failed"
+	IB_RIG_REALM=bob:Brigantia:rich "$IB" -data "${BOARD_DATA[1]}" >/dev/null || die "founding Brigantia failed"
+	IB_RIG_REALM=carol:Carthage "$IB" -data "${BOARD_DATA[2]}" >/dev/null || die "founding Carthage failed"
 
 	log "starting three binkp servers${RIG_SBBS:+ (node 3: Synchronet)}"
 	for i in 0 1 2; do
@@ -213,9 +213,9 @@ binkd_rig() {
 
 	log "launching strikes: Alethia -> Carthage (node 1 to 3), Brigantia -> Carthage (node 2 to 3, relayed through node 1)"
 	local off=$RIG_OFFSET
-	IB_CLOCK_OFFSET=$off "$SEED" attack -data "${BOARD_DATA[1]}" -handle bob -board "Charlie BBS" -target Carthage ||
+	IB_CLOCK_OFFSET=$off IB_RIG_ATTACK="bob:Charlie BBS:Carthage" "$IB" -data "${BOARD_DATA[1]}" ||
 		die "could not launch the strike on board 2"
-	IB_CLOCK_OFFSET=$off "$SEED" attack -data "${BOARD_DATA[0]}" -handle alice -board "Charlie BBS" -target Carthage ||
+	IB_CLOCK_OFFSET=$off IB_RIG_ATTACK="alice:Charlie BBS:Carthage" "$IB" -data "${BOARD_DATA[0]}" ||
 		die "could not launch the strike on board 1"
 
 	[ -n "${RIG_DROP:-}" ] && DROPPING=1

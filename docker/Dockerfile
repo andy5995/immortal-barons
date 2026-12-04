@@ -5,7 +5,7 @@
 # It holds only the tools: binkd, Synchronet (built from source, for BinkIT
 # and SBBSecho), and nova-hub + nova-client from upstream at pinned commits.
 # Nothing from the repository is copied in: the rig scripts are mounted at
-# /ib/rig and the game and rigseed at /ib/bin when the rig runs
+# /ib/rig and the game at /ib/bin when the rig runs
 # (docker/rig/build-bins.sh makes them), so the rig always runs the checkout's
 # scripts against the checkout's game, and the image changes only when this
 # file does. No keys and no game data are baked in.

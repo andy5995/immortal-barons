@@ -38,7 +38,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Build the game and rigseed
+      - name: Build the game
         run: docker/rig/build-bins.sh "$RUNNER_TEMP/ib-bin"
 
       - uses: docker/setup-buildx-action@v4

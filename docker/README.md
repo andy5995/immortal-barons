@@ -9,7 +9,7 @@ The image holds only the tools ([binkd](https://github.com/pgul/binkd),
 [Synchronet](https://www.synchro.net/), built from source for its BinkIT mailer,
 [nova-hub](https://github.com/lime-red/nova-hub) and
 [nova-client](https://github.com/lime-red/nova-client)). The rig scripts, the
-game and `rigseed` are NOT in it: they are mounted from `docker/rig` and
+game is NOT in it: they are mounted from `docker/rig` and
 `docker/bin`, so the rig always runs your checkout. Needs Go, Docker and the Compose plugin. From this
 directory:
 
@@ -58,9 +58,10 @@ member and one from the hub.
 
 ## Working on it
 
-The scripts are in `rig/`, and `rigseed/` is a small test-only Go command that
-founds realms and launches strikes through the real store, because the game has
-no non-interactive way to do either. A failed run leaves its directory in
+The scripts are in `rig/`. They found realms, launch strikes and read the
+result through the game's development hooks `IB_RIG_REALM`, `IB_RIG_ATTACK`
+and `IB_RIG_STATUS` (`cmd/immortal-barons/righooks.go`), because the game has
+no non-interactive way to do the first two. A failed run leaves its directory in
 `/tmp` inside the container; set `RIG_OUTPUT_DIR` to a host path to read it.
 A script change takes effect on the next run; rebuild the binaries with
 `rig/build-bins.sh` after changing Go code, and the image only after changing

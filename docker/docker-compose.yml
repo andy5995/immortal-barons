@@ -1,6 +1,6 @@
 # Integration-test rig. From this directory:
 #
-#   rig/build-bins.sh            # builds ./bin/immortal-barons and ./bin/rigseed
+#   rig/build-bins.sh            # builds ./bin/immortal-barons
 #   cp env.example .env          # optional; every setting has a default
 #   docker compose run --rm rig  # RIG_TRANSPORT picks what runs
 #

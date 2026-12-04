@@ -158,7 +158,21 @@ func main() {
 				"immortal-barons: %s is set, which seeds barons and exits; unset it to run another mode\n", AddAIVar)
 			os.Exit(2)
 		}
+		if name, _, rig := rigHookRequested(); rig {
+			fmt.Fprintf(os.Stderr, "immortal-barons: %s and %s are both set; set one at a time\n", AddAIVar, name)
+			os.Exit(2)
+		}
 		exitOn(AddAIVar, runAddAI(cfg, n))
+		return
+	}
+
+	// The rig's hooks, refused beside a mode for the same reason. See righooks.go.
+	if name, value, ok := rigHookRequested(); ok {
+		if o.explicitMode() {
+			fmt.Fprintf(os.Stderr, "immortal-barons: %s is set, which changes or reads the world and exits; unset it to run another mode\n", name)
+			os.Exit(2)
+		}
+		exitOn(name, runRigHook(cfg, name, value))
 		return
 	}
 

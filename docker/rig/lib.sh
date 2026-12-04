@@ -1,9 +1,8 @@
 # Shared helpers for the rig scripts. Sourced, never run.
 
-# The game and the seeding helper come from a mount, never from the image.
+# The game comes from a mount, never from the image.
 BIN_DIR=${BIN_DIR:-/ib/bin}
 IB=$BIN_DIR/immortal-barons
-SEED=$BIN_DIR/rigseed
 LEAGUE=777
 
 START_SECS=$SECONDS
@@ -92,10 +91,10 @@ gen_keys() {
 }
 
 # Facts about an attack, read from the attacker's own realm.
-# RIG_OFFSET is the clock shift the boards were last run under; rigseed must
-# load the world under at least that shift or the game refuses it.
+# RIG_OFFSET is the clock shift the boards were last run under; IB_RIG_STATUS
+# must load the world under at least that shift or the game refuses it.
 RIG_OFFSET=
-status_of() { env ${RIG_OFFSET:+IB_CLOCK_OFFSET=$RIG_OFFSET} "$SEED" status -data "$1" -handle "$2"; }
+status_of() { env ${RIG_OFFSET:+IB_CLOCK_OFFSET=$RIG_OFFSET} IB_RIG_STATUS="$2" "$IB" -data "$1"; }
 
 # The game keeps no structured record of HOW a strike ended: a result packet
 # applied and the lost-forces timer both just remove the InFlight item and add

@@ -183,9 +183,9 @@ nova_rig() {
 	nova_client_config "$W" b2 bravo "Bravo BBS" 2 "${BOARD_DATA[1]}"
 	nova_client_config "$W" b3 charlie "Charlie BBS" 3 "${BOARD_DATA[2]}"
 
-	"$SEED" realm -data "${BOARD_DATA[0]}" -handle alice -realm Alethia -rich >/dev/null || die "founding Alethia failed"
-	"$SEED" realm -data "${BOARD_DATA[1]}" -handle bob -realm Brigantia -rich >/dev/null || die "founding Brigantia failed"
-	"$SEED" realm -data "${BOARD_DATA[2]}" -handle carol -realm Carthage >/dev/null || die "founding Carthage failed"
+	IB_RIG_REALM=alice:Alethia:rich "$IB" -data "${BOARD_DATA[0]}" >/dev/null || die "founding Alethia failed"
+	IB_RIG_REALM=bob:Brigantia:rich "$IB" -data "${BOARD_DATA[1]}" >/dev/null || die "founding Brigantia failed"
+	IB_RIG_REALM=carol:Carthage "$IB" -data "${BOARD_DATA[2]}" >/dev/null || die "founding Carthage failed"
 
 	log "starting the hub on port $NOVA_PORT"
 	(cd "$NOVA_HUB" && NOVA_HUB_CONFIG="$HD/config.toml" PYTHONDONTWRITEBYTECODE=1 \
@@ -210,9 +210,9 @@ nova_rig() {
 	done
 
 	log "launching strikes: Brigantia (node 2) -> Carthage (node 3); Alethia (hub) -> Carthage"
-	"$SEED" attack -data "${BOARD_DATA[1]}" -handle bob -board "Charlie BBS" -target Carthage >/dev/null ||
+	IB_RIG_ATTACK="bob:Charlie BBS:Carthage" "$IB" -data "${BOARD_DATA[1]}" >/dev/null ||
 		die "could not launch the strike on board 2"
-	"$SEED" attack -data "${BOARD_DATA[0]}" -handle alice -board "Charlie BBS" -target Carthage >/dev/null ||
+	IB_RIG_ATTACK="alice:Charlie BBS:Carthage" "$IB" -data "${BOARD_DATA[0]}" >/dev/null ||
 		die "could not launch the strike on the hub"
 
 	local done_=0
