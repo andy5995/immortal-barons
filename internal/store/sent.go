@@ -12,9 +12,9 @@ import (
 	"github.com/andy5995/immortal-barons/internal/game"
 )
 
-// SentDir, under the data directory, holds a copy of every packet this board
-// wrote, named by its number, so one a receipt shows was lost can be sent
-// again byte for byte (#393). Copies are deleted after game.ReceiptAge, timed
+// SentDir, under the data directory, holds a copy of every packet of answers
+// this board wrote (game.Packet.CarriesAnswers), named by its number, so one a
+// receipt shows was lost can be sent again byte for byte (#393). Copies are deleted after game.ReceiptAge, timed
 // on the game's clock like the receipts they wait for.
 const SentDir = "sent"
 
@@ -51,7 +51,7 @@ func pruneSentCopies(dataDir string, now time.Time) {
 	}
 }
 
-// resendLost sends again the packets receipts showed were lost, as
+// resendLost sends again the answers receipts showed were lost, as
 // World.PlanResends decides, through the next hop the roster gives now, which
 // is the first copy's unless the roster changed. A copy that is gone, or that
 // was never addressed to that board, cannot be resent and is given up on. One

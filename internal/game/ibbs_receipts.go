@@ -8,18 +8,23 @@ import (
 )
 
 // ibbs_receipts.go — telling a sender which of its packets arrived, and
-// sending the lost ones again (#393). It is ask and answer. Every packet a
+// sending a lost answer again (#393). It is ask and answer. Every packet a
 // board writes asks each board it is addressed to about the packets it still
 // waits on from it (Packet.Waiting, from Awaiting), and answers that board's
 // own last question: which of the packets it asked about, and the packet that
 // asked, arrived here (Packet.Received, from World.Arrived). An answer that
 // names a later packet to the same board but not this one means this one was
-// lost, and it is sent again (the store keeps the copies and writes them).
-// What a board keeps for each other board is what that board still asks
-// about, so the record stays small however much traffic passes. No timer is involved, so a board
-// that runs once a day is never written off early. A packet that is merely
-// overtaken on the way looks lost too, and costs only a duplicate the receiver
-// drops as seen.
+// lost. What a board keeps for each other board is what that board still asks
+// about, so the record stays small however much traffic passes.
+//
+// Only two kinds of packet are waited on. One carrying an in-flight item (a
+// strike, bid or deal) is never sent again: if it was lost the far board never
+// acted on it, and the lost-forces timer brings it home with both boards in
+// agreement. Its receipt only tells the sender that an answer is coming. One
+// carrying answers (CarriesAnswers) is sent again when lost, because the board
+// that wrote it has already acted: a lost answer otherwise leaves the target
+// hit and the attacker's forces home in full (#392). A resent answer that was
+// only overtaken on the way costs a duplicate the receiver drops as seen.
 
 // maxAsks is how many packet numbers one packet asks about for one board, the
 // oldest first. A board waits on more than that only when the far board has
@@ -28,11 +33,11 @@ import (
 const maxAsks = 256
 
 // ReceiptAge is how long a sender waits for a receipt for a packet, and keeps
-// its copy to send again, before it stops waiting. Four days covers a first send and MaxResends
+// a copy of an answer to send again, before it stops waiting. Four days covers a first send and MaxResends
 // resends a day apart, with time to spare for a slow mailer.
 const ReceiptAge = 4 * 24 * time.Hour
 
-// MaxResends is how many times a lost packet is sent again before the sender
+// MaxResends is how many times a lost answer is sent again before the sender
 // gives up on it and tells its sysop.
 const MaxResends = 2
 
@@ -48,11 +53,19 @@ type Await struct {
 	// so the board is still sending and a packet it never confirms was lost
 	// rather than gone quiet with it.
 	Heard bool `json:",omitempty"`
-	// Strikes are the in-flight items (InFlightStrike.ID) the packet carries.
-	// The lost-forces timer does not give one back while its packet is still
-	// waited for, since a resend may yet deliver it.
+	// Strikes are the in-flight items (InFlightStrike.ID) the packet carries,
+	// stamped Delivered when a receipt confirms it.
 	Strikes []int `json:",omitempty"`
-	Resends int   `json:",omitempty"` // how many times it has been sent again
+	// Answers says the packet carries answers and is sent again when lost.
+	Answers bool `json:",omitempty"`
+	Resends int  `json:",omitempty"` // how many times it has been sent again
+}
+
+// CarriesAnswers says whether p answers in-flight items from another board:
+// strike results, trade fills or trade receipts. Those are the only packets
+// sent again when lost, since the board that wrote them has already acted.
+func (p Packet) CarriesAnswers() bool {
+	return len(p.Results) > 0 || len(p.TradeFills) > 0 || len(p.TradeReceipts) > 0
 }
 
 // destinations are the boards packet p goes to: its addressee, or for an
@@ -138,9 +151,10 @@ func (w *World) stampReceipts(p *Packet) {
 }
 
 // awaitReceipt records packet p, just numbered, as waiting for a receipt from
-// each of its destinations.
+// each of its destinations, if it carries in-flight items or answers.
 func (w *World) awaitReceipt(p Packet) {
-	if p.Seq == 0 {
+	strikes := strikesIn(p)
+	if p.Seq == 0 || (len(strikes) == 0 && !p.CarriesAnswers()) {
 		return
 	}
 	for _, d := range w.destinations(p) {
@@ -153,7 +167,7 @@ func (w *World) awaitReceipt(p Packet) {
 		if w.Awaiting[d] == nil {
 			w.Awaiting[d] = map[uint64]Await{}
 		}
-		w.Awaiting[d][p.Seq] = Await{Sent: Recorded(timeNow()), After: p.Seq, Strikes: strikesIn(p)}
+		w.Awaiting[d][p.Seq] = Await{Sent: Recorded(timeNow()), After: p.Seq, Strikes: strikes, Answers: p.CarriesAnswers()}
 	}
 }
 
@@ -178,20 +192,34 @@ func strikesIn(p Packet) []int {
 	return ids
 }
 
-// strikeAwaited says whether the packet carrying in-flight item id to board is
-// still waiting for a receipt.
-func (w *World) strikeAwaited(board string, id int) bool {
-	for _, a := range w.Awaiting[board] {
-		if slices.Contains(a.Strikes, id) {
-			return true
+// awaitingAnswer says whether the lost-forces timer must still leave in-flight
+// item f alone: a receipt confirmed its packet arrived less than ReceiptAge
+// ago, so the far board has answered it and may still be resending that
+// answer. An unconfirmed item is not held, so a dead link costs no more than
+// the timer: if its receipt is still on the way when the timer runs out, a
+// resent answer arriving later is set aside as before. A packet that arrived
+// and was refused gets no answer, so its item waits the extra ReceiptAge for
+// nothing; that is the price of never bringing home forces the far board has
+// already fought with.
+func (w *World) awaitingAnswer(f InFlightStrike, now time.Time) bool {
+	at, ok := ParseStamp(f.Delivered)
+	return ok && now.Sub(at) <= ReceiptAge
+}
+
+// noteDelivered stamps the in-flight items in ids as confirmed arrived.
+func (w *World) noteDelivered(ids []int, now time.Time) {
+	for i := range w.InFlight {
+		if w.InFlight[i].Delivered == "" && slices.Contains(ids, w.InFlight[i].ID) {
+			w.InFlight[i].Delivered = Recorded(now)
 		}
 	}
-	return false
 }
 
 // noteReceipts reads the answer on p, a packet just applied: each packet of
 // this board's that it names has arrived, and one it leaves out while naming a
-// later one was lost. A late packet's answer is older but still true, and a
+// later one was lost. A lost answer is marked for PlanResends; a lost packet
+// carrying in-flight items is no longer waited on, and the lost-forces timer
+// brings them home. A late packet's answer is older but still true, and a
 // copy sent after it was written is judged only by an answer naming a packet
 // sent later still. A late packet was written before others already here, so
 // it says nothing about whether the board is still sending.
@@ -211,6 +239,9 @@ func (w *World) noteReceipts(p Packet, late bool) {
 	for seq, a := range waiting {
 		switch {
 		case slices.Contains(got, seq):
+			w.noteDelivered(a.Strikes, timeNow())
+			delete(waiting, seq)
+		case highest > a.After && !a.Answers:
 			delete(waiting, seq)
 		case highest > a.After:
 			a.Lost = true
@@ -258,7 +289,7 @@ func (w *World) expireAwaiting(now time.Time) {
 	}
 }
 
-// PlanResends decides which of this board's lost packets to send again now and
+// PlanResends decides which of this board's lost answers to send again now and
 // which to give up on, having sent them MaxResends times already. It changes
 // nothing about them: the caller records what it did with NoteResent and
 // NoteGivenUp.

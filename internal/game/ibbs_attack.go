@@ -464,6 +464,11 @@ type InFlightStrike struct {
 	HeldDays  int  `json:",omitempty"`
 	Held      bool `json:",omitempty"`
 	HeldSince int  `json:",omitempty"`
+	// Delivered is the Recorded stamp of the receipt that confirmed the packet
+	// carrying this item arrived (#393). Its answer was written when it was
+	// applied, and the far board resends a lost answer for up to ReceiptAge, so
+	// the timer waits that long after this. Local state only.
+	Delivered string `json:",omitempty"`
 }
 
 // commitForce deducts the detachment f from e's army, with the carriers its jets
@@ -1313,11 +1318,9 @@ func (w *World) ReturnLostForces(held map[string]bool) int {
 		// Nothing is given up in the middle of a hold, even an item whose wait
 		// ran out before the hold was first seen: its packet may have sat in
 		// inbound for a day before this run met it.
-		// Nor while the packet carrying it is still waited for (#393): a
-		// resend may yet deliver it, and the far board would then act on a
-		// strike whose forces were already home. That wait is ReceiptAge at most.
+		// Nor while its answer may still come (#393): see awaitingAnswer.
 		days := w.waitDays(f)
-		if days <= 0 || f.lostForcesDaysLeft(w.GameDay, days) > 0 || w.strikeAwaited(f.TargetBoard, f.ID) {
+		if days <= 0 || f.lostForcesDaysLeft(w.GameDay, days) > 0 || w.awaitingAnswer(f, timeNow()) {
 			waiting = append(waiting, f)
 			continue
 		}

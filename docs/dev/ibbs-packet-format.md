@@ -297,14 +297,17 @@ map of it, not a second definition.
                                      // the packet that asked, arrived here. Every arrival counts:
                                      // applied, held, refused, or a copy already seen. A number
                                      // below the asking packet that it no longer asks about is
-                                     // forgotten, so the answer stays small. Signed. One left out
-                                     // while a later one is named was lost, and is written again
-                                     // from its copy in sent/, byte for byte, through the next hop
-                                     // the roster gives. A resend is judged only by answers naming
-                                     // a packet sent after it. After two resends the sender tells
-                                     // its sysop and stops. It stops waiting after four days in any
-                                     // case, and tells its sysop then too if that board has sent
-                                     // anything since.
+                                     // forgotten, so the answer stays small. Signed. Only packets
+                                     // carrying strikes, bids, deals or answers to them (Results,
+                                     // TradeFills, TradeReceipts) are asked about. One left out
+                                     // while a later one is named was lost. A lost strike, bid or
+                                     // deal is not sent again: the lost-forces timer brings it home.
+                                     // A lost answer is written again from its copy in sent/, byte
+                                     // for byte, through the next hop the roster gives. A resend is
+                                     // judged only by answers naming a packet sent after it. After
+                                     // two resends the sender tells its sysop and stops. It stops
+                                     // waiting after four days in any case, and tells its sysop then
+                                     // too if that board has sent anything since.
 }
 ```
 

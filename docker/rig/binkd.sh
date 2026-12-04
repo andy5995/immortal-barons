@@ -116,9 +116,16 @@ maint_all() { # DAY
 
 # RIG_DROP=1 (the negative control) removes everything queued for node 3 once
 # the strikes are launched, as a mailer losing the files in transit would.
-# RIG_DROP=once removes it on the first poll only, so the boards' resends
-# (#393) are what bring the strikes' results home. DROPPED counts the files.
+# RIG_DROP=results instead removes what node 3 queues for node 1 on the three
+# polls after the launch, which carry both strikes' results (node 2's strike is
+# relayed, so its result is written a pass later). Only results are sent again
+# (#393), so the resends are what bring them home. DROPPED counts the files.
 DROPPING=0
+# skipped_op BOARD -- true for an operation launched from BOARD (0-based) that
+# this run leaves out. RIG_DROP=results removes what node 3 sends node 1, and a
+# lost strike is not resent (#393), so node 3's own strikes would end by the
+# timer however the resends behave.
+skipped_op() { [ "${RIG_DROP:-}" = results ] && (($1 == 2)); }
 DROPPED=0
 # RIG_MANGLE=dup or reorder changes what the mailers delivered, once the strikes
 # are launched, before any board reads it:
@@ -179,13 +186,15 @@ mangle_inbound() {
 }
 poll_all() {
 	local i d f
-	if ((DROPPING)); then
-		for ((i = 0; i < ${#BOARD_DIR[@]}; i++)); do
-			for f in "${BOARD_DIR[i]}"/out/00010003.*; do
-				[ -e "$f" ] && rm -f "$f" && DROPPED=$((DROPPED + 1))
-			done
+	if ((DROPPING)) && [ "${RIG_DROP:-}" = results ]; then
+		for f in "${BOARD_DIR[2]}"/out/00010001.*; do
+			[ -e "$f" ] && rm -f "$f" && DROPPED=$((DROPPED + 1))
 		done
-		[ "${RIG_DROP:-}" = once ] && DROPPING=0
+		DROPPING=$((DROPPING < 3 ? DROPPING + 1 : 0))
+	elif ((DROPPING)); then
+		for ((i = 0; i < ${#BOARD_DIR[@]}; i++)); do
+			rm -f "${BOARD_DIR[i]}"/out/00010003.* 2>/dev/null
+		done
 	fi
 	# Synchronet's node calls first: otherwise node 1's call collects what it
 	# has queued, and BinkIT's own outbound sessions are never exercised.
@@ -287,13 +296,16 @@ binkd_rig() {
 		die "could not launch the strike on board 2"
 	IB_CLOCK_OFFSET=$off IB_RIG_ATTACK="alice:Charlie BBS:Carthage" "$IB" -data "${BOARD_DATA[0]}" ||
 		die "could not launch the strike on board 1"
-	log "launching: Carthage -> Alethia (node 3 to 1), a group strike Dacia+Alethia -> Brigantia (node 1 to 2), Carthage spies on Brigantia (node 3 to 2, relayed)"
-	IB_CLOCK_OFFSET=$off IB_RIG_ATTACK="carol:Alpha BBS:Alethia" "$IB" -data "${BOARD_DATA[2]}" ||
-		die "could not launch the strike on board 3"
+	log "launching: a group strike Dacia+Alethia -> Brigantia (node 1 to 2)"
 	IB_CLOCK_OFFSET=$off IB_RIG_GROUP="dave:Bravo BBS:Brigantia:alice" "$IB" -data "${BOARD_DATA[0]}" ||
 		die "could not form the group strike on board 1"
-	IB_CLOCK_OFFSET=$off IB_RIG_TERROR="carol:Bravo BBS:Brigantia:1" "$IB" -data "${BOARD_DATA[2]}" ||
-		die "could not send the spy from board 3"
+	if ! skipped_op 2; then
+		log "launching: Carthage -> Alethia (node 3 to 1), Carthage spies on Brigantia (node 3 to 2, relayed)"
+		IB_CLOCK_OFFSET=$off IB_RIG_ATTACK="carol:Alpha BBS:Alethia" "$IB" -data "${BOARD_DATA[2]}" ||
+			die "could not launch the strike on board 3"
+		IB_CLOCK_OFFSET=$off IB_RIG_TERROR="carol:Bravo BBS:Brigantia:1" "$IB" -data "${BOARD_DATA[2]}" ||
+			die "could not send the spy from board 3"
+	fi
 
 	[ -n "${RIG_DROP:-}" ] && DROPPING=1
 	[ -n "${RIG_MANGLE:-}" ] && MANGLING=1
@@ -311,11 +323,11 @@ binkd_rig() {
 
 	log "checking"
 	check_binkd "$W"
-	if [ "${RIG_DROP:-}" = once ]; then
-		((DROPPED > 0)) || die "RIG_DROP=once removed nothing, so no resend was needed"
-		grep -qs 'sent again' "${BOARD_DATA[0]}/packets.log" "${BOARD_DATA[1]}/packets.log" ||
-			die "the strikes came home but no board logged a resend; logs in $W"
-		echo "  $DROPPED file(s) for node 3 were removed once, and the resends delivered them"
+	if [ "${RIG_DROP:-}" = results ]; then
+		((DROPPED > 0)) || die "RIG_DROP=results removed nothing, so no resend was needed"
+		grep -qs 'sent again' "${BOARD_DATA[2]}/packets.log" ||
+			die "the strikes came home but node 3 logged no resend; logs in $W"
+		echo "  $DROPPED file(s) from node 3 were removed, and its resends delivered the results"
 	fi
 	[ -n "${RIG_MANGLE:-}" ] && check_mangled
 	log "binkd rig passed"
@@ -378,6 +390,7 @@ check_binkd() {
 	local op b who target board kind label
 	for op in "${RIG_OPS[@]}"; do
 		IFS='|' read -r b who target board kind _ label <<<"$op"
+		skipped_op "$b" && continue
 		expect_returned "${BOARD_DATA[b]}" "$who" "$board" "$label" "$kind"
 	done
 	# 5. No stale .bsy lock left in any outbound.

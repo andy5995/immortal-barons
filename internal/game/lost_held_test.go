@@ -3,6 +3,7 @@ package game
 import (
 	"reflect"
 	"testing"
+	"time"
 )
 
 // recoveryDay runs ReturnLostForces once a game day, from the launch day for
@@ -161,18 +162,18 @@ func TestLostForcesWaitOfOneIsAFullDay(t *testing.T) {
 	}
 }
 
-// A strike whose packet is still waited for is not given back at
-// LostForcesDays: a resend may yet deliver it, and the far board would then
-// act on forces already home (#393). Once the packet is confirmed or let go,
-// the timer runs as before.
-func TestLostForcesWaitForThePacketCarryingThem(t *testing.T) {
+// A strike whose packet a receipt confirmed arrived is not given back at
+// LostForcesDays while the far board may still be resending its result: the
+// far board has already fought it (#393). After ReceiptAge the timer runs as
+// before.
+func TestLostForcesWaitForAConfirmedStrikesResult(t *testing.T) {
 	w, _ := launchedStrike(t, 3)
-	w.Awaiting = map[string]map[uint64]Await{"faraway": {7: {Strikes: []int{w.InFlight[0].ID}}}}
+	w.InFlight[0].Delivered = Recorded(timeNow())
 	if got := recoveryDay(t, w, "faraway", 0, 0, 10); got != -1 {
-		t.Fatalf("recovered on day %d while the packet carrying the strike was still awaited", got)
+		t.Fatalf("recovered on day %d while the result could still be resent", got)
 	}
-	w.Awaiting = nil
+	w.InFlight[0].Delivered = Recorded(timeNow().Add(-ReceiptAge - time.Hour))
 	if got := recoveryDay(t, w, "faraway", 0, 0, 0); got != 0 {
-		t.Errorf("recovery came %d days after the packet was let go, want at once", got)
+		t.Errorf("recovery came %d days after ReceiptAge ran out, want at once", got)
 	}
 }

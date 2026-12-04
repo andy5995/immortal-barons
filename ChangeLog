@@ -3,7 +3,8 @@ Immortal Barons ChangeLog
 (in-progress:)
   * BREAKING: packet protocol 8
   * Fixed several ways an inter-BBS packet could be lost with nothing logged
-  * A packet the receiving board never got is sent again, up to twice
+  * A lost strike result, trade fill or trade receipt is sent again, up to
+    twice
   * Fixed a packet being applied under a board's name when its node number
     belonged to a different board
   * A roster key that does not read as a key now refuses that board's packets
