@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/andy5995/immortal-barons/internal/game"
@@ -20,11 +21,20 @@ import (
 // Each one does its job and exits. Values are colon-separated, so a handle or
 // realm name with a colon in it cannot be given here.
 //
-//	IB_RIG_REALM=HANDLE:REALM[:rich]   found a realm (rich: an army and gold to strike with)
+//	IB_RIG_REALM=HANDLE:REALM[:rich]   found a realm (rich: an army, agents and gold to strike with)
 //	IB_RIG_ATTACK=HANDLE:BOARD:TARGET  launch a Normal Attack of 500,000 troopers and 5,000 tanks
-//	IB_RIG_STATUS=HANDLE               print the realm's strikes in flight and events as JSON
+//	IB_RIG_GROUP=HANDLE:BOARD:TARGET[:JOINER...]
+//	                                   form a group strike leaving in 12 hours, the
+//	                                   same force from HANDLE and each JOINER on this board
+//	IB_RIG_TERROR=HANDLE:BOARD:TARGET:OP
+//	                                   send 5 agents on terror op OP (1 = Send Spy … 9 = Sabotage HQ)
+//	IB_RIG_STATUS=HANDLE               print the realm's strikes in flight (and group
+//	                                   strikes not yet left) and events as JSON
 
-var rigHookVars = []string{"IB_RIG_REALM", "IB_RIG_ATTACK", "IB_RIG_STATUS"}
+var rigHookVars = []string{"IB_RIG_REALM", "IB_RIG_ATTACK", "IB_RIG_GROUP", "IB_RIG_TERROR", "IB_RIG_STATUS"}
+
+// rigForce is what every rig strike commits, per realm.
+var rigForce = game.AttackForce{Troopers: 500_000, Tanks: 5000}
 
 // rigHookRequested returns the one rig hook that is set, if any. Two at once
 // exit: which one ran would otherwise depend on the order checked here.
@@ -70,7 +80,7 @@ func runRigHook(cfg game.Config, name, value string) error {
 		e.Protection = 0
 		e.LastPlayed = game.Today()
 		if len(f) == 3 {
-			e.Troopers, e.Tanks, e.Gold = 1_000_000, 10_000, 10_000_000
+			e.Troopers, e.Tanks, e.Gold, e.Agents = 1_000_000, 10_000, 10_000_000, 1000
 		}
 		if err := store.Save(w, cfg); err != nil {
 			return err
@@ -84,14 +94,57 @@ func runRigHook(cfg game.Config, name, value string) error {
 		if e == nil {
 			return fmt.Errorf("no realm for %q", f[0])
 		}
-		force := game.AttackForce{Troopers: 500_000, Tanks: 5000}
-		if _, err := w.CreateIndividualAttack(e, f[1], f[2], game.NormalAttack, force); err != nil {
+		if _, err := w.CreateIndividualAttack(e, f[1], f[2], game.NormalAttack, rigForce); err != nil {
 			return err
 		}
 		if err := store.Save(w, cfg); err != nil {
 			return err
 		}
 		fmt.Printf("%s launched on %s / %s\n", f[0], f[1], f[2])
+	case "IB_RIG_GROUP":
+		if len(f) < 3 {
+			return fmt.Errorf("want HANDLE:BOARD:TARGET[:JOINER...], not %q", value)
+		}
+		e := w.FindByOwner(f[0])
+		if e == nil {
+			return fmt.Errorf("no realm for %q", f[0])
+		}
+		g, err := w.CreateGroupAttack(e, f[1], f[2], game.GroupAttackHoursMin, rigForce)
+		if err != nil {
+			return err
+		}
+		for _, h := range f[3:] {
+			j := w.FindByOwner(h)
+			if j == nil {
+				return fmt.Errorf("no realm for %q", h)
+			}
+			if err := w.JoinGroupAttack(j, g.ID, rigForce); err != nil {
+				return fmt.Errorf("%s joining: %w", h, err)
+			}
+		}
+		if err := store.Save(w, cfg); err != nil {
+			return err
+		}
+		fmt.Printf("%s formed a group strike on %s / %s with %d joiner(s)\n", f[0], f[1], f[2], len(f)-3)
+	case "IB_RIG_TERROR":
+		if len(f) != 4 {
+			return fmt.Errorf("want HANDLE:BOARD:TARGET:OP, not %q", value)
+		}
+		e := w.FindByOwner(f[0])
+		if e == nil {
+			return fmt.Errorf("no realm for %q", f[0])
+		}
+		op, err := strconv.Atoi(f[3])
+		if err != nil || op < int(game.TerrorOpSpy) || op > int(game.TerrorOpSabotageHQ) {
+			return fmt.Errorf("OP must be %d to %d, not %q", game.TerrorOpSpy, game.TerrorOpSabotageHQ, f[3])
+		}
+		if _, err := w.SendTerror(e, f[1], f[2], 5, game.TerrorOpType(op)); err != nil {
+			return err
+		}
+		if err := store.Save(w, cfg); err != nil {
+			return err
+		}
+		fmt.Printf("%s sent %s on %s / %s\n", f[0], game.TerrorOpType(op), f[1], f[2])
 	case "IB_RIG_STATUS":
 		e := w.FindByOwner(value)
 		if e == nil {
@@ -105,6 +158,14 @@ func runRigHook(cfg game.Config, name, value string) error {
 		for _, s := range w.InFlight {
 			if ownsStrike(s, e.Owner) {
 				st.InFlight++
+			}
+		}
+		for _, g := range w.GroupAttacks {
+			for _, c := range g.Contributors {
+				if c.Owner == e.Owner {
+					st.InFlight++
+					break
+				}
 			}
 		}
 		for _, ev := range e.Events {

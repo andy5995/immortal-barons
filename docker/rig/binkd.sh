@@ -244,7 +244,8 @@ binkd_rig() {
 	log "founding realms"
 	IB_RIG_REALM=alice:Alethia:rich "$IB" -data "${BOARD_DATA[0]}" >/dev/null || die "founding Alethia failed"
 	IB_RIG_REALM=bob:Brigantia:rich "$IB" -data "${BOARD_DATA[1]}" >/dev/null || die "founding Brigantia failed"
-	IB_RIG_REALM=carol:Carthage "$IB" -data "${BOARD_DATA[2]}" >/dev/null || die "founding Carthage failed"
+	IB_RIG_REALM=carol:Carthage:rich "$IB" -data "${BOARD_DATA[2]}" >/dev/null || die "founding Carthage failed"
+	IB_RIG_REALM=dave:Dacia:rich "$IB" -data "${BOARD_DATA[0]}" >/dev/null || die "founding Dacia failed"
 
 	log "starting three binkp servers${RIG_SBBS:+ (node 3: Synchronet)}"
 	for i in 0 1 2; do
@@ -276,6 +277,13 @@ binkd_rig() {
 		die "could not launch the strike on board 2"
 	IB_CLOCK_OFFSET=$off IB_RIG_ATTACK="alice:Charlie BBS:Carthage" "$IB" -data "${BOARD_DATA[0]}" ||
 		die "could not launch the strike on board 1"
+	log "launching: Carthage -> Alethia (node 3 to 1), a group strike Dacia+Alethia -> Brigantia (node 1 to 2), Carthage spies on Brigantia (node 3 to 2, relayed)"
+	IB_CLOCK_OFFSET=$off IB_RIG_ATTACK="carol:Alpha BBS:Alethia" "$IB" -data "${BOARD_DATA[2]}" ||
+		die "could not launch the strike on board 3"
+	IB_CLOCK_OFFSET=$off IB_RIG_GROUP="dave:Bravo BBS:Brigantia:alice" "$IB" -data "${BOARD_DATA[0]}" ||
+		die "could not form the group strike on board 1"
+	IB_CLOCK_OFFSET=$off IB_RIG_TERROR="carol:Bravo BBS:Brigantia:1" "$IB" -data "${BOARD_DATA[2]}" ||
+		die "could not send the spy from board 3"
 
 	[ -n "${RIG_DROP:-}" ] && DROPPING=1
 	[ -n "${RIG_MANGLE:-}" ] && MANGLING=1
@@ -284,7 +292,7 @@ binkd_rig() {
 		log "day $day: exchange x2"
 		exchange "$day"
 		exchange "$day"
-		if strikes_home "${BOARD_DATA[0]}" alice "${BOARD_DATA[1]}" bob; then
+		if strikes_home "${BOARD_DATA[0]}" alice "${BOARD_DATA[1]}" bob "${BOARD_DATA[2]}" carol "${BOARD_DATA[0]}" dave; then
 			done_=1
 			break
 		fi
@@ -296,6 +304,21 @@ binkd_rig() {
 	[ -n "${RIG_MANGLE:-}" ] && check_mangled
 	log "binkd rig passed"
 }
+
+# Every operation the binkd rig launches, as BOARD|HANDLE|TARGET|MARKER|RETURNED|LABEL:
+# the 0-based board the launching realm is on, what its report for TARGET must
+# contain (MARKER, and RETURNED unless empty), and how a failure names it. A
+# terror report names the target and its board whatever became of the agents
+# (terrorOpReport, ibbs_terror.go), so the spy's marker is the board: a spy that
+# is caught is a result too.
+RIG_OPS=(
+	"0|alice|Carthage|Normal Attack Results|$RIG_RETURNED_TEXT|Alethia's strike on Carthage (node 1 -> 3)"
+	"1|bob|Carthage|Normal Attack Results|$RIG_RETURNED_TEXT|Brigantia's strike on Carthage (node 2 -> 3, relayed)"
+	"2|carol|Alethia|Normal Attack Results|$RIG_RETURNED_TEXT|Carthage's strike on Alethia (node 3 -> 1)"
+	"0|dave|Brigantia|Group Attack Results|$RIG_RETURNED_TEXT|Dacia's group strike on Brigantia (node 1 -> 2)"
+	"0|alice|Brigantia|Group Attack Results|$RIG_RETURNED_TEXT|Alethia's part in that group strike"
+	"2|carol|Brigantia|on Bravo BBS||Carthage's spy on Brigantia (node 3 -> 2, relayed)"
+)
 
 check_binkd() {
 	local W=$1 i j d f n
@@ -336,8 +359,11 @@ check_binkd() {
 	done
 	echo "  all three boards pass -league-check"
 	# 4. The strikes completed by result, not by the lost-forces timer.
-	expect_returned "${BOARD_DATA[0]}" alice Carthage "Alethia's strike on Carthage (node 1 -> 3)"
-	expect_returned "${BOARD_DATA[1]}" bob Carthage "Brigantia's strike on Carthage (node 2 -> 3, relayed)"
+	local op b who target marker returned label
+	for op in "${RIG_OPS[@]}"; do
+		IFS='|' read -r b who target marker returned label <<<"$op"
+		expect_returned "${BOARD_DATA[b]}" "$who" "$target" "$label" "$marker" "$returned"
+	done
 	# 5. No stale .bsy lock left in any outbound.
 	for i in 0 1 2; do
 		d=${BOARD_DIR[i]}
@@ -358,17 +384,19 @@ check_mangled() {
 		((seen >= 2)) || die "node 3 dropped $seen duplicate strike packet(s), want both; see ${BOARD_DATA[2]}/packets.log"
 		echo "  node 3 read both strike packets twice and dropped the second copy"
 	fi
-	local h st
-	for h in "${BOARD_DATA[0]} alice" "${BOARD_DATA[1]} bob"; do
-		set -- $h
-		st=$(status_of "$1" "$2") || die "status for $2 failed"
-		python3 - "$st" "$2" "$RIG_RETURNED_TEXT" <<'PY2' || exit 1
+	# Every operation's report, exactly once: a duplicate result applied twice
+	# would show as two.
+	local op b who target marker st
+	for op in "${RIG_OPS[@]}"; do
+		IFS='|' read -r b who target marker _ <<<"$op"
+		st=$(status_of "${BOARD_DATA[b]}" "$who") || die "status for $who failed"
+		python3 - "$st" "$who" "$target" "$marker" <<'PY2' || exit 1
 import json, sys
-st, who, returned = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3]
-n = sum(1 for e in st["events"] if "Normal Attack" in e and "Carthage" in e and returned in e)
+st, who, target, marker = json.loads(sys.argv[1]), *sys.argv[2:5]
+n = sum(1 for e in st["events"] if marker in e and target in e)
 if n != 1:
-    sys.exit(f"RIG FAILED: {who} has {n} attack reports for Carthage, want exactly 1")
-print(f"  {who}: exactly one attack report for Carthage")
+    sys.exit(f"RIG FAILED: {who} has {n} {marker!r} reports for {target}, want exactly 1")
+print(f"  {who}: exactly one {marker!r} report for {target}")
 PY2
 	done
 }

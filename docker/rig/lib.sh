@@ -107,26 +107,28 @@ status_of() { env ${RIG_OFFSET:+IB_CLOCK_OFFSET=$RIG_OFFSET} IB_RIG_STATUS="$2" 
 #                      back from {board}. Your force sent against ...")
 #   RIG_RETURNED_TEXT  the returning attack report, ibbs_return.go
 #                      ("{units} returned.")
-# If the wording changes, this check fails loudly with "no attack report".
+# If the wording changes, this check fails loudly with "no report".
 RIG_LOST_TEXT="No word came back"
 RIG_RETURNED_TEXT="returned."
 
-# expect_returned DATA HANDLE TARGET LABEL  -- the strike came home by a result:
-# no lost-forces event for TARGET, and an attack report for it.
+# expect_returned DATA HANDLE TARGET LABEL [MARKER [RETURNED]]  -- the strike
+# came home by a result: no lost-forces event for TARGET, and a report for it
+# carrying MARKER (default "Normal Attack") and RETURNED (default the attack
+# report's "returned."; empty for a report that has no such line).
 expect_returned() {
 	local st
 	st=$(status_of "$1" "$2") || die "status for $2 failed"
-	python3 - "$st" "$3" "$4" "$RIG_LOST_TEXT" "$RIG_RETURNED_TEXT" <<'PY' || exit 1
+	python3 - "$st" "$3" "$4" "$RIG_LOST_TEXT" "${6-$RIG_RETURNED_TEXT}" "${5:-Normal Attack}" <<'PY' || exit 1
 import json, sys
-st, target, label, lost_text, returned_text = json.loads(sys.argv[1]), *sys.argv[2:6]
+st, target, label, lost_text, returned_text, marker = json.loads(sys.argv[1]), *sys.argv[2:7]
 if st["in_flight"] != 0:
     sys.exit(f"RIG FAILED: {label}: strike still in flight (day {st['game_day']})")
 lost = [e for e in st["events"] if lost_text in e and target in e]
 if lost:
     sys.exit(f"RIG FAILED: {label}: forces came home by the lost-forces timer, so no result packet arrived: {lost[-1]!r}")
-reports = [e for e in st["events"] if "Normal Attack" in e and target in e and returned_text in e]
+reports = [e for e in st["events"] if marker in e and target in e and returned_text in e]
 if not reports:
-    sys.exit(f"RIG FAILED: {label}: no attack report among {len(st['events'])} events")
+    sys.exit(f"RIG FAILED: {label}: no {marker!r} report among {len(st['events'])} events")
 print(f"  {label}: result came home by game day {st['game_day']}: {reports[-1].splitlines()[0][:90]}")
 PY
 }

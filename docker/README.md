@@ -32,12 +32,19 @@ failure and gives up after `RIG_BINKD_LIMIT` / `RIG_NOVA_LIMIT` seconds.
 its own binkd, in a star: node 1 is the Coordinator and hosts nodes 2 and 3.
 IB's FTN transport hands bundles to binkd through BSO outbound (`Link N BSO`),
 binkd carries them over localhost, and the receiver's `-maint` unwraps them.
-Days 0 to 2 settle the league, then two strikes are launched (node 1 to node 3,
-and node 2 to node 3 relayed through node 1) and days run until both are home,
-usually day 5. It passes when every binkd both sent and received, every board's
-`-lastpacket` shows a packet from each other board, every board passes
-`-league-check` at the end, and both strikes came home with a result packet
-rather than the lost-forces timer.
+Days 0 to 2 settle the league, then five operations go out and days run until
+all are home, usually day 5:
+
+- a Normal Attack from node 1 on node 3, and one from node 2 on node 3 relayed
+  through node 1;
+- a Normal Attack the other way, node 3 on node 1;
+- a group strike from node 1 on node 2, led by one realm with a second joining;
+- a Send Spy from node 3 on node 2, relayed.
+
+It passes when every binkd both sent and received, every board's `-lastpacket`
+shows a packet from each other board, every board passes `-league-check` at the
+end, and every operation came home with its own report rather than by the
+lost-forces timer.
 
 **binkd-lossy**. The negative control: the same run with every file queued for
 node 3 removed after the strikes launch. It must fail, and because the forces
@@ -46,7 +53,7 @@ came home by the timer. If it passes, the check above cannot fail.
 **binkd-dup**. The binkd run with every file the mailers deliver after the
 strikes launch delivered a second time on the next poll. It passes on the same
 checks, plus: node 3 logged both strike packets as "already seen" the second
-time, and each attacker has exactly one attack report.
+time, and each operation has exactly one report.
 
 **binkd-reorder**. The binkd run with every other poll's deliveries held back
 two polls, so they arrive after files that left after them. The lost-forces
