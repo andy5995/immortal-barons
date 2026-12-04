@@ -2,6 +2,8 @@ package store
 
 import (
 	"bufio"
+	"crypto/ed25519"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -57,6 +59,14 @@ func ParseNodeListReport(path string) (nodes []game.LeagueNode, problems []strin
 					key = strings.TrimSpace(block[6])
 				}
 				name := strings.TrimSpace(block[1])
+				// Kept as written: the board meant to be checked, so a key that
+				// does not decode refuses its packets (World.BoardPublicKey)
+				// rather than leaving them unchecked. Named here so the sysop
+				// learns why.
+				if raw, err := hex.DecodeString(key); key != "" && (err != nil || len(raw) != ed25519.PublicKeySize) {
+					problems = append(problems, fmt.Sprintf("%s's public key does not read as a key, so its packets are refused",
+						name))
+				}
 				if len(name) > game.MaxNodeNameLen {
 					problems = append(problems, fmt.Sprintf("node %d's name is %d bytes and was cut to %d",
 						n, len(name), game.MaxNodeNameLen))

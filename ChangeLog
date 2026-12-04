@@ -5,6 +5,8 @@ Immortal Barons ChangeLog
   * Fixed several ways an inter-BBS packet could be lost with nothing logged
   * Fixed a packet being applied under a board's name when its node number
     belonged to a different board
+  * A roster key that does not read as a key now refuses that board's packets
+    instead of leaving them unchecked, and -league-check names it
   * The World Report can be read in the game, from (7) on the opening menu
   * Replying to local mail asks whether it goes to everyone the message went
     to, the author only, or chosen realms

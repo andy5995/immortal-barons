@@ -28,6 +28,7 @@ func TestANamedBoardsKeyCannotBeSidestepped(t *testing.T) {
 		{Number: 2, Name: "Other Keyed BBS", PublicKey: hex.EncodeToString(pubB)},
 		{Number: 3, Name: "Unkeyed BBS"},
 		{Number: 4, Name: "Receiver BBS"},
+		{Number: 5, Name: "Garbled BBS", PublicKey: hex.EncodeToString(pubA)[:40]},
 	}
 	for _, tc := range []struct {
 		name    string
@@ -47,6 +48,8 @@ func TestANamedBoardsKeyCannotBeSidestepped(t *testing.T) {
 		{"keyed board, as itself", "Keyed BBS", 1, true, false, true},
 		{"another keyed board, as itself", "Other Keyed BBS", 2, false, true, true},
 		{"unkeyed board, as itself", "Unkeyed BBS", 3, false, false, true},
+		{"a board whose roster key does not decode", "Garbled BBS", 5, false, false, false},
+		{"a board whose roster key does not decode, no node", "Garbled BBS", 0, false, false, false},
 	} {
 		cfg := game.DefaultConfig()
 		cfg.BoardID = "Receiver BBS"

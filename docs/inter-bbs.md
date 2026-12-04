@@ -405,8 +405,8 @@ can send packets as your board.
 Send that key to your League Coordinator. They add it as the seventh line of
 your board's roster entry, with the key on it and nothing else, then broadcast
 the roster to everyone. A seventh line holding anything but the 64-character key
-is treated as no key at all, which leaves that board unchecked rather than
-reporting an error.
+refuses every packet from that board until it is corrected, and `-league-check`
+names the entry.
 
 Once the roster carries a key for a board, every packet claiming to come from it
 is checked, and one that does not match is refused, with a line in your

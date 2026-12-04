@@ -478,7 +478,9 @@ func (w *World) SignAsBoard(p *Packet) error {
 // and survives that board renaming — falling back to the name for a packet, or
 // a roster, that predates node identity. A roster written before either
 // existed carries no key at all, which is the difference between "cannot
-// check" and "failed the check".
+// check" and "failed the check". A key that is there but does not decode to
+// one is reported as keyed with a nil key: the board meant to be checked, so
+// its packets must fail rather than go through unchecked.
 func (w *World) BoardPublicKey(board string, node int) (ed25519.PublicKey, bool) {
 	if board == "" && node == 0 {
 		return nil, false
@@ -494,9 +496,13 @@ func (w *World) BoardPublicKey(board string, node int) (ed25519.PublicKey, bool)
 			// board is this" differently from the two checks either side of it.
 			continue
 		}
-		raw, err := hex.DecodeString(strings.TrimSpace(n.PublicKey))
-		if err != nil || len(raw) != ed25519.PublicKeySize {
+		key := strings.TrimSpace(n.PublicKey)
+		if key == "" {
 			return nil, false
+		}
+		raw, err := hex.DecodeString(key)
+		if err != nil || len(raw) != ed25519.PublicKeySize {
+			return nil, true
 		}
 		return ed25519.PublicKey(raw), true
 	}
@@ -546,7 +552,7 @@ func (w *World) VerifyBoardOrigin(p Packet) (ok, checked bool) {
 	if !found {
 		return false, false
 	}
-	if len(p.BoardSig) == 0 {
+	if pub == nil || len(p.BoardSig) == 0 {
 		return false, true
 	}
 	msg, err := boardSigningBytes(p)

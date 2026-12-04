@@ -264,3 +264,23 @@ func TestNodeListRelayRoundTrips(t *testing.T) {
 		t.Errorf("rewrite changed the roster:\n got %q\nwant %q", got, roster)
 	}
 }
+
+// A roster key that does not decode is named, because the board's packets are
+// refused from then on and nothing else would say why.
+func TestNodeListNamesAKeyThatDoesNotRead(t *testing.T) {
+	path := filepath.Join(t.TempDir(), NodeListFile)
+	good := strings.Repeat("ab", 32)
+	body := "1\nAlpha BBS\n1:1/1\nLocal\nXX\nUSA\n" + good + "\n\n" +
+		"2\nBravo BBS\n1:1/2\nLocal\nXX\nUSA\n" + good[:40] + "\n\n" +
+		"3\nCharlie BBS\n1:1/3\nLocal\nXX\nUSA\n"
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	nodes, problems, err := ParseNodeListReport(path)
+	if err != nil || len(nodes) != 3 {
+		t.Fatalf("nodes=%+v err=%v", nodes, err)
+	}
+	if len(problems) != 1 || !strings.Contains(problems[0], "Bravo BBS") {
+		t.Errorf("problems = %v, want one naming Bravo BBS", problems)
+	}
+}

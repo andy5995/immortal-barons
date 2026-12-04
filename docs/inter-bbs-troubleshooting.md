@@ -175,13 +175,21 @@ written to `planetary.log`.
 ## Refused packets
 
 A refusal is the one skip that always means something is wrong somewhere. There
-are three kinds, and the log line says which.
+are four kinds, and the log line says which.
 
 **The sending board's key did not match.** The roster carries a public key for
 that board, and the packet was not signed by the matching private half. Either
 the sending board regenerated `board.key` without giving the Coordinator the new
 line, or the roster entry was mistyped, or the packet is not from that board at
-all. The fix is on the sending board and at the Coordinator, not here.
+all. The fix is on the sending board and at the Coordinator, not here. A roster key
+line that is not a key at all refuses the same way; `-league-check` names that
+entry under "Roster entries".
+
+**The board's name and node number are different boards.** The sysop notice
+names both: the name the packet gave and the name this board's roster has for
+its node. The sending board's Board ID must match its roster entry exactly,
+case included. After a rename, its packets are held until this board has
+the new roster.
 
 A roster entry with **no key at all** is a different outcome: it is applied
 unchecked. "Cannot check" and "failed the check" are deliberately kept apart —
