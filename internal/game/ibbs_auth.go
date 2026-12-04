@@ -513,11 +513,35 @@ func (w *World) OriginRefused(p Packet) bool {
 	return checked && !ok
 }
 
+// OriginNameMismatch reports the roster's name for p's node when p gives a
+// different name for its board. It is the likelier cause of an origin refusal,
+// and one the sysop can fix: a Board ID that differs from the roster, even in
+// case, or a rename this board's roster does not have yet.
+func (w *World) OriginNameMismatch(p Packet) (roster string, ok bool) {
+	roster = w.NodeName(p.FromNode)
+	return roster, p.FromNode != 0 && roster != "" && roster != p.FromBoard
+}
+
 // VerifyBoardOrigin checks a packet against the sending board's roster key.
 // checked is false when the roster names no key for that board, which is the
 // state every league is in until its Coordinator publishes one — see
 // ApplyPacket for what is done about it.
+//
+// The node number picks the key, but the name is what replay protection and
+// everything shown to players go by. So when the name or the node belongs to a
+// keyed board, both must be that board: otherwise a packet naming a keyed
+// board could skip its key by giving another node, and a keyed board could
+// sign under another board's name with its own. A packet with no node number
+// is checked by its name alone, so an unkeyed name stays as forgeable as it
+// always was.
 func (w *World) VerifyBoardOrigin(p Packet) (ok, checked bool) {
+	if p.FromNode != 0 {
+		named, nameKeyed := w.BoardPublicKey(p.FromBoard, 0)
+		byNode, nodeKeyed := w.BoardPublicKey("", p.FromNode)
+		if (nameKeyed || nodeKeyed) && !(nameKeyed && nodeKeyed && named.Equal(byNode) && w.NodeName(p.FromNode) == p.FromBoard) {
+			return false, true
+		}
+	}
 	pub, found := w.BoardPublicKey(p.FromBoard, p.FromNode)
 	if !found {
 		return false, false

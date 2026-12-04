@@ -162,10 +162,12 @@ type Packet struct {
 	// cross-version compatibility above.
 	Protocol int `json:",omitempty"`
 	// FromNode and ToNode are the roster's node numbers for the packet's two
-	// ends, preferred over FromBoard/ToBoard wherever identity actually
-	// matters (authentication, addressing, the Coordinator check) because a
-	// number cannot collide the way two boards sharing a name can, and survives
-	// either end renaming (#105). 0 means unaddressed (ToNode) or unknown
+	// ends, preferred over FromBoard/ToBoard for addressing and the Coordinator
+	// check because a number cannot collide the way two boards sharing a name
+	// can, and survives either end renaming (#105). The origin check is
+	// stricter: when the name or the node belongs to a keyed board, both must
+	// name that board, so a rename holds the board's packets until the
+	// receiver has the new roster. 0 means unaddressed (ToNode) or unknown
 	// (FromNode — no roster loaded yet, or a packet that predates the field);
 	// FromBoard/ToBoard are always what's checked in that case.
 	FromNode int
@@ -578,6 +580,10 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 		return Packet{}
 	}
 	if ok, checked := w.VerifyBoardOrigin(p); checked && !ok {
+		if roster, ok := w.OriginNameMismatch(p); ok {
+			w.noteSysop("A packet from node %d named its board %q, but the roster calls node %d %q, so it was refused. The two must match exactly.", p.FromNode, p.FromBoard, p.FromNode, roster)
+			return Packet{}
+		}
 		w.noteSysop("A packet claiming to be from %s did not match that board's key and was refused.", p.FromBoard)
 		return Packet{}
 	}

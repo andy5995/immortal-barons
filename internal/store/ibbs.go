@@ -1051,9 +1051,12 @@ func applyStagedPacket(w *game.World, result *InboundResult, path string, p game
 	}
 	if refused {
 		result.Refused++
+		why := "does not match that board's key"
+		if roster, ok := w.OriginNameMismatch(p); ok {
+			why = fmt.Sprintf("names its board differently from the roster's %q for node %d", roster, p.FromNode)
+		}
 		if verbose {
-			fmt.Printf("  Held packet from %s (%s): it does not match that board's key\n",
-				p.FromBoard, p.PacketType())
+			fmt.Printf("  Held packet from %s (%s): it %s\n", p.FromBoard, p.PacketType(), why)
 		}
 		// HELD, not destroyed (#185). ApplyPacket returns empty on an origin
 		// refusal BEFORE it records anything — nothing was applied and the
@@ -1065,7 +1068,7 @@ func applyStagedPacket(w *game.World, result *InboundResult, path string, p game
 		// be gone for good and a re-send would then be discarded as a
 		// duplicate. Config.HeldMaxAge bounds the wait for a board that is simply
 		// forging.
-		return result.settle(p, "held: does not match that board's key", holdPacket(w.Config.DataDir, path))
+		return result.settle(p, "held: "+why, holdPacket(w.Config.DataDir, path))
 	}
 	result.Applied++
 	fate := "applied"

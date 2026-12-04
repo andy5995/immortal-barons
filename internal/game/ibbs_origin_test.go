@@ -99,6 +99,31 @@ func TestSignedPacketIsApplied(t *testing.T) {
 	}
 }
 
+// A board whose BoardID differs from the roster only in case is refused, and
+// the sysop is told the names disagree, not that the key failed.
+func TestNameMismatchIsReportedAsOne(t *testing.T) {
+	peerPub, peerSec, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := signedBoard(t, "Home", "Neighbor", peerPub)
+	// The sender's own roster has the new spelling; the receiver's does not yet.
+	sender := NewWorldSeed(Config{BoardID: "neighbor"}, 1)
+	sender.BoardKey = peerSec
+	sender.LeagueNodes = []LeagueNode{{Number: 2, Name: "neighbor", PublicKey: hex.EncodeToString(peerPub)}}
+	sender.Outbox = []Packet{{FromBoard: "neighbor", ToBoard: "Home",
+		Scores: []RemoteScore{{Empire: "Farland", NetWorth: 12345}}}}
+	sender.StampOutbox()
+	w.receive(sender.Outbox[0])
+	if len(w.RemoteBoards) != 0 {
+		t.Fatal("a packet naming its board differently from the roster was applied")
+	}
+	notes := strings.Join(w.SysopNotices, "\n")
+	if !strings.Contains(notes, `named its board "neighbor", but the roster calls node 2 "Neighbor"`) {
+		t.Errorf("the sysop was not told the names disagree:\n%s", notes)
+	}
+}
+
 // TestTamperedPacketIsRefused covers the case a plain origin check misses: a
 // real signed packet whose contents were edited in transit. The signature
 // covers the payload, so the edit has to break it.

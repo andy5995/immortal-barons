@@ -649,8 +649,12 @@ IPMessage     { "FromBoard": "AlphaBBS", "FromEmpire": "Asgard",
 A packet addressed to a specific board (`ToBoard`/`ToNode`) is matched by
 `ToNode` first when both this board's own roster number and the packet's are
 known, falling back to `ToBoard` otherwise (`World.AddressedToMe`) — the same
-preference `VerifyBoardOrigin` and the Coordinator check give `FromNode` over
-`FromBoard` (#105). A packet whose `Epoch` is older than this board's current
+preference the Coordinator check gives `FromNode` over `FromBoard` (#105).
+`VerifyBoardOrigin` picks the key by `FromNode` too, but when either the name
+or the node belongs to a keyed board it also requires both to be the same
+roster entry. A board renamed or renumbered on the roster therefore has its
+packets held, not applied, by any receiver still on the old roster, until that
+receiver adopts the new one. A packet whose `Epoch` is older than this board's current
 `World.Epoch` is discarded before anything else runs: it was written for a
 game this board has since wiped by resetting (#104).
 
