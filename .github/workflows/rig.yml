@@ -83,6 +83,12 @@ jobs:
       - name: negative control (the binkd rig must fail when packets are lost)
         run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" binkd-lossy
 
+      - name: duplicate delivery (every file arrives twice)
+        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" binkd-dup
+
+      - name: reordered delivery (half the files arrive late)
+        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" binkd-reorder
+
       - name: sbbs rig (node 3 on Synchronet's BinkIT)
         run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" sbbs
 

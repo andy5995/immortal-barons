@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# rig binkd | rig binkd-lossy | rig sbbs | rig nova | rig all
+# rig binkd | binkd-lossy | binkd-dup | binkd-reorder | sbbs | nova | all
 # Runs the integration rigs inside the container. Exit status is non-zero on
 # any failure; each rig has a hard time limit.
 set -uo pipefail
@@ -51,14 +51,26 @@ sbbs)
 	# The binkd rig with node 3 on Synchronet's BinkIT instead of binkd.
 	RIG_SBBS=1 run_bounded "$BINKD_LIMIT" binkd_rig
 	;;
+binkd-dup)
+	# Every delivered file arrives twice; each strike must still end once.
+	RIG_MANGLE=dup run_bounded "$BINKD_LIMIT" binkd_rig
+	;;
+binkd-reorder)
+	# Half the deliveries arrive after files that left later than they did. A
+	# relayed strike crosses four hops, each held up to a day, so the lost-forces
+	# timer is lengthened: this run is about order, not about the timer.
+	RIG_MANGLE=reorder RIG_LOST_FORCES_DAYS=10 run_bounded "$BINKD_LIMIT" binkd_rig
+	;;
 all)
 	run_bounded "$BINKD_LIMIT" binkd_rig || exit 1
 	"$0" binkd-lossy || exit 1
+	"$0" binkd-dup || exit 1
+	"$0" binkd-reorder || exit 1
 	"$0" sbbs || exit 1
 	run_bounded "$NOVA_LIMIT" nova_rig || exit 1
 	;;
 *)
-	echo "usage: rig binkd|binkd-lossy|sbbs|nova|all" >&2
+	echo "usage: rig binkd|binkd-lossy|binkd-dup|binkd-reorder|sbbs|nova|all" >&2
 	exit 2
 	;;
 esac

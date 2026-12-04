@@ -40,7 +40,10 @@ new_board() {
 	local d=$1 name=$2
 	shift 2
 	mkdir -p "$d/inbound" "$d/outbound"
-	echo '{ "IBBS": true, "TurnsPerDay": 20, "ProtectionTurns": 0 }' >"$d/config.json"
+	# RIG_LOST_FORCES_DAYS, when set, lengthens the lost-forces timer for a run
+	# that delays packets on purpose and must not be decided by the timer.
+	printf '{ "IBBS": true, "TurnsPerDay": 20, "ProtectionTurns": 0%s }\n' \
+		"${RIG_LOST_FORCES_DAYS:+, \"LostForcesDays\": $RIG_LOST_FORCES_DAYS}" >"$d/config.json"
 	{
 		printf 'BoardID       %s\n' "$name"
 		printf 'LeagueNumber  %s\n' "$LEAGUE"

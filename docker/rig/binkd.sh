@@ -113,6 +113,63 @@ maint_all() { # DAY
 # RIG_DROP=1 (the negative control) removes everything queued for node 3 once
 # the strikes are launched, as a mailer losing the files in transit would.
 DROPPING=0
+# RIG_MANGLE=dup or reorder changes what the mailers delivered, once the strikes
+# are launched, before any board reads it:
+#   dup      every file arrives a second time, on the next poll
+#   reorder  every other poll's files are held back two polls, so they arrive
+#            after the files that left after them
+# MANGLED counts the files moved, so a run that touched nothing fails.
+MANGLING=0
+MANGLED=0
+POLL=0
+# release FILE DIR -- put a held file back in DIR; a newer file of the same name
+# there would be overwritten, so that fails the run instead.
+release() {
+	[ -e "$2/${1##*/}" ] && die "a held ${1##*/} would overwrite a newer one in $2"
+	mv "$1" "$2/"
+}
+mangle_inbound() {
+	local i d f
+	POLL=$((POLL + 1))
+	for ((i = 0; i < ${#BOARD_DIR[@]}; i++)); do
+		d=${BOARD_DIR[i]}
+		mkdir -p "$d/mangle"
+		case $RIG_MANGLE in
+		dup)
+			# Last poll's copies go back in; this poll's arrivals are copied.
+			for f in "$d"/mangle/*; do
+				[ -e "$f" ] || continue
+				release "$f" "$d/in"
+				MANGLED=$((MANGLED + 1))
+			done
+			for f in "$d"/in/* "$d"/in-ns/*; do
+				[ -f "$f" ] && ! grep -qxF "$(basename "$f")" "$d/mangle.seen" 2>/dev/null || continue
+				basename "$f" >>"$d/mangle.seen"
+				cp "$f" "$d/mangle/"
+			done
+			;;
+		reorder)
+			# A batch held two polls ago goes in now, behind the batch that
+			# passed through in between; then odd polls' arrivals are held.
+			# Hold first, release second, so a released batch is not held
+			# again on the same poll.
+			mkdir -p "$d/mangle/$POLL"
+			if ((POLL % 2)); then
+				for f in "$d"/in/* "$d"/in-ns/*; do
+					[ -f "$f" ] && mv "$f" "$d/mangle/$POLL/" && MANGLED=$((MANGLED + 1))
+				done
+			fi
+			if [ -d "$d/mangle/$((POLL - 2))" ]; then
+				for f in "$d/mangle/$((POLL - 2))"/*; do
+					[ -e "$f" ] && release "$f" "$d/in"
+				done
+				rmdir "$d/mangle/$((POLL - 2))"
+			fi
+			;;
+		*) die "RIG_MANGLE must be dup or reorder, not $RIG_MANGLE" ;;
+		esac
+	done
+}
 poll_all() {
 	local i d
 	if ((DROPPING)); then
@@ -134,6 +191,8 @@ poll_all() {
 		timeout 30 binkd -p "$d/binkd.conf" >>"$d/binkd-poll.log" 2>&1 ||
 			log "  binkd poll from board $((i + 1)) exited $? (see $d/binkd-poll.log)"
 	done
+	((MANGLING)) && mangle_inbound
+	return 0
 }
 
 # exchange DAY: maintenance on every board, then every binkd calls out. A
@@ -219,6 +278,7 @@ binkd_rig() {
 		die "could not launch the strike on board 1"
 
 	[ -n "${RIG_DROP:-}" ] && DROPPING=1
+	[ -n "${RIG_MANGLE:-}" ] && MANGLING=1
 	local done_=0
 	for ((; day <= BINKD_DAYS + 4; day++)); do
 		log "day $day: exchange x2"
@@ -233,6 +293,7 @@ binkd_rig() {
 
 	log "checking"
 	check_binkd "$W"
+	[ -n "${RIG_MANGLE:-}" ] && check_mangled
 	log "binkd rig passed"
 }
 
@@ -281,5 +342,33 @@ check_binkd() {
 	for i in 0 1 2; do
 		d=${BOARD_DIR[i]}
 		if ls "$d"/out/*.bsy >/dev/null 2>&1; then die "board $((i + 1)): stale .bsy in outbound"; fi
+	done
+}
+
+# check_mangled: the mangling really happened, and the strikes each came home
+# exactly once, so a duplicate result was not applied twice.
+check_mangled() {
+	((MANGLED > 0)) || die "RIG_MANGLE=$RIG_MANGLE moved no files, so this run tested nothing"
+	echo "  $RIG_MANGLE: $MANGLED file(s) delivered again or late"
+	# A duplicate the game never read proves nothing: both strike packets must
+	# have reached node 3 twice and been dropped the second time.
+	if [ "$RIG_MANGLE" = dup ]; then
+		local seen
+		seen=$(grep -c "attacks.*: deleted: already seen" "${BOARD_DATA[2]}/packets.log" || true)
+		((seen >= 2)) || die "node 3 dropped $seen duplicate strike packet(s), want both; see ${BOARD_DATA[2]}/packets.log"
+		echo "  node 3 read both strike packets twice and dropped the second copy"
+	fi
+	local h st
+	for h in "${BOARD_DATA[0]} alice" "${BOARD_DATA[1]} bob"; do
+		set -- $h
+		st=$(status_of "$1" "$2") || die "status for $2 failed"
+		python3 - "$st" "$2" "$RIG_RETURNED_TEXT" <<'PY2' || exit 1
+import json, sys
+st, who, returned = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3]
+n = sum(1 for e in st["events"] if "Normal Attack" in e and "Carthage" in e and returned in e)
+if n != 1:
+    sys.exit(f"RIG FAILED: {who} has {n} attack reports for Carthage, want exactly 1")
+print(f"  {who}: exactly one attack report for Carthage")
+PY2
 	done
 }

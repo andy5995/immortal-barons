@@ -16,7 +16,7 @@ directory:
     rig/build-bins.sh                              # again after changing Go code
     docker compose run --rm rig                    # the binkd rig
     RIG_TRANSPORT=nova docker compose run --rm rig
-    RIG_TRANSPORT=all docker compose run --rm rig  # binkd, negative control, sbbs, nova
+    RIG_TRANSPORT=all docker compose run --rm rig  # every run below
 
 `docker compose build` builds the image from this checkout; without a build it
 pulls `ghcr.io/andy5995/immortal-barons-rig:latest`. CI tags the image
@@ -42,6 +42,17 @@ rather than the lost-forces timer.
 **binkd-lossy**. The negative control: the same run with every file queued for
 node 3 removed after the strikes launch. It must fail, and because the forces
 came home by the timer. If it passes, the check above cannot fail.
+
+**binkd-dup**. The binkd run with every file the mailers deliver after the
+strikes launch delivered a second time on the next poll. It passes on the same
+checks, plus: node 3 logged both strike packets as "already seen" the second
+time, and each attacker has exactly one attack report.
+
+**binkd-reorder**. The binkd run with every other poll's deliveries held back
+two polls, so they arrive after files that left after them. The lost-forces
+timer is set to 10 days, since a relayed strike crosses four delayed hops and
+this run is about order rather than the timer. Same checks as binkd-dup, less
+the duplicates.
 
 **sbbs**. The binkd run with node 3 on Synchronet instead of binkd: a
 services-only `sbbs` runs BinkIT's binkp listener and BinkIT makes node 3's
