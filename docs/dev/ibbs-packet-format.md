@@ -265,6 +265,11 @@ map of it, not a second definition.
   "Quiet": QuietReport,             // a frozen board's report to the coordinator:
                                      // { "Serial": 3, "QuietSince": "stamp" }
   "Seq": 7,                         // per-sender sequence, for replay detection (#53)
+  "Sent": "12/05/2026 14:28:56 UTC", // when Seq was assigned (signed). A number already applied
+                                     // is still applied if Sent is later than the packet applied
+                                     // under it: a board put back from a backup reusing numbers.
+                                     // A copy, resent or relayed, keeps the original's bytes and
+                                     // so its Sent. Kept per number inside the replay window only.
   "Signature": "base64",            // ed25519 over the coordinator-authored parts
   "BoardSig": "base64",             // ed25519 by the SENDING board over the whole packet, so
                                      // FromBoard is proven rather than claimed (#118).

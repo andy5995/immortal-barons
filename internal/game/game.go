@@ -437,7 +437,9 @@ type World struct {
 	// packet — a league reset order included — being applied to the new game.
 	// ReplayFloor and SeenSeqs let a packet that arrives behind a later one
 	// still apply: every number at or below the floor counts as seen, and
-	// SeenSeqs lists, sorted, those applied above it (IsPacketSeen).
+	// SeenSeqs lists, sorted, those applied above it (IsPacketSeen). SentAt
+	// holds, for the same numbers, the Packet.Sent each was applied with, in
+	// Unix seconds, which tells a reused number from a copy.
 	//
 	// BattleSeq is the last number handed to an entry in this board's battle
 	// log. In the ledger for OutSeq's reason: the other boards remember the
@@ -446,18 +448,20 @@ type World struct {
 	//
 	// LedgerGen counts the saves of the world and ledger as a pair, and belongs
 	// to the store (store.Save), which writes it into both files.
-	// LedgerRestart is the store's too: the log line for a ledger it had to
-	// restart on load, written by the save that keeps the restart, so a load
-	// nothing saves logs nothing.
-	LedgerGen       uint64              `json:"-"`
-	LedgerRestart   string              `json:"-"`
-	OutSeq          uint64              `json:"-"`
-	BattleSeq       int                 `json:"-"`
-	HighSeq         map[string]uint64   `json:"-"`
-	ReplayFloor     map[string]uint64   `json:"-"`
-	SeenSeqs        map[string][]uint64 `json:"-"`
-	LeagueDiplomacy string              // coordinator's league-wide declaration, made with a league reset
-	LeagueNodes     []LeagueNode        `json:"-"` // league roster, loaded from ibnodes.dat at startup
+	// LedgerRestart is the log line for a restart of the counts, by the store
+	// for a ledger lost on load or by noteRestored for one put back from a
+	// backup; the save that keeps the restart writes it, so a load nothing
+	// saves logs nothing.
+	LedgerGen       uint64                      `json:"-"`
+	LedgerRestart   string                      `json:"-"`
+	OutSeq          uint64                      `json:"-"`
+	BattleSeq       int                         `json:"-"`
+	HighSeq         map[string]uint64           `json:"-"`
+	ReplayFloor     map[string]uint64           `json:"-"`
+	SeenSeqs        map[string][]uint64         `json:"-"`
+	SentAt          map[string]map[uint64]int64 `json:"-"`
+	LeagueDiplomacy string                      // coordinator's league-wide declaration, made with a league reset
+	LeagueNodes     []LeagueNode                `json:"-"` // league roster, loaded from ibnodes.dat at startup
 
 	// Awaiting holds, for each board, this board's packets to it that no
 	// receipt has confirmed yet (#393, ibbs_receipts.go). Saved with the world,
@@ -586,7 +590,7 @@ func (w *World) ResetForLeague(startDate string) {
 // applied from the config. What is left alone is what the save does NOT hold —
 // the fields tagged `json:"-"`, which are the config, the roster and keys read
 // from their own files, the packet ledger kept in its own file (OutSeq,
-// HighSeq, ReplayFloor, SeenSeqs) and this process's counters — and the
+// HighSeq, ReplayFloor, SeenSeqs, SentAt) and this process's counters — and the
 // unexported machinery: the mutex, which a reset inside a transaction is
 // holding, the random sources and the store. It is the rule store.copySaved
 // applies to a reload, for the same reason: a field added later is covered

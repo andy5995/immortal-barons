@@ -192,6 +192,13 @@ type Packet struct {
 	// end think a packet was lost.
 	Received map[string][]uint64 `json:",omitempty"`
 	Waiting  map[string][]uint64 `json:",omitempty"`
+	// Sent is when the packet was numbered (Recorded), signed with the rest. A
+	// board put back from a backup numbers its next packets again from where
+	// the backup left off; a receiver tells one of those from a copy of the
+	// packet it already applied under that number because it was sent later
+	// than any packet applied from that board (IsPacketSeen). A copy, resent or
+	// relayed, carries the original's bytes and so its Sent.
+	Sent string `json:",omitempty"`
 }
 
 // PacketType returns a short human-readable label for the packet's primary

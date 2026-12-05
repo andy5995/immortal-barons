@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/andy5995/immortal-barons/internal/game"
 )
@@ -133,8 +134,13 @@ func TestALedgerAheadOfItsWorldIsRolledBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	from := func(seq uint64) game.Packet { return game.Packet{FromBoard: "Beta", Seq: seq} }
+	sent1 := game.Recorded(time.Date(2027, 1, 1, 1, 0, 0, 0, time.UTC))
+	from := func(seq uint64) game.Packet { return game.Packet{FromBoard: "Beta", Seq: seq, Sent: sent1} }
+	// Delta's #3 again, sent later: Delta put back from a backup, reusing the
+	// number. Applying it changes only the send time on record for Delta.
+	reused := game.Packet{FromBoard: "Delta", Seq: 3, Sent: game.Recorded(time.Date(2027, 1, 1, 2, 0, 0, 0, time.UTC))}
 	w.SeenPacket(from(5))
+	w.SeenPacket(game.Packet{FromBoard: "Delta", Seq: 3, Sent: sent1})
 	if err := Save(w, cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -145,6 +151,7 @@ func TestALedgerAheadOfItsWorldIsRolledBack(t *testing.T) {
 
 	// The save that half-landed: the ledger is new, the world is put back.
 	w.SeenPacket(from(6))
+	w.SeenPacket(reused)
 	w.SeenPacket(game.Packet{FromBoard: "Gamma", Seq: 1})
 	sent := w.NextSeq()
 	if err := Save(w, cfg); err != nil {
@@ -162,7 +169,7 @@ func TestALedgerAheadOfItsWorldIsRolledBack(t *testing.T) {
 		if !w.IsPacketSeen(from(5)) {
 			t.Fatalf("round %d: the packet the saved world applied is no longer seen", round)
 		}
-		if w.IsPacketSeen(from(6)) || w.IsPacketSeen(game.Packet{FromBoard: "Gamma", Seq: 1}) {
+		if w.IsPacketSeen(from(6)) || w.IsPacketSeen(reused) || w.IsPacketSeen(game.Packet{FromBoard: "Gamma", Seq: 1}) {
 			t.Fatalf("round %d: a packet only the failed save applied counts as seen", round)
 		}
 		if w.OutSeq != sent {

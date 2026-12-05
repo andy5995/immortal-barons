@@ -7476,6 +7476,17 @@ checks.
   file, so a packet applied before can be applied again if it is delivered
   again.
 
+  A world and ledger put back from a backup together match each other, so the
+  load cannot tell, and the board numbers its next packets again from where the
+  backup left off. Every packet carries the time its number was assigned, and
+  a board receiving a number it has already applied applies it anyway when it
+  was sent later than the packet applied under that number; a copy keeps the
+  original's time. That holds within the replay window only: a backup older
+  than about 4,096 of the board's packets has its reused numbers dropped. The
+  restored board also finds out itself, from the first packet that confirms a
+  number past its count, and then restarts from the clock the same way and says
+  so in `planetary.log`.
+
   **A packet that arrives behind a later one is applied (#311).** Two routes,
   or a mailer holding a bundle back for one exchange, deliver one board's
   packets out of order across runs. Until 0.2.7 the guard kept only the highest
