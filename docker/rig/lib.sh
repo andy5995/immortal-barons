@@ -113,8 +113,9 @@ if st["in_flight"] != 0:
 ends = [e for e in st["ends"] if e["target_board"] == board and e["kind"] == kind]
 if not ends:
     sys.exit(f"RIG FAILED: {label}: no {kind} on {board} has ended")
-if ends[-1]["timer"]:
-    sys.exit(f"RIG FAILED: {label}: forces came home by the lost-forces timer on game day {ends[-1]['day']}, so no result packet arrived")
+timed = [e for e in ends if e["timer"]]
+if timed:
+    sys.exit(f"RIG FAILED: {label}: forces came home by the lost-forces timer on game day {timed[-1]['day']}, so no result packet arrived")
 print(f"  {label}: result came home on game day {ends[-1]['day']}")
 PY
 }

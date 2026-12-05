@@ -125,7 +125,14 @@ DROPPING=0
 # this run leaves out. RIG_DROP=results removes what node 3 sends node 1, and a
 # lost strike is not resent (#393), so node 3's own strikes would end by the
 # timer however the resends behave.
-skipped_op() { [ "${RIG_DROP:-}" = results ] && (($1 == 2)); }
+#
+# RIG_LOSE=restore puts node 3's world and ledger back to a copy taken at
+# launch, so whatever it applied and answered in between is gone from its side;
+# the strikes on it from nodes 1 and 2 may end either way, and are not checked.
+skipped_op() { # BOARD TARGET_BOARD
+	[ "${RIG_DROP:-}" = results ] && (($1 == 2)) && return 0
+	[ "${RIG_LOSE:-}" = restore ] && (($1 != 2)) && [ "$2" = "Charlie BBS" ]
+}
 DROPPED=0
 # RIG_MANGLE=dup or reorder changes what the mailers delivered, once the strikes
 # are launched, before any board reads it:
@@ -221,6 +228,22 @@ exchange() {
 	poll_all
 }
 
+# RIG_LOSE=ledger or restore loses node 3's state once, a day after the
+# launch: ledger deletes its packet ledger, restore puts the copy back. Then
+# Dacia strikes Carthage, so node 3 must answer with packet numbers the others
+# still accept.
+lose_state() {
+	local d3=${BOARD_DATA[2]}
+	case $RIG_LOSE in
+	ledger) rm -f "$d3/packet-ledger.json" ;;
+	restore) cp "$W/b3-snapshot/world.json" "$W/b3-snapshot/packet-ledger.json" "$d3/" ;;
+	*) die "RIG_LOSE must be ledger or restore, not $RIG_LOSE" ;;
+	esac
+	log "lost node 3's state ($RIG_LOSE); launching Dacia -> Carthage (node 1 to 3)"
+	IB_CLOCK_OFFSET=$RIG_OFFSET IB_RIG_ATTACK="dave:Charlie BBS:Carthage" "$IB" -data "${BOARD_DATA[0]}" ||
+		die "could not launch the strike after the loss"
+}
+
 binkd_rig() {
 	local W i d links
 	W=$(mktemp -d /tmp/ib-rig-binkd.XXXXXX)
@@ -307,6 +330,11 @@ binkd_rig() {
 			die "could not send the spy from board 3"
 	fi
 
+	if [ -n "${RIG_LOSE:-}" ]; then
+		mkdir -p "$W/b3-snapshot"
+		cp "${BOARD_DATA[2]}/world.json" "${BOARD_DATA[2]}/packet-ledger.json" "$W/b3-snapshot/"
+	fi
+	local lose_day=$((day + 1))
 	[ -n "${RIG_DROP:-}" ] && DROPPING=1
 	[ -n "${RIG_MANGLE:-}" ] && MANGLING=1
 	local done_=0
@@ -314,6 +342,7 @@ binkd_rig() {
 		log "day $day: exchange x2"
 		exchange "$day"
 		exchange "$day"
+		[ -n "${RIG_LOSE:-}" ] && ((day == lose_day)) && lose_state
 		if strikes_home "${BOARD_DATA[0]}" alice "${BOARD_DATA[1]}" bob "${BOARD_DATA[2]}" carol "${BOARD_DATA[0]}" dave; then
 			done_=1
 			break
@@ -390,9 +419,14 @@ check_binkd() {
 	local op b who target board kind label
 	for op in "${RIG_OPS[@]}"; do
 		IFS='|' read -r b who target board kind _ label <<<"$op"
-		skipped_op "$b" && continue
+		skipped_op "$b" "$board" && continue
 		expect_returned "${BOARD_DATA[b]}" "$who" "$board" "$label" "$kind"
 	done
+	if [ -n "${RIG_LOSE:-}" ]; then
+		expect_returned "${BOARD_DATA[0]}" dave "Charlie BBS" "Dacia's strike on Carthage after node 3 lost its state ($RIG_LOSE)"
+		grep -qs "packet numbers restart" "${BOARD_DATA[2]}/planetary.log" ||
+			die "node 3 lost its state ($RIG_LOSE) but never said its numbers restart; see ${BOARD_DATA[2]}/planetary.log"
+	fi
 	# 5. No stale .bsy lock left in any outbound.
 	for i in 0 1 2; do
 		d=${BOARD_DIR[i]}

@@ -56,6 +56,18 @@ of the loss from the other boards' receipts and send the results again: it
 passes on the binkd checks, plus at least one file removed and a "sent again"
 line in node 3's `packets.log`.
 
+**binkd-ledger**. The binkd run with node 3's packet ledger deleted a day after
+the strikes launch, then a new strike from node 1 on node 3. Node 3 must restart
+its packet numbers where the others still accept them: it passes on the binkd
+checks, plus that strike's report, plus a "packet numbers restart" line in node
+3's `planetary.log`.
+
+**binkd-restore**. The same, but node 3's world and ledger are put back
+together from a copy taken at the launch, as from a backup. The strike that
+follows must still come home with its report, and node 3 must say in
+`planetary.log` that its numbers restart. The strikes on node 3 from before
+the restore are not checked, since the restore threw away their side of them.
+
 **binkd-dup**. The binkd run with every file the mailers deliver after the
 strikes launch delivered a second time on the next poll. It passes on the same
 checks, plus: node 3 logged both strike packets as "already seen" the second

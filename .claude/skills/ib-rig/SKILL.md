@@ -76,6 +76,13 @@ launch over anything random: the rig names each operation and checks it.
 - **Break each new check once** before trusting it: rerun with the condition
   undone (the old poll order, no mangling) and watch it fail for the reason it
   names. `binkd-lossy` is that standing for the whole rig.
+- **A run that throws state away must say which checks it voids.** Losing
+  packets on purpose (`RIG_DROP=results`) or putting a board back from a copy
+  (`RIG_LOSE=restore`) leaves some operations free to end either way; list them
+  in `skipped_op` (by launching board and target board) instead of loosening
+  `expect_returned`. Then add an operation launched AFTER the loss and check
+  that one strictly. `expect_returned` fails on any timer end for that target,
+  not only the last, so a stray earlier one cannot hide behind a later result.
 - **Timing runs are not order runs.** The lost-forces timer is 3 days and a
   relayed strike crosses four hops; a run that delays hops must lengthen it
   (`RIG_LOST_FORCES_DAYS`) or the timer, not the delivery order, decides it.

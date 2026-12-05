@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 )
 
 // League packet authentication (#53).
@@ -220,6 +221,38 @@ func (w *World) NextSeq() uint64 {
 	return w.OutSeq
 }
 
+// LedgerRestartFloor is the earliest instant a restarted ledger counts from. No
+// board restarted one before this code was written, so a clock that reads
+// earlier is wrong, and one before 1970 would wrap the count.
+var LedgerRestartFloor = time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC)
+
+// RestartCounts renumbers OutSeq and BattleSeq from the clock, for a board
+// whose ledger was lost or put back from a backup: above any count a board
+// reaches by sending, and above an earlier restart unless more than 2^20
+// packets a second were sent since it. It never lowers a count. A clock that
+// reads earlier than LastMaintRun, the last day this board ran maintenance, is
+// wrong, so the count starts from the day after it instead, and the sentence
+// returned tells the sysop so; it is empty when the clock was used as read. A
+// clock behind an earlier restart but not behind that day goes unnoticed.
+// BattleSeq is an int, 32 bits on the 386 builds, so it counts minutes rather
+// than seconds.
+func (w *World) RestartCounts(now time.Time) (clock string) {
+	from := now
+	if from.Before(LedgerRestartFloor) {
+		from = LedgerRestartFloor
+	}
+	if d, err := time.ParseInLocation(time.DateOnly, w.LastMaintRun, time.Local); err == nil && from.Before(d) {
+		from = d.AddDate(0, 0, 1)
+	}
+	w.OutSeq = max(w.OutSeq, uint64(from.Unix())<<20)
+	w.BattleSeq = max(w.BattleSeq, int(from.Unix()/60))
+	if from.Equal(now) {
+		return ""
+	}
+	return fmt.Sprintf(" The system clock reads %s, earlier than this board has already run, so the count starts from %s; set the clock right.",
+		now.Format(time.DateOnly), from.Format(time.DateOnly))
+}
+
 // ReplayWindow is how far below the highest packet number applied from a board
 // an unseen number is still accepted. Packets from one board can arrive out of
 // order across runs: two routes, or a bundle a mailer holds back for one
@@ -250,7 +283,17 @@ func (w *World) IsPacketSeen(p Packet) bool {
 		return true
 	}
 	_, found := slices.BinarySearch(w.SeenSeqs[p.FromBoard], p.Seq)
-	return found
+	return found && !w.reusedSeq(p)
+}
+
+// reusedSeq reports whether p, numbered as a packet already applied here, was
+// sent later than the packet applied under that number: a board put back from
+// a backup reusing the number (Packet.Sent), not a copy of what was applied.
+// A number applied with no send time recorded is taken as a copy.
+func (w *World) reusedSeq(p Packet) bool {
+	t, ok := ParseStamp(p.Sent)
+	was, known := w.SentAt[p.FromBoard][p.Seq]
+	return ok && known && t.Unix() > was
 }
 
 // ArrivedLate reports whether p arrived after a later packet from its board was
@@ -319,8 +362,18 @@ func (w *World) SeenPacket(p Packet) bool {
 	b := p.FromBoard
 	floor := w.replayFloor(b)
 	seen := w.SeenSeqs[b]
-	i, _ := slices.BinarySearch(seen, p.Seq)
-	seen = slices.Insert(seen, i, p.Seq)
+	if i, found := slices.BinarySearch(seen, p.Seq); !found {
+		seen = slices.Insert(seen, i, p.Seq)
+	}
+	if t, ok := ParseStamp(p.Sent); ok {
+		if w.SentAt == nil {
+			w.SentAt = map[string]map[uint64]int64{}
+		}
+		if w.SentAt[b] == nil {
+			w.SentAt[b] = map[uint64]int64{}
+		}
+		w.SentAt[b][p.Seq] = t.Unix()
+	}
 	if p.Seq > w.HighSeq[b] {
 		w.HighSeq[b] = p.Seq
 	}
@@ -328,6 +381,9 @@ func (w *World) SeenPacket(p Packet) bool {
 		floor = high - ReplayWindow
 	}
 	cut, _ := slices.BinarySearch(seen, floor+1)
+	for _, n := range seen[:cut] {
+		delete(w.SentAt[b], n)
+	}
 	w.ReplayFloor[b], w.SeenSeqs[b] = floor, seen[cut:]
 	return false
 }
@@ -376,6 +432,7 @@ func (w *World) StampOutbox() {
 		}
 		if w.Outbox[i].Seq == 0 {
 			w.Outbox[i].Seq = w.NextSeq()
+			w.Outbox[i].Sent = Recorded(timeNow())
 		}
 		w.stampReceipts(&w.Outbox[i])
 		w.awaitReceipt(w.Outbox[i])

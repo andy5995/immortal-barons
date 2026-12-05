@@ -237,6 +237,7 @@ func (w *World) noteDelivered(ids []int, now time.Time) {
 // it says nothing about whether the board is still sending.
 func (w *World) noteReceipts(p Packet, late bool) {
 	got := p.Received[w.Config.BoardID]
+	w.noteRestored(p.FromBoard, got)
 	waiting := w.Awaiting[p.FromBoard]
 	if !late {
 		for seq, a := range waiting {
@@ -263,6 +264,23 @@ func (w *World) noteReceipts(p Packet, late bool) {
 	if len(waiting) == 0 {
 		delete(w.Awaiting, p.FromBoard)
 	}
+}
+
+// noteRestored restarts this board's counts when from confirms a packet of
+// ours numbered past any this board has sent: the board was put back from a
+// backup, world and ledger together, so it is numbering packets the others
+// have already applied. Those are still applied by their send time
+// (Packet.Sent); restarting stops the reuse instead of relying on that.
+func (w *World) noteRestored(from string, got []uint64) {
+	if len(got) == 0 || len(got) > 2*maxAsks || slices.Max(got) <= w.OutSeq {
+		return
+	}
+	was, high := w.OutSeq, slices.Max(got)
+	clock := w.RestartCounts(Now())
+	w.LedgerRestart = fmt.Sprintf("%s confirmed packet %d from this board, but this board's packet ledger had only reached %d, "+
+		"so it was put back from a backup; its packet numbers restart from %d, taken from the clock. "+
+		"A packet from another board applied here since the backup was taken may be applied again if it is delivered again.",
+		from, high, was, w.OutSeq) + clock
 }
 
 // expireAwaiting stops waiting for receipts older than ReceiptAge and tells the

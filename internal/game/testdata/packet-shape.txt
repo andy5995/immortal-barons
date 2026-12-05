@@ -41,6 +41,7 @@ Packet:
   Battles `json:",omitempty"`
   Received `json:",omitempty"`
   Waiting `json:",omitempty"`
+  Sent `json:",omitempty"`
 RemoteScore:
   Empire
   NetWorth
