@@ -77,6 +77,7 @@ Markdown and are meant for any agent working here.
 | --- | --- |
 | `bre-gather` | Reconstructing or checking any detail of the original — a menu, a constant, a screen layout. Read it BEFORE working from memory |
 | `ib-testing` | Running the game to answer a question: verifying a number, reproducing something seen in play, exercising inter-BBS features |
+| `ib-rig` | Running, debugging or extending the Docker integration rig (`docker/`), or a failing CI rig job |
 | `ftn` | Anything touching FidoNet transport — packets, file attaches, BSO outbound, binkp, a mailer or tosser that is not delivering |
 | `ansi-artwork` | Drawing or fixing text-mode art: a splash screen, a banner, a box border, colors that render wrong over telnet |
 
