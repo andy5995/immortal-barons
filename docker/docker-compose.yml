@@ -20,7 +20,8 @@ services:
     # Set here as well as in the image, so an older image pulled before the
     # scripts were mounted still runs the checkout's scripts.
     entrypoint: ["bash", "/ib/rig/rig"]
-    # binkd, binkd-lossy, binkd-dup, binkd-reorder, sbbs, nova or all.
+    # binkd, binkd-lossy, binkd-resend, binkd-ledger, binkd-restore, binkd-dup,
+    # binkd-reorder, sbbs, nova or all.
     command: ["${RIG_TRANSPORT:-binkd}"]
     # A reaper for the binkd and hub processes a failed run can leave behind.
     init: true

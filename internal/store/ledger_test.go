@@ -348,15 +348,17 @@ func TestALedgerRestartOnAWrongClock(t *testing.T) {
 	}{
 		{time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC), "2027-03-01", dayAfter},
 		{time.Unix(-86400, 0), "2027-03-01", dayAfter},
-		{time.Unix(-86400, 0), "", ledgerRestartFloor},
+		{time.Unix(-86400, 0), "", game.LedgerRestartFloor},
 	} {
-		l, from, behind := restartedLedger(ledger{}, tc.lastMaintRun, tc.now)
-		if !behind || !from.Equal(tc.want) || l.OutSeq != uint64(tc.want.Unix())<<20 {
-			t.Errorf("clock %v, last run %q: counts from %v (OutSeq %d), behind %v; want %v, reported",
-				tc.now, tc.lastMaintRun, from, l.OutSeq, behind, tc.want)
+		w := &game.World{LastMaintRun: tc.lastMaintRun}
+		clock := w.RestartCounts(tc.now)
+		if clock == "" || w.OutSeq != uint64(tc.want.Unix())<<20 {
+			t.Errorf("clock %v, last run %q: OutSeq %d, note %q; want counted from %v, reported",
+				tc.now, tc.lastMaintRun, w.OutSeq, clock, tc.want)
 		}
 	}
-	if _, _, behind := restartedLedger(ledger{}, "2027-03-01", dayAfter); behind {
-		t.Error("a clock on the day after the last run was reported as wrong")
+	w := &game.World{LastMaintRun: "2027-03-01"}
+	if clock := w.RestartCounts(dayAfter); clock != "" {
+		t.Errorf("a clock on the day after the last run was reported as wrong: %q", clock)
 	}
 }

@@ -87,6 +87,7 @@ func RunPlanetary(w *game.World, inboundDir, outboundDir string, verbose bool, s
 	// The ledger will not deliver it twice, so this is where a sysop who made
 	// its mods playable gets the new game without another league-wide reset.
 	w.RetryPendingLeagueReset()
+	pruneSentCopies(w.Config.DataDir, game.Now())
 	maxAge := w.Config.HeldMaxAge()
 	released, expired, err := releaseHeld(w.Config.DataDir, inboundDir, maxAge)
 	if err != nil {
@@ -162,6 +163,10 @@ func RunPlanetary(w *game.World, inboundDir, outboundDir string, verbose bool, s
 		run.Frozen = true
 		run.Bulletins = 0 // synced to disk, but nothing is broadcast while frozen
 	} else {
+		// Before the timer, so a packet given up on this run frees the strike
+		// it carries on this run too. Not while frozen: a frozen board sends
+		// nothing but its quiet report.
+		resendLost(w, outboundDir, game.Now())
 		// After the inbound packets, so a result that arrived this run is never
 		// overtaken by the recovery timer.
 		// A board whose packets are held for a protocol difference is stalled, not
@@ -345,17 +350,7 @@ func writeOutbox(w *game.World, dir string, verbose bool) (int, error) {
 	defer func() { AppendPacketLog(w.Config.DataDir, log, time.Now()) }()
 	for _, o := range packets {
 		p, data := o.p, o.data
-		target := dir
-		// A broadcast that got this far has no roster to address it from, so
-		// there is no next hop to compute: it goes out on the default link for
-		// the transport to fan out.
-		var hop string
-		if p.ToBoard != "" {
-			hop = w.NextHop(p.ToBoard)
-			if link, ok := w.Config.OutboundLink(w.NodeNumber(hop)); ok {
-				target = link
-			}
-		}
+		target, hop := packetTarget(w, p, dir)
 		if err := os.MkdirAll(target, 0o755); err != nil {
 			return 0, err
 		}
@@ -363,10 +358,10 @@ func writeOutbox(w *game.World, dir string, verbose bool) (int, error) {
 		if err := writePacketAtomic(filepath.Join(target, name), data); err != nil {
 			return 0, err
 		}
-		to := cmp.Or(p.ToBoard, "every board")
-		if hop != "" && hop != p.ToBoard {
-			to += " via " + hop
+		if !o.relay && p.CarriesAnswers() {
+			saveSentCopy(w.Config.DataDir, p.Seq, data, game.Now())
 		}
+		to := viaHop(p.ToBoard, hop)
 		if o.relay {
 			log = append(log, PacketLogLine("pass", "#%d from %s to %s (%s): %s", p.Seq, p.FromBoard, to, p.Contents(), name))
 		} else {
@@ -382,6 +377,30 @@ func writeOutbox(w *game.World, dir string, verbose bool) (int, error) {
 	}
 	w.Outgoing, w.Transit = nil, nil
 	return len(packets), nil
+}
+
+// packetTarget is the directory a packet for p.ToBoard is written to, and the
+// next hop it goes to. A broadcast that got this far has no roster to address
+// it from, so there is no next hop to compute: it goes out on the default link
+// for the transport to fan out.
+func packetTarget(w *game.World, p game.Packet, dir string) (target, hop string) {
+	target = dir
+	if p.ToBoard != "" {
+		hop = w.NextHop(p.ToBoard)
+		if link, ok := w.Config.OutboundLink(w.NodeNumber(hop)); ok {
+			target = link
+		}
+	}
+	return target, hop
+}
+
+// viaHop words a packet's destination for the packet log.
+func viaHop(to, hop string) string {
+	s := cmp.Or(to, "every board")
+	if hop != "" && hop != to {
+		s += " via " + hop
+	}
+	return s
 }
 
 // SendOutbox numbers and signs the queued packets, saves the world, writes the
@@ -1000,6 +1019,12 @@ func applyStagedPacket(w *game.World, result *InboundResult, path string, p game
 		result.Held++
 		w.NoteProtocolHold(p.FromBoard, p.Protocol)
 		return result.settle(p, fmt.Sprintf("held: protocol %d", p.Protocol), holdPacket(w.Config.DataDir, path))
+	}
+	// Only once its origin is known, so a forged packet cannot name a lost
+	// answer as arrived and stop its resend (#393). A protocol hold cannot be
+	// checked, and counts when it is released and read again.
+	if reason != HeldSignature {
+		w.NoteArrival(p)
 	}
 	if w.RefusedUnnumbered(p) {
 		if verbose {

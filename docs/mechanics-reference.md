@@ -1791,6 +1791,13 @@ span, and nothing is given up while its board is held. A strike launched on day
 other reasons (a divergent ruleset, a failed signature) do not pause it, since
 those packets never become an answer.
 
+Nothing is given up either for seven days after a receipt from the far board
+confirms the packet carrying the item arrived (#393). The far board has acted on
+it, and a lost answer is sent again for up to seven days, so giving the forces
+back sooner would let a resent result arrive for a strike already home. An item
+whose packet is never confirmed waits only for the timer. A lost strike, bid or
+deal is never sent again.
+
 The pause has a **backstop**: an item is given up while still held once
 `LostForcesHeldBackstop` (5) × `LostForcesDays` days have passed since launch —
 day 16 at the default — so a board that never comes back cannot strand forces for
@@ -7468,6 +7475,17 @@ checks.
   included. The record of packets applied here is lost or out of date with the
   file, so a packet applied before can be applied again if it is delivered
   again.
+
+  A world and ledger put back from a backup together match each other, so the
+  load cannot tell, and the board numbers its next packets again from where the
+  backup left off. Every packet carries the time its number was assigned, and
+  a board receiving a number it has already applied applies it anyway when it
+  was sent later than the packet applied under that number; a copy keeps the
+  original's time. That holds within the replay window only: a backup older
+  than about 4,096 of the board's packets has its reused numbers dropped. The
+  restored board also finds out itself, from the first packet that confirms a
+  number past its count, and then restarts from the clock the same way and says
+  so in `planetary.log`.
 
   **A packet that arrives behind a later one is applied (#311).** Two routes,
   or a mailer holding a bundle back for one exchange, deliver one board's

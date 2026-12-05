@@ -106,13 +106,34 @@ maint_all() { # DAY
 		(
 			((day > 0)) && export IB_CLOCK_OFFSET=$((day * 24))h
 			timeout 60 "$IB" -maint -data "${BOARD_DATA[i]}" -detailed
-		) >>"$d/maint.log" 2>&1 || die "board $((i + 1)) -maint failed (day $day); see $d/maint.log: $(tail -5 "$d/maint.log")"
+		) >>"$d/maint.log" 2>&1 && continue
+		# -maint exits 1 to alarm the sysop about a new fault. A run that loses
+		# packets on purpose raises one for the lost packets, which is expected.
+		[ -n "${RIG_DROP:-}" ] && tail -1 "$d/maint.log" | grep -qE '^immortal-barons -maint: .*(never confirmed as arrived|never arrived, even sent)' && continue
+		die "board $((i + 1)) -maint failed (day $day); see $d/maint.log: $(tail -5 "$d/maint.log")"
 	done
 }
 
 # RIG_DROP=1 (the negative control) removes everything queued for node 3 once
 # the strikes are launched, as a mailer losing the files in transit would.
+# RIG_DROP=results instead removes what node 3 queues for node 1 on the three
+# polls after the launch, which carry both strikes' results (node 2's strike is
+# relayed, so its result is written a pass later). Only results are sent again
+# (#393), so the resends are what bring them home. DROPPED counts the files.
 DROPPING=0
+# skipped_op BOARD -- true for an operation launched from BOARD (0-based) that
+# this run leaves out. RIG_DROP=results removes what node 3 sends node 1, and a
+# lost strike is not resent (#393), so node 3's own strikes would end by the
+# timer however the resends behave.
+#
+# RIG_LOSE=restore puts node 3's world and ledger back to a copy taken at
+# launch, so whatever it applied and answered in between is gone from its side;
+# the strikes on it from nodes 1 and 2 may end either way, and are not checked.
+skipped_op() { # BOARD TARGET_BOARD
+	[ "${RIG_DROP:-}" = results ] && (($1 == 2)) && return 0
+	[ "${RIG_LOSE:-}" = restore ] && (($1 != 2)) && [ "$2" = "Charlie BBS" ]
+}
+DROPPED=0
 # RIG_MANGLE=dup or reorder changes what the mailers delivered, once the strikes
 # are launched, before any board reads it:
 #   dup      every file arrives a second time, on the next poll
@@ -171,8 +192,13 @@ mangle_inbound() {
 	done
 }
 poll_all() {
-	local i d
-	if ((DROPPING)); then
+	local i d f
+	if ((DROPPING)) && [ "${RIG_DROP:-}" = results ]; then
+		for f in "${BOARD_DIR[2]}"/out/00010001.*; do
+			[ -e "$f" ] && rm -f "$f" && DROPPED=$((DROPPED + 1))
+		done
+		DROPPING=$((DROPPING < 3 ? DROPPING + 1 : 0))
+	elif ((DROPPING)); then
 		for ((i = 0; i < ${#BOARD_DIR[@]}; i++)); do
 			rm -f "${BOARD_DIR[i]}"/out/00010003.* 2>/dev/null
 		done
@@ -200,6 +226,22 @@ poll_all() {
 exchange() {
 	maint_all "$1"
 	poll_all
+}
+
+# RIG_LOSE=ledger or restore loses node 3's state once, a day after the
+# launch: ledger deletes its packet ledger, restore puts the copy back. Then
+# Dacia strikes Carthage, so node 3 must answer with packet numbers the others
+# still accept.
+lose_state() {
+	local d3=${BOARD_DATA[2]}
+	case $RIG_LOSE in
+	ledger) rm -f "$d3/packet-ledger.json" ;;
+	restore) cp "$W/b3-snapshot/world.json" "$W/b3-snapshot/packet-ledger.json" "$d3/" ;;
+	*) die "RIG_LOSE must be ledger or restore, not $RIG_LOSE" ;;
+	esac
+	log "lost node 3's state ($RIG_LOSE); launching Dacia -> Carthage (node 1 to 3)"
+	IB_CLOCK_OFFSET=$RIG_OFFSET IB_RIG_ATTACK="dave:Charlie BBS:Carthage" "$IB" -data "${BOARD_DATA[0]}" ||
+		die "could not launch the strike after the loss"
 }
 
 binkd_rig() {
@@ -277,14 +319,22 @@ binkd_rig() {
 		die "could not launch the strike on board 2"
 	IB_CLOCK_OFFSET=$off IB_RIG_ATTACK="alice:Charlie BBS:Carthage" "$IB" -data "${BOARD_DATA[0]}" ||
 		die "could not launch the strike on board 1"
-	log "launching: Carthage -> Alethia (node 3 to 1), a group strike Dacia+Alethia -> Brigantia (node 1 to 2), Carthage spies on Brigantia (node 3 to 2, relayed)"
-	IB_CLOCK_OFFSET=$off IB_RIG_ATTACK="carol:Alpha BBS:Alethia" "$IB" -data "${BOARD_DATA[2]}" ||
-		die "could not launch the strike on board 3"
+	log "launching: a group strike Dacia+Alethia -> Brigantia (node 1 to 2)"
 	IB_CLOCK_OFFSET=$off IB_RIG_GROUP="dave:Bravo BBS:Brigantia:alice" "$IB" -data "${BOARD_DATA[0]}" ||
 		die "could not form the group strike on board 1"
-	IB_CLOCK_OFFSET=$off IB_RIG_TERROR="carol:Bravo BBS:Brigantia:1" "$IB" -data "${BOARD_DATA[2]}" ||
-		die "could not send the spy from board 3"
+	if ! skipped_op 2; then
+		log "launching: Carthage -> Alethia (node 3 to 1), Carthage spies on Brigantia (node 3 to 2, relayed)"
+		IB_CLOCK_OFFSET=$off IB_RIG_ATTACK="carol:Alpha BBS:Alethia" "$IB" -data "${BOARD_DATA[2]}" ||
+			die "could not launch the strike on board 3"
+		IB_CLOCK_OFFSET=$off IB_RIG_TERROR="carol:Bravo BBS:Brigantia:1" "$IB" -data "${BOARD_DATA[2]}" ||
+			die "could not send the spy from board 3"
+	fi
 
+	if [ -n "${RIG_LOSE:-}" ]; then
+		mkdir -p "$W/b3-snapshot"
+		cp "${BOARD_DATA[2]}/world.json" "${BOARD_DATA[2]}/packet-ledger.json" "$W/b3-snapshot/"
+	fi
+	local lose_day=$((day + 1))
 	[ -n "${RIG_DROP:-}" ] && DROPPING=1
 	[ -n "${RIG_MANGLE:-}" ] && MANGLING=1
 	local done_=0
@@ -292,6 +342,7 @@ binkd_rig() {
 		log "day $day: exchange x2"
 		exchange "$day"
 		exchange "$day"
+		[ -n "${RIG_LOSE:-}" ] && ((day == lose_day)) && lose_state
 		if strikes_home "${BOARD_DATA[0]}" alice "${BOARD_DATA[1]}" bob "${BOARD_DATA[2]}" carol "${BOARD_DATA[0]}" dave; then
 			done_=1
 			break
@@ -301,23 +352,29 @@ binkd_rig() {
 
 	log "checking"
 	check_binkd "$W"
+	if [ "${RIG_DROP:-}" = results ]; then
+		((DROPPED > 0)) || die "RIG_DROP=results removed nothing, so no resend was needed"
+		grep -qs 'sent again' "${BOARD_DATA[2]}/packets.log" ||
+			die "the strikes came home but node 3 logged no resend; logs in $W"
+		echo "  $DROPPED file(s) from node 3 were removed, and its resends delivered the results"
+	fi
 	[ -n "${RIG_MANGLE:-}" ] && check_mangled
 	log "binkd rig passed"
 }
 
-# Every operation the binkd rig launches, as BOARD|HANDLE|TARGET|MARKER|RETURNED|LABEL:
-# the 0-based board the launching realm is on, what its report for TARGET must
-# contain (MARKER, and RETURNED unless empty), and how a failure names it. A
-# terror report names the target and its board whatever became of the agents
-# (terrorOpReport, ibbs_terror.go), so the spy's marker is the board: a spy that
-# is caught is a result too.
+# Every operation the binkd rig launches, as
+# BOARD|HANDLE|TARGET|TARGET_BOARD|KIND|MARKER|LABEL: the 0-based board the
+# launching realm is on, the strike record expect_returned looks for, and the
+# text its one report must carry (check_mangled). A terror report names the
+# target's board whatever became of the agents (terrorOpReport,
+# ibbs_terror.go), so the spy's marker is the board.
 RIG_OPS=(
-	"0|alice|Carthage|Normal Attack Results|$RIG_RETURNED_TEXT|Alethia's strike on Carthage (node 1 -> 3)"
-	"1|bob|Carthage|Normal Attack Results|$RIG_RETURNED_TEXT|Brigantia's strike on Carthage (node 2 -> 3, relayed)"
-	"2|carol|Alethia|Normal Attack Results|$RIG_RETURNED_TEXT|Carthage's strike on Alethia (node 3 -> 1)"
-	"0|dave|Brigantia|Group Attack Results|$RIG_RETURNED_TEXT|Dacia's group strike on Brigantia (node 1 -> 2)"
-	"0|alice|Brigantia|Group Attack Results|$RIG_RETURNED_TEXT|Alethia's part in that group strike"
-	"2|carol|Brigantia|on Bravo BBS||Carthage's spy on Brigantia (node 3 -> 2, relayed)"
+	"0|alice|Carthage|Charlie BBS|attack|Normal Attack Results|Alethia's strike on Carthage (node 1 -> 3)"
+	"1|bob|Carthage|Charlie BBS|attack|Normal Attack Results|Brigantia's strike on Carthage (node 2 -> 3, relayed)"
+	"2|carol|Alethia|Alpha BBS|attack|Normal Attack Results|Carthage's strike on Alethia (node 3 -> 1)"
+	"0|dave|Brigantia|Bravo BBS|attack|Group Attack Results|Dacia's group strike on Brigantia (node 1 -> 2)"
+	"0|alice|Brigantia|Bravo BBS|attack|Group Attack Results|Alethia's part in that group strike"
+	"2|carol|Brigantia|Bravo BBS|terror|on Bravo BBS|Carthage's spy on Brigantia (node 3 -> 2, relayed)"
 )
 
 check_binkd() {
@@ -359,11 +416,17 @@ check_binkd() {
 	done
 	echo "  all three boards pass -league-check"
 	# 4. The strikes completed by result, not by the lost-forces timer.
-	local op b who target marker returned label
+	local op b who target board kind label
 	for op in "${RIG_OPS[@]}"; do
-		IFS='|' read -r b who target marker returned label <<<"$op"
-		expect_returned "${BOARD_DATA[b]}" "$who" "$target" "$label" "$marker" "$returned"
+		IFS='|' read -r b who target board kind _ label <<<"$op"
+		skipped_op "$b" "$board" && continue
+		expect_returned "${BOARD_DATA[b]}" "$who" "$board" "$label" "$kind"
 	done
+	if [ -n "${RIG_LOSE:-}" ]; then
+		expect_returned "${BOARD_DATA[0]}" dave "Charlie BBS" "Dacia's strike on Carthage after node 3 lost its state ($RIG_LOSE)"
+		grep -qs "packet numbers restart" "${BOARD_DATA[2]}/planetary.log" ||
+			die "node 3 lost its state ($RIG_LOSE) but never said its numbers restart; see ${BOARD_DATA[2]}/planetary.log"
+	fi
 	# 5. No stale .bsy lock left in any outbound.
 	for i in 0 1 2; do
 		d=${BOARD_DIR[i]}
@@ -388,7 +451,7 @@ check_mangled() {
 	# would show as two.
 	local op b who target marker st
 	for op in "${RIG_OPS[@]}"; do
-		IFS='|' read -r b who target marker _ <<<"$op"
+		IFS='|' read -r b who target _ _ marker _ <<<"$op"
 		st=$(status_of "${BOARD_DATA[b]}" "$who") || die "status for $who failed"
 		python3 - "$st" "$who" "$target" "$marker" <<'PY2' || exit 1
 import json, sys

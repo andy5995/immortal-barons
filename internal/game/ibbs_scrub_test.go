@@ -96,9 +96,10 @@ func TestValidRealmNameRefusesControlSpaces(t *testing.T) {
 // exported fields, pointers, slices and map values. A wire field added in any
 // other shape - an interface, an array, an unexported field, a map keyed by
 // text - would carry control characters past it unnoticed, so this fails on one
-// until the walk learns that shape. Msg's argument map is the one map keyed by
-// text: its keys name placeholders, are matched against the template and never
-// shown.
+// until the walk learns that shape. Two maps are keyed by text and allowed:
+// Msg's argument map, whose keys name placeholders, are matched against the
+// template and never shown; and Packet.Received, whose keys are board names a
+// receiver only compares with its own BoardID, never shows or stores.
 func TestScrubPacketReachesEveryString(t *testing.T) {
 	seen := map[reflect.Type]bool{}
 	var walk func(typ reflect.Type, path string)
@@ -113,7 +114,7 @@ func TestScrubPacketReachesEveryString(t *testing.T) {
 		case reflect.Pointer, reflect.Slice:
 			walk(typ.Elem(), path)
 		case reflect.Map:
-			if typ.Key().Kind() == reflect.String && typ != reflect.TypeFor[map[string]Arg]() {
+			if typ.Key().Kind() == reflect.String && typ != reflect.TypeFor[map[string]Arg]() && path != "Packet.Received" {
 				t.Errorf("%s is keyed by text, and scrubPacket leaves map keys alone", path)
 			}
 			walk(typ.Elem(), path)

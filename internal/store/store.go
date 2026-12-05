@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -37,7 +38,7 @@ func NewGame(cfg game.Config) (*game.World, error) {
 }
 
 // LedgerFile holds the packet ledger (World.OutSeq, HighSeq, ReplayFloor,
-// SeenSeqs and BattleSeq): the
+// SeenSeqs, SentAt and BattleSeq): the
 // numbering of this board's packets and the record of packets applied here.
 // It is kept apart from world.json because a reset erases the world and must
 // not erase this — see World.OutSeq.
@@ -47,11 +48,12 @@ const LedgerFile = "packet-ledger.json"
 // a world.json written before the ledger had a file of its own reads into it
 // too (loadLedger's migration).
 type ledger struct {
-	OutSeq      uint64              `json:",omitempty"`
-	HighSeq     map[string]uint64   `json:",omitempty"`
-	ReplayFloor map[string]uint64   `json:",omitempty"`
-	SeenSeqs    map[string][]uint64 `json:",omitempty"`
-	BattleSeq   int                 `json:",omitempty"`
+	OutSeq      uint64                      `json:",omitempty"`
+	HighSeq     map[string]uint64           `json:",omitempty"`
+	ReplayFloor map[string]uint64           `json:",omitempty"`
+	SeenSeqs    map[string][]uint64         `json:",omitempty"`
+	SentAt      map[string]map[uint64]int64 `json:",omitempty"`
+	BattleSeq   int                         `json:",omitempty"`
 	// Gen is the save this ledger was written by, and world.json carries the
 	// same number (savedWorld). The ledger is renamed into place first, so a
 	// save that stops between the two renames leaves it one ahead of the world:
@@ -65,15 +67,17 @@ type ledger struct {
 }
 
 // seenRecord is one board's record of applied packets: its entries in HighSeq,
-// ReplayFloor and SeenSeqs. A nil ReplayFloor means the board had none.
+// ReplayFloor, SeenSeqs and SentAt. A nil ReplayFloor means the board had
+// none.
 type seenRecord struct {
-	HighSeq     uint64   `json:",omitempty"`
-	ReplayFloor *uint64  `json:",omitempty"`
-	SeenSeqs    []uint64 `json:",omitempty"`
+	HighSeq     uint64           `json:",omitempty"`
+	ReplayFloor *uint64          `json:",omitempty"`
+	SeenSeqs    []uint64         `json:",omitempty"`
+	SentAt      map[uint64]int64 `json:",omitempty"`
 }
 
 func (l *ledger) record(board string) seenRecord {
-	r := seenRecord{HighSeq: l.HighSeq[board], SeenSeqs: l.SeenSeqs[board]}
+	r := seenRecord{HighSeq: l.HighSeq[board], SeenSeqs: l.SeenSeqs[board], SentAt: l.SentAt[board]}
 	if f, ok := l.ReplayFloor[board]; ok {
 		r.ReplayFloor = &f
 	}
@@ -84,7 +88,7 @@ func (r seenRecord) equal(o seenRecord) bool {
 	if (r.ReplayFloor == nil) != (o.ReplayFloor == nil) || (r.ReplayFloor != nil && *r.ReplayFloor != *o.ReplayFloor) {
 		return false
 	}
-	return r.HighSeq == o.HighSeq && slices.Equal(r.SeenSeqs, o.SeenSeqs)
+	return r.HighSeq == o.HighSeq && slices.Equal(r.SeenSeqs, o.SeenSeqs) && maps.Equal(r.SentAt, o.SentAt)
 }
 
 // rollBack returns the record of applied packets to what it was before the
@@ -94,6 +98,7 @@ func (l *ledger) rollBack() {
 	for board, was := range l.Before {
 		setOrDelete(&l.HighSeq, board, was.HighSeq, was.HighSeq != 0)
 		setOrDelete(&l.SeenSeqs, board, was.SeenSeqs, len(was.SeenSeqs) > 0)
+		setOrDelete(&l.SentAt, board, was.SentAt, len(was.SentAt) > 0)
 		if was.ReplayFloor != nil {
 			setOrDelete(&l.ReplayFloor, board, *was.ReplayFloor, true)
 		} else {
@@ -163,7 +168,7 @@ func readLedger(cfg game.Config, worldGen uint64) (l ledger, found bool, err err
 // starting OutSeq from 0 would have every other board drop this board's
 // packets as replays, silently, until the count passed where it had been. One
 // that is gone, or older than the world, is restarted for the same reason
-// (restartedLedger).
+// (World.RestartCounts).
 func loadLedger(w *game.World, cfg game.Config, worldData []byte) error {
 	var saved struct{ LedgerGen uint64 }
 	if worldData != nil {
@@ -197,52 +202,19 @@ func loadLedger(w *game.World, cfg game.Config, worldData []byte) error {
 		// numbers this board has already sent.
 		lost, record = "is older than world.json", "out of date"
 	}
+	w.OutSeq, w.HighSeq, w.ReplayFloor, w.SeenSeqs = l.OutSeq, l.HighSeq, l.ReplayFloor, l.SeenSeqs
+	w.SentAt = l.SentAt
+	w.BattleSeq = l.BattleSeq
+	w.LedgerGen = saved.LedgerGen
 	w.LedgerRestart = ""
 	if lost != "" {
-		now := game.Now()
-		var from time.Time
-		var behind bool
-		l, from, behind = restartedLedger(l, w.LastMaintRun, now)
+		clock := w.RestartCounts(game.Now())
 		w.LedgerRestart = fmt.Sprintf("The packet ledger %s %s, so this board's packet numbers restart from %d, taken from the clock. "+
 			"Packets it sent before that have not arrived yet may be refused as already seen, and with its record of the packets applied here %s, "+
 			"one applied before may be applied again if it is delivered again.",
-			ledgerPath(cfg), lost, l.OutSeq, record)
-		if behind {
-			w.LedgerRestart += fmt.Sprintf(" The system clock reads %s, earlier than this board has already run, so the count starts from %s; set the clock right.",
-				now.Format(time.DateOnly), from.Format(time.DateOnly))
-		}
+			ledgerPath(cfg), lost, w.OutSeq, record) + clock
 	}
-	w.OutSeq, w.HighSeq, w.ReplayFloor, w.SeenSeqs = l.OutSeq, l.HighSeq, l.ReplayFloor, l.SeenSeqs
-	w.BattleSeq = l.BattleSeq
-	w.LedgerGen = saved.LedgerGen
 	return nil
-}
-
-// ledgerRestartFloor is the earliest instant a restarted ledger counts from. No
-// board restarted one before this code was written, so a clock that reads
-// earlier is wrong, and one before 1970 would wrap the count.
-var ledgerRestartFloor = time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC)
-
-// restartedLedger renumbers l from the clock, for a board whose ledger was lost
-// or is older than its world: above any count a board reaches by sending, and
-// above an earlier restart unless more than 2^20 packets a second were sent
-// since it. It never lowers a count l already holds. A clock that reads earlier
-// than lastMaintRun, the last day this board ran maintenance, is wrong, so the
-// count starts from the day after it instead and behind is true; a clock that
-// is behind an earlier restart but not behind that day goes unnoticed. BattleSeq
-// is an int, 32 bits on the 386 builds, so it counts minutes rather than
-// seconds.
-func restartedLedger(l ledger, lastMaintRun string, now time.Time) (_ ledger, from time.Time, behind bool) {
-	from = now
-	if from.Before(ledgerRestartFloor) {
-		from, behind = ledgerRestartFloor, true
-	}
-	if d, err := time.ParseInLocation(time.DateOnly, lastMaintRun, time.Local); err == nil && from.Before(d) {
-		from, behind = d.AddDate(0, 0, 1), true
-	}
-	l.OutSeq = max(l.OutSeq, uint64(from.Unix())<<20)
-	l.BattleSeq = max(l.BattleSeq, int(from.Unix()/60))
-	return l, from, behind
 }
 
 // writeLedgerTemp writes w's ledger, as generation gen, to a temporary file
@@ -253,7 +225,7 @@ func writeLedgerTemp(w *game.World, cfg game.Config, gen uint64) (string, error)
 	if err != nil {
 		return "", err
 	}
-	l := ledger{OutSeq: w.OutSeq, HighSeq: w.HighSeq, ReplayFloor: w.ReplayFloor, SeenSeqs: w.SeenSeqs, BattleSeq: w.BattleSeq, Gen: gen}
+	l := ledger{OutSeq: w.OutSeq, HighSeq: w.HighSeq, ReplayFloor: w.ReplayFloor, SeenSeqs: w.SeenSeqs, SentAt: w.SentAt, BattleSeq: w.BattleSeq, Gen: gen}
 	l.Before = l.changedSince(&was)
 	data, err := json.MarshalIndent(l, "", "  ")
 	if err != nil {

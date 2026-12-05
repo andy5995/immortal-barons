@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# rig binkd | binkd-lossy | binkd-dup | binkd-reorder | sbbs | nova | all
+# rig binkd | binkd-lossy | binkd-resend | binkd-ledger | binkd-restore | binkd-dup | binkd-reorder | sbbs | nova | all
 # Runs the integration rigs inside the container. Exit status is non-zero on
 # any failure; each rig has a hard time limit.
 set -uo pipefail
@@ -47,6 +47,21 @@ binkd-lossy)
 	grep -q 'lost-forces timer' <<<"$out" || die "negative control failed for the wrong reason"
 	log "negative control ok: the rig fails when the packets do not arrive"
 	;;
+binkd-resend)
+	# Node 3's results are removed in transit; it must find the loss from
+	# receipts and send them again.
+	RIG_DROP=results run_bounded "$BINKD_LIMIT" binkd_rig
+	;;
+binkd-ledger)
+	# Node 3's packet ledger is deleted a day after the launch; its numbers must
+	# restart where the other boards still accept them.
+	RIG_LOSE=ledger run_bounded "$BINKD_LIMIT" binkd_rig
+	;;
+binkd-restore)
+	# Node 3's world and ledger are restored together from a copy taken at
+	# launch, as from a backup; its later packets must still be accepted.
+	RIG_LOSE=restore run_bounded "$BINKD_LIMIT" binkd_rig
+	;;
 sbbs)
 	# The binkd rig with node 3 on Synchronet's BinkIT instead of binkd.
 	RIG_SBBS=1 run_bounded "$BINKD_LIMIT" binkd_rig
@@ -64,13 +79,16 @@ binkd-reorder)
 all)
 	run_bounded "$BINKD_LIMIT" binkd_rig || exit 1
 	"$0" binkd-lossy || exit 1
+	"$0" binkd-resend || exit 1
+	"$0" binkd-ledger || exit 1
+	"$0" binkd-restore || exit 1
 	"$0" binkd-dup || exit 1
 	"$0" binkd-reorder || exit 1
 	"$0" sbbs || exit 1
 	run_bounded "$NOVA_LIMIT" nova_rig || exit 1
 	;;
 *)
-	echo "usage: rig binkd|binkd-lossy|binkd-dup|binkd-reorder|sbbs|nova|all" >&2
+	echo "usage: rig binkd|binkd-lossy|binkd-resend|binkd-ledger|binkd-restore|binkd-dup|binkd-reorder|sbbs|nova|all" >&2
 	exit 2
 	;;
 esac

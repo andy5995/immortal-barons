@@ -265,6 +265,11 @@ map of it, not a second definition.
   "Quiet": QuietReport,             // a frozen board's report to the coordinator:
                                      // { "Serial": 3, "QuietSince": "stamp" }
   "Seq": 7,                         // per-sender sequence, for replay detection (#53)
+  "Sent": "12/05/2026 14:28:56 UTC", // when Seq was assigned (signed). A number already applied
+                                     // is still applied if Sent is later than the packet applied
+                                     // under it: a board put back from a backup reusing numbers.
+                                     // A copy, resent or relayed, keeps the original's bytes and
+                                     // so its Sent. Kept per number inside the replay window only.
   "Signature": "base64",            // ed25519 over the coordinator-authored parts
   "BoardSig": "base64",             // ed25519 by the SENDING board over the whole packet, so
                                      // FromBoard is proven rather than claimed (#118).
@@ -284,9 +289,32 @@ map of it, not a second definition.
                                      // recognized as stale rather than applied (#104). 0 = sender
                                      // predates the field, trusted rather than rejected.
   "FromNode": 2,                    // sender's roster node number, preferred over FromBoard for
-  "ToNode": 1                       // identity (auth, addressing, the Coordinator check, #105).
+  "ToNode": 1,                      // identity (auth, addressing, the Coordinator check, #105).
                                      // 0 = unaddressed (ToNode) or no roster yet (FromNode);
                                      // FromBoard/ToBoard are the fallback either way.
+  "Received": { "Board B": [5011, 5013] },
+  "Waiting": { "Board B": [912, 915] }
+                                     // receipts (#393), ask and answer, keyed by the board each
+                                     // part is for; an unaddressed broadcast carries every board's.
+                                     // Waiting asks about this board's packets to that board still
+                                     // unconfirmed, the oldest 256. Received answers that board's
+                                     // last question, sorted: which of the Seqs it asked about, and
+                                     // the packet that asked, arrived here. An arrival counts once
+                                     // its origin checks out: applied, held for its ruleset, or a
+                                     // copy already seen. A packet held for its protocol counts
+                                     // only when it is read again. A number
+                                     // below the asking packet that it no longer asks about is
+                                     // forgotten, so the answer stays small. Signed. Only packets
+                                     // carrying strikes, bids, deals or answers to them (Results,
+                                     // TradeFills, TradeReceipts) are asked about. One left out
+                                     // while a later one is named was lost. A lost strike, bid or
+                                     // deal is not sent again: the lost-forces timer brings it home.
+                                     // A lost answer is written again from its copy in sent/, byte
+                                     // for byte, through the next hop the roster gives. A resend is
+                                     // judged only by answers naming a packet sent after it. After
+                                     // two resends the sender tells its sysop and stops. It stops
+                                     // waiting after seven days in any case, and tells its sysop then
+                                     // too if that board has sent anything since.
 }
 ```
 

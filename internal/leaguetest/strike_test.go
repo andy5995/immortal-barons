@@ -1,6 +1,7 @@
 package leaguetest
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -101,6 +102,9 @@ func TestStrikeRoundTripAcrossAMesh(t *testing.T) {
 	if strings.Contains(last, "No word came back") {
 		t.Errorf("the force came home by the lost-forces timer, not the result:\n%s", last)
 	}
+	if end := lastStrikeEnd(l); end.Timer || !slices.Contains(end.Owners, "alice") {
+		t.Errorf("StrikeEnds says %+v, want alice's strike ended by its result", end)
+	}
 	if e.Troopers < 500_000+400_000 {
 		t.Errorf("alice holds %d troopers; most of the 500000 she sent should be back", e.Troopers)
 	}
@@ -108,8 +112,9 @@ func TestStrikeRoundTripAcrossAMesh(t *testing.T) {
 
 // A lost attack packet is not noticed until the lost-forces timer runs out:
 // with the default LostForcesDays of 2 the force comes home on the third game
-// day after the launch day, and not before. This pins today's behavior; a
-// change that detects the loss sooner (#393) is meant to change it.
+// day after the launch day, and not before. A lost strike is never sent again
+// (#393): the far board never acted on it, so bringing the force home leaves
+// both boards in agreement.
 func TestLostAttackPacketReturnsForcesByTheTimer(t *testing.T) {
 	// The wait is set here, not taken from the default, so the days below
 	// follow from this line.
@@ -138,6 +143,9 @@ func TestLostAttackPacketReturnsForcesByTheTimer(t *testing.T) {
 		}
 		if !strings.Contains(last, "No word came back from Board B") {
 			t.Errorf("alice's report should be the lost-forces notice:\n%s", last)
+		}
+		if end := lastStrikeEnd(l); !end.Timer || end.TargetBoard != "Board B" {
+			t.Errorf("StrikeEnds says %+v, want the strike on Board B ended by the timer", end)
 		}
 		if e.Troopers != 1_000_000 || e.Tanks != 10_000 {
 			t.Errorf("alice holds %d troopers and %d tanks, want all 1000000 and 10000 back", e.Troopers, e.Tanks)
@@ -228,4 +236,14 @@ func TestStrikeRoundTripAcrossAStar(t *testing.T) {
 	if !strings.Contains(last, "Normal Attack") || !strings.Contains(last, "returned.") || strings.Contains(last, "No word came back") {
 		t.Errorf("alice should have the strike's own report, got:\n%s", last)
 	}
+}
+
+// lastStrikeEnd is board A's most recent StrikeEnd, or the zero value.
+func lastStrikeEnd(l *League) (end game.StrikeEnd) {
+	l.Board(0).Read(func(w *game.World) {
+		if n := len(w.StrikeEnds); n > 0 {
+			end = w.StrikeEnds[n-1]
+		}
+	})
+	return end
 }

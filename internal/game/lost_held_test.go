@@ -3,6 +3,7 @@ package game
 import (
 	"reflect"
 	"testing"
+	"time"
 )
 
 // recoveryDay runs ReturnLostForces once a game day, from the launch day for
@@ -158,5 +159,21 @@ func TestLostForcesWaitOfOneIsAFullDay(t *testing.T) {
 	}
 	if e.Troopers != 1000 {
 		t.Errorf("troopers = %d, want all 1000 home", e.Troopers)
+	}
+}
+
+// A strike whose packet a receipt confirmed arrived is not given back at
+// LostForcesDays while the far board may still be resending its result: the
+// far board has already fought it (#393). After ReceiptAge the timer runs as
+// before.
+func TestLostForcesWaitForAConfirmedStrikesResult(t *testing.T) {
+	w, _ := launchedStrike(t, 3)
+	w.InFlight[0].Delivered = Recorded(timeNow())
+	if got := recoveryDay(t, w, "faraway", 0, 0, 10); got != -1 {
+		t.Fatalf("recovered on day %d while the result could still be resent", got)
+	}
+	w.InFlight[0].Delivered = Recorded(timeNow().Add(-ReceiptAge - time.Hour))
+	if got := recoveryDay(t, w, "faraway", 0, 0, 0); got != 0 {
+		t.Errorf("recovery came %d days after ReceiptAge ran out, want at once", got)
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // A numbered packet is refused on replay: the same number again. An older number
@@ -197,5 +198,44 @@ func TestALatePacketStillFilesItsThreat(t *testing.T) {
 	w.ApplyPacket(Packet{FromBoard: "there", Seq: 8, Threats: []Threat{{FromBoard: "there", Kind: ThreatGooie, ID: 2}}})
 	if len(w.Threats) != 1 || w.Threats[0].ID != 2 {
 		t.Errorf("a late packet's threat was not filed: %+v", w.Threats)
+	}
+}
+
+// A board put back from a backup numbers its next packets again from where the
+// backup left off. One of those is applied though its number was: it was sent
+// later than the packet applied under that number, which a copy never is
+// (Packet.Sent). A restored board sends several in one run, inside one second,
+// and each is judged against its own number. Below the replay floor no send
+// time is kept, so a number there stays refused.
+func TestAReusedNumberIsNotACopy(t *testing.T) {
+	w := NewWorldSeed(DefaultConfig(), 1)
+	at := func(h int) string { return Recorded(time.Date(2027, 1, 1, h, 0, 0, 0, time.UTC)) }
+	high := uint64(ReplayWindow + 10)
+	for seq := uint64(1); seq <= high; seq++ {
+		w.SeenPacket(Packet{FromBoard: "Far BBS", Seq: seq, Sent: at(1)})
+	}
+	if !w.IsPacketSeen(Packet{FromBoard: "Far BBS", Seq: high - 1, Sent: at(1)}) {
+		t.Error("a copy of a packet, sent when it was, was not refused")
+	}
+	for _, seq := range []uint64{high - 1, high} {
+		reused := Packet{FromBoard: "Far BBS", Seq: seq, Sent: at(2)}
+		if w.SeenPacket(reused) {
+			t.Errorf("#%d sent after the packet applied under that number was refused as a copy", seq)
+		}
+		if !w.IsPacketSeen(reused) {
+			t.Errorf("a copy of the reused #%d, applied once, was not refused", seq)
+		}
+		if !w.IsPacketSeen(Packet{FromBoard: "Far BBS", Seq: seq, Sent: at(1)}) {
+			t.Errorf("an old copy of #%d was applied after the reuse", seq)
+		}
+	}
+	if n := len(w.SeenSeqs["Far BBS"]); n != ReplayWindow {
+		t.Errorf("the reused numbers left %d numbers in the applied set, want %d", n, ReplayWindow)
+	}
+	if n := len(w.SentAt["Far BBS"]); n != ReplayWindow {
+		t.Errorf("%d send times kept, want one per number in the window, %d", n, ReplayWindow)
+	}
+	if !w.IsPacketSeen(Packet{FromBoard: "Far BBS", Seq: 2, Sent: at(2)}) {
+		t.Error("a number below the replay floor was applied")
 	}
 }

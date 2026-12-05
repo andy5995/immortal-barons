@@ -99,37 +99,24 @@ gen_keys() {
 RIG_OFFSET=
 status_of() { env ${RIG_OFFSET:+IB_CLOCK_OFFSET=$RIG_OFFSET} IB_RIG_STATUS="$2" "$IB" -data "$1"; }
 
-# The game keeps no structured record of HOW a strike ended: a result packet
-# applied and the lost-forces timer both just remove the InFlight item and add
-# an event line to the owner. So expect_returned reads the event text, and these
-# are the only two strings it depends on. They come from internal/game:
-#   RIG_LOST_TEXT      World.ReturnLostForces, ibbs_attack.go ("No word came
-#                      back from {board}. Your force sent against ...")
-#   RIG_RETURNED_TEXT  the returning attack report, ibbs_return.go
-#                      ("{units} returned.")
-# If the wording changes, this check fails loudly with "no report".
-RIG_LOST_TEXT="No word came back"
-RIG_RETURNED_TEXT="returned."
-
-# expect_returned DATA HANDLE TARGET LABEL [MARKER [RETURNED]]  -- the strike
-# came home by a result: no lost-forces event for TARGET, and a report for it
-# carrying MARKER (default "Normal Attack") and RETURNED (default the attack
-# report's "returned."; empty for a report that has no such line).
+# expect_returned DATA HANDLE BOARD LABEL [KIND]  -- the realm's strike of KIND
+# (default "attack"; "terror" for an op) on BOARD ended by its result coming
+# home, not by the lost-forces timer (World.StrikeEnds, through IB_RIG_STATUS).
 expect_returned() {
 	local st
 	st=$(status_of "$1" "$2") || die "status for $2 failed"
-	python3 - "$st" "$3" "$4" "$RIG_LOST_TEXT" "${6-$RIG_RETURNED_TEXT}" "${5:-Normal Attack}" <<'PY' || exit 1
+	python3 - "$st" "$3" "$4" "${5:-attack}" <<'PY' || exit 1
 import json, sys
-st, target, label, lost_text, returned_text, marker = json.loads(sys.argv[1]), *sys.argv[2:7]
+st, board, label, kind = json.loads(sys.argv[1]), *sys.argv[2:5]
 if st["in_flight"] != 0:
     sys.exit(f"RIG FAILED: {label}: strike still in flight (day {st['game_day']})")
-lost = [e for e in st["events"] if lost_text in e and target in e]
-if lost:
-    sys.exit(f"RIG FAILED: {label}: forces came home by the lost-forces timer, so no result packet arrived: {lost[-1]!r}")
-reports = [e for e in st["events"] if marker in e and target in e and returned_text in e]
-if not reports:
-    sys.exit(f"RIG FAILED: {label}: no {marker!r} report among {len(st['events'])} events")
-print(f"  {label}: result came home by game day {st['game_day']}: {reports[-1].splitlines()[0][:90]}")
+ends = [e for e in st["ends"] if e["target_board"] == board and e["kind"] == kind]
+if not ends:
+    sys.exit(f"RIG FAILED: {label}: no {kind} on {board} has ended")
+timed = [e for e in ends if e["timer"]]
+if timed:
+    sys.exit(f"RIG FAILED: {label}: forces came home by the lost-forces timer on game day {timed[-1]['day']}, so no result packet arrived")
+print(f"  {label}: result came home on game day {ends[-1]['day']}")
 PY
 }
 
