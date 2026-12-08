@@ -183,7 +183,17 @@ var noSystemLimit bool
 // executable finds the program to run as a worker: this one. A test replaces it.
 var executable = os.Executable
 
+// stuckStart is the error of a worker that did not say ready within limStart.
+// Once one has, every later start in this process fails at once with it: a
+// host that cannot start a worker in that time would otherwise cost each script
+// call the whole wait, and a failed start is not a timeout the circuit breaker
+// counts.
+var stuckStart atomic.Pointer[error]
+
 func startWorker() (*worker, error) {
+	if err := stuckStart.Load(); err != nil {
+		return nil, *err
+	}
 	exe, err := executable()
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", errNoWorker, err)
@@ -219,32 +229,51 @@ func startWorker() (*worker, error) {
 		cmd: cmd, enc: json.NewEncoder(stdin), sc: sc, stdin: stdin,
 		stderr: tail, release: release, compiled: map[string]bool{},
 	}
-	if err := w.awaitReady(); err != nil {
+	if stuck, err := w.awaitReady(); err != nil {
 		w.close() // first, so its stderr is all in
-		if tail := clean(truncate(firstLine(w.stderr.String()), 200)); tail != "" {
+		if tail := w.stderrTail(); tail != "" {
 			err = fmt.Errorf("%v (%s)", err, tail)
 		}
-		return nil, fmt.Errorf("%w: %v", errNoWorker, err)
+		err = fmt.Errorf("%w: %v", errNoWorker, err)
+		if stuck {
+			stuckStart.Store(&err)
+		}
+		return nil, err
 	}
 	return w, nil
 }
 
 // awaitReady waits for a new worker's "ready" under limStart, so the time a
-// process takes to start is never charged to the first script it runs.
-func (w *worker) awaitReady() error {
-	timer := time.AfterFunc(limStart, func() { w.cmd.Process.Kill() })
-	defer timer.Stop()
-	if !w.sc.Scan() {
-		if !timer.Stop() {
-			return fmt.Errorf("it did not start within %v", limStart)
-		}
-		return errors.New("it ended")
+// process takes to start is never charged to the first script it runs. stuck
+// reports that the wait ran out.
+func (w *worker) awaitReady() (stuck bool, err error) {
+	var timedOut atomic.Bool
+	timer := time.AfterFunc(limStart, func() {
+		timedOut.Store(true)
+		w.cmd.Process.Kill()
+	})
+	scanned := w.sc.Scan()
+	// Stopped before anything is decided: a timer that fired as the line
+	// arrived has killed the worker, which is then as stuck as one that said
+	// nothing.
+	timer.Stop()
+	switch {
+	case timedOut.Load():
+		return true, fmt.Errorf("it did not start within %v", limStart)
+	case !scanned:
+		return false, errors.New("it ended")
 	}
 	var m wireMsg
 	if err := json.Unmarshal(w.sc.Bytes(), &m); err != nil || m.Op != "ready" {
-		return errors.New("its first message was not understood")
+		return false, errors.New("its first message was not understood")
 	}
-	return nil
+	return false, nil
+}
+
+// stderrTail is the first line of what the worker wrote to stderr, cleaned
+// and cut short for a message.
+func (w *worker) stderrTail() string {
+	return clean(truncate(firstLine(w.stderr.String()), 200))
 }
 
 // close ends the process, and waits for it.
@@ -292,7 +321,7 @@ func (w *worker) roundTrip(req wireMsg, onRand func(n int) (int, error)) (wireMs
 		case timedOut.Load():
 			return wireMsg{}, &timeoutError{fmt.Sprintf("the script ran for more than %v; its worker process was stopped, and the next script run starts a new one", timeout)}
 		default:
-			tail := clean(truncate(firstLine(w.stderr.String()), 200))
+			tail := w.stderrTail()
 			if tail != "" {
 				tail = " (" + tail + ")"
 			}

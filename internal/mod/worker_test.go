@@ -20,10 +20,11 @@ import (
 // lowerLimits sets limits for one test, and ends the workers that started
 // under the old ones, before and after.
 func lowerLimits(t *testing.T) {
-	to, mem := limTimeout, limMemory
+	to, start, mem := limTimeout, limStart, limMemory
 	pool.flush()
 	t.Cleanup(func() {
-		limTimeout, limMemory, noSystemLimit = to, mem, false
+		limTimeout, limStart, limMemory, noSystemLimit = to, start, mem, false
+		stuckStart.Store(nil)
 		SetStateDir("")
 		skipClock = time.Now
 		pool.flush()
