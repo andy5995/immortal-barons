@@ -16,7 +16,7 @@ lists what it may say.
 | `label` | The name the Game Setup screen shows. Blank shows `name`. | optional |
 | `description` | A line saying what the mod does. | optional |
 | `options` | The [`[options.<id>]`](#options) tables the sysop may set at a reset. | optional |
-| `prefs` | The [`[prefs.<id>]`](#player-preferences) tables, yes/no choices each player makes for their own realm and the mod's scripts read. At most 8 per mod and 25 across the mods in a game. | optional |
+| `prefs` | The [`[prefs.<id>]`](#player-preferences) tables, yes/no choices each player makes for their own realm and the mod's scripts read. At most 8 per mod and 23 across the mods in a game. | optional |
 
 ### Options
 

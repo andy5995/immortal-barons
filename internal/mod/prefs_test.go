@@ -182,19 +182,28 @@ func TestPrefBuiltinWithoutDeclarationsRefusesEverything(t *testing.T) {
 func TestTooManyPrefsAcrossModsIsRefusedNamingThem(t *testing.T) {
 	data := t.TempDir()
 	var names []string
-	for _, n := range []string{"aa", "bb", "cc", "dd"} {
+	// Three mods: two full, the third filling the menu exactly; a fourth with
+	// one preference is one too many.
+	for k, n := range []string{"aa", "bb", "cc", "dd"} {
+		count := MaxPrefs
+		switch k {
+		case 2:
+			count = MaxWorldPrefs - 2*MaxPrefs
+		case 3:
+			count = 1
+		}
 		toml := manifest(n)
-		for i := range MaxPrefs {
+		for i := range count {
 			toml += "[prefs.p" + string(rune('a'+i)) + "]\nlabel = \"L\"\ndefault = true\n"
 		}
 		writeMod(t, data, n, map[string]string{ManifestFile: toml})
 		names = append(names, n)
 	}
 	if _, _, err := Resolve(data, names[:3], nil); err != nil {
-		t.Fatalf("24 prefs refused: %v", err)
+		t.Fatalf("a full menu refused: %v", err)
 	}
 	_, _, err := Resolve(data, names, nil)
-	if err == nil || !strings.Contains(err.Error(), "32") || !strings.Contains(err.Error(), "aa 8") || !strings.Contains(err.Error(), "dd 8") {
+	if err == nil || !strings.Contains(err.Error(), "24") || !strings.Contains(err.Error(), "aa 8") || !strings.Contains(err.Error(), "dd 1") {
 		t.Fatalf("got %v, want a refusal naming the mods and the total", err)
 	}
 }

@@ -68,12 +68,12 @@ func TestModPreferenceToggleChangesWhatTheScriptOrders(t *testing.T) {
 		t.Fatalf("raided before any choice: %+v", p.PirateHits)
 	}
 
-	f := &fakeSession{keys: []rune("P8")} // P = Preferences, 8 = Fiercer pirate raids
+	f := &fakeSession{keys: []rune("PA")} // P = Preferences, A = Fiercer pirate raids
 	if err := Run(f, w, menus.System); err != io.EOF {
 		t.Fatalf("expected EOF after script, got %v", err)
 	}
 	out := stripANSI(f.out.String())
-	if !strings.Contains(out, "(8) Fiercer pirate raids") || !strings.Contains(out, "(9) Quiet reports") {
+	if !strings.Contains(out, "(A) Fiercer pirate raids") || !strings.Contains(out, "(B) Quiet reports") {
 		t.Fatalf("the Preferences screen was not reached or lists no mod rows:\n%s", out)
 	}
 	if got, ok := p.ModPrefs["pirates/fierce"]; !ok || !got {
@@ -101,7 +101,7 @@ func TestModPreferenceRowsShareTheColumnAndWrapTheirDescription(t *testing.T) {
 	out := stripANSI(f.out.String())
 	t.Log("\n" + out)
 	ends := map[int]bool{}
-	for _, key := range []string{"(7) Auto-Feed Empire", "(8) Fiercer pirate raids", "(9) Quiet reports"} {
+	for _, key := range []string{"(7) Auto-Feed Empire", "(A) Fiercer pirate raids", "(B) Quiet reports"} {
 		found := false
 		for _, line := range strings.Split(out, "\n") {
 			if strings.Contains(line, key) {
@@ -116,7 +116,7 @@ func TestModPreferenceRowsShareTheColumnAndWrapTheirDescription(t *testing.T) {
 	if len(ends) != 1 {
 		t.Errorf("built-in and mod rows end at %d different columns, want one", len(ends))
 	}
-	if strings.Index(out, "(8)") > strings.Index(out, "(L)") {
+	if strings.Index(out, "(A)") > strings.Index(out, "(L)") {
 		t.Error("mod rows come after the Language row, want them after the built-in toggles")
 	}
 	for _, line := range strings.Split(out, "\n") {
@@ -124,7 +124,7 @@ func TestModPreferenceRowsShareTheColumnAndWrapTheirDescription(t *testing.T) {
 			t.Errorf("line of %d columns: %q", n, line)
 		}
 	}
-	if !strings.Contains(out, "(8) Pirates raid you every turn") {
+	if !strings.Contains(out, "(A) Pirates raid you every turn") {
 		t.Error("the description is not shown")
 	}
 }
@@ -152,8 +152,8 @@ func TestPreferencesWithoutModsHasNoModRows(t *testing.T) {
 	w := newWorld()
 	f := &fakeSession{}
 	draw(f, w, menus.Prefs)
-	if strings.Contains(stripANSI(f.out.String()), "(8)") {
-		t.Error("a row 8 appeared with no mod in play")
+	if strings.Contains(stripANSI(f.out.String()), "(A)") {
+		t.Error("a row A appeared with no mod in play")
 	}
 }
 
@@ -165,7 +165,7 @@ func TestModPreferenceDescriptionWithAnUnbrokenWordFitsTheScreen(t *testing.T) {
 	f := &fakeSession{}
 	draw(f, w, menus.Prefs)
 	out := stripANSI(f.out.String())
-	if !strings.Contains(out, "(8) xxx") {
+	if !strings.Contains(out, "(A) xxx") {
 		t.Fatalf("description not shown:\n%s", out)
 	}
 	for _, line := range strings.Split(out, "\n") {

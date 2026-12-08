@@ -30,9 +30,10 @@ const (
 )
 
 // PrefMenuKeys are the keys the mods' preferences take on the Preferences
-// menu, after its built-in rows 1 to 7; L, T, N and 0 are that menu's own. It
+// menu. The digits 1 to 9 are kept for the menu's built-in rows, so adding
+// one never moves a mod's key; L, T, N and 0 are that menu's own. It
 // lives here rather than in the menu so the cap above is derived from it.
-const PrefMenuKeys = "89ABCDEFGHIJKMOPQRSUVWXYZ"
+const PrefMenuKeys = "ABCDEFGHIJKMOPQRSUVWXYZ"
 
 // Pref is one [prefs.<id>] table in mod.toml. Default is a pointer to tell a
 // missing default from a written false.

@@ -433,7 +433,7 @@ reset, and a league reset carries them to every board.
 A mod can let each player choose for their own realm. Declare the choices in
 `[prefs.<id>]` tables in `mod.toml`; each has a `label`, an optional
 `description` and a `default` of `true` or `false`. A mod may declare 8 at
-most and all the mods in a game 25 together, which a reset refuses naming the
+most and all the mods in a game 23 together, which a reset refuses naming the
 mods. A label may be 40 characters and a description 200. The fields are under
 [Player preferences](mod-reference.md#player-preferences).
 
