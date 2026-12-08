@@ -101,7 +101,7 @@ func TestModPreferenceRowsShareTheColumnAndWrapTheirDescription(t *testing.T) {
 	out := stripANSI(f.out.String())
 	t.Log("\n" + out)
 	ends := map[int]bool{}
-	for _, key := range []string{"(7) Auto-Feed Empire", "(A) Fiercer pirate raids", "(B) Quiet reports"} {
+	for _, key := range []string{"(8) Show Waste Decon Prompt", "(A) Fiercer pirate raids", "(B) Quiet reports"} {
 		found := false
 		for _, line := range strings.Split(out, "\n") {
 			if strings.Contains(line, key) {

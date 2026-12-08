@@ -330,6 +330,94 @@ func TestPaymentStageBypassesAutoPayOnWaste(t *testing.T) {
 	}
 }
 
+// With Show Waste Decon Prompt off, waste no longer bypasses Auto-Pay (#342):
+// the turn pays silently, says the waste is still there, and cleans none of it.
+func TestPaymentStageHiddenDeconPromptKeepsAutoPay(t *testing.T) {
+	f := &fakeSession{}
+	w := newWorld()
+	p := w.Player()
+	p.Prefs.AutoPayMaint = true
+	p.Prefs.HideDeconPrompt = true
+	p.Gold = 1_000_000
+	p.Regions.Waste = 50
+
+	paymentStage(f, w, BuildMenus().Bank)
+
+	out := stripANSI(f.out.String())
+	if strings.Contains(out, "Maintenance:") || !strings.Contains(out, "Gold paid.") {
+		t.Fatalf("expected the silent auto-pay total, got:\n%s", out)
+	}
+	if !strings.Contains(out, "50 Waste regions, 0 decontaminated.") {
+		t.Errorf("expected the waste line under the total, got:\n%s", out)
+	}
+	if p.Regions.Waste != 50 || !p.TurnProgress.MaintPaid {
+		t.Errorf("waste = %d, paid = %v; want 50 untouched and maintenance paid", p.Regions.Waste, p.TurnProgress.MaintPaid)
+	}
+}
+
+// Paying the decontamination offer in full cleans a turn's allowance and sends
+// it through the type picker. Cleaned land has no type of its own, so it must
+// land only where the player puts it and not be counted twice.
+func TestPaymentStageDecontaminatesAndAllocates(t *testing.T) {
+	w := newWorld()
+	p := w.Player()
+	p.Prefs.AutoPayMaint = false
+	p.Support, p.Morale = 100, 100 // skip both boost prompts
+	p.Regions = game.RegionMix{Coastal: 1000, Waste: 200}
+	p.Land = p.Regions.Total()
+	p.Gold = 1_000_000_000
+	before := p.Land
+	wantGold := p.Gold - w.World.MaintenanceDue(p) - w.World.DecontaminateCost(p)
+	// No bank; accept forces, regions, decontamination and crown tax; then
+	// send the 40 cleaned regions to Industrial.
+	f := &fakeSession{keys: []rune("n\r\r\r\rI40\r")}
+
+	paymentStage(f, w, BuildMenus().Bank)
+
+	out := stripANSI(f.out.String())
+	if !strings.Contains(out, "will decontaminate") || !strings.Contains(out, "regions decontaminated") {
+		t.Fatalf("expected the offer and the type picker; got:\n%s", out)
+	}
+	p = w.Player()
+	if p.Regions.Waste != 160 || p.Regions.Industrial != 40 {
+		t.Errorf("waste = %d, Industrial = %d; want 160 and 40", p.Regions.Waste, p.Regions.Industrial)
+	}
+	if p.Regions.Coastal != 1000 || p.PendingRegions != 0 || p.Land != before {
+		t.Errorf("Coastal = %d, pending = %d, land %d -> %d; the cleaned regions were double-counted",
+			p.Regions.Coastal, p.PendingRegions, before, p.Land)
+	}
+	if p.Gold != wantGold {
+		t.Errorf("gold = %d, want %d after maintenance and the cleaning bill", p.Gold, wantGold)
+	}
+}
+
+// With Show Waste Decon Prompt off, the pay-by-hand path does not make the
+// offer either: the waste line takes its place.
+func TestPaymentStageHiddenDeconPromptOnManualPath(t *testing.T) {
+	w := newWorld()
+	p := w.Player()
+	p.Prefs.AutoPayMaint = true
+	p.Prefs.HideDeconPrompt = true
+	p.Support = 95 // keeps Auto-Pay off this turn
+	p.Gold = 1_000_000_000
+	p.Regions.Waste = 50
+	// No bank; accept forces, regions, the support boost and crown tax.
+	f := &fakeSession{keys: []rune("n\r\r\r\r")}
+
+	paymentStage(f, w, BuildMenus().Bank)
+
+	out := stripANSI(f.out.String())
+	if !strings.Contains(out, "Maintenance:") || !strings.Contains(out, "50 Waste regions, 0 decontaminated.") {
+		t.Fatalf("expected the manual sequence with the waste line; got:\n%s", out)
+	}
+	if strings.Contains(out, "will decontaminate") {
+		t.Errorf("the hidden offer was made:\n%s", out)
+	}
+	if p.Regions.Waste != 50 || !p.TurnProgress.MaintPaid {
+		t.Errorf("waste = %d, paid = %v; want 50 and maintenance paid", p.Regions.Waste, p.TurnProgress.MaintPaid)
+	}
+}
+
 // Underpaying the decontamination bill raises the same reconsider a short
 // upkeep payment does, and the crown tax is asked AFTER it: BRE checks every
 // prompt that has a "was it the full amount" helper behind it (+0xd7b covers
@@ -1155,65 +1243,6 @@ func TestQueenRefundPaidOncePerDay(t *testing.T) {
 	}
 	if !w.Player().RefundTaken {
 		t.Error("the realm should be marked as having drawn today's refund")
-	}
-}
-
-// The decontamination offer reaches the screen in the maintenance sequence and
-// spends what the player gives it. A held-together strike is only half a
-// mechanic if the defender is never shown the way out of it.
-func TestDecontaminateStageOffersAndSpends(t *testing.T) {
-	w := newWorld()
-	p := w.Player()
-	p.Regions = game.RegionMix{Coastal: 1000, Waste: 200}
-	p.Land = p.Regions.Total()
-	p.Gold = 1_000_000_000
-
-	cost := w.World.DecontaminateCost(p)
-	before := p.Land
-	// Accept the suggested amount, then send the cleaned land to Industrial.
-	f := &fakeSession{keys: []rune("\rI40\r")}
-
-	decontaminateStage(f, w)
-
-	out := f.out.String()
-	if !strings.Contains(out, "decontaminate") {
-		t.Fatalf("expected the decontamination offer; got:\n%s", out)
-	}
-	if !strings.Contains(out, "regions decontaminated") {
-		t.Fatalf("cleaned land should go through the type picker; got:\n%s", out)
-	}
-	p = w.Player()
-	if p.Regions.Waste != 160 {
-		t.Errorf("waste = %d after cleaning a turn's allowance of 40, want 160", p.Regions.Waste)
-	}
-	// Cleaned land has no type of its own — it is whatever the player named it.
-	if p.Regions.Industrial != 40 {
-		t.Errorf("Industrial = %d, want the 40 cleaned regions", p.Regions.Industrial)
-	}
-	// ...and it is not counted twice: it went through the untyped pool, not
-	// Coastal as well.
-	if p.Regions.Coastal != 1000 || p.PendingRegions != 0 {
-		t.Errorf("Coastal = %d, pending = %d; want 1000, 0 — the cleaned regions were double-counted",
-			p.Regions.Coastal, p.PendingRegions)
-	}
-	if p.Land != before {
-		t.Errorf("land changed across the clean-and-allocate round trip: %d -> %d", before, p.Land)
-	}
-	if p.Gold != 1_000_000_000-cost {
-		t.Errorf("gold = %d, want %d", p.Gold, 1_000_000_000-cost)
-	}
-}
-
-// A realm with no waste is not asked about it.
-func TestDecontaminateStageSilentWithoutWaste(t *testing.T) {
-	w := newWorld()
-	w.Player().Gold = 1_000_000
-	f := &fakeSession{}
-
-	decontaminateStage(f, w)
-
-	if out := f.out.String(); out != "" {
-		t.Errorf("expected no output with nothing to clean; got:\n%s", out)
 	}
 }
 

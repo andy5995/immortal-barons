@@ -1279,6 +1279,8 @@ type toggleRow struct {
 	Key  rune
 	Name string
 	Get  func(*ctx) *bool
+	// Invert shows Yes when the stored flag is false.
+	Invert bool
 }
 
 // toggleItems turns a group of Yes/No rows into menu items whose values line up
@@ -1291,7 +1293,11 @@ func toggleItems(rows []toggleRow, extra ...func(*ctx) []string) []Item {
 	}
 	items := make([]Item, 0, len(rows))
 	for _, r := range rows {
-		items = append(items, Item{Key: r.Key, LabelFn: onOffRow(group, joinLabels(extra), r.Name, true, r.Get), Do: toggle(r.Get)})
+		shown := r.Get
+		if r.Invert {
+			shown = func(g *ctx) *bool { v := !*r.Get(g); return &v }
+		}
+		items = append(items, Item{Key: r.Key, LabelFn: onOffRow(group, joinLabels(extra), r.Name, true, shown), Do: toggle(r.Get)})
 	}
 	return items
 }

@@ -53,6 +53,8 @@ func paymentStage(s session.Session, w *ctx, bankMenu *Menu) (summarized bool) {
 	// charges below were figured from rather than whatever a concurrent node
 	// leaves behind. The rule itself is game.AutoPayApplies.
 	var autoPaySilent bool
+	var waste int
+	var hideDecon bool
 	if !withPlayer(w, func(p *game.Empire) {
 		forces = w.ForcesDue(p)
 		regions = w.RegionsDue(p)
@@ -62,6 +64,8 @@ func paymentStage(s session.Session, w *ctx, bankMenu *Menu) (summarized bool) {
 		autoPay = p.Prefs.AutoPayMaint
 		due = w.World.MaintenanceDue(p)
 		autoPaySilent = w.World.AutoPayApplies(p)
+		waste = p.Regions.Waste
+		hideDecon = p.Prefs.HideDeconPrompt
 	}) {
 		return false
 	}
@@ -82,7 +86,9 @@ func paymentStage(s session.Session, w *ctx, bankMenu *Menu) (summarized bool) {
 		// does (docs/dev/bre-screens.md).
 		fmt.Fprint(s, "\n")
 		statLine(s, due, "Gold paid.")
-		decontaminateStage(s, w)
+		// Waste reaches the silent path only with Show Waste Decon Prompt off
+		// (#342); say it is still there, since nothing was asked about it.
+		statLine(s, waste, "Waste regions, 0 decontaminated.")
 		return true
 	}
 
@@ -132,7 +138,15 @@ func paymentStage(s session.Session, w *ctx, bankMenu *Menu) (summarized bool) {
 		}
 
 		left := gold - forcesGold - regionsGold - sdiGold
-		deconGold, deconCost = promptDecontaminate(s, w, left)
+		if hideDecon {
+			// Spaced like the prompts around it, which each open a line.
+			if waste > 0 {
+				fmt.Fprint(s, "\n")
+			}
+			statLine(s, waste, "Waste regions, 0 decontaminated.")
+		} else {
+			deconGold, deconCost = promptDecontaminate(s, w, left)
+		}
 		left -= deconGold
 		supportGold = promptSupportBoost(s, w, left)
 		left -= supportGold
@@ -251,35 +265,6 @@ func promptMoraleBoost(s session.Session, w *ctx, purse int64) int64 {
 	}
 	fmt.Fprintf(s, "\n%s", hiNums(fmt.Sprintf(tr(s, "%d gold is requested to improve military morale."), cost)))
 	return promptSuggested(s, "How much will you give?", min(cost, maxGive), maxGive)
-}
-
-// decontaminateStage is the decontamination question on the AUTO-PAY path,
-// where the required upkeep has already been charged and there is no shortfall
-// sequence to fold it into. It sits in the slot the original puts it in — after
-// the SDI upkeep, before the popular-support and morale boosts. Like those two
-// it is optional: paying nothing leaves the ruined land ruined, costing upkeep
-// and earning nothing, so it competes for gold rather than being billed.
-func decontaminateStage(s session.Session, w *ctx) {
-	var gold int64
-	if !withPlayer(w, func(p *game.Empire) { gold = p.Gold }) {
-		return
-	}
-	give, _ := promptDecontaminate(s, w, gold)
-	if give <= 0 {
-		return
-	}
-	var cleaned int
-	if !withPlayer(w, func(p *game.Empire) {
-		cleaned = w.World.Decontaminate(p, give)
-		w.World.ParkUntyped(p, cleaned)
-	}) {
-		return
-	}
-	// The cleaned land is parked untyped in the same save as the payment, so it
-	// is never in limbo; the picker then names its types.
-	if cleaned > 0 {
-		allocateDecontaminated(s, w, cleaned)
-	}
 }
 
 // spoilsStage hands over untyped land parked on game.Empire.PendingRegions:

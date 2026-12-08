@@ -26,6 +26,11 @@ whenever you hold any. Two limits apply:
 
 Paying part of the bill cleans part of the waste.
 
+With Auto-Pay Maintenance on, holding waste means you answer every maintenance
+prompt by hand. To avoid that, turn off Show Waste Decon Prompt in
+Preferences: you are then never offered decontamination, maintenance is paid
+without asking, and your waste stays until you turn the prompt back on.
+
 Cleaned regions have no type until you give them one. You are asked to share
 them out across region types, the same way you share out regions you have
 conquered.

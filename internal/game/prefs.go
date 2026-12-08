@@ -13,6 +13,10 @@ type Prefs struct {
 	VisitCovert    bool
 	VisitTrading   bool
 	VisitMessage   bool
+	// HideDeconPrompt is IB's own, shown as "Show Waste Decon Prompt" with the
+	// sense flipped. Stored this way round so the zero value every existing
+	// realm unmarshals to keeps the prompt, which is the original's behavior.
+	HideDeconPrompt bool
 	// Set separates a realm that has never carried its own preferences from one
 	// that has turned every setting off. Without it an older save, whose
 	// empires unmarshal to the zero value, is indistinguishable from a player's

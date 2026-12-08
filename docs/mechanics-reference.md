@@ -574,11 +574,18 @@ passing all five skips that call and prints the collapsed total instead. The
 `+0x339` preference byte is only ever read here, never written, which is why
 this is a bypass rather than the checkbox itself flipping off.
 
-IB implements this in `paymentStage` (`internal/menu/gameflow.go`): the same
+IB implements this in `paymentStage` (`internal/menu/turnstages.go`): the same
 five conditions gate the silent branch, reusing the empire's existing
 `Support`, `Morale`, and `Regions.Waste` fields (0-100 support/morale is
 already a structural range in the code, so no new `balance*.go` constant was
 needed for the 100 threshold).
+
+**IB's own: Show Waste Decon Prompt (#342).** A Preferences toggle, on by
+default. On, the waste condition above applies as in BRE. Off, the
+decontamination offer is never made and nothing is cleaned; waste no longer
+bypasses Auto-Pay, and `N Waste regions, 0 decontaminated.` is printed instead
+(under the `Gold paid.` line on the silent path). Support and morale below 100
+still bypass Auto-Pay either way.
 
 **Method — the Auto-Pay line is a better probe than the prompts.** With Auto-Pay
 Maintenance on, BRE collapses the whole sequence into one `N Gold paid.` line.
@@ -4308,9 +4315,9 @@ IB matches all of it.
 
 ### Preferences belong to the player, not to the board
 
-The seven Preferences toggles — the three Visit-menu skips, Enter-exits-BUY,
-end-of-turn deposit, Auto-Pay Maintenance and Auto-Feed — are one player's own
-settings, held on `Empire.Prefs`.
+The Preferences toggles — the three Visit-menu skips, Enter-exits-BUY,
+end-of-turn deposit, Auto-Pay Maintenance, Auto-Feed, and IB's own Show Waste
+Decon Prompt — are one player's own settings, held on `Empire.Prefs`.
 
 BRE keeps them the same way, and the disassembly says so outright rather than
 the manual: the Auto-Pay flag is read as `cmp byte [es:di+0x339],0` with `es:di`

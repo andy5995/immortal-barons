@@ -2039,6 +2039,10 @@ above collapses to two lines in the post-status block, with no prompts at all:
 29,164 units of Food consumed.
 ```
 
+**IB divergence (#342):** with Show Waste Decon Prompt off, a realm holding
+waste also takes the silent path, and IB adds `N Waste regions, 0
+decontaminated.` under the gold line. BRE has no such preference or line.
+
 That single total is the best arithmetic probe in the game — see the Auto-Pay
 section of the `bre-gather` skill for how to decompose it.
 

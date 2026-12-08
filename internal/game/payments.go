@@ -94,11 +94,14 @@ func (w *World) MaintenanceDue(e *Empire) int64 {
 // ==100), +0xb6 (Waste count, ==0) and +0x339 (the Auto-Pay flag itself) before
 // taking the silent branch at 0x3b72; any failure falls to 0x3c16, which calls
 // allocate_turn_budget instead.
+//
+// The waste condition is waived when the player has turned off Show Waste
+// Decon Prompt, IB's own preference (#342): that turn's waste is left as it is.
 func (w *World) AutoPayApplies(e *Empire) bool {
 	return e.Prefs.AutoPayMaint &&
 		e.Gold >= w.MaintenanceDue(e) &&
 		e.Support >= 100 && e.Morale >= 100 &&
-		e.Regions.Waste <= 0
+		(e.Regions.Waste <= 0 || e.Prefs.HideDeconPrompt)
 }
 
 // PeopleFoodUpkeep is the food the population eats per turn — the first of BRE's

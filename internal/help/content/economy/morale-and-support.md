@@ -35,7 +35,8 @@ reads.
 Auto-Pay Maintenance pays your bills without asking only while **both** numbers
 read exactly 100, you hold no Waste regions, and you have the gold to pay in
 full. If any of these fails, you answer the maintenance prompts by hand that
-turn.
+turn. Turning off Show Waste Decon Prompt in Preferences removes the Waste
+condition.
 
 ## What lowers them
 
