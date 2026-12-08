@@ -72,7 +72,7 @@ func (w *World) DeclareLeagueFreeze(frozen bool, message string) error {
 	// The serial is the order's own packet number. It comes from the packet
 	// ledger, which no reset touches, so it keeps rising when the Coordinator's
 	// board resets and every member still sees each new order as newer.
-	p := Packet{FromBoard: w.Config.BoardID, Date: w.LastMaintDate, Seq: w.NextSeq()}
+	p := Packet{FromBoard: w.Config.BoardID, Date: w.LastMaintDate, Seq: w.NextSeq(), Game: w.LeagueGame}
 	f := &LeagueFreeze{Serial: p.Seq, Frozen: frozen, Message: message}
 	p.Freeze = f
 	if err := w.SignAsCoordinator(&p); err != nil {
@@ -84,8 +84,8 @@ func (w *World) DeclareLeagueFreeze(frozen bool, message string) error {
 }
 
 // applyLeagueFreeze carries out a freeze or thaw order. A replayed copy never
-// reaches it, since the packet ledger drops it first, and ApplyPacket sets aside
-// one that arrived behind a later packet (withoutStaleState).
+// reaches it, since the packet ledger drops it first, and ApplyPacket calls it
+// only for an order newer than the last applied (newerFreeze, #398).
 func (w *World) applyLeagueFreeze(f *LeagueFreeze) {
 	w.FreezeSerial = f.Serial
 	now := timeNow()

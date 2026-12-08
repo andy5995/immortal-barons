@@ -465,7 +465,8 @@ type InFlightStrike struct {
 	Held      bool `json:",omitempty"`
 	HeldSince int  `json:",omitempty"`
 	// HeldThere says the target board's last receipt listed the packet carrying
-	// this item as held there for its ruleset (#397). The timer stops for it as
+	// this item as held there for its ruleset (#397) or league game (#396).
+	// The timer stops for it as
 	// for a hold here, since the far board may yet apply it. Local state only.
 	HeldThere bool `json:",omitempty"`
 	// Delivered is the Recorded stamp of the receipt that confirmed the packet

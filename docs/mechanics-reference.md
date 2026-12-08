@@ -7509,8 +7509,11 @@ checks.
   of a weapon aimed here, its version and ruleset, and every Coordinator order:
   an older roster, ruleset, reset or thaw must not undo a newer one. The
   ruleset, roster and bulletins come again on the Coordinator's next run. A
-  reset or freeze does not, so one set aside this way is lost, and the board's
-  sysop is told. A ledger written before the window existed treats every number
+  reset or freeze does not, so each is judged by its own number instead (#398):
+  a late reset is carried out when it begins a newer game than this board's,
+  and a late freeze or thaw when its serial is above the last one applied and
+  the board's game. A reset arriving while the board is frozen waits for the
+  thaw. A ledger written before the window existed treats every number
   up to its highest as applied, since it cannot tell them apart.
 
   **A planetary run saves before it deletes or sends anything (#311).** It
@@ -7620,22 +7623,35 @@ impersonated.
 from and says nothing about one that never arrives, and a missing packet looks
 the same as a board that did not play.
 
-## Inter-BBS packet staleness (#104)
+## Inter-BBS packet staleness (#104, #396)
 
-Nothing in a packet said which game it belonged to, so a packet already sitting
-in the inbound directory when a board resets — most often its own leftovers,
-written by a peer before the reset and never read — was applied to the fresh
-world exactly as if it were current: a strike from a realm that no longer
-exists, scores for empires already wiped, mail addressed to barons who are
-gone.
+A packet in transit when the league resets belongs to the old game: a strike
+from a realm that no longer exists, scores for empires already wiped, mail for
+barons who are gone. A per-board reset counter once marked this (#104), but it
+compared counters that had nothing to do with each other, and a board that had
+just joined had its packets discarded by its peers, so it was removed.
 
-`World.Epoch` is this board's own generation counter, starting at 1 and
-advancing on every full reset — a stand-alone `-reset` as well as a
-league-wide one. Every outbound packet is stamped with the sender's Epoch at
-write time. `ApplyPacket` discards a packet whole when its Epoch is older than
-this board's current one, before anything in it is applied. A packet with no
-Epoch at all — one written before this existed — is trusted rather than
-rejected.
+**IB's own: the league game number.** Every packet carries the league game it
+was written in (`Packet.Game`), and every board knows the one it is playing
+(`World.LeagueGame`, kept in the packet ledger, which no reset erases). The
+number is the packet number of the Coordinator's reset order, so it is the
+same on every board and rises with each reset.
+
+- A packet from an **earlier** game is set aside whole and the sysop told. On
+  the Coordinator it also queues the reset order for the sender again, once a
+  run, since a board still writing in an earlier game has missed it.
+- A packet from a **later** game, sent by a board that has reset when this one
+  has not, is held and applied after this board resets. The packet carrying
+  the reset order itself is never held.
+- A board that has **just joined** holds nothing and takes the number from the
+  first packet it applies from the Coordinator. Packets it writes before then
+  carry no number, and boards already in a game set them aside. The order sent
+  to it again gives it the number without resetting it.
+
+A board's own end-of-game reset (`GameLength`) and a sysop's `-reset` do not
+change the number. Those still count every packet numbered up to the highest
+already applied from each board as seen, which drops what was in transit;
+a league reset does not, since the number separates the games exactly.
 
 ## Inter-BBS board identity (#105)
 

@@ -28,6 +28,18 @@ type preFreezePayload struct {
 	Bulletins    *BulletinSet
 }
 
+// preGamePayload is the shape signed from the league freeze until the league
+// game number (#396).
+type preGamePayload struct {
+	FromBoard    string
+	Seq          uint64
+	LeagueConfig *LeagueConfig
+	LeagueNodes  []LeagueNode
+	Reset        *LeagueReset
+	Bulletins    *BulletinSet
+	Freeze       *LeagueFreeze
+}
+
 // currentPayload is the same fixture for the shape signed today.
 type currentPayload struct {
 	FromBoard    string
@@ -37,6 +49,7 @@ type currentPayload struct {
 	Reset        *LeagueReset
 	Bulletins    *BulletinSet
 	Freeze       *LeagueFreeze
+	Game         uint64
 }
 
 // signLegacy signs p the way a Coordinator running a pre-bulletins build did.
@@ -75,9 +88,32 @@ func TestSignedPayloadBytesMatchTheStructFormTheyReplaced(t *testing.T) {
 		LeagueNodes:  []LeagueNode{{Number: 1, Name: "AlphaBBS"}},
 		Bulletins:    &BulletinSet{Files: []BulletinFile{{Name: "rules.txt", Title: "House rules", Data: []byte("play nice")}}},
 		Freeze:       &LeagueFreeze{Serial: 2, Frozen: true, Message: "back soon"},
+		Game:         5,
 	}
 
 	want, err := json.Marshal(currentPayload{
+		FromBoard:    p.FromBoard,
+		Seq:          p.Seq,
+		LeagueConfig: p.LeagueConfig,
+		LeagueNodes:  p.LeagueNodes,
+		Reset:        p.Reset,
+		Bulletins:    p.Bulletins,
+		Freeze:       p.Freeze,
+		Game:         p.Game,
+	})
+	if err != nil {
+		t.Fatalf("marshalling the fixture: %v", err)
+	}
+	got, err := signingBytes(p, shapeCurrent)
+	if err != nil {
+		t.Fatalf("signingBytes: %v", err)
+	}
+	if string(got) != string(want) {
+		t.Errorf("current shape renders\n %s\nwant\n %s", got, want)
+	}
+
+	p.Game = 0
+	want, err = json.Marshal(preGamePayload{
 		FromBoard:    p.FromBoard,
 		Seq:          p.Seq,
 		LeagueConfig: p.LeagueConfig,
@@ -89,12 +125,12 @@ func TestSignedPayloadBytesMatchTheStructFormTheyReplaced(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshalling the fixture: %v", err)
 	}
-	got, err := signingBytes(p, shapeCurrent)
+	got, err = signingBytes(p, shapePreGame)
 	if err != nil {
 		t.Fatalf("signingBytes: %v", err)
 	}
 	if string(got) != string(want) {
-		t.Errorf("current shape renders\n %s\nwant\n %s", got, want)
+		t.Errorf("pre-game shape renders\n %s\nwant\n %s", got, want)
 	}
 
 	p.Freeze = nil

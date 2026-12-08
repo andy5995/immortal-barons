@@ -700,9 +700,8 @@ func (w *World) fromCoordinator(p Packet) bool {
 var LoadLeagueMods func(refs []ModRef, scripts bool) (*Rules, error)
 
 // applyLeagueReset carries out the Coordinator's order to reset every board
-// (#65). A copy seen before never reaches it: ApplyPacket drops the packet on
-// the ledger first, and sets aside one that arrived behind a later packet
-// (withoutStaleState).
+// (#65). ApplyPacket calls it only for an order newer than the game this board
+// is playing (takeLeagueReset).
 //
 // A board that cannot play the order's mods does not reset at all, and says
 // why: an old game is held apart from the league by the ruleset check until
@@ -710,6 +709,14 @@ var LoadLeagueMods func(refs []ModRef, scripts bool) (*Rules, error)
 // into everyone else's. The order is kept on the world so the next planetary
 // run can try it again.
 func (w *World) applyLeagueReset(r *LeagueReset) {
+	// An order sent before a freeze can arrive after it (#398). Carried out
+	// now, it would thaw this board alone, so it waits for the thaw as a
+	// refused one does (RetryPendingLeagueReset).
+	if w.Frozen {
+		w.keepPendingLeagueReset(r)
+		w.noteSysop("The League Coordinator's reset order arrived while the league is frozen, so this board resets on the first planetary run after the thaw.")
+		return
+	}
 	var rules *Rules
 	if len(r.Mods) > 0 {
 		var err error
@@ -720,8 +727,7 @@ func (w *World) applyLeagueReset(r *LeagueReset) {
 			rules, err = LoadLeagueMods(r.Mods, w.Config.AcceptLeagueScripts)
 		}
 		if err != nil {
-			w.PendingLeagueReset = r
-			w.PendingLeagueNumber, w.PendingLeagueKey = w.Config.LeagueNumber, hex.EncodeToString(w.CoordPub)
+			w.keepPendingLeagueReset(r)
 			w.noteSysop("The League Coordinator reset the league with mods this board cannot play, so this board did not reset: %v. It resets on the first planetary run after it can play them.", err)
 			return
 		}
@@ -729,6 +735,7 @@ func (w *World) applyLeagueReset(r *LeagueReset) {
 	w.clearPendingLeagueReset()
 	w.Rules, w.Mods = rules, r.Mods
 	w.ResetForLeague(r.OnDate)
+	w.LeagueGame = r.Game
 	if r.Announced != "" {
 		w.LeagueDiplomacy = r.Announced
 	}
@@ -761,6 +768,11 @@ func (w *World) RetryPendingLeagueReset() {
 	w.applyLeagueReset(r)
 }
 
+func (w *World) keepPendingLeagueReset(r *LeagueReset) {
+	w.PendingLeagueReset = r
+	w.PendingLeagueNumber, w.PendingLeagueKey = w.Config.LeagueNumber, hex.EncodeToString(w.CoordPub)
+}
+
 func (w *World) clearPendingLeagueReset() {
 	w.PendingLeagueReset, w.PendingLeagueNumber, w.PendingLeagueKey = nil, 0, ""
 }
@@ -782,13 +794,15 @@ func (w *World) DeclareLeagueReset(onDate, announcement string, rules *Rules, mo
 	if w.Frozen {
 		return ErrLeagueFrozen
 	}
-	r := &LeagueReset{OnDate: onDate, Announced: announcement, Mods: mods}
-	p := Packet{FromBoard: w.Config.BoardID, Date: w.LastMaintDate, Seq: w.NextSeq(), Reset: r}
+	seq := w.NextSeq()
+	r := &LeagueReset{OnDate: onDate, Announced: announcement, Mods: mods, Game: seq}
+	p := Packet{FromBoard: w.Config.BoardID, Date: w.LastMaintDate, Seq: seq, Game: seq, Reset: r}
 	if err := w.SignAsCoordinator(&p); err != nil {
 		return err
 	}
 	w.Rules, w.Mods = rules, mods
 	w.ResetForLeague(onDate)
+	w.LeagueGame, w.LeagueResetOrder = seq, r
 	w.Outbox = append(w.Outbox, p)
 	if announcement != "" {
 		w.LeagueDiplomacy = announcement

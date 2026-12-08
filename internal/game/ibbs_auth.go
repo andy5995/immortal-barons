@@ -59,6 +59,7 @@ func signedFields(p Packet) []signedField {
 		{"Reset", p.Reset, p.Reset != nil},
 		{"Bulletins", p.Bulletins, p.Bulletins != nil},
 		{"Freeze", p.Freeze, p.Freeze != nil},
+		{"Game", p.Game, p.Game != 0},
 	}
 }
 
@@ -78,7 +79,10 @@ func signedFields(p Packet) []signedField {
 // verifying each other. Signing always uses the newest shape.
 const (
 	// shapeCurrent is the whole of signedFields.
-	shapeCurrent = 7
+	shapeCurrent = 8
+	// shapePreGame is what builds before the league game number (#396) signed:
+	// the same fields without Game.
+	shapePreGame = 7
 	// shapePreFreeze is what builds before the league freeze signed (v0.1.2
 	// and earlier): the same fields without Freeze.
 	shapePreFreeze = 6
@@ -87,7 +91,7 @@ const (
 	shapePreBulletins = 5
 )
 
-var payloadShapes = []int{shapeCurrent, shapePreFreeze, shapePreBulletins}
+var payloadShapes = []int{shapeCurrent, shapePreGame, shapePreFreeze, shapePreBulletins}
 
 // shapeCovers reports whether a signature of the given shape could legitimately
 // have covered p. This is the whole security argument for the fallback: an older
@@ -313,10 +317,13 @@ func (w *World) replayFloor(board string) uint64 {
 }
 
 // forgetOldGamePackets counts every packet numbered at or below the highest
-// already applied from each board as seen, for a reset. Those were written
-// before the board sent one this board applied in the old game, so they belong
-// to it: a late copy, or one the sender resends because the reset lost the
-// record of its arrival (#393), is dropped instead of applied to the new game.
+// already applied from each board as seen, for a reset of this board's own.
+// Those were written before the board sent one this board applied in the old
+// game, so they belong to it: a late copy, or one the sender resends because
+// the reset lost the record of its arrival (#393), is dropped instead of
+// applied to the new game. A league reset does not call it: the league game
+// number tells the games apart exactly (ibbs_game.go), and a floor would also
+// drop a later Coordinator order that arrived behind the reset (#398).
 func (w *World) forgetOldGamePackets() {
 	for b, high := range w.HighSeq {
 		if w.ReplayFloor == nil {
@@ -433,6 +440,7 @@ func (w *World) StampOutbox() {
 		if w.Outbox[i].Seq == 0 {
 			w.Outbox[i].Seq = w.NextSeq()
 			w.Outbox[i].Sent = Recorded(timeNow())
+			w.Outbox[i].Game = w.LeagueGame
 		}
 		w.stampReceipts(&w.Outbox[i])
 		w.awaitReceipt(w.Outbox[i])

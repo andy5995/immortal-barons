@@ -186,7 +186,7 @@ func writeBulletins(cfg game.Config, w *game.World) {
 // for a command whose whole job is moving mail: a sysop cannot tell a run that
 // had nothing to do from one that read the wrong directory.
 func reportPlanetary(cfg game.Config, run store.PlanetaryRun) {
-	skipped := run.OtherLeague + run.MeshCopy + run.AlreadySeen + run.Refused + run.Held + run.HeldRules + run.Quarantined + run.Deferred + run.Bundles
+	skipped := run.OtherLeague + run.MeshCopy + run.AlreadySeen + run.Refused + run.Held + run.HeldRules + run.HeldGame + run.Quarantined + run.Deferred + run.Bundles
 	switch {
 	case run.Applied == 0 && skipped == 0:
 		fmt.Printf("No packets waiting in %s\n", cfg.Inbound())
@@ -228,6 +228,10 @@ func reportPlanetary(cfg game.Config, run store.PlanetaryRun) {
 	if run.HeldRules > 0 {
 		fmt.Printf("Held %d packet(s) written under rules that are not the league's; they are in %s. Any board still out of step is named below.\n",
 			run.HeldRules, filepath.Join(cfg.DataDir, store.HeldDir))
+	}
+	if run.HeldGame > 0 {
+		fmt.Printf("Held %d packet(s) from boards that have carried out a League Coordinator reset this board has not had yet; they are in %s and are applied after this board resets.\n",
+			run.HeldGame, filepath.Join(cfg.DataDir, store.HeldDir))
 	}
 	if len(run.RecoveryPaused) > 0 {
 		fmt.Println(textwrap.Wrap(store.RecoveryPausedNotice(run.RecoveryPaused), textwrap.Console, ""))
@@ -277,7 +281,7 @@ func reportPlanetary(cfg game.Config, run store.PlanetaryRun) {
 // e.g. "skipped 3: 2 already seen, 1 for another league". Each reason is shown
 // only when its count is above zero.
 func skipSummary(run store.PlanetaryRun) string {
-	skipped := run.OtherLeague + run.MeshCopy + run.AlreadySeen + run.Refused + run.Held + run.HeldRules + run.Quarantined + run.Deferred + run.Bundles
+	skipped := run.OtherLeague + run.MeshCopy + run.AlreadySeen + run.Refused + run.Held + run.HeldRules + run.HeldGame + run.Quarantined + run.Deferred + run.Bundles
 	if skipped == 0 {
 		return ""
 	}
@@ -309,6 +313,9 @@ func skipSummary(run store.PlanetaryRun) string {
 	}
 	if run.HeldRules > 0 {
 		parts = append(parts, fmt.Sprintf("%d held: written under rules that are not the league's", run.HeldRules))
+	}
+	if run.HeldGame > 0 {
+		parts = append(parts, fmt.Sprintf("%d held: from a league game this board has not begun", run.HeldGame))
 	}
 	if run.AlreadySeen > 0 {
 		parts = append(parts, fmt.Sprintf("%d already seen", run.AlreadySeen))

@@ -257,9 +257,11 @@ map of it, not a second definition.
   "LeagueConfig": LeagueConfig,     // coordinator's ruleset (signed)
   "LeagueNodes": [ LeagueNode ],    // coordinator's roster (signed, #64)
   "Reset": LeagueReset,             // coordinator's reset order (signed, #65):
-                                     // { OnDate, Announced, Mods: [ModRef] },
+                                     // { OnDate, Announced, Mods: [ModRef], Game },
                                      // ModRef { Name, Version, Label, Hash,
-                                     // Files }; members install the mods
+                                     // Files }; members install the mods.
+                                     // Game is the Seq of the packet that first
+                                     // carried the order, kept when it is sent again
   "Freeze": LeagueFreeze,           // coordinator's freeze or thaw order (signed):
                                      // { "Serial": 3, "Frozen": true, "Message": "..." }
   "Quiet": QuietReport,             // a frozen board's report to the coordinator:
@@ -285,16 +287,17 @@ map of it, not a second definition.
                                      // is accepted. Two leagues sharing an inbound directory
                                      // therefore both need a number.
   "Hops": 0,                        // boards that have forwarded this; capped by MaxPacketHops
-  "Epoch": 3,                       // sender's World.Epoch, so a packet a reset has outlived is
-                                     // recognized as stale rather than applied (#104). 0 = sender
-                                     // predates the field, trusted rather than rejected.
+  "Game": 81204,                    // the league game the packet was written in: the Game of the
+                                     // Coordinator's last reset order, 0 before the first (#396).
+                                     // Set when Seq is assigned, so a resend keeps it. See below.
   "FromNode": 2,                    // sender's roster node number, preferred over FromBoard for
   "ToNode": 1,                      // identity (auth, addressing, the Coordinator check, #105).
                                      // 0 = unaddressed (ToNode) or no roster yet (FromNode);
                                      // FromBoard/ToBoard are the fallback either way.
   "Received": { "Board B": [5011, 5013] },
   "Waiting": { "Board B": [912, 915] },
-  "Holding": { "Board B": [5012] }  // that board's packets held here for their ruleset (#397):
+  "Holding": { "Board B": [5012] }  // that board's packets held here for their ruleset (#397)
+                                     // or league game (#396):
                                      // not in Received, since one may yet be applied. The sender
                                      // keeps waiting on them, and stops the lost-forces timer for
                                      // the items they carry, up to the held-board backstop.
@@ -447,7 +450,9 @@ misinterpreting it, and its barons simply never see the Trading menu.
 
 The Coordinator's `Signature` covers a payload of its own, not the whole packet:
 `FromBoard`, `Seq`, `LeagueConfig`, `LeagueNodes`, `Reset`, `Bulletins`,
-`Freeze`, in that order. `omitempty` cannot do for it what it does for the packet — the payload is
+`Freeze`, `Game`, in that order. `Game` is there so that a board that has just
+joined, which takes the league game number from the Coordinator's orders, takes
+one nobody changed on the way (#396). `omitempty` cannot do for it what it does for the packet — the payload is
 assembled from named fields, so adding one changes the bytes of every packet, and
 a field left nil marshals as `null` rather than vanishing. Adding `Bulletins` did
 exactly that: a Coordinator on the older build signed five fields while every
@@ -455,8 +460,8 @@ board built since verified six, and each refused the other's league orders
 silently.
 
 A receiver therefore verifies against every payload shape a released build signed,
-newest first — today the seven fields above, then the six without `Freeze`, then
-the five without `Bulletins`. A
+newest first — today the eight fields above, then the seven without `Game`, the
+six without `Freeze`, and the five without `Bulletins`. A
 shorter shape is accepted only when the packet leaves every field beyond it empty:
 a signature taken before `Bulletins` existed cannot have covered a bulletin set,
 so accepting one for a packet that carries bulletins would apply content nothing
@@ -686,9 +691,32 @@ preference the Coordinator check gives `FromNode` over `FromBoard` (#105).
 or the node belongs to a keyed board it also requires both to be the same
 roster entry. A board renamed or renumbered on the roster therefore has its
 packets held, not applied, by any receiver still on the old roster, until that
-receiver adopts the new one. A packet whose `Epoch` is older than this board's current
-`World.Epoch` is discarded before anything else runs: it was written for a
-game this board has since wiped by resetting (#104).
+receiver adopts the new one.
+
+**League game (#396).** Each board keeps `World.LeagueGame` in its packet
+ledger: the `Game` of the last Coordinator reset it carried out. A packet's
+`Game` is compared with it after the replay and origin checks:
+
+- **Lower:** written before the reset this board has had. It is set aside
+  whole, and the sysop told. The Coordinator also queues the order that began
+  its current game for the sender, once per run, since a board still writing
+  in an earlier game has missed it.
+- **Higher:** its sender has reset and this board has not. The store holds it
+  (`HeldGame`, reason `game`) and reads it again on every run, so it is
+  applied once this board resets. The packet carrying the reset order is not
+  held, and the Coordinator holds nothing.
+- A board that has neither taken a reset nor applied a packet from the
+  Coordinator has just joined. It holds nothing, and takes the number from the
+  first Coordinator packet it applies. An order sent again to such a board
+  gives it the number without resetting it; only the order's first packet
+  (`Seq` equal to `Reset.Game`) resets a board that has just joined.
+
+A board's own end-of-game reset (`GameLength`) leaves the number alone. A
+reset or freeze order is judged by its own number rather than by packet order
+(#398): a late reset is carried out when its `Game` is above this board's, and
+a late freeze when its `Serial` is above both the last one applied and the
+board's game. A reset that arrives while the board is frozen waits for the
+thaw.
 
 Processing (`World.ApplyPacket`). A packet addressed to this board, or a
 broadcast, is applied payload by payload:

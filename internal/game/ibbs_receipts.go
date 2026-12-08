@@ -95,7 +95,8 @@ func (w *World) asksFor(board string) []uint64 {
 
 // NoteArrival records that packet p, addressed here, arrived, whatever then
 // happens to it: applied, refused, or a copy already seen. One held for its
-// ruleset goes to NoteHeld instead. A packet this board refuses has still arrived, and resending it would
+// ruleset or league game goes to NoteHeld instead. A packet this board refuses
+// has still arrived, and resending it would
 // not help, so the sender is told so; the refusal has its own notice here.
 // Called once p's origin has been checked, so no other board can name a lost
 // answer as arrived; a packet held for its protocol, which cannot be checked,
@@ -141,7 +142,8 @@ func (w *World) NoteArrival(p Packet) {
 }
 
 // NoteHeld records that packet p, addressed here and from a board whose
-// origin was checked, is held for its ruleset (#397). Receipts list it under
+// origin was checked, is held for its ruleset (#397) or its league game
+// (#396). Receipts list it under
 // Holding rather than Received, so its sender keeps the items it carries out.
 func (w *World) NoteHeld(p Packet) {
 	if p.Seq == 0 || p.FromBoard == "" || slices.Contains(w.Holding[p.FromBoard], p.Seq) {

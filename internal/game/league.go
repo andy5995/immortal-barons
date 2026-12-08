@@ -4,7 +4,10 @@ package game
 // (humans re-onboard on their next login), and it does NOT crown a winner —
 // crowning happens only when a timed league runs out its length (endGame),
 // which is a separate event.
-func (w *World) Reset() { w.initFreshGame() }
+func (w *World) Reset() {
+	w.initFreshGame()
+	w.forgetOldGamePackets()
+}
 
 // endGame ends a timed league: crown the Planetary Master (planetMaster, the
 // living realm with the most regions), then reset for a fresh game. Called when GameLength is
@@ -15,6 +18,7 @@ func (w *World) endGame() {
 		best = m.Name
 	}
 	w.initFreshGame()
+	w.forgetOldGamePackets()
 	if best != "" {
 		w.LastMaster = best // crown after the reset so the trophy survives it
 	}

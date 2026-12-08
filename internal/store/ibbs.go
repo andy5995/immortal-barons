@@ -127,6 +127,7 @@ func RunPlanetary(w *game.World, inboundDir, outboundDir string, verbose bool, s
 	run.Refused = inResult.Refused
 	run.Held = inResult.Held
 	run.HeldRules = inResult.HeldRules
+	run.HeldGame = inResult.HeldGame
 	run.Quarantined = inResult.Quarantined
 	run.Deferred = inResult.Deferred
 	run.Bundles = inResult.Bundles
@@ -279,6 +280,7 @@ type PlanetaryRun struct {
 	NewFaults     []string // notices this run that the previous run did not carry (#187)
 	Held          int      // packets set aside: they speak a protocol this build cannot read
 	HeldRules     int      // packets set aside: written under rules that are not the league's (#264)
+	HeldGame      int      // packets set aside: from a league game this board has not begun (#396)
 	Quarantined   int      // packets that could not be parsed at all and were set aside
 	Deferred      int      // packets left untouched, too young to trust as a complete write
 	Bundles       int      // FTN transport bundles left in inbound for the unwrap to take (#230)
@@ -527,6 +529,7 @@ type InboundResult struct {
 	// "held for a protocol" sent the sysop looking for the wrong fault.
 	Held      int
 	HeldRules int
+	HeldGame  int // from a league game this board has not begun (#396)
 	// Quarantined counts packets that could not even be parsed as JSON and
 	// were set aside instead of stopping the run. See quarantinePacket.
 	Quarantined int
@@ -1025,7 +1028,7 @@ func applyStagedPacket(w *game.World, result *InboundResult, path string, p game
 	// checked, and counts when it is released and read again.
 	switch reason {
 	case HeldSignature:
-	case HeldRules:
+	case HeldRules, HeldGame:
 		w.NoteHeld(p)
 	default:
 		w.NoteArrival(p)
@@ -1073,6 +1076,14 @@ func applyStagedPacket(w *game.World, result *InboundResult, path string, p game
 		}
 		return result.settle(p, "held: not the league's rules", holdPacket(w.Config.DataDir, path))
 	}
+	if reason == HeldGame {
+		result.HeldGame++
+		if verbose {
+			fmt.Printf("  Held packet from %s (%s): it is from a league game this board has not begun\n",
+				p.FromBoard, p.PacketType())
+		}
+		return result.settle(p, "held: from a later league game", holdPacket(w.Config.DataDir, path))
+	}
 	late := w.ArrivedLate(p)
 	applyResult, outcome := w.ApplyPacketOutcome(p)
 	if applyResult.HasPayload() {
@@ -1106,6 +1117,8 @@ func applyStagedPacket(w *game.World, result *InboundResult, path string, p game
 		fate = "refused, and the sender told why"
 	case p.Notice != "":
 		fate = "a refusal notice from that board (see planetary.log)"
+	case outcome.EarlierGame:
+		fate = "set aside: written before the league game here began"
 	case late:
 		fate = "applied, after a later packet from that board"
 	}

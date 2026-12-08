@@ -125,6 +125,10 @@ type Packet struct {
 	// Coordinator may author (#53).
 	Seq       uint64
 	Signature []byte
+	// Game is the league game the packet was written in: the number of the
+	// Coordinator's last reset order (World.LeagueGame), 0 before its first.
+	// A board applies only packets from the game it is playing (#396).
+	Game uint64 `json:",omitempty"`
 	// BoardSig is the sending board's own signature over this whole packet, so
 	// FromBoard is proven rather than claimed (#118). Verified against the
 	// public key the signed roster carries for that board.
@@ -193,7 +197,8 @@ type Packet struct {
 	Received map[string][]uint64 `json:",omitempty"`
 	Waiting  map[string][]uint64 `json:",omitempty"`
 	// Holding lists, for each board, its packets this board holds because they
-	// were written under rules that are not the league's (#397). They are not
+	// were written under rules that are not the league's (#397) or in a league
+	// game this board has not begun (#396). They are not
 	// in Received: a held packet may still be applied, so its sender keeps the
 	// in-flight items it carries out rather than letting the lost-forces timer
 	// bring them home while the far board might yet act on them.
@@ -344,6 +349,10 @@ type LeagueReset struct {
 	// own. omitempty, so an order with none signs as it did before mods. Each
 	// mod's Files are left unscrubbed (see ModRef).
 	Mods []ModRef `json:",omitempty"`
+	// Game numbers the new game: the Seq of the packet that first carried the
+	// order. A copy sent again in a later packet keeps it, and a board takes an
+	// order only for a game newer than the one it is playing (#396, #398).
+	Game uint64 `json:",omitempty"`
 }
 
 // AnnihilatorStatus tells a planet about a Gooie Kablooie aimed at it — while it is
@@ -547,10 +556,10 @@ func (w *World) spyIntelIndex(p Packet) []int {
 // withoutStaleState is a packet that arrived after a later one from the same
 // board, with what the later one has already replaced taken out: the sender's
 // scores and market, the state of a weapon it aims here, and every Coordinator
-// order. Applied, an older roster or ruleset would undo the newer one, and an
-// older reset or thaw would reopen what a later freeze closed. The ruleset,
-// roster and bulletins come again on the Coordinator's next run; a reset or
-// freeze does not, and ApplyPacket tells the sysop when one is set aside.
+// order. Applied, an older roster or ruleset would undo the newer one. The
+// ruleset, roster and bulletins come again on the Coordinator's next run; a
+// reset or freeze does not, and ApplyPacket puts one back when its own number
+// says it is newer than the last applied (#398).
 // What is left — strikes, results, trades, mail, recon, threat records —
 // happened once, and is lost if refused.
 func withoutStaleState(p Packet) Packet {
@@ -565,6 +574,9 @@ type ApplyOutcome struct {
 	// OrdersRefused means the packet claimed League Coordinator orders and they
 	// failed their check. The reason is in the sysop notices.
 	OrdersRefused bool
+	// EarlierGame means the packet was written in a league game before this
+	// board's and nothing in it was applied (#396).
+	EarlierGame bool
 }
 
 // ApplyPacket applies an inbound packet to this board and returns a result
@@ -617,6 +629,7 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	// broadcast or a reset all over again, so a packet already seen here is
 	// dropped whole (#53).
 	late := w.ArrivedLate(p)
+	knew := w.knowsLeagueGame()
 	if w.SeenPacket(p) {
 		return Packet{}
 	}
@@ -626,14 +639,20 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	claimsOrders := CarriesCoordinatorOrders(p)
 	orders := w.fromCoordinator(p) && w.VerifyCoordinatorOrders(p)
 	scrubPacket(&p)
+	w.adoptLeagueGame(p, knew, orders)
 	// A packet that arrived behind a later one from the same board still
 	// carries its strikes, trades and mail, but its state is older than what is
-	// already here (#311).
+	// already here (#311). A reset or freeze order is judged by its own number
+	// instead, since the Coordinator does not send one again (#398).
 	if late {
-		if orders && (p.Reset != nil || p.Freeze != nil) {
-			w.noteSysop("A League Coordinator reset or freeze order from %s arrived after a later packet from that board and was set aside.", p.FromBoard)
-		}
+		reset, freeze := p.Reset, p.Freeze
 		p = withoutStaleState(p)
+		if orders && reset != nil && reset.Game > w.LeagueGame {
+			p.Reset = reset
+		}
+		if orders && freeze != nil && w.newerFreeze(freeze) {
+			p.Freeze = freeze
+		}
 	}
 	// The Coordinator may require a version of the whole league. A board below it
 	// has its packets refused here — the only lever a Coordinator has once the
@@ -680,6 +699,14 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 		w.noteSysop("%s refused our packet: %s", p.FromBoard, p.Notice)
 		return Packet{}
 	}
+	// Written in a league game before this board's, so nothing in it belongs
+	// to the game here (#396). A packet from a later game never gets here: the
+	// store holds it (FromLaterGame).
+	if p.Game < w.LeagueGame {
+		outcome.EarlierGame = true
+		w.setAsideEarlierGame(p)
+		return Packet{}
+	}
 	// Anything that dictates to this board has to be signed by the Coordinator.
 	// Positional trust — believing whoever names themselves node 1 — is what this
 	// replaces, because the board name in a packet is just a string a file can
@@ -708,10 +735,10 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 			w.LeagueNodes = nodes
 		}
 	}
-	if p.Reset != nil && orders {
+	if p.Reset != nil && orders && w.takeLeagueReset(p, knew) {
 		w.applyLeagueReset(p.Reset)
 	}
-	if p.Freeze != nil && orders {
+	if p.Freeze != nil && orders && w.newerFreeze(p.Freeze) {
 		w.applyLeagueFreeze(p.Freeze)
 	}
 	if p.Quiet != nil && w.IsLeagueCoordinator() {

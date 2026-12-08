@@ -220,6 +220,10 @@ const (
 	HeldProtocol   HeldReason = "protocol"
 	HeldSignature  HeldReason = "signature"
 	HeldRules      HeldReason = "rules"
+	// HeldGame is a packet from a league game this board has not begun: its
+	// sender has carried out a Coordinator reset this board has not had yet
+	// (#396). It clears when this board resets.
+	HeldGame HeldReason = "game"
 	// HeldClear is a packet no check would hold today: the next planetary run
 	// releases a protocol hold on its own, and a signature hold clears once the
 	// file goes back through inbound. A rules hold rarely gets here: the packet
@@ -240,6 +244,10 @@ func holdReason(w *game.World, p game.Packet) HeldReason {
 	// board's own signature wherever the roster carries a key for it.
 	case w.OriginRefused(p):
 		return HeldSignature
+	// Before the rules: a later game usually plays other rules, and the cure is
+	// this board's reset, not the sender's.
+	case w.FromLaterGame(p):
+		return HeldGame
 	case w.RulesetDivergent(p):
 		return HeldRules
 	}

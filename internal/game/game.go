@@ -152,6 +152,10 @@ type World struct {
 	// planetary run can carry out the same order once the sysop makes the mods
 	// playable; an applied order replaces or clears it.
 	PendingLeagueReset *LeagueReset `json:",omitempty"`
+	// LeagueResetOrder is, on the Coordinator, the reset order that began the
+	// game it is playing, kept to send again to a board still in an earlier
+	// game (ibbs_game.go).
+	LeagueResetOrder *LeagueReset `json:",omitempty"`
 	// PendingLeagueNumber and PendingLeagueKey are the league the pending
 	// order came from: its number and the hex of its Coordinator's public key.
 	// A board that has since moved to another league discards the order.
@@ -446,6 +450,10 @@ type World struct {
 	// highest number they took from this one (BattleSeen), so restarting from 1
 	// after a reset would have them ignore this board's battles.
 	//
+	// LeagueGame is the league game this board is playing: the Game of the last
+	// Coordinator reset it carried out or took (ibbs_game.go). In the ledger
+	// because the reset it numbers erases the world.
+	//
 	// LedgerGen counts the saves of the world and ledger as a pair, and belongs
 	// to the store (store.Save), which writes it into both files.
 	// LedgerRestart is the log line for a restart of the counts, by the store
@@ -455,6 +463,7 @@ type World struct {
 	LedgerGen       uint64                      `json:"-"`
 	LedgerRestart   string                      `json:"-"`
 	OutSeq          uint64                      `json:"-"`
+	LeagueGame      uint64                      `json:"-"`
 	BattleSeq       int                         `json:"-"`
 	HighSeq         map[string]uint64           `json:"-"`
 	ReplayFloor     map[string]uint64           `json:"-"`
@@ -615,7 +624,6 @@ func (w *World) initFreshGame() {
 	// applyLeagueReset clears it once an order is carried out.
 	w.Mods, w.PendingLeagueReset = mods, pending
 	w.PendingLeagueNumber, w.PendingLeagueKey = pendingNum, pendingKey
-	w.forgetOldGamePackets()
 	w.Prices = w.defaultPrices()
 	w.InvestRate = DefaultInvestRate
 	w.FoodMarketSupply = FoodMarketDailySupply

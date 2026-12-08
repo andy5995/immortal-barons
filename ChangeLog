@@ -4,6 +4,10 @@ Immortal Barons ChangeLog
   * BREAKING: packet protocol 8
   * Forces sent to a board that holds the packet for its rules are not
     returned as lost while it is held
+  * A packet in transit across a league reset is no longer applied to the new
+    game
+  * A League Coordinator reset or freeze that arrives late is carried out
+    instead of set aside
   * Fixed several ways an inter-BBS packet could be lost with nothing logged
   * A lost strike result, trade fill or trade receipt is sent again, up to
     twice

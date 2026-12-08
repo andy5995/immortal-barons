@@ -308,11 +308,11 @@ func TestAFreezeOverAFreezeStaysFrozen(t *testing.T) {
 	}
 }
 
-// A league reset is refused while frozen. No reset order can then reach a
-// frozen board: one sent before the freeze is numbered below it, so it is
-// applied first or, arriving late, set aside (withoutStaleState).
+// A league reset is refused while frozen. One sent before the freeze that
+// arrives after it is kept, and carried out after the thaw (#398).
 func TestAResetIsRefusedWhileFrozen(t *testing.T) {
 	lc, m := freezePair(t)
+	hello(lc, m)
 	if err := lc.DeclareLeagueReset("2026-10-01", "", nil, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -334,10 +334,16 @@ func TestAResetIsRefusedWhileFrozen(t *testing.T) {
 	m.AddHuman("bob", "Bobland")
 	m.receive(reset)
 	if !m.Frozen || len(m.Empires) != 1 {
-		t.Errorf("a reset order older than the freeze was applied: frozen=%v, %d realms", m.Frozen, len(m.Empires))
+		t.Errorf("a reset order older than the freeze was applied while frozen: frozen=%v, %d realms", m.Frozen, len(m.Empires))
 	}
-	if !slices.ContainsFunc(m.SysopNotices, func(n string) bool { return strings.Contains(n, "was set aside") }) {
-		t.Errorf("the set-aside reset was not reported to the sysop: %q", m.SysopNotices)
+	if !slices.ContainsFunc(m.SysopNotices, func(n string) bool { return strings.Contains(n, "after the thaw") }) {
+		t.Errorf("the waiting reset was not reported to the sysop: %q", m.SysopNotices)
+	}
+	m.receive(declare(t, lc, false, "", "BravoBBS"))
+	m.RetryPendingLeagueReset()
+	if m.Frozen || len(m.Empires) != 0 || m.LeagueGame != reset.Reset.Game {
+		t.Errorf("after the thaw: frozen=%v, %d realms, game %d; want the reset carried out, game %d",
+			m.Frozen, len(m.Empires), m.LeagueGame, reset.Reset.Game)
 	}
 }
 
