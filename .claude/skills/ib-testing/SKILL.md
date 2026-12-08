@@ -104,6 +104,12 @@ one per fault. Every unit test passed throughout — they assert counters and
 state, and nobody had read a whole run's output. Read the output, not just the
 assertions.
 
+**A league on nova-hub has its own guide, `ib-nova`.** The hub is node 1 and
+routes every packet, so a nova league behaves differently from a binkd one in
+ways that read as faults: the first round's packets are held, and a member
+writes nothing the hub accepts until its first sync. The rig's `nova` mode is
+the pass/fail check; `ib-nova` covers a local league and the hub's source.
+
 ## Fixed seeds
 
 A fixed-seed test may only assert what holds on OTHER seeds. A macro outcome
