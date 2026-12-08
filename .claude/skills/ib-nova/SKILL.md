@@ -89,19 +89,3 @@ package they lack would fail.
 
 The rig keeps the real clock (no `IB_CLOCK_OFFSET`): a strike resolves within
 a few rounds, without the date changing.
-
-## Testing a change to nova itself
-
-Two scripts exist only on Andy's machine, in
-`~/.claude/projects/-home-andy-src-andy5995-immortal-barons/scripts/`. Neither
-writes into the checkout: the hub script copies the tree itself, and the Pester
-script's header gives the copy step to run first.
-
-- `nova-hub-test.sh [repo-dir] [pytest args]` runs the hub's pytest suite in a
-  throwaway `python:3.12` container, the version its CI uses.
-- `nova-client-pester.sh` runs the client's PowerShell Pester suite in
-  Microsoft's pwsh image, since pwsh is not installed on the host. Its header
-  has the `docker run` line. PSScriptAnalyzer is pinned to 1.22.0, because newer
-  versions refused the image's pwsh when the script was written; the image tag
-  is `latest`, so recheck the pin if installing it fails. Without
-  PSScriptAnalyzer the PowerShell 5.1 compatibility test is skipped.
