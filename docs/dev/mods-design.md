@@ -151,7 +151,12 @@ mods are read, applied, checked or sent.
     worker and sent as JSON.
   - **Limits.** *Time* is the game's: `ScriptTimeout` (3 s) from sending a
     request, then `Process.Kill`. The call fails, the worker is dropped, and
-    the next call starts a new one and recompiles. There is no global switch, but
+    the next call starts a new one and recompiles. Starting a worker is not
+    charged to a script: a new worker sends `ready` first, and the game waits
+    for it under `WorkerStartTimeout` (30 s), a failure there being an
+    ordinary failed call rather than a timeout (#399). Once a worker has run
+    out that wait, every later start in the process fails at once, since the
+    breaker does not count a failed start. There is no global switch, but
     a per-script circuit breaker (below).
     *Memory* (`ScriptMemory`, 256 MiB): on Linux and the BSDs the worker sets
     its own `RLIMIT_DATA` to that plus 128 MiB before it reads anything (on
