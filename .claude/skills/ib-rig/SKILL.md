@@ -7,7 +7,9 @@ description: Use when running, debugging or extending the Docker integration rig
 
 `docker/README.md` says what each run proves and how to start it; read it
 first. This guide is for working ON the rig: reading a run, adding to it, and
-the traps that each cost a debugging round.
+the traps that each cost a debugging round. The `ib-nova` guide covers the
+`nova` run, including running it against local nova-hub and nova-client
+clones.
 
 ## Running it from a checkout
 

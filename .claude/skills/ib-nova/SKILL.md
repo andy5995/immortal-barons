@@ -81,11 +81,14 @@ keep the run's files.
 cd docker && docker run --rm --init -v "$PWD/bin:/ib/bin:ro" -v "$PWD/rig:/ib/rig:ro" -v ~/src/nova-hub:/opt/nova-hub:ro -v ~/src/nova-client:/opt/nova-client:ro -v /some/dir:/tmp <rig image> nova
 ```
 
-`docker/rig/image-tag.sh` prints the image's tag.
+For `<rig image>`, use the image built in `ib-rig`'s "Running it from a checkout",
+or `docker pull $(docker/rig/image-tag.sh)`.
 
 This passed on 2026-12-08 with hub `ae46d0e` and client `d47f07f`, both newer
 than the pins. It runs in the image's venvs, so a branch that needs a Python
 package they lack would fail.
+
+Reading a failed run and writing a new check are in the `ib-rig` guide.
 
 The rig keeps the real clock (no `IB_CLOCK_OFFSET`): a strike resolves within
 a few rounds, without the date changing.

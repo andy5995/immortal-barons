@@ -1,6 +1,6 @@
 ---
 name: ib-testing
-description: Use when testing Immortal Barons behavior — verifying a mechanic's numbers, reproducing something seen in play, exercising inter-BBS features, or changing game state outside the menus. Covers which of the three test surfaces to reach for, how to set config without the editor, and the traps that cost hours. Triggers on "test this", "verify the balance", "reproduce what I saw", "set up a league", driving `-local` from a script, or any question answered by running the game rather than reading it.
+description: Use when testing Immortal Barons behavior — verifying a mechanic's numbers, reproducing something seen in play, exercising inter-BBS features, or changing game state outside the menus. Covers which test surface to reach for, how to set config without the editor, and the traps that cost hours. Triggers on "test this", "verify the balance", "reproduce what I saw", "set up a league", driving `-local` from a script, or any question answered by running the game rather than reading it.
 ---
 
 # Testing Immortal Barons
@@ -16,16 +16,16 @@ serialized, so two `-reset-from-config` runs differ. Anything that must be
 reproducible is a Go harness with `NewWorldSeed`, optionally unmarshalling a
 saved `world.json` on top — do not burn time hunting for a `-seed` flag.
 
-Three surfaces answer different questions, and picking the wrong one is where the
-time goes.
+Each surface below answers a different question, and picking the wrong one is
+where the time goes.
 
 | Surface | Answers | Costs |
 |---|---|---|
 | `internal/game` harness | "is this number right", "what does the engine do to a world" | milliseconds |
 | `internal/menu` scripted session | "what does a PLAYER get" — every gate, prompt and refusal | milliseconds |
-| Scripted two-board league | "does this inter-BBS feature move a packet" | a minute |
+| Boards kept from a rig run, driven by hand with `-local` | "what does a player see after a real exchange" — three keyed boards with a Coordinator | a rig run, then as long as you play; see the `ib-rig` guide, "Reading a run" |
 | `internal/leaguetest` (`go test`) | "does an inter-BBS flow survive lost, late or misrouted packets" — real store, ledger and planetary step over N boards with a fake mailer | milliseconds |
-| `docker/` rig (`docker compose run --rm rig`) | "does it work over real binkd and nova-hub/nova-client mailers" — three boards, real transports, strikes that must come home by result | about a minute; see `docker/README.md` |
+| `docker/` rig (`docker compose run --rm rig`) | "does it work over real binkd and nova-hub/nova-client mailers" — three boards, real transports, strikes that must come home by result | about a minute; see `docker/README.md` and the `ib-rig` guide |
 | Live BBS boards | "does a real sysop's setup work end to end" | tens of minutes, and a configured rig |
 
 **Pick between the first two by where the rule lives, and the engine enforces
@@ -108,7 +108,8 @@ assertions.
 routes every packet, so a nova league behaves differently from a binkd one in
 ways that read as faults: the first round's packets are held, and a member
 writes nothing the hub accepts until its first sync. The rig's `nova` mode is
-the pass/fail check; `ib-nova` covers a local league and the hub's source.
+the pass/fail check; `ib-nova` covers running it against local nova clones
+and reading the hub's source.
 
 ## Fixed seeds
 
