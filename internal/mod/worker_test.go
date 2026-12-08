@@ -352,6 +352,29 @@ func regionCall(t *testing.T, s *regionScript, land int) error {
 	return err
 }
 
+// hangCall makes the call that hangs, and fails the test unless it ended as a
+// timeout: any other failure does not count toward the breaker, and a test
+// that expects a skip would then fail later without saying why.
+func hangCall(t *testing.T, s *regionScript, n int) {
+	t.Helper()
+	var te *timeoutError
+	if err := regionCall(t, s, 1); !errors.As(err, &te) {
+		t.Fatalf("hanging call %d: err = %v, want a timeout", n, err)
+	}
+}
+
+// quickCall is regionCall for a call that must succeed, under a limit no busy
+// runner reaches. The tests lower limTimeout so the calls meant to hang end
+// soon, but a CI VM whose CPUs the parallel test packages oversubscribe can
+// stall a quick call past that (#399).
+func quickCall(t *testing.T, s *regionScript, land int) error {
+	t.Helper()
+	old := limTimeout
+	limTimeout = ScriptTimeout
+	defer func() { limTimeout = old }()
+	return regionCall(t, s, land)
+}
+
 func TestAScriptThatTimesOutThreeTimesInARowIsSkipped(t *testing.T) {
 	lowerLimits(t)
 	limTimeout = 300 * time.Millisecond
@@ -389,7 +412,7 @@ func TestAScriptThatTimesOutThreeTimesInARowIsSkipped(t *testing.T) {
 	}
 	executable = old
 	// Another script goes on running, and the skipped one's later calls add no warning.
-	if err := regionCall(t, other, 5); err != nil {
+	if err := quickCall(t, other, 5); err != nil {
 		t.Errorf("another script: %v", err)
 	}
 	bad.Failed(errScriptSkipped)
@@ -411,7 +434,7 @@ func TestASuccessBetweenTimeoutsStartsTheCountAgain(t *testing.T) {
 				t.Fatalf("round %d: the hanging call returned", round)
 			}
 		}
-		if err := regionCall(t, s, 2+round); err != nil {
+		if err := quickCall(t, s, 2+round); err != nil {
 			t.Fatalf("round %d: the quick call failed: %v", round, err)
 		}
 	}
@@ -458,7 +481,7 @@ func TestTheBreakerCountsEachOptionChoiceOnItsOwn(t *testing.T) {
 	if err := regionCall(t, slowOne, 9); !errors.Is(err, errScriptSkipped) {
 		t.Fatalf("err = %v, want the slow choice skipped", err)
 	}
-	if err := regionCall(t, with(0), 1); err != nil {
+	if err := quickCall(t, with(0), 1); err != nil {
 		t.Errorf("the other choice was skipped too: %v", err)
 	}
 }
@@ -470,10 +493,8 @@ func trip(t *testing.T, dir string, optionValue int64) *regionScript {
 	SetStateDir(dir)
 	limTimeout = 300 * time.Millisecond
 	s := hangingScript(t, "h", optionValue)
-	for range ScriptTimeoutsToSkip {
-		if err := regionCall(t, s, 1); err == nil {
-			t.Fatal("the hanging call returned")
-		}
+	for i := range ScriptTimeoutsToSkip {
+		hangCall(t, s, i+1)
 	}
 	return s
 }
@@ -533,7 +554,7 @@ func TestASkipEndsAfterADay(t *testing.T) {
 	}
 	resetBreaker()
 	skipClock = func() time.Time { return now.Add(ScriptSkipHold + time.Minute) }
-	if err := regionCall(t, hangingScript(t, "h", 1), 2); err != nil {
+	if err := quickCall(t, hangingScript(t, "h", 1), 2); err != nil {
 		t.Fatalf("a day on: err = %v, want it to run again", err)
 	}
 }
@@ -547,7 +568,7 @@ func TestAChangedModOrOptionIsNotSkipped(t *testing.T) {
 		"another option value": hangingScript(t, "h", 2),
 		"another mod hash":     hangingScript(t, "other", 1),
 	} {
-		if err := regionCall(t, s, 2); err != nil {
+		if err := quickCall(t, s, 2); err != nil {
 			t.Errorf("%s: err = %v, want it to run", name, err)
 		}
 	}
@@ -582,8 +603,8 @@ func TestSavingASkipLeavesNoTempFileAndNoStateDirNoFile(t *testing.T) {
 	SetStateDir("")
 	limTimeout = 300 * time.Millisecond
 	s := hangingScript(t, "h2", 1)
-	for range ScriptTimeoutsToSkip {
-		regionCall(t, s, 1)
+	for i := range ScriptTimeoutsToSkip {
+		hangCall(t, s, i+1)
 	}
 	if err := regionCall(t, s, 1); !errors.Is(err, errScriptSkipped) {
 		t.Fatalf("not skipped in memory: %v", err)

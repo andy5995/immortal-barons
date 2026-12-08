@@ -30,7 +30,8 @@ func TestTheWorkerDoesNotInheritOtherDescriptors(t *testing.T) {
 
 	out := filepath.Join(t.TempDir(), "fds")
 	script := filepath.Join(t.TempDir(), "list.sh")
-	os.WriteFile(script, []byte("#!/bin/sh\nexec /bin/ls /proc/self/fd > "+out+"\n"), 0o755)
+	// It says ready, as a worker does, or startWorker refuses it.
+	os.WriteFile(script, []byte("#!/bin/sh\n/bin/ls /proc/self/fd > "+out+"\necho '{\"op\":\"ready\"}'\n"), 0o755)
 	list := func(start func() error) string {
 		os.Remove(out)
 		if err := start(); err != nil {

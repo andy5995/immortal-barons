@@ -50,8 +50,9 @@ const (
 )
 
 // wireMsg is one line of the conversation, either way. Op says which fields
-// mean anything: "compile" and "call" from the game, "rand" from the worker
-// with N, "rand" from the game back with V or Err, and "result" from the worker.
+// mean anything: "ready" from a worker once it has started, "compile" and
+// "call" from the game, "rand" from the worker with N, "rand" from the game back
+// with V or Err, and "result" from the worker.
 type wireMsg struct {
 	Op   string `json:"op"`
 	ID   string `json:"id,omitempty"`
@@ -149,6 +150,9 @@ func runWorker(in io.Reader, out io.Writer) {
 
 	dec := json.NewDecoder(bufio.NewReaderSize(in, 1<<16))
 	enc := json.NewEncoder(out)
+	if err := enc.Encode(&wireMsg{Op: "ready"}); err != nil {
+		return
+	}
 	scripts := map[string]*workerScript{}
 	for {
 		var m wireMsg

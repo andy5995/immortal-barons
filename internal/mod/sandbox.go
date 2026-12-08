@@ -19,9 +19,15 @@ import (
 // worker.go), so the operating system can enforce them where it can. "Scripts"
 // in docs/dev/mods-design.md says what each system does.
 const (
-	// ScriptTimeout is the wall-clock time one run of a script may take, the
-	// worker's start-up included. A run past it is killed with its worker.
+	// ScriptTimeout is the wall-clock time one run of a script may take, from
+	// when the request is sent. A run past it is killed with its worker.
 	ScriptTimeout = 3 * time.Second
+
+	// WorkerStartTimeout is how long a new worker has to say it is running.
+	// Starting a process can take a large part of ScriptTimeout on a slow or
+	// busy machine (#399), and a script must not lose its time to that, so
+	// start-up has its own, longer limit and does not count as a timeout.
+	WorkerStartTimeout = 30 * time.Second
 
 	// ScriptTimeoutsToSkip is how many runs of one script in a row may time out
 	// before the game stops running it for the rest of the process. Another
@@ -49,6 +55,7 @@ const (
 // The limits as the code reads them, so a test can lower one.
 var (
 	limTimeout = ScriptTimeout
+	limStart   = WorkerStartTimeout
 	limMemory  = uint64(ScriptMemory)
 )
 

@@ -215,10 +215,36 @@ func startWorker() (*worker, error) {
 	}
 	sc := bufio.NewScanner(stdout)
 	sc.Buffer(make([]byte, 1<<16), workerLineMax)
-	return &worker{
+	w := &worker{
 		cmd: cmd, enc: json.NewEncoder(stdin), sc: sc, stdin: stdin,
 		stderr: tail, release: release, compiled: map[string]bool{},
-	}, nil
+	}
+	if err := w.awaitReady(); err != nil {
+		w.close() // first, so its stderr is all in
+		if tail := clean(truncate(firstLine(w.stderr.String()), 200)); tail != "" {
+			err = fmt.Errorf("%v (%s)", err, tail)
+		}
+		return nil, fmt.Errorf("%w: %v", errNoWorker, err)
+	}
+	return w, nil
+}
+
+// awaitReady waits for a new worker's "ready" under limStart, so the time a
+// process takes to start is never charged to the first script it runs.
+func (w *worker) awaitReady() error {
+	timer := time.AfterFunc(limStart, func() { w.cmd.Process.Kill() })
+	defer timer.Stop()
+	if !w.sc.Scan() {
+		if !timer.Stop() {
+			return fmt.Errorf("it did not start within %v", limStart)
+		}
+		return errors.New("it ended")
+	}
+	var m wireMsg
+	if err := json.Unmarshal(w.sc.Bytes(), &m); err != nil || m.Op != "ready" {
+		return errors.New("its first message was not understood")
+	}
+	return nil
 }
 
 // close ends the process, and waits for it.
