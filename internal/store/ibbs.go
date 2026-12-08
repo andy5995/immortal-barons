@@ -1023,7 +1023,11 @@ func applyStagedPacket(w *game.World, result *InboundResult, path string, p game
 	// Only once its origin is known, so a forged packet cannot name a lost
 	// answer as arrived and stop its resend (#393). A protocol hold cannot be
 	// checked, and counts when it is released and read again.
-	if reason != HeldSignature {
+	switch reason {
+	case HeldSignature:
+	case HeldRules:
+		w.NoteHeld(p)
+	default:
 		w.NoteArrival(p)
 	}
 	if w.RefusedUnnumbered(p) {

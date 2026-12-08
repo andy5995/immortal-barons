@@ -464,6 +464,10 @@ type InFlightStrike struct {
 	HeldDays  int  `json:",omitempty"`
 	Held      bool `json:",omitempty"`
 	HeldSince int  `json:",omitempty"`
+	// HeldThere says the target board's last receipt listed the packet carrying
+	// this item as held there for its ruleset (#397). The timer stops for it as
+	// for a hold here, since the far board may yet apply it. Local state only.
+	HeldThere bool `json:",omitempty"`
 	// Delivered is the Recorded stamp of the receipt that confirmed the packet
 	// carrying this item arrived (#393). Its answer was written when it was
 	// applied, and the far board resends a lost answer for up to ReceiptAge, so
@@ -1310,7 +1314,8 @@ func (w *World) ReturnLostForces(held map[string]bool) int {
 	// The pause is tracked even with the recovery off, so a sysop who turns it
 	// on later does not have a hold already under way counted as waiting time.
 	for i := range w.InFlight {
-		w.InFlight[i].trackHold(held[w.InFlight[i].TargetBoard], w.GameDay)
+		f := &w.InFlight[i]
+		f.trackHold(held[f.TargetBoard] || f.HeldThere, w.GameDay)
 	}
 	var waiting []InFlightStrike
 	recovered := 0

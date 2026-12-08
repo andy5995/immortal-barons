@@ -1798,6 +1798,12 @@ span, and nothing is given up while its board is held. A strike launched on day
 other reasons (a divergent ruleset, a failed signature) do not pause it, since
 those packets never become an answer.
 
+The far board's holds pause it too (#397). A receipt lists the packets that
+board holds for their ruleset apart from the ones it applied, and while one
+carrying the item is listed the timer stops for it the same way, up to the
+same backstop. A held packet may still be applied once the rules match, and
+the forces must not be home when it is.
+
 Nothing is given up either for seven days after a receipt from the far board
 confirms the packet carrying the item arrived (#393). The far board has acted on
 it, and a lost answer is sent again for up to seven days, so giving the forces

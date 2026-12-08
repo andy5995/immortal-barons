@@ -192,6 +192,12 @@ type Packet struct {
 	// end think a packet was lost.
 	Received map[string][]uint64 `json:",omitempty"`
 	Waiting  map[string][]uint64 `json:",omitempty"`
+	// Holding lists, for each board, its packets this board holds because they
+	// were written under rules that are not the league's (#397). They are not
+	// in Received: a held packet may still be applied, so its sender keeps the
+	// in-flight items it carries out rather than letting the lost-forces timer
+	// bring them home while the far board might yet act on them.
+	Holding map[string][]uint64 `json:",omitempty"`
 	// Sent is when the packet was numbered (Recorded), signed with the rest. A
 	// board put back from a backup numbers its next packets again from where
 	// the backup left off; a receiver tells one of those from a copy of the
@@ -904,7 +910,11 @@ func (w *World) noteSysop(format string, a ...any) {
 // invisible — until two runs shared one World in a test and the second reported
 // nothing, which is also what a caller doing two runs in one process would get.
 // Per-run state that depends on being reloaded is per-process state.
-func (w *World) BeginRun() { w.heldNoted = nil }
+func (w *World) BeginRun() {
+	w.heldNoted = nil
+	// Held packets are read again on every run, so the run rebuilds this.
+	w.Holding = nil
+}
 
 // NoteRulesetHold records that a board's packets are being set aside because
 // the rules it says it is playing by are not the league's (#264). Once per

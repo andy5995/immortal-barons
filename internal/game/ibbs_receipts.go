@@ -94,8 +94,8 @@ func (w *World) asksFor(board string) []uint64 {
 }
 
 // NoteArrival records that packet p, addressed here, arrived, whatever then
-// happens to it: applied, held for its ruleset, refused, or a copy already
-// seen. A packet this board refuses has still arrived, and resending it would
+// happens to it: applied, refused, or a copy already seen. One held for its
+// ruleset goes to NoteHeld instead. A packet this board refuses has still arrived, and resending it would
 // not help, so the sender is told so; the refusal has its own notice here.
 // Called once p's origin has been checked, so no other board can name a lost
 // answer as arrived; a packet held for its protocol, which cannot be checked,
@@ -140,6 +140,19 @@ func (w *World) NoteArrival(p Packet) {
 	w.Arrived[p.FromBoard] = got
 }
 
+// NoteHeld records that packet p, addressed here and from a board whose
+// origin was checked, is held for its ruleset (#397). Receipts list it under
+// Holding rather than Received, so its sender keeps the items it carries out.
+func (w *World) NoteHeld(p Packet) {
+	if p.Seq == 0 || p.FromBoard == "" || slices.Contains(w.Holding[p.FromBoard], p.Seq) {
+		return
+	}
+	if w.Holding == nil {
+		w.Holding = map[string][]uint64{}
+	}
+	w.Holding[p.FromBoard] = append(w.Holding[p.FromBoard], p.Seq)
+}
+
 // stampReceipts puts on p, for each of its destinations, the answer to that
 // board's last question and this board's own question to it. Called from StampOutbox before p is signed.
 func (w *World) stampReceipts(p *Packet) {
@@ -152,6 +165,12 @@ func (w *World) stampReceipts(p *Packet) {
 				p.Received = map[string][]uint64{}
 			}
 			p.Received[d] = seqs
+		}
+		if seqs := slices.Sorted(slices.Values(w.Holding[d])); len(seqs) > 0 {
+			if p.Holding == nil {
+				p.Holding = map[string][]uint64{}
+			}
+			p.Holding[d] = seqs[:min(len(seqs), 2*maxAsks)]
 		}
 		if seqs := w.asksFor(d); len(seqs) > 0 {
 			if p.Waiting == nil {
@@ -221,8 +240,22 @@ func (w *World) awaitingAnswer(f InFlightStrike, now time.Time) bool {
 // noteDelivered stamps the in-flight items in ids as confirmed arrived.
 func (w *World) noteDelivered(ids []int, now time.Time) {
 	for i := range w.InFlight {
-		if w.InFlight[i].Delivered == "" && slices.Contains(ids, w.InFlight[i].ID) {
+		if !slices.Contains(ids, w.InFlight[i].ID) {
+			continue
+		}
+		w.InFlight[i].HeldThere = false
+		if w.InFlight[i].Delivered == "" {
 			w.InFlight[i].Delivered = Recorded(now)
+		}
+	}
+}
+
+// noteHeldThere marks the in-flight items in ids as held, or no longer held, by
+// their target board for their ruleset (#397).
+func (w *World) noteHeldThere(ids []int, held bool) {
+	for i := range w.InFlight {
+		if slices.Contains(ids, w.InFlight[i].ID) {
+			w.InFlight[i].HeldThere = held
 		}
 	}
 }
@@ -237,6 +270,10 @@ func (w *World) noteDelivered(ids []int, now time.Time) {
 // it says nothing about whether the board is still sending.
 func (w *World) noteReceipts(p Packet, late bool) {
 	got := p.Received[w.Config.BoardID]
+	held := p.Holding[w.Config.BoardID]
+	if len(held) > 2*maxAsks {
+		held = nil
+	}
 	w.noteRestored(p.FromBoard, got)
 	waiting := w.Awaiting[p.FromBoard]
 	if !late {
@@ -245,18 +282,30 @@ func (w *World) noteReceipts(p Packet, late bool) {
 			waiting[seq] = a
 		}
 	}
-	if len(got) == 0 || len(got) > 2*maxAsks || len(waiting) == 0 {
+	if len(got) > 2*maxAsks || (len(got) == 0 && len(held) == 0) || len(waiting) == 0 {
 		return
 	}
-	highest := slices.Max(got)
+	var highest uint64
+	if len(got) > 0 {
+		highest = slices.Max(got)
+	}
 	for seq, a := range waiting {
 		switch {
 		case slices.Contains(got, seq):
 			w.noteDelivered(a.Strikes, timeNow())
 			delete(waiting, seq)
+		case slices.Contains(held, seq):
+			// Still waited on, and asked about again, so the receipt that
+			// finally says applied or lost reaches it. The wait restarts here:
+			// a hold can outlast ReceiptAge.
+			w.noteHeldThere(a.Strikes, true)
+			a.Sent = Recorded(timeNow())
+			waiting[seq] = a
 		case highest > a.After && !a.Answers:
+			w.noteHeldThere(a.Strikes, false)
 			delete(waiting, seq)
 		case highest > a.After:
+			w.noteHeldThere(a.Strikes, false)
 			a.Lost = true
 			waiting[seq] = a
 		}

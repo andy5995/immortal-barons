@@ -233,3 +233,64 @@ func TestTheArrivalRecordKeepsWhatIsAsked(t *testing.T) {
 		}
 	}
 }
+
+// A packet the far board holds for its ruleset is listed apart from the ones
+// it applied, and its sender keeps the strike out while it is held: the far
+// board may still apply it. The hold ends the pause when a receipt shows the
+// packet gone, and the backstop ends it if no receipt ever does (#397).
+func TestAStrikeHeldForItsRulesetStaysOut(t *testing.T) {
+	// The far board's side: a held packet is in Holding, not Received.
+	cfg := DefaultConfig()
+	cfg.BoardID = "faraway"
+	far := NewWorldSeed(cfg, 1)
+	far.LeagueNodes = []LeagueNode{{Number: 1, Name: "faraway"}, {Number: 2, Name: "home"}}
+	far.NoteHeld(Packet{FromBoard: "home", Seq: 5})
+	p := Packet{ToBoard: "home"}
+	far.stampReceipts(&p)
+	if !reflect.DeepEqual(p.Holding, map[string][]uint64{"home": {5}}) || len(p.Received["home"]) != 0 {
+		t.Fatalf("Holding %v Received %v, want 5 held and nothing received", p.Holding, p.Received)
+	}
+
+	start := func() *World {
+		w, _ := launchedStrike(t, 3)
+		w.Config.BoardID = "home"
+		w.awaitReceipt(Packet{FromBoard: "home", ToBoard: "faraway", Seq: 5, Attacks: []RemoteAttack{{ID: w.InFlight[0].ID}}})
+		w.OutSeq = 5
+		w.noteReceipts(Packet{FromBoard: "faraway", Holding: map[string][]uint64{"home": {5}}}, false)
+		return w
+	}
+	recovered := func(w *World, from, to int) int {
+		base := w.InFlight[0].LaunchedDay
+		for d := from; d <= to; d++ {
+			w.GameDay = base + d
+			if w.ReturnLostForces(nil) > 0 {
+				return d
+			}
+		}
+		return -1
+	}
+
+	w := start()
+	if !w.InFlight[0].HeldThere {
+		t.Fatal("the receipt listing the packet as held did not mark the strike")
+	}
+	if d := recovered(w, 0, 10); d != -1 {
+		t.Fatalf("recovered on day %d while the far board held its packet", d)
+	}
+	// The far board let it go: a later packet arrived, this one is in neither list.
+	w.awaitReceipt(Packet{FromBoard: "home", ToBoard: "faraway", Seq: 6, Attacks: []RemoteAttack{{ID: 99}}})
+	w.OutSeq = 6
+	w.noteReceipts(Packet{FromBoard: "faraway", Received: map[string][]uint64{"home": {6}}}, false)
+	if w.InFlight[0].HeldThere {
+		t.Fatal("still marked held after a receipt showed the packet gone")
+	}
+	if d := recovered(w, 11, 20); d == -1 {
+		t.Error("never recovered once the hold ended")
+	}
+
+	// Held for good: the backstop still brings it home.
+	w = start()
+	if d := recovered(w, 0, 40); d == -1 || d < 10 {
+		t.Errorf("recovered on day %d, want the backstop, well after the 3-day wait", d)
+	}
+}

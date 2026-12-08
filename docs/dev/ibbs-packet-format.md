@@ -293,15 +293,19 @@ map of it, not a second definition.
                                      // 0 = unaddressed (ToNode) or no roster yet (FromNode);
                                      // FromBoard/ToBoard are the fallback either way.
   "Received": { "Board B": [5011, 5013] },
-  "Waiting": { "Board B": [912, 915] }
+  "Waiting": { "Board B": [912, 915] },
+  "Holding": { "Board B": [5012] }  // that board's packets held here for their ruleset (#397):
+                                     // not in Received, since one may yet be applied. The sender
+                                     // keeps waiting on them, and stops the lost-forces timer for
+                                     // the items they carry, up to the held-board backstop.
                                      // receipts (#393), ask and answer, keyed by the board each
                                      // part is for; an unaddressed broadcast carries every board's.
                                      // Waiting asks about this board's packets to that board still
                                      // unconfirmed, the oldest 256. Received answers that board's
                                      // last question, sorted: which of the Seqs it asked about, and
                                      // the packet that asked, arrived here. An arrival counts once
-                                     // its origin checks out: applied, held for its ruleset, or a
-                                     // copy already seen. A packet held for its protocol counts
+                                     // its origin checks out: applied, refused, or a copy
+                                     // already seen. One held for its ruleset is in Holding. A packet held for its protocol counts
                                      // only when it is read again. A number
                                      // below the asking packet that it no longer asks about is
                                      // forgotten, so the answer stays small. Signed. Only packets

@@ -2,6 +2,8 @@ Immortal Barons ChangeLog
 
 (in-progress:)
   * BREAKING: packet protocol 8
+  * Forces sent to a board that holds the packet for its rules are not
+    returned as lost while it is held
   * Fixed several ways an inter-BBS packet could be lost with nothing logged
   * A lost strike result, trade fill or trade receipt is sent again, up to
     twice

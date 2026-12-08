@@ -473,6 +473,10 @@ type World struct {
 	// the world rather than the ledger, so a lost ledger does not make every
 	// sender resend what was already applied here.
 	Arrived map[string][]uint64 `json:",omitempty"`
+	// Holding is, for each board, its packets this board held for their
+	// ruleset on the last planetary run (NoteHeld), which receipts list apart
+	// from Arrived (#397). Saved so a packet sent between runs carries it too.
+	Holding map[string][]uint64 `json:",omitempty"`
 
 	// Transit holds packets that arrived here addressed to another board and are
 	// waiting to be handed on. Kept apart from the Outbox because they must go
