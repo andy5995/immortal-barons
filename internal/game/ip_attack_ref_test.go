@@ -125,6 +125,7 @@ func (w *World) refResolveRemoteAttack(atk RemoteAttack) AttackResult {
 		for i, e := range defenders {
 			e.addEvent(invasionReport(atk, false, losses[i], 0, theirs))
 		}
+		w.tellInvasionBystanders(atk, planetWide, target, false, losses[0], 0, theirs)
 		// The whole planet hears it: an interplanetary exchange is planet against
 		// planet, and until this the defending board printed nothing at all while
 		// its scores moved (#108).
@@ -178,6 +179,7 @@ func (w *World) refResolveRemoteAttack(atk RemoteAttack) AttackResult {
 		e.HQ -= e.HQ / InvasionHQLossDivisor
 		e.addEvent(invasionReport(atk, true, losses[i], take, theirs))
 	}
+	w.tellInvasionBystanders(atk, planetWide, target, true, losses[0], land, theirs)
 	if planetWide {
 		w.postNews(fmt.Sprintf("%s struck the whole planet, carrying off %s regions and %s of our forces!",
 			raider(atk), numfmt.Comma(int64(land)), numfmt.Comma(int64(res.Enemy.Total()))))
@@ -238,6 +240,7 @@ func (w *World) refApplyAttackResult(res AttackResult, spy *SpyReport) {
 		kills := shareOfLoss(res.Enemy, killShare(sent.Contributors, c))
 		e.addEvent(strikeReport(sent, res, c.AttackForce, back, land, kills))
 	}
+	w.tellReturnBystanders(sent, res)
 	if line := w.returnNews(sent, res); line != "" {
 		w.postNews(line)
 	}

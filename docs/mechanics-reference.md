@@ -7309,6 +7309,17 @@ checking IB against a capture:
   died meanwhile), the attackers read `Your forces found their target was in
   protection.` rather than "no such realm", and the planet's news says its
   protection held.
+- **Every realm on a board reads how an individual interplanetary strike
+  went** (#384). The original tells only the realms in the battle; the rest of
+  the planet gets the short news line. IB files a report with every other realm
+  on the board, both on the target's planet when the strike lands
+  (`Invasion of X From Y (kind)`) and on the sender's when it comes home: the
+  verdict, what each side lost, and the regions taken. It is an event rather
+  than news because the news reaches the bulletin files, which a sysop may
+  publish outside the game. A realm holds at most 500 unread events
+  (`MaxEvents`), the oldest dropped, since one whose player stays away now
+  receives every other realm's results. A group strike, or one on the whole planet, is not
+  reported this way: its contributors or its defenders already read one.
 - **A planet-wide invasion report says it was planet-wide.** The original's
   header says only `Global Invasion From X`, which reads as easily as a strike
   aimed at the reader's own realm. Every unprotected realm's defense was pooled

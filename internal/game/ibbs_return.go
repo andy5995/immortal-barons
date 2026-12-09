@@ -95,6 +95,7 @@ func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
 		}
 		e.addEvent(report)
 	}
+	w.tellReturnBystanders(sent, res)
 	if line := w.returnNews(sent, res); line != "" {
 		w.postNews(line)
 	}

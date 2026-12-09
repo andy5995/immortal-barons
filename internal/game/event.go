@@ -46,7 +46,16 @@ func (ev *Event) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
+// MaxEvents bounds the recap a realm holds unread, the oldest dropped first: a
+// realm whose player stays away keeps receiving every other realm's
+// interplanetary results (#384), and world.json is reloaded and saved whole on
+// every action.
+const MaxEvents = 500
+
 // addEvent files a line on this realm's recap, stamped now.
 func (e *Empire) addEvent(m Msg) {
 	e.Events = append(e.Events, Event{When: timeNow(), Text: m.English(), Msg: &m})
+	if over := len(e.Events) - MaxEvents; over > 0 {
+		e.Events = append([]Event(nil), e.Events[over:]...)
+	}
 }

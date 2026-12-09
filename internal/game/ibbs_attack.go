@@ -852,6 +852,7 @@ func (w *World) resolveRemoteAttack(atk RemoteAttack) AttackResult {
 			}
 			e.addEvent(sentences(ev, also))
 		}
+		w.tellInvasionBystanders(atk, planetWide, target, false, losses[0], res.LandTaken, theirs)
 		res.Extra = optLoss(extra)
 		w.remoteSeize(false, &res, defenders)
 		// The whole planet hears it: an interplanetary exchange is planet against
@@ -909,6 +910,7 @@ func (w *World) resolveRemoteAttack(atk RemoteAttack) AttackResult {
 		land += got
 		e.addEvent(sentences(invasionReport(atk, true, losses[i], take+got, theirs), also))
 	}
+	w.tellInvasionBystanders(atk, planetWide, target, true, losses[0], land, theirs)
 	res.Extra = optLoss(extra)
 	w.remoteSeize(true, &res, defenders)
 	if planetWide {
@@ -987,10 +989,7 @@ func invasionReport(atk RemoteAttack, won bool, lost UnitLoss, regions int, thei
 	}
 	// The header is the original's: the planet, then the realm when one is
 	// named, and "Global" for a strike on the whole planet (eots-ibbs-03.cap).
-	from := say("{board}", "board", atk.FromBoard)
-	if atk.FromEmpire != "" {
-		from = say("{board} by {who}", "board", atk.FromBoard, "who", atk.FromEmpire)
-	}
+	from := invasionSource(atk)
 	head := say("Invasion From {from} ({kind})", "from", from, "kind", kind)
 	// DELIBERATE DIVERGENCE: the original says only "Global", which reads as
 	// easily as a strike aimed at this realm. The defense was the whole planet's
@@ -1016,6 +1015,15 @@ func invasionReport(atk RemoteAttack, won bool, lost UnitLoss, regions int, thei
 		indent(lostLine, 2),
 		indent(took, 2),
 		indent(theirLine, 2))
+}
+
+// invasionSource is where an arriving strike came from, as its reports name
+// it: the planet, and the realm when the packet names one.
+func invasionSource(atk RemoteAttack) Msg {
+	if atk.FromEmpire != "" {
+		return say("{board} by {who}", "board", atk.FromBoard, "who", atk.FromEmpire)
+	}
+	return say("{board}", "board", atk.FromBoard)
 }
 
 // forceOf is every unit a strike's contributors committed, taken together.

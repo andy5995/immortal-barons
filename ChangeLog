@@ -8,6 +8,8 @@ Immortal Barons ChangeLog
     game
   * A League Coordinator reset or freeze that arrives late is carried out
     instead of set aside
+  * Every realm on a board reads the losses and regions taken in an individual
+    interplanetary attack, on both the attacking and the defending planet
   * The InterBBS Scores planet rankings name the planets that have no realms
   * A file-attach envelope is matched by its INTL, FMPT and TOPT lines, so one
     whose header leaves zone or point at 0 is no longer passed over
