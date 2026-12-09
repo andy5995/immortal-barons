@@ -2,50 +2,46 @@ Immortal Barons ChangeLog
 
 (in-progress:)
   * BREAKING: packet protocol 8
-  * An interplanetary attack counts each attacker's morale and HeadQuarters,
-    as it already counted the defender's
-  * A board that joins a league after a reset with mods, or loses its data,
-    is sent the league's mods and plays them without resetting
-  * Forces sent to a board that holds the packet for its rules are not
-    returned as lost while it is held
-  * A packet in transit across a league reset is no longer applied to the new
-    game
-  * A League Coordinator reset or freeze that arrives late is carried out
-    instead of set aside
-  * Every realm on a board reads the losses and regions taken in an individual
-    interplanetary attack, on both the attacking and the defending planet
-  * The System menu's Terrorist Ops lists the interplanetary terror ops the rest
-    of the planet sent or suffered
-  * The Event Log and Terrorist Ops items show how many entries are waiting
-  * The InterBBS Scores planet rankings name the planets that have no realms
-  * A file-attach envelope is matched by its INTL, FMPT and TOPT lines, so one
-    whose header leaves zone or point at 0 is no longer passed over
-  * An inbound packet, bundle or stored message over its size limit is set
-    aside without being read into memory
-  * Fixed several ways an inter-BBS packet could be lost with nothing logged
-  * A lost strike result, trade fill or trade receipt is sent again, up to
-    twice
-  * Fixed a packet being applied under a board's name when its node number
-    belonged to a different board
-  * A roster key that does not read as a key now refuses that board's packets
-    instead of leaving them unchecked, and -league-check names it
+  * Updating from v0.1.0 or later needs no game reset
+  * Initial mod support; see docs/mods.md
+  * An interplanetary attack's jets need carriers, which go with them
+  * An interplanetary attack counts the attacker's morale and HeadQuarters
+  * A pirate raid that takes nothing grants its faction no land and gives no
+    chance of another raid that turn
   * The World Report can be read in the game, from (7) on the opening menu
   * Replying to local mail asks whether it goes to everyone the message went
     to, the author only, or chosen realms
-  * Initial mod support; see docs/mods.md
-  * A pirate raid that takes nothing grants its faction no land and gives no
-    chance of another raid that turn
-  * Play is refused before a scheduled Game Start Date
-  * A realm never played is removed only once the game is over three days old
-  * An interplanetary attack's jets need carriers, which go with them
   * InterPlanetary "Attacks Away" lists the group and individual attacks
     still in flight, with how long each has been gone
-  * A board marked RELAY in ibnodes.dat is shown to players only in Travel
-    Times, and refuses new realms
-  * Line breaks around prompts, Paused bars and the lottery match the original
-  * The BBS Coordinator can no longer call off an attack party
+  * Every realm on a board reads the losses and regions taken in an individual
+    interplanetary attack, on both the attacking and the defending planet
+  * The System menu's Terrorist Ops lists the interplanetary terror ops the
+    rest of the planet sent or suffered
+  * The Event Log and Terrorist Ops items show how many entries are waiting
+  * The InterBBS Scores planet rankings name the planets that have no realms
   * New preference Show Waste Decon Prompt (on); turned off, waste no longer
     stops Auto-Pay Maintenance
+  * Line breaks around prompts, Paused bars and the lottery match the original
+  * The BBS Coordinator can no longer call off an attack party
+  * Play is refused before a scheduled Game Start Date
+  * A realm never played is removed only once the game is over three days old
+  * A lost strike result, trade fill or trade receipt is sent again, up to
+    twice
+  * Fixed several ways an inter-BBS packet could be lost with nothing logged
+  * A packet in transit across a league reset is no longer applied to the new
+    game
+  * Forces sent to a board that holds the packet for its rules are not
+    returned as lost while it is held
+  * Fixed a packet being applied under a board's name when its node number
+    belonged to a different board
+  * A board marked RELAY in ibnodes.dat is shown to players only in Travel
+    Times, and refuses new realms
+  * A roster key that does not read as a key now refuses that board's packets
+    instead of leaving them unchecked, and -league-check names it
+  * A file attach whose header leaves zone or point at 0 is no longer passed
+    over
+  * An inbound packet, bundle or stored message over its size limit is set
+    aside without being read into memory
 
 2026-11-11 (v0.2.9)
   * Updating from v0.1.0 or later needs no game reset

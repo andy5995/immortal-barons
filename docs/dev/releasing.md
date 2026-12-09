@@ -15,9 +15,9 @@ League Coordinator's minimum-version gate.
      sysop, command-line and packaging entries come last.
    - **Fold** entries that describe one change, and delete any entry that fixes
      something added in the same cycle — nobody upgrading ever saw the bug.
-   - **Shorten** to the one-line rule: no entry wraps, no second person, no
-     explanation of how a feature plays, no clause saying what BRE does. If a
-     change will not fit on one line, ask before writing a longer one.
+   - **Shorten**: one line of 79 columns is the goal, two (the second indented
+     four spaces) is acceptable; cut words before wrapping. No second person,
+     no explanation of how a feature plays, no clause saying what BRE does.
 
    Expect this to be substantial: the v0.0.6 pass cut 71 wrapped entries to 69
    single lines.
