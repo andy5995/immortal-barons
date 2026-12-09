@@ -136,17 +136,21 @@ HQ is an `int32` at empire record `+0x26b`, holding percent complete.
   19 turns after the purchase.
 - **A tank's strength depends on which resolver is fighting**, where a trooper
   is `0.5` and a jet/turret is `1.0`:
-  - the **interplanetary invasion** resolver uses `1.5 + HQ/100` (`0x40241`,
+  - the **interplanetary invasion** resolver uses `1.5 + HQ/100` for the
+    DEFENDER's tanks (`0x40241`,
     `0x4043D` — the float constants decode exactly to 1.5, 100.0, 0.5, 175.0,
     2.0): in whole troopers **3 at HQ 0, 4 at 50, 5 at 100**
     (`remoteTankStrength`);
   - the **same-planet** regular attack uses `1.75 + HQ/200` (`resolve_regular_attack
     +0xadb`..`+0xaff` and `+0xbea`..`+0xc0e`: HQ ÷ Real48 200, + Real48 1.75):
-    **3.5 at HQ 0, 4.5 at 100** (`tankStrength`).
+    **3.5 at HQ 0, 4.5 at 100** (`tankStrength`), for both sides.
+
+  An invading tank is a flat 4 troopers: the invasion's offense builder reads
+  neither the sender's HQ nor its morale (#404).
 
   `breins.txt` calls a tank "about the equivalent of four Troopers", which both
   curves pass through. IB used 4 rising to 8 until 2026-07-30.
-- The invasion expression scales the whole sum by `0.5 + morale/175` and
+- The invasion's defense expression scales the whole sum by `0.5 + morale/175` and
   divides by 2 (`0x402D6`,`0x404D2`); a same-planet attack uses
   `morale × 0.6 + 50` (`0x0F37B`). IB implements each on its own path —
   `remoteMoraleFactor` for an arriving strike, `moraleFactor` locally.
@@ -4849,8 +4853,8 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   `resolve_received_invasion` (`BRE.OVR 0x040012`):
 
   ```
-  A0 = attacker offense (troopers, jets, tanks + morale) x the strength column
-  B0 = defender defense (troopers, turrets, tanks; tanks x HQ%/100 + 1.5)
+  A0 = attacker offense (troopers, jets, tanks; no morale or HQ) x the strength column
+  B0 = defender defense (troopers, turrets, tanks; tanks x HQ%/100 + 1.5) x morale
   C0 = defender's jets
   L  = attacker's bombers, summed over all 25 contributor slots
   f  = the retreat share above, as a survival fraction (0.92 / 0.85 / 0.80)
