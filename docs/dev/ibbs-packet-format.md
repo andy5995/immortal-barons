@@ -147,7 +147,18 @@ Every ZIP member CRC must pass before any entry is published. Readers reject:
 - unsafe paths
 - unsupported versions
 - more than 10,000 entries
-- more than 256 MiB expanded data
+- more than 64 MiB expanded data, or a member over 32 MiB
+
+**Size limits (#340).** Every inbound file is read whole and then decoded, so
+each read is capped before it starts: 32 MiB for a packet, 80 MiB for a
+transport bundle (told apart by its first bytes, so a packet is never read past
+its own cap), and 1 MiB for a stored message. A file over its cap is handled
+like one that fails to parse: set aside from the game's inbound, named in the
+warnings in the mailer's. A board does not number or send a packet over the
+cap, and the two packets that could reach it are held below it where they are
+made: a game's mods may hold 4 MiB of files together, which a reset carries,
+and the league bulletins 16 MiB. Real traffic is a few kilobytes. The limits
+are in `internal/store/limits.go`.
 
 Each manifest entry supplies transport state for the packet member at the
 same ZIP order position; it does not repeat the member name. A member is decoded as

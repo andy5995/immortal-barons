@@ -73,7 +73,7 @@ func unwrapGameInbound(dataDir string, wait bool) (Result, error) {
 	}
 	for _, path := range bundles {
 		name := filepath.Base(path)
-		data, err := os.ReadFile(path)
+		data, err := store.ReadInboundFile(path)
 		if os.IsNotExist(err) {
 			continue // a resumed receipt above has just finished it
 		}

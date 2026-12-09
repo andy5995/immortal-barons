@@ -50,6 +50,12 @@ const (
 	// world, and one carried in a league's reset order.
 	MaxModFileSize = 256 << 10
 	MaxModFiles    = 64
+
+	// MaxModSetSize caps the files of every mod a game lists, together. A
+	// league reset carries them all in one packet, and a packet is refused
+	// past store.MaxPacketSize; JSON can write one byte as six ("<" is
+	// \u003c), so this leaves room for the worst case (#340).
+	MaxModSetSize = 4 << 20
 )
 
 // The limits as the code reads them, so a test can lower one.

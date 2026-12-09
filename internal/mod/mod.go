@@ -743,6 +743,16 @@ func Resolve(dataDir string, names []string, options map[string]map[string]int64
 	if err != nil {
 		return nil, nil, err
 	}
+	total := 0
+	for _, ref := range refs {
+		for name, data := range ref.Files {
+			total += len(name) + len(data)
+		}
+	}
+	if total > MaxModSetSize {
+		return nil, nil, fmt.Errorf("mods %s: %d bytes of files together; a game's mods may hold at most %d, since a league reset carries them all",
+			strings.Join(names, ", "), total, MaxModSetSize)
+	}
 	return r, refs, nil
 }
 

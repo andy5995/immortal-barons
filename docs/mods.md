@@ -627,7 +627,9 @@ machine has cores, up to four). The limits are these:
 - **Steps.** A call, or the top level of the file, may run at most 1,000,000
   steps, as before.
 - **Files.** A file in a mod may hold at most 262,144 bytes, and a mod at most
-  64 files. This includes a mod that arrives in a league's reset order. A link
+  64 files. This includes a mod that arrives in a league's reset order. The
+  mods a game lists may hold at most 4 MiB of files together, since a league
+  reset carries them all in one packet. A link
   in a mod folder must lead to a regular file inside the folder, and a file with
   more than one hard link is refused.
 

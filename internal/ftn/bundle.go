@@ -20,7 +20,7 @@ const (
 	bundleFormat         = 1
 	bundleManifestName   = "manifest.json"
 	bundleMaxEntries     = 10000
-	bundleMaxDecodedSize = 256 << 20
+	bundleMaxDecodedSize = store.MaxBundleSize
 )
 
 var errBundleTooLarge = errors.New("transport bundle is full")
@@ -176,6 +176,9 @@ func readTransport(data []byte, _ string) (bundleManifest, []transportEntry, err
 		files[file.Name] = file
 		if file.Name != bundleManifestName {
 			packetFiles = append(packetFiles, file)
+		}
+		if file.UncompressedSize64 > store.MaxPacketSize {
+			return bundleManifest{}, nil, fmt.Errorf("bundle member %q expands beyond the %d bytes a packet may hold", file.Name, store.MaxPacketSize)
 		}
 		total += file.UncompressedSize64
 		if total > bundleMaxDecodedSize {

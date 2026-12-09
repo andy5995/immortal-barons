@@ -766,7 +766,8 @@ game. `-league-config` is for pushing a change out immediately.
 
 Bulletins the whole league reads are yours to write. Put them in
 `data/bull/league` on your own board, one file per bulletin, `.txt` or `.ans`
-and up to 64 KB each. The first line of each file is the title players see.
+and up to 64 KB each, 16 MB in all. A file over either limit is not sent. The
+first line of each file is the title players see.
 
 Every `-planetary` run sends the whole folder to every board, signed with your
 Coordinator key. The other sysops do nothing: on their own next `-planetary`

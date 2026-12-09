@@ -48,6 +48,11 @@ const Root = "bull"
 // at the source rather than pushed through the transport.
 const MaxSize = 64 * 1024
 
+// MaxSetSize caps a league's bulletins together: the Coordinator sends the
+// whole set in one packet, written as base64, which a board refuses past
+// store.MaxPacketSize (#340).
+const MaxSetSize = 16 << 20
+
 // Dir is the on-disk directory for one scope.
 func Dir(dataDir string, scope Scope) string {
 	return filepath.Join(dataDir, Root, string(scope))

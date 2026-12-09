@@ -195,7 +195,9 @@ mods are read, applied, checked or sent.
     `TestScriptSurfaceIsPinned` fails when the predeclared names or Starlark's
     own universe gain one.
   - **Mod files**: at most `MaxModFileSize` (256 KiB) each and `MaxModFiles`
-    (64), on the folder reader, a saved copy and a league order alike
+    (64), and `MaxModSetSize` (4 MiB) for every mod a game lists, together
+    (`Resolve`), which keeps a league reset under `store.MaxPacketSize`;
+    the first two apply on the folder reader, a saved copy and a league order alike
     (`checkFileSet`). The folder reader follows a link only to a regular file
     inside the mod folder, opens it with `O_NOFOLLOW`, checks the file it
     opened (`Fstat`: regular, size, link count) and reads through a limit;

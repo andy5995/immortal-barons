@@ -63,14 +63,16 @@ func receivesLeagueBulletins(w *game.World) bool {
 }
 
 // readBulletins loads one scope's bulletins with their contents. A file past
-// bulletin.MaxSize is skipped rather than carried: on the Coordinator's board
-// this set is copied into a packet bound for every other board.
+// bulletin.MaxSize, or one that would take the set past bulletin.MaxSetSize, is
+// skipped rather than carried: on the Coordinator's board this set is copied
+// into a packet bound for every other board.
 func readBulletins(dataDir string, scope bulletin.Scope) ([]game.BulletinFile, error) {
 	listed, err := bulletin.List(dataDir, scope)
 	if err != nil {
 		return nil, err
 	}
 	var out []game.BulletinFile
+	total := 0
 	for _, b := range listed {
 		data, err := os.ReadFile(b.Path)
 		if err != nil {
@@ -79,9 +81,10 @@ func readBulletins(dataDir string, scope bulletin.Scope) ([]game.BulletinFile, e
 			}
 			return nil, err
 		}
-		if len(data) > bulletin.MaxSize {
+		if len(data) > bulletin.MaxSize || total+len(data) > bulletin.MaxSetSize {
 			continue
 		}
+		total += len(data)
 		out = append(out, game.BulletinFile{Name: b.Name, Title: b.Title, Data: data})
 	}
 	return out, nil

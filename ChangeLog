@@ -11,6 +11,8 @@ Immortal Barons ChangeLog
   * The InterBBS Scores planet rankings name the planets that have no realms
   * A file-attach envelope is matched by its INTL, FMPT and TOPT lines, so one
     whose header leaves zone or point at 0 is no longer passed over
+  * An inbound packet, bundle or stored message over its size limit is set
+    aside without being read into memory
   * Fixed several ways an inter-BBS packet could be lost with nothing logged
   * A lost strike result, trade fill or trade receipt is sent again, up to
     twice

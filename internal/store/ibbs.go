@@ -410,6 +410,7 @@ func viaHop(to, hop string) string {
 // makes a packet's number and contents final before any copy of it leaves; see
 // World.SealOutbox. Every path that sends goes through here.
 func SendOutbox(w *game.World, dir string, verbose bool, save func() error) (int, error) {
+	dropOversized(w)
 	w.StampOutbox()
 	w.SealOutbox()
 	if err := save(); err != nil {
@@ -420,6 +421,33 @@ func SendOutbox(w *game.World, dir string, verbose bool, save func() error) (int
 		return sent, err
 	}
 	return sent, save()
+}
+
+// stampRoom is what numbering and signing may add to a packet: a few hundred
+// bytes in fact, so a packet under MaxPacketSize less this stays under it.
+const stampRoom = 64 << 10
+
+// dropOversized takes out of the outbox, before StampOutbox numbers them, the
+// packets every board would refuse for their size (#340). The sizes their
+// producers are held to (mod.MaxModSetSize, bulletin.MaxSetSize) keep this
+// from happening; it is here so a packet that gets past them anyway costs no
+// sequence number and is named to the sysop.
+func dropOversized(w *game.World) {
+	kept := w.Outbox[:0]
+	for _, p := range w.Outbox {
+		if data, err := json.MarshalIndent(p, "", "  "); err == nil && len(data) > MaxPacketSize-stampRoom {
+			to := p.ToBoard
+			if to == "" {
+				to = "every board"
+			}
+			w.SysopNotices = append(w.SysopNotices, fmt.Sprintf(
+				"A packet for %s was not sent: it is %d bytes, and a board reads at most %d.",
+				to, len(data), MaxPacketSize))
+			continue
+		}
+		kept = append(kept, p)
+	}
+	w.Outbox = kept
 }
 
 // packetFilename gives private game directories a canonical, stable name.
@@ -720,7 +748,7 @@ func ReadInbound(w *game.World, dir string, verbose bool) (InboundResult, error)
 			continue
 		}
 		path := filepath.Join(dir, e.Name())
-		data, err := os.ReadFile(path)
+		data, err := ReadInboundFile(path)
 		if err != nil {
 			if os.IsNotExist(err) {
 				continue // the file was removed or renamed after ReadDir listed it

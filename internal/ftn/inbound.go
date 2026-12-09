@@ -119,7 +119,7 @@ func runIn(dataDir string, wait bool) (Result, error) {
 		if referenced[cleanAbsolute(path)] {
 			continue
 		}
-		data, err := os.ReadFile(path)
+		data, err := store.ReadInboundFile(path)
 		if err != nil {
 			result.Warnings = append(result.Warnings, fmt.Sprintf("%s: %v", entry.Name(), err))
 			continue
@@ -243,7 +243,7 @@ func envelopeReferenced(transport Config) map[string]bool {
 			if entry.IsDir() || !strings.EqualFold(filepath.Ext(entry.Name()), ".msg") {
 				continue
 			}
-			data, err := os.ReadFile(filepath.Join(dir, entry.Name()))
+			data, err := store.ReadCapped(filepath.Join(dir, entry.Name()), maxStoredMessage)
 			if err != nil || len(data) < type2HeaderSize {
 				continue
 			}
@@ -311,6 +311,10 @@ func scanStoredAttaches(transport Config, local Address, nodes []game.LeagueNode
 	return out, referenced, skipped, nil
 }
 
+// maxStoredMessage caps a stored message read from the netmail directory: one
+// is a header and a few kludge lines (#340).
+const maxStoredMessage = 1 << 20
+
 // misaddressed is parseStoredAttach's refusal of an IB attach addressed to
 // another board, kept apart so the run can name it beside the packet it
 // strands (#389).
@@ -324,7 +328,7 @@ func (m misaddressed) Error() string {
 }
 
 func parseStoredAttach(path string, inboundDirs []string, local Address) (storedAttach, bool, error) {
-	data, err := os.ReadFile(path)
+	data, err := store.ReadCapped(path, maxStoredMessage)
 	if err != nil {
 		return storedAttach{}, false, err
 	}
@@ -357,7 +361,7 @@ func parseStoredAttach(path string, inboundDirs []string, local Address) (stored
 // is a bundle found in the game's own inbound: no FTN hop is taken from it, and
 // it may have come by either delivery, since no envelope was matched to it.
 func ingestTransportFile(root string, board game.Config, dataDir string, transport Config, world *game.World, nodes []game.LeagueNode, origin Address, source, envelope, via string, sender Address, forward bool, result *Result) error {
-	raw, err := os.ReadFile(source)
+	raw, err := store.ReadInboundFile(source)
 	if err != nil {
 		return err
 	}
