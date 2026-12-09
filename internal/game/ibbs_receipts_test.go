@@ -294,3 +294,56 @@ func TestAStrikeHeldForItsRulesetStaysOut(t *testing.T) {
 		t.Errorf("recovered on day %d, want the backstop, well after the 3-day wait", d)
 	}
 }
+
+// A packet that arrived behind a later one from its board was written before
+// that one, so it says nothing about whether the board is still sending. Its
+// answer is older but still true (#393).
+func TestALatePacketsAnswerCountsButNotItsTiming(t *testing.T) {
+	w := awaiting(10, 11)
+	w.noteReceipts(receipt(10), true)
+	if _, ok := w.Awaiting["B"][10]; ok {
+		t.Error("a late packet's answer did not confirm packet 10")
+	}
+	if a := w.Awaiting["B"][11]; a.Heard || a.Lost {
+		t.Errorf("packet 11 after a late packet: %+v, want neither heard nor lost", a)
+	}
+	// Unconfirmed past ReceiptAge, with nothing but the late packet heard: the
+	// silent-link notice covers it, so no notice of its own.
+	w.PlanResends(time.Now().Add(ReceiptAge + time.Hour))
+	if len(w.Awaiting) != 0 || len(w.SysopNotices) != 0 {
+		t.Errorf("Awaiting %v, notices %q; want packet 11 let go without a notice", w.Awaiting, w.SysopNotices)
+	}
+}
+
+// An answer longer than any board writes is not read. Read, it could confirm
+// or condemn packets wholesale, and one naming a number past this board's own
+// would restart its packet counts (noteRestored).
+func TestAnOversizedAnswerIsNotRead(t *testing.T) {
+	numbers := func(n int) []uint64 {
+		s := make([]uint64, n)
+		for i := range s {
+			s[i] = uint64(i + 1)
+		}
+		return s
+	}
+	w := awaiting(10, 11)
+	old := Recorded(time.Now().Add(-time.Hour))
+	a := w.Awaiting["B"][10]
+	a.Sent = old
+	w.Awaiting["B"][10] = a
+	big := numbers(2*maxAsks + 1) // names 10, 11, and numbers past OutSeq
+	w.noteReceipts(receipt(big...), false)
+	w.noteReceipts(Packet{FromBoard: "B", ToBoard: "A", Holding: map[string][]uint64{"A": big}}, false)
+	if len(w.Awaiting["B"]) != 2 || w.Awaiting["B"][10].Sent != old {
+		t.Errorf("an oversized answer was read: Awaiting %v", w.Awaiting["B"])
+	}
+	if w.OutSeq != 11 || w.LedgerRestart != "" {
+		t.Errorf("an oversized answer restarted the counts: OutSeq %d, %q", w.OutSeq, w.LedgerRestart)
+	}
+	// The longest answer a board writes is still read.
+	w.OutSeq = 2 * maxAsks
+	w.noteReceipts(receipt(numbers(2*maxAsks)...), false)
+	if len(w.Awaiting["B"]) != 0 {
+		t.Errorf("an answer of %d numbers was not read: Awaiting %v", 2*maxAsks, w.Awaiting["B"])
+	}
+}
