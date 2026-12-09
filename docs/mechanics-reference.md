@@ -5283,9 +5283,8 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   IB also reports a batch the way the original does — one line carrying the count rather than one line
   per agent, which is what `ipreport.dat`'s `MULTI_`/`SINGLE_` template pair is
   for ("... %N times!"). Until this landed, IB ignored the operation and
-  destroyed random units whichever of the nine was sent; a packet from a board
-  that predates the dispatch still gets that blanket effect
-  (`TerrorUnitLossDenom`), since it names no operation.
+  destroyed random units whichever of the nine was sent. An op that names none
+  of the nine has no effect.
 
   **A terror op is reported on the two recaps and posts no news — BINARY-VERIFIED
   (#285).** Neither the received-op resolver (`BRE.OVR` 0x04a96b) nor the

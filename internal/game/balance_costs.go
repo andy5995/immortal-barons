@@ -599,11 +599,6 @@ const (
 	// which a realm of a million people reaches on every hit.
 	IPMissileRegionCap = 32000
 	IPMissilePeopleCap = IPMissileRegionCap * PopBREUnitScale
-	// TerrorUnitLossDenom is what a terror op takes when the packet does not say
-	// WHICH operation it was — a strike written by a board old enough to predate
-	// the per-op dispatch. It removes 1/N of one random unit type per agent, the
-	// blanket effect every op used to get. See TerrorOpLosses for the real ones.
-	TerrorUnitLossDenom = 7
 	// The two morale/support operations scale the stat rather than taking a
 	// percentage band off it. BINARY-VERIFIED (resolve_received_covert_operation,
 	// BRE.OVR 0x04a96b): Demoralize Forces multiplies military morale by 6/7 at

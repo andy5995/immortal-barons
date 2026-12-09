@@ -153,8 +153,11 @@ func (w *World) resolveRemoteTerror(t RemoteTerror) AttackResult {
 		res.Outcome = OutcomeProtected
 		return res
 	}
-	if t.Op == 0 {
-		return w.resolveLegacyTerror(t, target, res)
+	// Every board this one reads names its operation (operations got their own
+	// codes before protocol 8); one that names none, or one past the last, has
+	// no effect.
+	if t.Op < TerrorOpSpy || t.Op > TerrorOpSabotageHQ {
+		return res
 	}
 	defense := w.covertStrength(target, false)
 	// Each committed agent lands once, and what it does depends on the operation
@@ -289,28 +292,6 @@ func (w *World) terrorAgentLands(attack, defense int) bool {
 // as the original rounds it.
 func roundedRoot(n int) int {
 	return int(math.Round(math.Sqrt(float64(n))))
-}
-
-// resolveLegacyTerror is the blanket effect every terror op had before the nine
-// were separated: a fraction of one randomly chosen unit type per agent. It is
-// reached only by a packet from a board too old to name its operation.
-func (w *World) resolveLegacyTerror(t RemoteTerror, target *Empire, res AttackResult) AttackResult {
-	fields := []*int{&target.Troopers, &target.Jets, &target.Turrets, &target.Tanks, &target.Bombers, &target.Carriers}
-	destroyed := 0
-	for i := 0; i < t.Agents; i++ {
-		f := fields[w.rng.Intn(len(fields))]
-		loss := *f / TerrorUnitLossDenom
-		*f -= loss
-		destroyed += loss
-	}
-	if destroyed == 0 {
-		target.addEvent(say("Terrorists struck but destroyed nothing."))
-		return res
-	}
-	target.addEvent(say("Terrorists destroyed {n} of your forces!", "n", comma(destroyed)))
-	res.LandTaken = destroyed
-	res.Won = true
-	return res
 }
 
 // applyTerrorOp lands one agent's operation on target and reports whether it
