@@ -178,3 +178,39 @@ func TestIPScoresBracketProtectedRanks(t *testing.T) {
 		}
 	}
 }
+
+// A planet with no realms, or not heard from yet, is named unranked under the
+// planet views' table and is absent from the player views; a relay is shown in
+// neither (#403).
+func TestIPScoresListPlanetsWithNoRealms(t *testing.T) {
+	w := newWorld()
+	w.With(func() {
+		w.Config.IBBS, w.Config.BoardID = true, "Home BBS"
+		w.Empires = nil
+		w.LeagueNodes = []game.LeagueNode{{Number: 1, Name: "Hub BBS", Relay: true}, {Number: 2, Name: "Home BBS"},
+			{Number: 3, Name: "Busy BBS"}, {Number: 4, Name: "Empty BBS"}, {Number: 5, Name: "Silent BBS"}}
+		w.ImportBoard(game.RemoteBoard{BoardID: "Busy BBS", Scores: []game.RemoteScore{{Empire: "Rome", Land: 50, NetWorth: 900, Score: 300}}})
+		w.ImportBoard(game.RemoteBoard{BoardID: "Empty BBS"})
+		w.ImportBoard(game.RemoteBoard{BoardID: "Hub BBS"})
+	})
+	render := func(kind ipRankKind) string {
+		f := &fakeSession{}
+		renderIPScoreRank(f, Term{UTF8: true}, ipScoreRows(w), kind)
+		return stripANSI(f.out.String())
+	}
+	planets := render(ipRankPlanetScore)
+	if !strings.Contains(planets, "(  1) Busy BBS") || strings.Contains(planets, "(  2)") {
+		t.Errorf("only Busy BBS should be ranked:\n%s", planets)
+	}
+	_, below, _ := strings.Cut(planets, "Terraforming not yet complete:")
+	if !strings.Contains(below, "Empty BBS, Home BBS, Silent BBS") {
+		t.Errorf("the planets with no realms are not named under the table:\n%s", planets)
+	}
+	if strings.Contains(planets, "Hub BBS") {
+		t.Errorf("the planet view shows the relay:\n%s", planets)
+	}
+	players := render(ipRankPlayerScore)
+	if !strings.Contains(players, "Rome") || strings.Contains(players, "Empty BBS") || strings.Contains(players, "Home BBS") {
+		t.Errorf("the player view should hold Rome alone:\n%s", players)
+	}
+}

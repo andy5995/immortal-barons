@@ -26,7 +26,7 @@ const (
 )
 
 type ipScoreRow struct {
-	name            string
+	name            string // empty for a planet that has no realms (#403)
 	planet          string // empty for planet views
 	score, nw, land int
 	protected       bool // under New Realm Protection: its rank wears brackets, as scoreID's letter does
@@ -43,6 +43,10 @@ func ipScoreRows(w *ctx) []ipScoreRow {
 
 // ipScoreRowsLocked is ipScoreRows for a caller already inside w.Read, so it
 // can gather the rows and anything else from the same read.
+//
+// A planet that has no realms, or has sent no scores yet, gets one row with no
+// name, so the planet rankings can name it under the table, unranked, and the
+// player rankings leave it out (#403). A relay is left out either way.
 func ipScoreRowsLocked(w *ctx) []ipScoreRow {
 	var rows []ipScoreRow
 	for _, b := range w.RemoteBoards {
@@ -76,7 +80,27 @@ func ipScoreRowsLocked(w *ctx) []ipScoreRow {
 			})
 		}
 	}
+	listed := map[string]bool{}
+	for _, r := range rows {
+		listed[r.planet] = true
+	}
+	for _, p := range w.AllPlanets() {
+		if !listed[p.Name] && !p.Relay && !w.IsRelay(p.Name) {
+			rows = append(rows, ipScoreRow{planet: p.Name})
+		}
+	}
 	return rows
+}
+
+// noScores reports whether rows hold nothing but this board's own empty row:
+// no realm anywhere, and no other planet known.
+func noScores(rows []ipScoreRow, own string) bool {
+	for _, r := range rows {
+		if r.name != "" || r.planet != own {
+			return false
+		}
+	}
+	return true
 }
 
 // interbbsScores opens BRE's IP Scores submenu: eight ranking views (four
@@ -84,7 +108,7 @@ func ipScoreRowsLocked(w *ctx) []ipScoreRow {
 // BRE (docs/dev/bre-screens.md, "InterBBS Scores").
 func interbbsScores(s session.Session, w *ctx) Result {
 	rows := ipScoreRows(w)
-	if len(rows) == 0 {
+	if noScores(rows, w.Config.BoardID) {
 		ok(s, "No inter-BBS scores have been imported yet.")
 		return Stay
 	}
@@ -165,6 +189,7 @@ func ipScoreViewName(s session.Session, kind ipRankKind) string {
 
 type planetAgg struct {
 	name            string
+	realms          int
 	score, nw, land int
 	protected       bool // every realm on it is under New Realm Protection
 }
@@ -223,6 +248,7 @@ func renderIPScoreRank(s session.Session, term Term, rows []ipScoreRow, kind ipR
 		})
 	}
 	isPlanet := kind <= ipRankPlanetDensity
+	var empty []string // planets with no realms, named under the table unranked (#403)
 	var viewRows []struct {
 		name, planet string
 		val          int
@@ -236,6 +262,10 @@ func renderIPScoreRank(s session.Session, term Term, rows []ipScoreRow, kind ipR
 				a = &planetAgg{name: r.planet, protected: true}
 				agg[r.planet] = a
 			}
+			if r.name == "" {
+				continue // the empty row that keeps a planet with no realms listed
+			}
+			a.realms++
 			a.protected = a.protected && r.protected
 			a.score += r.score
 			a.nw += r.nw
@@ -243,8 +273,13 @@ func renderIPScoreRank(s session.Session, term Term, rows []ipScoreRow, kind ipR
 		}
 		var list []planetAgg
 		for _, a := range agg {
+			if a.realms == 0 {
+				empty = append(empty, a.name)
+				continue
+			}
 			list = append(list, *a)
 		}
+		sort.Strings(empty)
 		// Re-sort the aggregated list using the same comparator.
 		switch kind {
 		case ipRankPlanetScore:
@@ -293,6 +328,9 @@ func renderIPScoreRank(s session.Session, term Term, rows []ipScoreRow, kind ipR
 		}
 	} else {
 		for _, r := range rows {
+			if r.name == "" {
+				continue
+			}
 			val := metricValue(kind, r.score, r.nw, r.land)
 			viewRows = append(viewRows, struct {
 				name, planet string
@@ -350,6 +388,10 @@ func renderIPScoreRank(s session.Session, term Term, rows []ipScoreRow, kind ipR
 		}
 	}
 	fmt.Fprintf(s, "%s%s%s\n", ansi.FgBrightBlack, rule, ansi.Reset)
+	if len(empty) > 0 {
+		fmt.Fprintf(s, "%s%s%s\n%s%s%s\n", ansi.FgWhite, tr(s, "Terraforming not yet complete:"), ansi.Reset,
+			ansi.FgBrightWhite, WrapIndented(strings.Join(empty, ", "), "  "), ansi.Reset)
+	}
 }
 
 func metricValue(kind ipRankKind, score, nw, land int) int {

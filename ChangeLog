@@ -8,6 +8,7 @@ Immortal Barons ChangeLog
     game
   * A League Coordinator reset or freeze that arrives late is carried out
     instead of set aside
+  * The InterBBS Scores planet rankings name the planets that have no realms
   * Fixed several ways an inter-BBS packet could be lost with nothing logged
   * A lost strike result, trade fill or trade receipt is sent again, up to
     twice

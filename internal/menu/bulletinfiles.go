@@ -315,7 +315,9 @@ func writePlanetsBulletin(s session.Session, w *ctx) {
 	w.Read(func() {
 		players := map[string][]string{}
 		for _, r := range ipScoreRowsLocked(w) {
-			players[r.planet] = append(players[r.planet], r.name)
+			if r.name != "" {
+				players[r.planet] = append(players[r.planet], r.name)
+			}
 		}
 		heard := map[string]bool{w.Config.BoardID: true}
 		for _, b := range w.RemoteBoards {
