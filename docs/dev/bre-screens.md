@@ -610,6 +610,11 @@ exact point agents go from 0 to nonzero (eots, shsbbs, bre-9-eots), and it shows
 even with the "Visit Covert Menu" preference set to No, so the preference gates
 only the per-turn step.
 
+**IB adds `(O) Terrorist Ops`** in an inter-BBS game (#384): the terror ops the
+rest of the planet sent, or had sent against it, which the original tells only
+to the two realms in each. It carries the number waiting as `(n)`, as Join
+Group Attack does.
+
 ---
 
 ## Set Industries (System Menu → 1)

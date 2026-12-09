@@ -1,6 +1,7 @@
 package game
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -79,5 +80,81 @@ func TestEventsAreBounded(t *testing.T) {
 	}
 	if len(e.Events) != MaxEvents || e.Events[0].Text != "event 5" {
 		t.Errorf("%d events, the oldest %q; want %d from event 5", len(e.Events), e.Events[0].Text, MaxEvents)
+	}
+}
+
+// A terror op is told to the rest of both planets apart from the events, for
+// the System menu's Terrorist Ops item; the realms in it read their own report
+// and not this one (#384). The target's neighbors learn the sender only when
+// agents were caught, which is all the target learns.
+func TestBystandersReadATerrorOpApartFromTheirEvents(t *testing.T) {
+	unnamed := 0
+	for i := int64(0); i < 12; i++ {
+		seed, security := i%6+1, 1_000
+		if i >= 6 {
+			security = 0 // nothing to catch an agent with
+		}
+		cfgA := DefaultConfig()
+		cfgA.BoardID = "boardA"
+		wA := NewWorldSeed(cfgA, seed)
+		sender := wA.AddHuman("att", "Attacker")
+		sender.Agents = 50
+		friend := wA.AddHuman("friend", "Friend")
+
+		cfgB := DefaultConfig()
+		cfgB.BoardID = "boardB"
+		wB := NewWorldSeed(cfgB, seed)
+		target := wB.AddHuman("victim", "Victim")
+		target.Protection, target.Morale, target.Agents = 0, 100, security
+		neighbor := wB.AddHuman("neighbor", "Neighbor")
+
+		if _, err := wA.SendTerror(sender, "boardB", "Victim", 6, TerrorOpDemoralize); err != nil {
+			t.Fatalf("SendTerror: %v", err)
+		}
+		friendEvents, neighborEvents := len(friend.Events), len(neighbor.Events)
+		reply := wB.receive(wA.Outbox[0])
+		wA.receive(reply)
+		res := reply.Results[0]
+		if res.Caught == 0 {
+			unnamed++
+		}
+
+		if len(target.TerrorReports) != 0 || len(sender.TerrorReports) != 0 {
+			t.Errorf("seed %d: a realm in the op was given the bystanders' report", seed)
+		}
+		if len(friend.Events) != friendEvents || len(neighbor.Events) != neighborEvents {
+			t.Errorf("seed %d: the bystanders' report went into the event log", seed)
+		}
+		if len(neighbor.TerrorReports) != 1 || len(friend.TerrorReports) != 1 {
+			t.Fatalf("seed %d: neighbor has %d reports, friend %d; want 1 each",
+				seed, len(neighbor.TerrorReports), len(friend.TerrorReports))
+		}
+		there := neighbor.TerrorReports[0].Text
+		if !strings.Contains(there, "against Victim") || strings.Contains(there, "Attacker") != (res.Caught > 0) {
+			t.Errorf("seed %d (caught %d): the target's neighbor read %q", seed, res.Caught, there)
+		}
+		home := friend.TerrorReports[0].Text
+		want := fmt.Sprintf("%d agents got through.", res.Hit)
+		if res.Hit == 1 {
+			want = "1 agent got through."
+		}
+		if !strings.Contains(home, "by Attacker against Victim of boardB") || !strings.Contains(home, want) {
+			t.Errorf("seed %d: the sender's planet read %q, want it to say %q", seed, home, want)
+		}
+	}
+	if unnamed == 0 {
+		t.Error("no op went uncaught, so the unnamed sender was never checked")
+	}
+}
+
+// A realm that never reads its reports keeps only the newest MaxTerrorReports.
+func TestTerrorReportsAreBounded(t *testing.T) {
+	w := NewWorldSeed(DefaultConfig(), 1)
+	e := w.AddHuman("reader", "Reader")
+	for i := 0; i < MaxTerrorReports+5; i++ {
+		w.tellTerrorBystanders(say("report {n}", "n", i), func(*Empire) bool { return false })
+	}
+	if len(e.TerrorReports) != MaxTerrorReports || e.TerrorReports[0].Text != "report 5" {
+		t.Errorf("%d reports, the oldest %q; want %d from report 5", len(e.TerrorReports), e.TerrorReports[0].Text, MaxTerrorReports)
 	}
 }

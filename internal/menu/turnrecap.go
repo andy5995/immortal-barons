@@ -133,11 +133,7 @@ func showTurnEvents(s session.Session, w *ctx) bool {
 		// event appended right after this clear still shows (takeSessionNews's
 		// shrink-reset alone couldn't tell it from part of the cleared backlog).
 		w.seenEvents, w.seenEventsSet = 0, true
-		for _, e := range w.World.Empires {
-			if e.Name != "" {
-				realmNames = append(realmNames, e.Name)
-			}
-		}
+		realmNames = recapRealmNames(w)
 	})
 	if lost != nil {
 		// Worded here rather than filed as an event, so the date reads on this
@@ -152,10 +148,30 @@ func showTurnEvents(s session.Session, w *ctx) bool {
 	if len(events) == 0 {
 		return false
 	}
+	showEventList(s, tr(s, "Since your last play, this has happened:"), events, realmNames)
+	return true
+}
+
+// recapRealmNames is every realm's name, for showEventList to highlight. Must
+// run under the world lock.
+func recapRealmNames(w *ctx) []string {
+	var names []string
+	for _, e := range w.World.Empires {
+		if e.Name != "" {
+			names = append(names, e.Name)
+		}
+	}
+	return names
+}
+
+// showEventList draws events under heading the way the recap does, a page at a
+// time. The Terrorist Ops item draws its reports with it too, so they read as
+// the events do.
+func showEventList(s session.Session, heading string, events []game.Event, realmNames []string) {
 	// Realm names and treaty types paint bright-cyan, BRE's color for both in
 	// this recap (docs/dev/bre-screens.md, "Since your last play" capture).
 	recapTokens := append(realmNames, game.TreatyTypes...)
-	fmt.Fprintf(s, "\n%s%s%s\n\n", ansi.FgWhite, tr(s, "Since your last play, this has happened:"), ansi.Reset)
+	fmt.Fprintf(s, "\n%s%s%s\n\n", ansi.FgWhite, heading, ansi.Reset)
 	rows := recapHeaderRows
 	for i, ev := range countRepeats(events) {
 		text := ev.Render(sessionLang(s), sessionZone(s))
@@ -173,7 +189,34 @@ func showTurnEvents(s session.Session, w *ctx) bool {
 		fmt.Fprintf(s, "%s\n%s\n\n", eventRule(i+1, ev.When, sessionZone(s)), hiNums(body))
 	}
 	pauseTight(s)
-	return true
+}
+
+// terrorReportCount is the Terrorist Ops item's count: the entries the list
+// will show, a repeated report counted once as the list draws it. Must run
+// under the world lock.
+func terrorReportCount(w *ctx) int {
+	p := w.Player()
+	if p == nil {
+		return 0
+	}
+	return len(countRepeats(p.TerrorReports))
+}
+
+// terrorReports shows the interplanetary terror ops this realm was not part of,
+// on its planet's side or against it, and then clears them (#384).
+func terrorReports(s session.Session, w *ctx) Result {
+	var reports []game.Event
+	var realmNames []string
+	withPlayer(w, func(p *game.Empire) {
+		reports, p.TerrorReports = p.TerrorReports, nil
+		realmNames = recapRealmNames(w)
+	})
+	if len(reports) == 0 {
+		ok(s, "No terrorist operations have been reported since you last looked.")
+		return Stay
+	}
+	showEventList(s, tr(s, "Terrorist operations since you last looked:"), reports, realmNames)
+	return Stay
 }
 
 // recapPageRows is how much of the recap goes by before it waits for a key, and

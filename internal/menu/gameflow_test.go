@@ -1895,3 +1895,29 @@ func TestIncomeReportListsAModdedRegionsYield(t *testing.T) {
 		}
 	}
 }
+
+// The Terrorist Ops item counts the reports waiting, shows them as the recap
+// shows events, and clears them once read (#384).
+func TestTerroristOpsShowsAndClearsItsReports(t *testing.T) {
+	w := newWorld()
+	p := w.Player()
+	p.TerrorReports = []game.Event{{Text: "Demoralize against Victim"}, {Text: "Sabotage HQ against Rome"}}
+	if got := terrorReportCount(w); got != 2 {
+		t.Fatalf("count %d, want 2", got)
+	}
+	f := &fakeSession{keys: []rune("  ")}
+	terrorReports(f, w)
+	out := stripANSI(f.out.String())
+	if !strings.Contains(out, "Terrorist operations since you last looked:") ||
+		!strings.Contains(out, "Demoralize against Victim") || !strings.Contains(out, "Sabotage HQ against Rome") {
+		t.Errorf("the reports were not shown:\n%s", out)
+	}
+	if terrorReportCount(w) != 0 || len(w.Player().TerrorReports) != 0 {
+		t.Error("the reports were not cleared once read")
+	}
+	f = &fakeSession{keys: []rune(" ")}
+	terrorReports(f, w)
+	if !strings.Contains(stripANSI(f.out.String()), "No terrorist operations have been reported") {
+		t.Errorf("an empty list should say so:\n%s", stripANSI(f.out.String()))
+	}
+}

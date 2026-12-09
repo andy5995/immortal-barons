@@ -367,6 +367,11 @@ type AttackResult struct {
 	// Survivors are already net of it; it is here so each contributor can be
 	// told. Empty in the base rules.
 	Seized []Contribution `json:",omitempty"`
+	// Hit and Caught are how many of a terror op's agents got through and how
+	// many the target's security caught, for the report the rest of the
+	// sender's planet reads (#384).
+	Hit    int `json:",omitempty"`
+	Caught int `json:",omitempty"`
 }
 
 // AttackOutcome is a returning strike's verdict, matching the four BRE prints

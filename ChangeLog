@@ -10,6 +10,8 @@ Immortal Barons ChangeLog
     instead of set aside
   * Every realm on a board reads the losses and regions taken in an individual
     interplanetary attack, on both the attacking and the defending planet
+  * The System menu's Terrorist Ops lists the interplanetary terror ops the rest
+    of the planet sent or suffered
   * The InterBBS Scores planet rankings name the planets that have no realms
   * A file-attach envelope is matched by its INTL, FMPT and TOPT lines, so one
     whose header leaves zone or point at 0 is no longer passed over

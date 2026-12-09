@@ -33,17 +33,25 @@ func (w *World) tellReturnBystanders(sent InFlightStrike, res AttackResult) {
 	})
 }
 
-// tellBystanders files m with every living human realm that involved does not
-// name.
+// tellBystanders files m with every bystander as an event.
 func (w *World) tellBystanders(m Msg, involved func(*Empire) bool) {
 	if m.IsZero() {
 		return
 	}
+	for _, e := range w.bystanders(involved) {
+		e.addEvent(m)
+	}
+}
+
+// bystanders is every living human realm that involved does not name.
+func (w *World) bystanders(involved func(*Empire) bool) []*Empire {
+	var out []*Empire
 	for _, e := range w.Empires {
 		if e.Alive && e.Owner != "" && !involved(e) {
-			e.addEvent(m)
+			out = append(out, e)
 		}
 	}
+	return out
 }
 
 // bystanderInvasionReport is what the rest of the planet reads when another
@@ -91,4 +99,62 @@ func (w *World) bystanderReturnReport(sent InFlightStrike, res AttackResult) Msg
 		indent(took, 2),
 		indent(unitLineOr(msgid("The attackers lost {units}!"), msgid("The attackers lost nothing!"), attackUnits(forceLosses(committed, back))), 2),
 		indent(unitLineOr(msgid("The defenders lost {units}!"), msgid("The defenders lost nothing!"), defenseUnits(res.Enemy)), 2))
+}
+
+// MaxTerrorReports bounds the terror-op reports a realm holds unread: a realm
+// whose player never opens them must not grow the save without limit.
+const MaxTerrorReports = 100
+
+// tellTerrorBystanders files m with every bystander apart from their events:
+// the System menu shows these (#384).
+func (w *World) tellTerrorBystanders(m Msg, involved func(*Empire) bool) {
+	if m.IsZero() {
+		return
+	}
+	for _, e := range w.bystanders(involved) {
+		e.TerrorReports = append(e.TerrorReports, Event{When: timeNow(), Text: m.English(), Msg: &m})
+		if over := len(e.TerrorReports) - MaxTerrorReports; over > 0 {
+			e.TerrorReports = append([]Event(nil), e.TerrorReports[over:]...)
+		}
+	}
+}
+
+// bystanderTerrorReport is what the rest of a planet reads when another
+// planet's terror op lands on one of its realms. It tells no more than the
+// target learns: the sender is named only when agents were caught, and a spy
+// that got in, or an op that met New Realm Protection, is not told at all
+// (resolveRemoteTerror files nothing with the target for either).
+func bystanderTerrorReport(t RemoteTerror, target string, hit, caught int) Msg {
+	head := say("{op} against {target}", "op", say(t.Op.String()), "target", target)
+	var who Msg
+	if caught > 0 {
+		who = sayN("Security caught {n} agent, sent by {board}.", "Security caught {n} agents, sent by {board}.",
+			"n", "n", caught, "board", t.FromBoard)
+		if t.FromEmpire != "" {
+			who = sayN("Security caught {n} agent, sent by {who} of {board}.", "Security caught {n} agents, sent by {who} of {board}.",
+				"n", "n", caught, "who", t.FromEmpire, "board", t.FromBoard)
+		}
+	}
+	return lines(head,
+		indent(sayN("{n} agent got through.", "{n} agents got through.", "n", "n", hit), 2),
+		indent(who, 2))
+}
+
+// bystanderTerrorReturn is what the rest of our planet reads when one of our
+// barons' terror ops comes home. A board that found no such realm is not told.
+func bystanderTerrorReturn(sender *Empire, sent InFlightStrike, res AttackResult) Msg {
+	o := res.outcome()
+	if o == OutcomeNotFound {
+		return Msg{}
+	}
+	head := say("{op} by {who} against {target} of {board}: {result}",
+		"op", say(sent.TerrorOp.String()), "who", sender.Name, "target", res.TargetEmpire,
+		"board", res.TargetBoard, "result", say(strikeVerdict(o)))
+	if o == OutcomeProtected || res.Hit+res.Caught == 0 {
+		return head
+	}
+	return lines(head,
+		indent(sayN("{n} agent was sent.", "{n} agents were sent.", "n", "n", sent.Agents), 2),
+		indent(sayN("{n} agent got through.", "{n} agents got through.", "n", "n", res.Hit), 2),
+		indent(sayN("{n} agent was caught.", "{n} agents were caught.", "n", "n", res.Caught), 2))
 }

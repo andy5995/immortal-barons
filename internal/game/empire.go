@@ -211,7 +211,11 @@ type Empire struct {
 	// session end; see presence.go.
 	LastActive int64 `json:"lastActive,omitempty"`
 	Events     []Event
-	Mail       []Message
+	// TerrorReports are the interplanetary terror ops this realm was not part
+	// of, on its planet's side or against it, kept until the realm reads them
+	// from the System menu (#384). At most MaxTerrorReports, the oldest dropped.
+	TerrorReports []Event `json:",omitempty"`
+	Mail          []Message
 	// MailLost counts what a full inbox has deleted since the recap last showed
 	// it. A tally rather than one recap event per message, so a flood of mail at
 	// an absent player costs these few fields and not an event list without end.

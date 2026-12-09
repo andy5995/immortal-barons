@@ -103,6 +103,8 @@ AttackResult:
   Extra `json:",omitempty"`
   Backfired `json:",omitempty"`
   Seized `json:",omitempty"`
+  Hit `json:",omitempty"`
+  Caught `json:",omitempty"`
 UnitLoss:
   Troopers
   Jets

@@ -185,6 +185,7 @@ func (w *World) resolveRemoteTerror(t RemoteTerror) AttackResult {
 			if caught > 0 {
 				fate = w.pickAgentCaught()
 			}
+			res.Hit, res.Caught = hit, caught
 			res.Report = optMsg(terrorOpReport(t.Op, target.Name, w.Config.BoardID, t.Agents, hit, caught, fate))
 			res.Won = true
 			res.Outcome = OutcomeWon
@@ -207,6 +208,8 @@ func (w *World) resolveRemoteTerror(t RemoteTerror) AttackResult {
 		fate = w.pickAgentCaught()
 	}
 	agentsCaught(target, t, caught, fate)
+	w.tellTerrorBystanders(bystanderTerrorReport(t, target.Name, hit, caught), func(e *Empire) bool { return e == target })
+	res.Hit, res.Caught = hit, caught
 	res.Report = optMsg(terrorOpReport(t.Op, target.Name, w.Config.BoardID, t.Agents, hit, caught, fate))
 	if hit == 0 {
 		res.Outcome = OutcomeRepelled

@@ -4554,6 +4554,15 @@ demand (IB's own).** It shows the same entries the recap shows on choosing Play
 Game and consumes them the same way, so Play does not show them again. The item
 is dimmed when there is nothing to show.
 
+**The System menu's Terrorist Ops (`O`) holds the terror ops a realm was not
+part of (#384)**, in an inter-BBS game: those its planet's other barons sent,
+told when each comes home with how many agents got through and were caught, and
+those other planets sent against its planet's other realms. It shows them as the
+recap shows events, clears them, and carries the number waiting as `(n)`. A
+realm keeps at most 100 unread (`MaxTerrorReports`), dropping the oldest.
+A neighbor learns no more than the target: nothing of a spy that got in or of an
+op stopped by New Realm Protection, and the sender only when agents were caught.
+
 ### The game clock, and days nobody played
 
 The world keeps two dates. `LastMaintDate` is the **game clock** — the day the

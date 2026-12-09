@@ -111,6 +111,7 @@ func (w *World) applyTerrorResult(sent InFlightStrike, res AttackResult, spy *Sp
 	if e == nil {
 		return
 	}
+	w.tellTerrorBystanders(bystanderTerrorReturn(e, sent, res), func(o *Empire) bool { return o == e })
 	report := terrorReturnReport(sent, res)
 	// A spy that got in reads its figures out on the recap, not only into the
 	// Spy Database, so a spy sent after a strike shows what the strike did.

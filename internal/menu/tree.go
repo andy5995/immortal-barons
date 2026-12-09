@@ -611,6 +611,8 @@ func BuildMenus() *Menus {
 		// addition) now lives in the Help browser, so the two don't collide (#17).
 		{Key: 'I', Label: "InterBBS Scores", Do: interbbsScores, Hidden: ibbsHidden},
 		{Key: 'M', Label: "Messages", Do: gotoMenu(messages)},
+		// IB's own: the terror ops the rest of the planet ran or suffered (#384).
+		{Key: 'O', Label: "Terrorist Ops", Do: terrorReports, Count: terrorReportCount, Hidden: ibbsHidden},
 		{Key: 'P', Label: "Preferences", Do: gotoMenu(prefs)},
 		{Key: 'R', Label: "Set Tax Rate", Do: setTaxRate},
 		{Key: 'S', Label: "See Scores", Do: seeScores},
