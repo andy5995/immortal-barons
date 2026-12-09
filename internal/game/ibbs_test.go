@@ -96,9 +96,10 @@ func TestGroupAttackRoundTrip(t *testing.T) {
 	if len(wA.Outbox) != 1 || len(wA.Outbox[0].Attacks) != 1 {
 		t.Fatalf("expected one outbound attack, got %+v", wA.Outbox)
 	}
-	// 100,000 + 50,000 committed troopers = 150,000 offense (1 each).
-	if got := wA.Outbox[0].Attacks[0].Offense; got != 150_000 {
-		t.Errorf("combined offense: want 150000, got %d", got)
+	// 100,000 + 50,000 committed troopers = 150,000, at full morale's 107%
+	// (#404).
+	if got := wA.Outbox[0].Attacks[0].Offense; got != 160_500 {
+		t.Errorf("combined offense: want 160500, got %d", got)
 	}
 	if len(wA.GroupAttacks) != 0 {
 		t.Errorf("departed attack should be removed from the pending list")
@@ -1354,7 +1355,7 @@ func TestPlanetWideStrikeFightsEveryRealm(t *testing.T) {
 	force := AttackForce{Troopers: 400_000, Tanks: 100_000, Bombers: 2_000}
 	res := w.resolveRemoteAttack(RemoteAttack{
 		ID: 1, FromBoard: "far", TargetEmpire: "", Group: true,
-		Offense:      force.offense(),
+		Offense:      Contribution{AttackForce: force}.offense(),
 		Contributors: []Contribution{{Owner: "x", AttackForce: force}},
 	})
 	if !res.Won {
@@ -1403,7 +1404,7 @@ func TestPlanetWideStrikeOnAFullyProtectedPlanet(t *testing.T) {
 	before := len(w.NewsToday)
 	res := w.resolveRemoteAttack(RemoteAttack{
 		ID: 1, FromBoard: "far", TargetEmpire: "", Group: true,
-		Offense:      force.offense(),
+		Offense:      Contribution{AttackForce: force}.offense(),
 		Contributors: []Contribution{{Owner: "x", AttackForce: force}},
 	})
 	if res.Outcome != OutcomeProtected {

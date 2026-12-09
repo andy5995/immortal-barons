@@ -52,14 +52,69 @@ func TestAttackKindWireCodes(t *testing.T) {
 	}
 }
 
+// TestAttackerMoraleAndHQReachTheStrike pins #404: the sending realm's
+// HeadQuarters values its tanks and its morale scales the slot, on the
+// invasion resolver's curves. A contribution recorded before the fields existed
+// still fights at the old flat values.
+func TestAttackerMoraleAndHQReachTheStrike(t *testing.T) {
+	w := NewWorldSeed(DefaultConfig(), 1)
+	e := w.AddHuman("alice", "Alethia")
+	e.Tanks, e.HQ, e.Morale = 5000, 100, 0
+	if _, err := w.CreateIndividualAttack(e, "faraway", "Rome", NormalAttack, AttackForce{Tanks: 1000}); err != nil {
+		t.Fatalf("CreateIndividualAttack: %v", err)
+	}
+	// 1000 tanks x 5 troopers at a finished HQ, at 50% for no morale.
+	if got := w.Outbox[0].Attacks[0].Offense; got != 2500 {
+		t.Errorf("offense = %d, want 2500", got)
+	}
+	legacy := Contribution{AttackForce: AttackForce{Tanks: 1000}}
+	if got := legacy.offense(); got != 4000 {
+		t.Errorf("unstamped contribution offense = %d, want 4000", got)
+	}
+	// A packet's values are held to what a realm can reach: a finished HQ's 5
+	// troopers a tank, full morale's 107%.
+	wild := Contribution{AttackForce: AttackForce{Tanks: 1000}, TankPct: 1_000_000, MoralePct: 1_000_000}
+	if got := wild.offense(); got != 5350 {
+		t.Errorf("out-of-range contribution offense = %d, want 5350", got)
+	}
+}
+
+// A group strike takes each contributor's morale and HeadQuarters as they stand
+// when it leaves, not when they committed (#404): a realm demoralized while the
+// group forms fights demoralized, and a rejoin cannot lift what was committed.
+func TestAGroupStrikeTakesMoraleAndHQAtDeparture(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.BoardID = "boardA"
+	w := NewWorldSeed(cfg, 1)
+	e := w.AddHuman("leader", "Alpha")
+	e.Tanks, e.Gold, e.HQ, e.Morale = 5000, 10_000_000, 0, 100
+	if _, err := w.CreateGroupAttack(e, "boardB", "Victim", GroupAttackHoursMin, AttackForce{Tanks: 1000}); err != nil {
+		t.Fatalf("CreateGroupAttack: %v", err)
+	}
+	e.HQ, e.Morale = 100, 0 // HQ finished, morale broken, before it leaves
+	w.LaunchDueGroupAttacksAt(afterDeparture())
+	if len(w.Outbox) != 1 || len(w.Outbox[0].Attacks) != 1 {
+		t.Fatalf("expected one outbound attack, got %+v", w.Outbox)
+	}
+	// 1000 tanks at 5 troopers, at 50% for no morale.
+	if got := w.Outbox[0].Attacks[0].Offense; got != 2500 {
+		t.Errorf("offense = %d, want 2500 from the values at departure", got)
+	}
+	if got := w.InFlight[0].Contributors[0].MoralePct; got != 50 {
+		t.Errorf("the in-flight record carries morale factor %d, want the departure's 50", got)
+	}
+}
+
 // TestQuickStrikeSendsAtGreaterStrength proves the strength multiplier is
 // applied to the offense that actually leaves the board, not just recorded.
 func TestQuickStrikeSendsAtGreaterStrength(t *testing.T) {
-	f := AttackForce{Troopers: 1000} // offense 1000, so the percentages read directly
+	// 1000 troopers at a new realm's full morale fight at 107% (#404): 1070,
+	// and the kinds scale that.
+	f := AttackForce{Troopers: 1000}
 	for _, c := range []struct {
 		kind AttackKind
 		want int
-	}{{QuickStrike, 1200}, {NormalAttack, 1000}, {ExtendedBattle, 850}} {
+	}{{QuickStrike, 1284}, {NormalAttack, 1070}, {ExtendedBattle, 909}} {
 		w := NewWorldSeed(DefaultConfig(), 1)
 		e := w.AddHuman("alice", "Alethia")
 		e.Troopers = 5000
@@ -205,7 +260,7 @@ func TestTokenStrikeCostsTheDefenderAlmostNothing(t *testing.T) {
 	force := AttackForce{Troopers: 100, Tanks: 1000}
 	res := w.resolveRemoteAttack(RemoteAttack{
 		ID: 1, FromBoard: "far", TargetEmpire: "Rome", Kind: QuickStrike,
-		Offense:      force.offense(),
+		Offense:      Contribution{AttackForce: force}.offense(),
 		Contributors: []Contribution{{Owner: "alice", AttackForce: force}},
 	})
 	if res.Won {
@@ -234,7 +289,7 @@ func TestBombersCostTheDefenderJetsAndNothingElse(t *testing.T) {
 	force := AttackForce{Troopers: 50_000, Tanks: 20_000, Bombers: 5_000}
 	res := w.resolveRemoteAttack(RemoteAttack{
 		ID: 1, FromBoard: "far", TargetEmpire: "Rome", Kind: NormalAttack,
-		Offense:      force.offense(),
+		Offense:      Contribution{AttackForce: force}.offense(),
 		Contributors: []Contribution{{Owner: "alice", AttackForce: force}},
 	})
 	if res.Enemy.Jets == 0 {
@@ -244,5 +299,23 @@ func TestBombersCostTheDefenderJetsAndNothingElse(t *testing.T) {
 	// the ground units: those follow the troopers and tanks.
 	if res.Enemy.Troopers == 0 || res.Enemy.Tanks == 0 {
 		t.Error("the ground battle cost the defender nothing")
+	}
+}
+
+// Slots whose total passes 2^31 still split the land as shares of the whole:
+// only the figure on the wire is clamped.
+func TestAGroupPastTwoBillionSplitsItsLandWhole(t *testing.T) {
+	slot := func(owner string) Contribution {
+		return Contribution{Owner: owner, AttackForce: AttackForce{Tanks: 500_000_000}, TankPct: 300, MoralePct: 100}
+	}
+	cs := []Contribution{slot("a"), slot("b"), slot("c")}
+	shares := splitSpoils(cs, 30)
+	for _, s := range shares {
+		if s.Land != 10 {
+			t.Errorf("%s took %d regions, want 10 of 30", s.Owner, s.Land)
+		}
+	}
+	if got := (GroupAttack{Contributors: cs}).SharePct("a"); got > 34 {
+		t.Errorf("SharePct = %.1f, want a third", got)
 	}
 }

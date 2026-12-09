@@ -67,6 +67,8 @@ Contribution:
   Owner
   AttackForce
   Tech `json:",omitempty"`
+  TankPct `json:",omitempty"`
+  MoralePct `json:",omitempty"`
 AttackForce:
   Troopers
   Jets

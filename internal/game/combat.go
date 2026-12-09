@@ -485,7 +485,8 @@ func (f AttackForce) clampTo(e *Empire) AttackForce {
 // 3.5–4.5 by HQ), scaled by e's Technology. Bombers weigh 0 in the base rules:
 // the original's local resolver keeps them out of the offense sum
 // (docs/mechanics-reference.md) though it bleeds them with the rest.
-// (Distinct from offense(), which values a group-attack detachment flat.)
+// (Distinct from Contribution.offense, which values an interplanetary
+// detachment on the invasion resolver's curves.)
 func (w *World) groundOffense(f AttackForce, e *Empire) int {
 	var sum int64
 	for _, g := range MilitaryGoods {

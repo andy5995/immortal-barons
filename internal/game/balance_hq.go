@@ -55,13 +55,20 @@ const (
 	RemoteTankStrengthPctPerHQ = 2   // binary: HQ/100, doubled
 )
 
-// remoteTankStrength values n tanks in troopers for an arriving interplanetary
-// strike, given HQ completion percent.
+// remoteTankStrength values n of a defender's tanks in troopers against an
+// arriving interplanetary strike, given HQ completion percent. The attacker's
+// tanks use the same curve through Contribution.TankPct (#404).
 // Widened before the multiply: a realm can hold tens of millions of tanks, and
 // `n * 500` passes 2^31 on the 32-bit door builds this project supports.
 func remoteTankStrength(n, hq int) int {
-	wide := int64(n) * int64(RemoteTankStrengthPctBase+RemoteTankStrengthPctPerHQ*hq) / 100
+	wide := int64(n) * int64(remoteTankPct(hq)) / 100
 	return int(min(wide, math.MaxInt32))
+}
+
+// remoteTankPct is one tank's interplanetary strength in hundredths of a
+// trooper at HQ completion percent hq.
+func remoteTankPct(hq int) int {
+	return RemoteTankStrengthPctBase + RemoteTankStrengthPctPerHQ*hq
 }
 
 // unitStrength is n of g at pct hundredths of a trooper apiece, in whole

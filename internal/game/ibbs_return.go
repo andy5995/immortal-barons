@@ -186,23 +186,20 @@ func splitSpoils(cs []Contribution, land int) []LandShare {
 	if land <= 0 || len(cs) == 0 {
 		return nil
 	}
-	total := 0
-	for _, c := range cs {
-		total += c.offense()
-	}
+	total, even := sumOffense(cs), false
 	if total <= 0 { // a force of nothing captured something: split it evenly
-		total = len(cs)
+		total, even = int64(len(cs)), true
 	}
 	shares := make([]LandShare, len(cs))
 	left, biggest := land, 0
 	for i, c := range cs {
-		weight := c.offense()
-		if weight <= 0 && total == len(cs) {
+		weight := int64(c.offense())
+		if weight <= 0 && even {
 			weight = 1
 		}
-		shares[i] = LandShare{Owner: c.Owner, Land: int(int64(land) * int64(weight) / int64(total))}
+		shares[i] = LandShare{Owner: c.Owner, Land: int(int64(land) * weight / total)}
 		left -= shares[i].Land
-		if weight > cs[biggest].offense() {
+		if weight > int64(cs[biggest].offense()) {
 			biggest = i
 		}
 	}
@@ -211,16 +208,14 @@ func splitSpoils(cs []Contribution, land int) []LandShare {
 }
 
 // killShare is the part of a strike's kills one detachment's report claims:
-// its offense over the whole force's, technology included. The original's
+// its offense over the whole force's, technology, HeadQuarters and morale
+// included. The original's
 // returning routine scales each slot's report this way (BRE.OVR ovr_03f4a0
 // +0x24ca..+0x2986), but over the total plus 1 and with the regions scaled the
 // same, which leaves a token strike only part of its land and lets rounding
 // lose regions. IB keeps splitSpoils for the land and drops the guard here.
 func killShare(cs []Contribution, c Contribution) float64 {
-	total := 0
-	for _, x := range cs {
-		total += x.offense()
-	}
+	total := sumOffense(cs)
 	if total <= 0 {
 		return 1 / float64(len(cs))
 	}

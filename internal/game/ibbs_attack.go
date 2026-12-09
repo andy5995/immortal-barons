@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"sort"
 	"time"
@@ -61,26 +62,13 @@ func (f AttackForce) Empty() bool { return f.Units() == 0 }
 // it are not counted.
 func (f AttackForce) Units() int { return f.Troopers + f.Jets + f.Tanks + f.Bombers }
 
-// offense values the detachment by the combat table (trooper 1, jet 2, tank 4).
-//
-// BOMBERS ADD NOTHING. BRE's interplanetary offense builder (ovr_03f4a0 +0x0000)
-// reads the force record's troopers, jets and tanks (+0x4, +0x8, +0xc) and never
-// its bombers (+0x10), because bombers fight the air battle against the
-// defender's jets instead (remoteBattleAttrition). IB used to value one at a
-// tank's 4, a placeholder from before this was read. Note the LOCAL resolver is
-// different and does consult bombers — the two are separate subsystems.
-func (f AttackForce) offense() int {
-	return f.Troopers + f.Jets*2 + f.Tanks*4
-}
-
-// offenseAgainstSDI values the detachment as a defender's shield leaves it: the
-// jets are blunted in proportion to the percentage and nothing else in the force
-// is touched. Basis points, so the ceiling lands exactly where the original's
-// reals do. The shield's effect on the BOMBERS is not here — they carry no
-// offense at all, so it lands on the air battle instead (bombersAgainstSDI).
-func (f AttackForce) offenseAgainstSDI(sdi int) int {
-	jets := f.Jets * 2 * (10_000 - SDIJetReductionPct*sdi) / 10_000
-	return f.Troopers + jets + f.Tanks*4
+// jetsAgainstSDI is the jets' value (2 each) as a defender's shield leaves
+// them, blunted in proportion to the percentage. Basis points, so the ceiling
+// lands exactly where the original's reals do. The shield's effect on the
+// BOMBERS is not here — they carry no offense at all, so it lands on the air
+// battle instead (bombersAgainstSDI).
+func (f AttackForce) jetsAgainstSDI(sdi int) int {
+	return f.Jets * 2 * (10_000 - SDIJetReductionPct*sdi) / 10_000
 }
 
 // bombersAgainstSDI is the bomber count that reaches the airfields, which is the
@@ -110,6 +98,49 @@ type Contribution struct {
 	// it. Zero in a packet written before this field existed, which reads as x1:
 	// the strength that packet was sent with.
 	Tech int `json:",omitempty"`
+	// TankPct and MoralePct are the contributor's tank strength, in hundredths
+	// of a trooper, and morale factor, in percent, fixed when the strike leaves
+	// this board — at once for an individual strike, at departure for a group
+	// one, so what a realm suffers or repairs while the group forms counts —
+	// on the invasion resolver's own curves (remoteTankPct, remoteMoraleFactor),
+	// the ones the defender in the same battle fights with.
+	//
+	// IB'S OWN (#404). The original's offense builder reads neither: its force
+	// slot holds unit counts and the technology factor and nothing else
+	// (configure_attack_forces, BRE.OVR ovr_02b783 +0x5e2..+0x825), so a
+	// demoralized realm struck another planet at full strength and a
+	// HeadQuarters did nothing for an army that left. Zero in a record made
+	// before these existed reads as that old flat value: a tank at 4, morale
+	// at 100%.
+	TankPct   int `json:",omitempty"`
+	MoralePct int `json:",omitempty"`
+}
+
+// legacyTankPct is a tank's flat value in a contribution recorded before
+// TankPct existed, which is what it fought at then.
+const legacyTankPct = 400
+
+// newContribution is e's detachment f, with e's technology, HeadQuarters and
+// morale fixed as they stand now.
+func newContribution(e *Empire, f AttackForce) Contribution {
+	c := Contribution{Owner: e.Owner, AttackForce: f}
+	c.stamp(e)
+	return c
+}
+
+// stamp records e's current technology on the slot, and its readiness until the
+// strike leaves (stampReadiness). A rejoin restamps, so the whole detachment
+// fights at the last join's technology, as the original does.
+func (c *Contribution) stamp(e *Empire) {
+	c.Tech = e.TechMilitaryFactor()
+	c.stampReadiness(e)
+}
+
+// stampReadiness records e's current tank strength and morale factor on the
+// slot.
+func (c *Contribution) stampReadiness(e *Empire) {
+	c.TankPct = remoteTankPct(e.HQ)
+	c.MoralePct = remoteMoraleFactor(e.Morale)
 }
 
 // techFactor is the slot's factor, x1 for a packet that carries none.
@@ -120,17 +151,52 @@ func (c Contribution) techFactor() int {
 	return c.Tech
 }
 
+// tankPct and moralePct are the slot's values, held to what a realm can reach:
+// they arrive in the sending board's packet, and the ruleset fingerprint does
+// not cover them.
+func (c Contribution) tankPct() int {
+	if c.TankPct <= 0 {
+		return legacyTankPct
+	}
+	return min(max(c.TankPct, remoteTankPct(0)), remoteTankPct(100))
+}
+
+func (c Contribution) moralePct() int {
+	if c.MoralePct <= 0 {
+		return 100
+	}
+	return min(max(c.MoralePct, remoteMoraleFactor(0)), remoteMoraleFactor(100))
+}
+
 // offense and offenseAgainstSDI are the detachment's values with the
-// contributor's own technology applied, which is what the original's builder
-// computes per slot. They shadow AttackForce's so that every site summing
-// contributors — the group's total, the SDI ratio, the spoils split — weighs
-// each baron by what their forces are really worth.
+// contributor's own technology, HeadQuarters and morale applied — the first is
+// what the original's builder computes per slot, the other two are IB's (#404).
+// Every site summing contributors — the group's total, the SDI ratio, the
+// spoils split — goes through them (sumOffense), so each baron is weighed by
+// what their forces are really worth.
 func (c Contribution) offense() int {
-	return techRaise(c.AttackForce.offense(), c.techFactor())
+	return c.value(c.Jets * 2)
 }
 
 func (c Contribution) offenseAgainstSDI(sdi int) int {
-	return techRaise(c.AttackForce.offenseAgainstSDI(sdi), c.techFactor())
+	return c.value(c.jetsAgainstSDI(sdi))
+}
+
+// value is the slot's strength with its jets already valued: troopers 1, jets
+// as given, tanks at the slot's own strength, then technology and morale in the
+// order remoteDefense applies them to the other side of the battle. int64
+// throughout, clamped like remoteTankStrength, for the 32-bit door builds.
+//
+// BOMBERS ADD NOTHING. BRE's interplanetary offense builder (ovr_03f4a0 +0x0000)
+// reads the force record's troopers, jets and tanks (+0x4, +0x8, +0xc) and never
+// its bombers (+0x10), because bombers fight the air battle against the
+// defender's jets instead (remoteBattleAttrition). IB used to value one at a
+// tank's 4, a placeholder from before this was read. Note the LOCAL resolver is
+// different and does consult bombers — the two are separate subsystems.
+func (c Contribution) value(jets int) int {
+	sum := int64(c.Troopers) + int64(jets) + int64(c.Tanks)*int64(c.tankPct())/100
+	wide := sum * int64(c.techFactor()) / TechFactorUnit * int64(c.moralePct()) / 100
+	return int(min(wide, math.MaxInt32))
 }
 
 // GroupAttack is a strike being assembled on this board. Until it leaves, other
@@ -222,11 +288,18 @@ func (w *World) ForcesAway(owner string) AttackForce {
 }
 
 // Offense is the strike's offensive strength: every contributor's detachment
-// valued by the combat table.
+// (Contribution.offense).
 func (g GroupAttack) Offense() int {
-	total := 0
-	for _, c := range g.Contributors {
-		total += c.offense()
+	return int(min(sumOffense(g.Contributors), math.MaxInt32))
+}
+
+// sumOffense is the contributors' total offense, summed wide: two large slots
+// overflow a 32-bit int. Left unclamped so each slot's share of it stays a
+// share; only the figure sent on the wire is clamped.
+func sumOffense(cs []Contribution) int64 {
+	var total int64
+	for _, c := range cs {
+		total += int64(c.offense())
 	}
 	return total
 }
@@ -236,15 +309,16 @@ func (g GroupAttack) Offense() int {
 // prints it after a join (BRE.OVR ovr_02b783 +0x1be7) as the joiner's slot over
 // the whole force, both valued by calculate_attack_force_offense, with 0.01 added
 // to the divisor so an empty force cannot divide by zero. IB's offense is twice
-// the original's units, so the guard is 0.02 here.
+// the original's units, so the guard is 0.02 here. The slots' values are IB's
+// own where they carry morale and HeadQuarters (#404).
 func (g GroupAttack) SharePct(owner string) float64 {
-	mine := 0
+	var mine float64
 	for _, c := range g.Contributors {
 		if c.Owner == owner {
-			mine += c.offense()
+			mine += float64(c.offense())
 		}
 	}
-	return float64(mine) / (float64(g.Offense()) + GroupShareDivisorGuard) * 100
+	return mine / (float64(sumOffense(g.Contributors)) + GroupShareDivisorGuard) * 100
 }
 
 // AttackKind is how an individual interplanetary strike is pressed. The values
@@ -545,7 +619,7 @@ func (w *World) CreateGroupAttack(e *Empire, targetBoard, targetEmpire string, h
 		TargetBoard:  targetBoard,
 		TargetEmpire: targetEmpire,
 		DepartAt:     DepartureAfter(timeNow(), hours),
-		Contributors: []Contribution{{Owner: e.Owner, AttackForce: f, Tech: e.TechMilitaryFactor()}},
+		Contributors: []Contribution{newContribution(e, f)},
 	})
 	g := &w.GroupAttacks[len(w.GroupAttacks)-1]
 	// A watcher from the target planet sees the force assembling and sends the
@@ -584,12 +658,12 @@ func (w *World) CreateIndividualAttack(e *Empire, targetBoard, targetEmpire stri
 	e.AttacksToday++
 	w.NextAttackID++
 	id := w.NextAttackID
-	contributors := []Contribution{{Owner: e.Owner, AttackForce: f, Tech: e.TechMilitaryFactor()}}
+	contributors := []Contribution{newContribution(e, f)}
 	w.enqueue(targetBoard, RemoteAttack{
 		ID:           id,
 		FromBoard:    w.Config.BoardID,
 		TargetEmpire: targetEmpire,
-		Offense:      pctOf(contributors[0].offense(), kind.strengthPct()),
+		Offense:      int(min(pctOf(int64(contributors[0].offense()), kind.strengthPct()), math.MaxInt32)),
 		Contributors: contributors,
 		Kind:         kind,
 		FromEmpire:   e.Name,
@@ -646,16 +720,15 @@ func (w *World) JoinGroupAttack(e *Empire, id int, f AttackForce) error {
 // detachment fights at the factor of the last join — BINARY-VERIFIED,
 // configure_attack_forces (BRE.OVR ovr_02b783 +0x7fe..+0x825).
 func (g *GroupAttack) addContribution(e *Empire, f AttackForce) {
-	tech := e.TechMilitaryFactor()
 	for i := range g.Contributors {
 		c := &g.Contributors[i]
 		if c.Owner == e.Owner {
 			c.AttackForce = c.plus(f)
-			c.Tech = tech
+			c.stamp(e)
 			return
 		}
 	}
-	g.Contributors = append(g.Contributors, Contribution{Owner: e.Owner, AttackForce: f, Tech: tech})
+	g.Contributors = append(g.Contributors, newContribution(e, f))
 }
 
 // LaunchDueGroupAttacks turns every group attack whose departure has arrived
@@ -673,6 +746,13 @@ func (w *World) LaunchDueGroupAttacksAt(now time.Time) {
 		if !ga.Due(now, w.GameDay) {
 			remaining = append(remaining, ga)
 			continue
+		}
+		// Morale and HeadQuarters as they stand when the force leaves (#404). A
+		// contributor whose realm is gone keeps the values of their last join.
+		for i := range ga.Contributors {
+			if e := w.FindByOwner(ga.Contributors[i].Owner); e != nil {
+				ga.Contributors[i].stampReadiness(e)
+			}
 		}
 		w.enqueue(ga.TargetBoard, RemoteAttack{
 			ID:           ga.ID,
@@ -712,15 +792,15 @@ func (atk RemoteAttack) offenseAgainstSDI(d *Empire) int {
 	if atk.Group || d.SDI <= 0 || len(atk.Contributors) == 0 {
 		return atk.Offense
 	}
-	whole, blunted := 0, 0
+	var whole, blunted int64
 	for _, c := range atk.Contributors {
-		whole += c.offense()
-		blunted += c.offenseAgainstSDI(d.SDI)
+		whole += int64(c.offense())
+		blunted += int64(c.offenseAgainstSDI(d.SDI))
 	}
 	if whole <= 0 {
 		return atk.Offense
 	}
-	return int(int64(atk.Offense) * int64(blunted) / int64(whole))
+	return int(int64(atk.Offense) * blunted / whole)
 }
 
 // resolveRemoteAttack resolves a remote strike against its target empire (or,
@@ -1129,7 +1209,9 @@ func survivorsOfFrac(cs []Contribution, lost float64) []Contribution {
 	}
 	out := make([]Contribution, 0, len(cs))
 	for _, c := range cs {
-		out = append(out, Contribution{Owner: c.Owner, Tech: c.Tech, AttackForce: c.perType(func(n int) int { return keptShare(n, keep) })})
+		s := c
+		s.AttackForce = c.perType(func(n int) int { return keptShare(n, keep) })
+		out = append(out, s)
 	}
 	return out
 }

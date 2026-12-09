@@ -101,7 +101,7 @@ const Version = "0.3.0-dev"
 //
 // Moved to 8 in v0.3.0: Packet.Battles is now signed, which an older board,
 // still removing it before checking, would fail to verify. LeagueNode.Relay
-// (#358) rides the same number.
+// (#358) and Contribution.TankPct/MoralePct (#404) ride the same number.
 const Protocol = 8
 
 // SpeaksOurProtocol reports whether a packet's format is one this build can

@@ -17,10 +17,10 @@ code, not from `attack.hlp` or a strategy guide.
 
 | Piece | Local regular | Interplanetary individual | Group |
 | --- | --- | --- | --- |
-| Offense weights | verified | verified (flat tank 2, no bombers) | as individual |
+| Offense weights | verified | verified (flat tank 2, no bombers); **IB diverges**: the attacker's tanks take its HQ (#404) | as individual |
 | Per-contributor technology | own realm's, in the resolver | verified: `technology_factor(1.4, slot 5)`, fixed per slot on the sending board | as individual, per contributor |
 | Defense weights | verified | verified (own tank factor) | as individual |
-| Morale factor | verified (`0.6m+50`) | verified (`m/1.75+50`) | as individual |
+| Morale factor | verified (`0.6m+50`) | verified (`m/1.75+50`), defender only; **IB applies it to the attacker too** (#404) | as individual |
 | Attrition loop | verified (with upset roll) | verified (no upset roll) | as individual |
 | Per-round flat loss | verified, and scale-corrected | same constant | same |
 | Retreat share ladder | verified | verified, own rescaling | fights as Normal |
@@ -137,7 +137,7 @@ HQ is an `int32` at empire record `+0x26b`, holding percent complete.
 - **A tank's strength depends on which resolver is fighting**, where a trooper
   is `0.5` and a jet/turret is `1.0`:
   - the **interplanetary invasion** resolver uses `1.5 + HQ/100` for the
-    DEFENDER's tanks (`0x40241`,
+    DEFENDER's tanks, and IB for the attacker's too (`0x40241`,
     `0x4043D` — the float constants decode exactly to 1.5, 100.0, 0.5, 175.0,
     2.0): in whole troopers **3 at HQ 0, 4 at 50, 5 at 100**
     (`remoteTankStrength`);
@@ -145,15 +145,17 @@ HQ is an `int32` at empire record `+0x26b`, holding percent complete.
     +0xadb`..`+0xaff` and `+0xbea`..`+0xc0e`: HQ ÷ Real48 200, + Real48 1.75):
     **3.5 at HQ 0, 4.5 at 100** (`tankStrength`), for both sides.
 
-  An invading tank is a flat 4 troopers: the invasion's offense builder reads
-  neither the sender's HQ nor its morale (#404).
+  In the original an invading tank is a flat 4 troopers: the invasion's offense
+  builder reads neither the sender's HQ nor its morale. IB applies the invasion
+  curve and morale factor to the attacker as well (#404).
 
   `breins.txt` calls a tank "about the equivalent of four Troopers", which both
   curves pass through. IB used 4 rising to 8 until 2026-07-30.
-- The invasion's defense expression scales the whole sum by `0.5 + morale/175` and
-  divides by 2 (`0x402D6`,`0x404D2`); a same-planet attack uses
+- The invasion's defense expression (and in IB, each attacking slot) scales
+  the whole sum by `0.5 + morale/175` and divides by 2 (`0x402D6`,`0x404D2`); a same-planet attack uses
   `morale × 0.6 + 50` (`0x0F37B`). IB implements each on its own path —
-  `remoteMoraleFactor` for an arriving strike, `moraleFactor` locally.
+  `remoteMoraleFactor` for both sides of an interplanetary battle, `moraleFactor`
+  locally.
 - Bombers are excluded from the sum and accumulated separately, matching
   `breins.txt` ("no offensive or defensive strength").
 - **The price rises with the empire's lifetime turn count.** The military units
@@ -4853,7 +4855,7 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   `resolve_received_invasion` (`BRE.OVR 0x040012`):
 
   ```
-  A0 = attacker offense (troopers, jets, tanks; no morale or HQ) x the strength column
+  A0 = attacker offense (troopers, jets, tanks; no morale or HQ — IB adds both, #404) x the strength column
   B0 = defender defense (troopers, turrets, tanks; tanks x HQ%/100 + 1.5) x morale
   C0 = defender's jets
   L  = attacker's bombers, summed over all 25 contributor slots
@@ -4983,6 +4985,18 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   factor, written by `configure_attack_forces` when they commit their forces
   (see "Attack fidelity status"); IB's `Contribution.Tech` is the same value,
   and the shield is applied BEFORE it, as here.
+
+  **IB values the attacker the way it values the defender (#404).** The
+  original's slot holds the unit counts and that factor and nothing else
+  (`configure_attack_forces +0x5e2..+0x825` fills it with exactly the counts it
+  subtracts from the realm), so a demoralized realm struck at full strength and
+  a HeadQuarters did nothing for an army that left. IB fixes each contributor's
+  tank strength and morale factor on its slot when the strike leaves — at once
+  for an individual strike, at departure for a group one — from the invasion
+  resolver's own curves (the defense's below), and multiplies the slot by its
+  morale after technology: a tank is `(300 + 2*HQ)/100` troopers and the slot
+  fights at `50 + morale/1.75` percent. Technology stays fixed at the last
+  join, as in the original. `Contribution.TankPct`, `Contribution.MoralePct`.
 
   Defense (`resolve_received_invasion +0x0f9d`):
 

@@ -146,15 +146,16 @@ func TestSDIStrengthThinsOverMoreLand(t *testing.T) {
 // them shows up in the air battle's bomber count instead.
 func TestSDIBluntsArrivingJetsAndBombers(t *testing.T) {
 	f := AttackForce{Troopers: 1_000, Jets: 1_000, Tanks: 1_000, Bombers: 1_000}
-	whole := f.offense()
+	c := Contribution{AttackForce: f} // unstamped: tanks flat at 4, morale 100%
+	whole := c.offense()
 	if want := 1_000 + 1_000*2 + 1_000*4; whole != want {
 		t.Fatalf("offense = %d, want %d: bombers must not add strength", whole, want)
 	}
 	jetLoss := 1_000 * 2 * 30 / 100
-	if got, want := f.offenseAgainstSDI(SDIMax), whole-jetLoss; got != want {
+	if got, want := c.offenseAgainstSDI(SDIMax), whole-jetLoss; got != want {
 		t.Errorf("offense against a full shield = %d, want %d", got, want)
 	}
-	if got := f.offenseAgainstSDI(0); got != whole {
+	if got := c.offenseAgainstSDI(0); got != whole {
 		t.Errorf("no shield changed the offense: %d, want %d", got, whole)
 	}
 	if got, want := f.bombersAgainstSDI(SDIMax), 1_000-1_000*20/100; got != want {
@@ -175,13 +176,14 @@ func TestGroupAttackIgnoresTheDefendersSDI(t *testing.T) {
 	d.SDI = SDIMax
 	f := AttackForce{Jets: 1_000, Bombers: 1_000}
 	contributors := []Contribution{{Owner: "att", AttackForce: f}}
-	group := RemoteAttack{Offense: f.offense(), Group: true, Contributors: contributors}
-	if got := group.offenseAgainstSDI(d); got != f.offense() {
-		t.Errorf("a group attack was blunted to %d, want its whole %d", got, f.offense())
+	whole := contributors[0].offense()
+	group := RemoteAttack{Offense: whole, Group: true, Contributors: contributors}
+	if got := group.offenseAgainstSDI(d); got != whole {
+		t.Errorf("a group attack was blunted to %d, want its whole %d", got, whole)
 	}
-	solo := RemoteAttack{Offense: f.offense(), Kind: NormalAttack, Contributors: contributors}
-	if got := solo.offenseAgainstSDI(d); got >= f.offense() {
-		t.Errorf("an individual strike was not blunted: %d, want less than %d", got, f.offense())
+	solo := RemoteAttack{Offense: whole, Kind: NormalAttack, Contributors: contributors}
+	if got := solo.offenseAgainstSDI(d); got >= whole {
+		t.Errorf("an individual strike was not blunted: %d, want less than %d", got, whole)
 	}
 }
 

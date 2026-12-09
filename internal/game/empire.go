@@ -427,8 +427,9 @@ func moraleFactor(morale int) int {
 	return MoraleCombatFloor + MoraleCombatSlope*morale/100
 }
 
-// remoteMoraleFactor is the same idea for an ARRIVING interplanetary strike, and
-// the slope is not the same. BINARY-VERIFIED: the local builder multiplies morale
+// remoteMoraleFactor is the same idea for an interplanetary battle, and the slope
+// is not the same. The original applies it to the defender only; IB applies it
+// to each attacking contributor as well (#404). BINARY-VERIFIED: the local builder multiplies morale
 // by Real48 0.6 and adds 50 (BRE.OVR +0x0b72), the invasion builder divides it by
 // Real48 175 and adds 0.5 (+0x1040). So a defender at full morale holds at 110%
 // against a neighbor and 107% against an invasion.
