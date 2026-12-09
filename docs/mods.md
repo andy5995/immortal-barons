@@ -776,6 +776,13 @@ board keeps the order and tries it again on each later `-planetary` run. Once
 the board can play the mods, that order starts the new game, with its original
 date and mods. The Coordinator does not need to reset the league again.
 
+A board that joins after the reset, or loses its data and starts again, gets
+the mods the same way. The Coordinator sends it the reset order on the first
+`-planetary` run that holds its packets. The board installs the mods without
+resetting, so its realms keep playing. A value a mod sets only when a realm is
+founded reaches only realms founded after that, and the market prices set when
+the game began stay as they are.
+
 Every packet a board sends carries a fingerprint of the league's rules, with
 each mod's hash and chosen option values included. If someone edits a board's
 copy of a mod in `world.json`, the fingerprint changes and the other boards

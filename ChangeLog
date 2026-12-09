@@ -4,6 +4,8 @@ Immortal Barons ChangeLog
   * BREAKING: packet protocol 8
   * An interplanetary attack counts each attacker's morale and HeadQuarters,
     as it already counted the defender's
+  * A board that joins a league after a reset with mods, or loses its data,
+    is sent the league's mods and plays them without resetting
   * Forces sent to a board that holds the packet for its rules are not
     returned as lost while it is held
   * A packet in transit across a league reset is no longer applied to the new

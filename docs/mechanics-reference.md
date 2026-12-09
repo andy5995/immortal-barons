@@ -7685,6 +7685,11 @@ same on every board and rises with each reset.
   first packet it applies from the Coordinator. Packets it writes before then
   carry no number, and boards already in a game set them aside. The order sent
   to it again gives it the number without resetting it.
+- A board playing the current game **without its mods** — it joined after a
+  modded reset, or lost its data since — gets them from the reset order,
+  which the Coordinator of a modded game sends it once a run while it holds
+  that board's packets for their rules. The board installs the mods without
+  resetting, so its realms keep what they have (#402).
 
 A board's own end-of-game reset (`GameLength`) and a sysop's `-reset` do not
 change the number. Those still count every packet numbered up to the highest

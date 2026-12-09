@@ -959,8 +959,10 @@ func reportRulesHolds(w *game.World, result *InboundResult) {
 		w.NoteBoardRuleset(board, p.Ruleset)
 		if first := w.NoteRulesetHold(board); first {
 			// The board at fault is the only one that can fix it, and it cannot
-			// see this board's held directory (#187).
+			// see this board's held directory (#187). On the Coordinator of a
+			// modded game, the league's mods go with the notice (#402).
 			w.Outbox = append(w.Outbox, w.BounceRuleset(p))
+			w.OfferLeagueMods(board)
 		}
 	}
 }

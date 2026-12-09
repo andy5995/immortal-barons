@@ -643,11 +643,12 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	// A packet that arrived behind a later one from the same board still
 	// carries its strikes, trades and mail, but its state is older than what is
 	// already here (#311). A reset or freeze order is judged by its own number
-	// instead, since the Coordinator does not send one again (#398).
+	// instead, since the Coordinator does not send one again (#398), and a
+	// reset order sent again for its mods by what this board plays (#402).
 	if late {
 		reset, freeze := p.Reset, p.Freeze
 		p = withoutStaleState(p)
-		if orders && reset != nil && reset.Game > w.LeagueGame {
+		if orders && reset != nil && (reset.Game > w.LeagueGame || w.lacksLeagueMods(reset)) {
 			p.Reset = reset
 		}
 		if orders && freeze != nil && w.newerFreeze(freeze) {
@@ -735,8 +736,12 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 			w.LeagueNodes = nodes
 		}
 	}
-	if p.Reset != nil && orders && w.takeLeagueReset(p, knew) {
-		w.applyLeagueReset(p.Reset)
+	if p.Reset != nil && orders {
+		if w.takeLeagueReset(p, knew) {
+			w.applyLeagueReset(p.Reset)
+		} else if w.lacksLeagueMods(p.Reset) {
+			w.installLeagueMods(p.Reset)
+		}
 	}
 	if p.Freeze != nil && orders && w.newerFreeze(p.Freeze) {
 		w.applyLeagueFreeze(p.Freeze)

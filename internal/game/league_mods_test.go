@@ -301,3 +301,55 @@ func TestModOptionsChangeTheFingerprint(t *testing.T) {
 		t.Errorf("a missing option matched a played value: %s", missing)
 	}
 }
+
+// A board that joined after a modded reset gets the league's mods from the
+// order the Coordinator sends when it holds that board's packets, and keeps its
+// realms (#402). A league without mods sends nothing that way.
+func TestALateBoardInstallsTheLeaguesMods(t *testing.T) {
+	lc, m := freezePair(t)
+	refs := []ModRef{{Name: "cheap-tanks", Version: "1.0", Hash: strings.Repeat("a", 64),
+		Files: map[string]string{"values.toml": "[units.tank]\nbuild_cost = 250\n"}}}
+	stubLeagueMods(t, func([]ModRef, bool) (*Rules, error) {
+		r := BaseRules()
+		unit := r.Units[Tank]
+		unit.Cost = 250
+		r.Units[Tank] = unit
+		return r, nil
+	})
+	leagueResetOrder(t, lc, m.Config.BoardID, BaseRules(), refs) // never delivered
+	lc.Outbox = nil
+	lc.ExportLeagueConfig() // joins: takes the game number from the settings broadcast
+	lc.StampOutbox()
+	m.receive(lc.Outbox[0])
+	lc.Outbox = nil
+	m.AddHuman("bob", "Bobland")
+	if m.LeagueGame != lc.LeagueGame || len(m.Mods) != 0 {
+		t.Fatalf("after joining: game %d (want %d), mods %+v", m.LeagueGame, lc.LeagueGame, m.Mods)
+	}
+
+	lc.OfferLeagueMods(m.Config.BoardID)
+	lc.OfferLeagueMods(m.Config.BoardID) // a second hold in the run: one copy
+	if len(lc.Outbox) != 1 || lc.Outbox[0].Reset == nil {
+		t.Fatalf("the Coordinator queued %+v; want the reset order once", lc.Outbox)
+	}
+	lc.StampOutbox()
+	m.receive(lc.Outbox[0])
+
+	if !reflect.DeepEqual(m.Mods, refs) || m.Rules == nil || m.Rules.Units[Tank].Cost != 250 {
+		t.Errorf("the late board did not take the league's mods: %+v, rules %+v", m.Mods, m.Rules)
+	}
+	if len(m.Empires) != 1 {
+		t.Errorf("installing the mods reset the board: %d realms", len(m.Empires))
+	}
+	if m.RulesetFingerprint() != lc.RulesetFingerprint() {
+		t.Errorf("fingerprints still differ: member %s, Coordinator %s", m.RulesetFingerprint(), lc.RulesetFingerprint())
+	}
+
+	plain, _ := freezePair(t)
+	leagueResetOrder(t, plain, "BravoBBS", nil, nil)
+	plain.Outbox = nil
+	plain.OfferLeagueMods("BravoBBS")
+	if len(plain.Outbox) != 0 {
+		t.Errorf("a league without mods sent %d packets", len(plain.Outbox))
+	}
+}

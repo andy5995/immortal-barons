@@ -727,6 +727,12 @@ ledger: the `Game` of the last Coordinator reset it carried out. A packet's
   first Coordinator packet it applies. An order sent again to such a board
   gives it the number without resetting it; only the order's first packet
   (`Seq` equal to `Reset.Game`) resets a board that has just joined.
+- **Equal, with mods this board is not playing** (#402): an order sent again
+  for the game this board is already in, to a board that joined after the
+  reset or lost its data since. It installs the order's mods, checked as a
+  reset checks them, and keeps its realms. The Coordinator of a modded game
+  sends it, once per run, to every board whose packets it holds for their
+  rules.
 
 A board's own end-of-game reset (`GameLength`) leaves the number alone. A
 reset or freeze order is judged by its own number rather than by packet order

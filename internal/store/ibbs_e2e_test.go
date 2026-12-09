@@ -392,6 +392,58 @@ func TestPacketsFromADivergentBoardAreHeld(t *testing.T) {
 	}
 }
 
+// The Coordinator of a modded game sends the reset order, which carries the
+// mods, to a board whose packets it holds for their rules: a board that joined
+// after the reset has no other way to get them (#402).
+func TestACoordinatorHoldingABoardSendsItTheLeaguesMods(t *testing.T) {
+	dir := t.TempDir()
+	roster := []game.LeagueNode{
+		{Number: 1, Name: "Nova Hub"},
+		{Number: 2, Name: "The Eclipse"},
+	}
+	t.Chdir(dir)
+	if err := os.MkdirAll("data", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	pub, sec, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := newBoard(t, filepath.Join(dir, "a"), "Nova Hub", roster)
+	b := newBoard(t, filepath.Join(dir, "b"), "The Eclipse", roster)
+	a.w.Config.DataDir, b.w.Config.DataDir = filepath.Join(dir, "a"), filepath.Join(dir, "b")
+	a.w.CoordKey, a.w.CoordPub = sec, pub
+	b.w.CoordPub = pub
+	mods := []game.ModRef{{Name: "cheap-tanks", Version: "1.0", Hash: strings.Repeat("a", 64)}}
+	a.w.Mods = mods
+	a.w.LeagueResetOrder = &game.LeagueReset{OnDate: "2026-10-01", Mods: mods}
+
+	b.w.SendIPMessage(b.w.Empires[0], []string{"Nova Hub"}, false, "Hello from a new board.")
+	b.run(t)
+	deliver(t, b, a)
+	run, err := RunPlanetary(a.w, a.inbound, a.outbound, false, noSave)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run.HeldRules == 0 {
+		t.Fatal("the new board's packet was not held for its rules")
+	}
+	sent, err := filepath.Glob(filepath.Join(a.outbound, "*"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range sent {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(data), `"cheap-tanks"`) {
+			return
+		}
+	}
+	t.Errorf("none of the Coordinator's %d outbound files carries the league's mods", len(sent))
+}
+
 // Two members that join together each hold the other's first packets, and from
 // then on the only traffic between them is their bounces to each other. Those
 // bounces state the rules the sender now plays, so once both have taken the

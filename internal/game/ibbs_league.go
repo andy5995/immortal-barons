@@ -216,13 +216,18 @@ func (c Config) RulesetFingerprint() string {
 // again. With no mods it is exactly the settings' fingerprint, so a league
 // without mods sees no change.
 func (w *World) RulesetFingerprint() string {
-	base := w.Config.RulesetFingerprint()
-	if len(w.Mods) == 0 {
+	return modsFingerprint(w.Config.RulesetFingerprint(), w.Mods)
+}
+
+// modsFingerprint is the fingerprint of the settings fingerprint base played
+// with mods.
+func modsFingerprint(base string, mods []ModRef) string {
+	if len(mods) == 0 {
 		return base
 	}
 	h := sha256.New()
 	h.Write([]byte(base))
-	for _, m := range w.Mods {
+	for _, m := range mods {
 		fmt.Fprintf(h, "\x00%s\x00%s", m.Name, m.Hash)
 		for _, id := range slices.Sorted(maps.Keys(m.Options)) {
 			fmt.Fprintf(h, "\x00%s=%d", id, m.Options[id])
@@ -699,6 +704,18 @@ func (w *World) fromCoordinator(p Packet) bool {
 // cannot import the mod reader; with none installed a modded reset is refused.
 var LoadLeagueMods func(refs []ModRef, scripts bool) (*Rules, error)
 
+// loadOrderMods is the rules a reset order's mods play by, nil for an order
+// with none.
+func loadOrderMods(r *LeagueReset, scripts bool) (*Rules, error) {
+	if len(r.Mods) == 0 {
+		return nil, nil
+	}
+	if LoadLeagueMods == nil {
+		return nil, errors.New("this build cannot read mods")
+	}
+	return LoadLeagueMods(r.Mods, scripts)
+}
+
 // applyLeagueReset carries out the Coordinator's order to reset every board
 // (#65). ApplyPacket calls it only for an order newer than the game this board
 // is playing (takeLeagueReset).
@@ -717,20 +734,11 @@ func (w *World) applyLeagueReset(r *LeagueReset) {
 		w.noteSysop("The League Coordinator's reset order arrived while the league is frozen, so this board resets on the first planetary run after the thaw.")
 		return
 	}
-	var rules *Rules
-	if len(r.Mods) > 0 {
-		var err error
-		switch {
-		case LoadLeagueMods == nil:
-			err = errors.New("this build cannot read mods")
-		default:
-			rules, err = LoadLeagueMods(r.Mods, w.Config.AcceptLeagueScripts)
-		}
-		if err != nil {
-			w.keepPendingLeagueReset(r)
-			w.noteSysop("The League Coordinator reset the league with mods this board cannot play, so this board did not reset: %v. It resets on the first planetary run after it can play them.", err)
-			return
-		}
+	rules, err := loadOrderMods(r, w.Config.AcceptLeagueScripts)
+	if err != nil {
+		w.keepPendingLeagueReset(r)
+		w.noteSysop("The League Coordinator reset the league with mods this board cannot play, so this board did not reset: %v. It resets on the first planetary run after it can play them.", err)
+		return
 	}
 	w.clearPendingLeagueReset()
 	w.Rules, w.Mods = rules, r.Mods
