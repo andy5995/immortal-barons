@@ -108,7 +108,9 @@ control line. Do not read either as the attach, and do not confuse them with
 
 The header's zone and point words exist, but much software ignores them, which
 is why 4-D addresses are carried redundantly in kludge lines (below). Writing
-both is the safe course.
+both is the safe course, and a reader should take the kludges over the header
+where they are present. Synchronet's SBBSecho reads them that way
+(`sbbsecho.c`, the `TOPT`/`FMPT`/`INTL` branch of its netmail import).
 
 ## Kludge lines
 

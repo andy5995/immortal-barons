@@ -99,6 +99,12 @@ are read by the **tosser**, not the mailer:
 
 Neither is `0x0080` KillSent, which deletes the *message*.
 
+**Read the address from the kludges, not the header.** Many tossers leave a
+stored message's header zone and point at 0 and carry the full address only in
+`INTL` (destination first), `FMPT` and `TOPT`; SBBSecho reads them that way.
+IB matched on the header alone until #389, and an attach addressed elsewhere is
+now named in the unclaimed-packet warning.
+
 **A path SBBSecho cannot resolve is fatal to the whole run**: `write_flofile`
 returning non-zero calls `bail(1)` (`sbbsecho.c:5941`). One bad attach leaves
 every other message untossed, so the symptom is "the tosser is broken", not

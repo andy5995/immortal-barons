@@ -86,7 +86,7 @@ func runIn(dataDir string, wait bool) (Result, error) {
 	if err := resumeInboundReceipts(root, board, dataDir, transport, world, nodes, origin, nil, &result); err != nil {
 		return result, err
 	}
-	attaches, referenced, err := scanStoredAttaches(transport, origin, nodes)
+	attaches, referenced, skipped, err := scanStoredAttaches(transport, origin, nodes)
 	if err != nil {
 		return result, err
 	}
@@ -146,7 +146,11 @@ func runIn(dataDir string, wait bool) (Result, error) {
 		claimed[path] = true
 	}
 	for _, waiting := range scanUnclaimed(transport.IncomingFileDirs, claimed, time.Now()) {
-		result.Warnings = append(result.Warnings, unclaimedWarning(waiting))
+		warning := unclaimedWarning(waiting)
+		if why := skipped[cleanAbsolute(waiting.Path)]; why != "" {
+			warning += " Its envelope was passed over: " + why + "."
+		}
+		result.Warnings = append(result.Warnings, warning)
 	}
 	return result, nil
 }
@@ -263,8 +267,12 @@ func shellQuote(path string) string {
 	return "'" + strings.ReplaceAll(path, "'", `'\''`) + "'"
 }
 
-func scanStoredAttaches(transport Config, local Address, nodes []game.LeagueNode) ([]storedAttach, map[string]bool, error) {
+// scanStoredAttaches returns the attaches addressed to this board, the inbound
+// files their envelopes name, and, for an IB envelope addressed elsewhere, why
+// the file it names was passed over, keyed by that file.
+func scanStoredAttaches(transport Config, local Address, nodes []game.LeagueNode) ([]storedAttach, map[string]bool, map[string]string, error) {
 	referenced := map[string]bool{}
+	skipped := map[string]string{}
 	var out []storedAttach
 	var entries []inboundFile
 	for _, dir := range transport.netmailDirs() {
@@ -273,7 +281,7 @@ func scanStoredAttaches(transport Config, local Address, nodes []game.LeagueNode
 			continue
 		}
 		if err != nil {
-			return nil, referenced, err
+			return nil, referenced, skipped, err
 		}
 		for _, entry := range found {
 			entries = append(entries, inboundFile{dir: dir, entry: entry})
@@ -286,6 +294,11 @@ func scanStoredAttaches(transport Config, local Address, nodes []game.LeagueNode
 		}
 		path := filepath.Join(found.dir, entry.Name())
 		attach, ok, err := parseStoredAttach(path, transport.IncomingFileDirs, local)
+		// Said only beside a packet left waiting in inbound, since this
+		// board's own outgoing attaches may share the directory.
+		if wrong := (misaddressed{}); errors.As(err, &wrong) && wrong.attachment != "" {
+			skipped[cleanAbsolute(wrong.attachment)] = fmt.Sprintf("%s: %v", entry.Name(), err)
+		}
 		if err != nil {
 			continue // unrelated or incomplete netmail is not ours to disturb
 		}
@@ -295,7 +308,19 @@ func scanStoredAttaches(transport Config, local Address, nodes []game.LeagueNode
 		referenced[cleanAbsolute(attach.Attachment)] = true
 		out = append(out, attach)
 	}
-	return out, referenced, nil
+	return out, referenced, skipped, nil
+}
+
+// misaddressed is parseStoredAttach's refusal of an IB attach addressed to
+// another board, kept apart so the run can name it beside the packet it
+// strands (#389).
+type misaddressed struct {
+	to, local  Address
+	attachment string // empty when the subject names no file in inbound
+}
+
+func (m misaddressed) Error() string {
+	return fmt.Sprintf("stored message is addressed to %s, not this board (%s)", m.to, m.local)
 }
 
 func parseStoredAttach(path string, inboundDirs []string, local Address) (storedAttach, bool, error) {
@@ -313,16 +338,10 @@ func parseStoredAttach(path string, inboundDirs []string, local Address) (stored
 	if cStringField(data[0:36]) != programName && !strings.Contains(string(data[type2HeaderSize:]), "\x01PID: Immortal Barons") {
 		return storedAttach{}, false, nil
 	}
-	destination := Address{
-		Zone: binary.LittleEndian.Uint16(data[176:178]), Net: binary.LittleEndian.Uint16(data[174:176]),
-		Node: binary.LittleEndian.Uint16(data[166:168]), Point: binary.LittleEndian.Uint16(data[180:182]),
-	}
+	origin, destination := storedAddresses(data, local.Zone)
 	if destination != local {
-		return storedAttach{}, false, fmt.Errorf("stored message is addressed to %s, not this board", destination)
-	}
-	origin := Address{
-		Zone: binary.LittleEndian.Uint16(data[178:180]), Net: binary.LittleEndian.Uint16(data[172:174]),
-		Node: binary.LittleEndian.Uint16(data[168:170]), Point: binary.LittleEndian.Uint16(data[182:184]),
+		abs, _ := envelopeAttachment(data, inboundDirs)
+		return storedAttach{}, false, misaddressed{to: destination, local: local, attachment: abs}
 	}
 	abs, err := envelopeAttachment(data, inboundDirs)
 	if err != nil {

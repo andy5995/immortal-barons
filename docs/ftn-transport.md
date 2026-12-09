@@ -228,6 +228,11 @@ that the message:
 - comes from a roster address
 - is addressed to this board
 
+The addresses are read from the `INTL`, `FMPT` and `TOPT` kludge lines where
+the message has them, and from its header otherwise, since many tossers leave
+the header's zone and point at 0. A packet left waiting because its envelope is
+addressed to another board is named in the run's warnings with both addresses.
+
 Only after all packets are delivered or forwarded does it delete both files.
 Other netmail is never removed.
 

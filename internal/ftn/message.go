@@ -223,3 +223,57 @@ func firstUnusedMessageNumber(dir string) (uint32, error) {
 	}
 	return 0, fmt.Errorf("netmail directory has no unused .msg number")
 }
+
+// storedAddresses reads a stored message's origin and destination. The header
+// carries them, but much FTN software leaves its zone and point words at 0 and
+// puts the full address only in the INTL, FMPT and TOPT kludges, so those win
+// where present (#389). With no INTL and no zone in the header, the message is
+// taken to be within this board's zone, which is what a missing INTL means.
+func storedAddresses(data []byte, localZone uint16) (origin, destination Address) {
+	destination = Address{
+		Zone: binary.LittleEndian.Uint16(data[176:178]), Net: binary.LittleEndian.Uint16(data[174:176]),
+		Node: binary.LittleEndian.Uint16(data[166:168]), Point: binary.LittleEndian.Uint16(data[180:182]),
+	}
+	origin = Address{
+		Zone: binary.LittleEndian.Uint16(data[178:180]), Net: binary.LittleEndian.Uint16(data[172:174]),
+		Node: binary.LittleEndian.Uint16(data[168:170]), Point: binary.LittleEndian.Uint16(data[182:184]),
+	}
+	body, _, _ := strings.Cut(string(data[type2HeaderSize:]), "\x00")
+	for _, line := range strings.FieldsFunc(body, func(r rune) bool { return r == '\r' || r == '\n' }) {
+		keyword, value, ok := strings.Cut(strings.TrimPrefix(line, "\x01"), " ")
+		if !ok || !strings.HasPrefix(line, "\x01") {
+			continue
+		}
+		switch keyword {
+		case "INTL":
+			fields := strings.Fields(value)
+			if len(fields) != 2 {
+				continue
+			}
+			to, err1 := ParseAddress(fields[0])
+			from, err2 := ParseAddress(fields[1])
+			if err1 != nil || err2 != nil {
+				continue
+			}
+			destination.Zone, destination.Net, destination.Node = to.Zone, to.Net, to.Node
+			origin.Zone, origin.Net, origin.Node = from.Zone, from.Net, from.Node
+		case "TOPT", "FMPT":
+			point, err := strconv.ParseUint(strings.TrimSpace(value), 10, 16)
+			if err != nil {
+				continue
+			}
+			if keyword == "TOPT" {
+				destination.Point = uint16(point)
+			} else {
+				origin.Point = uint16(point)
+			}
+		}
+	}
+	if destination.Zone == 0 {
+		destination.Zone = localZone
+	}
+	if origin.Zone == 0 {
+		origin.Zone = destination.Zone
+	}
+	return origin, destination
+}

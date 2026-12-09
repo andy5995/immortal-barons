@@ -3,6 +3,7 @@ package ftn
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -1306,4 +1307,62 @@ func TestARawPacketIsStillReadableByThisBuild(t *testing.T) {
 	if manifest.Delivery != "legacy" || len(entries) != 1 || entries[0].Packet.Seq != 1 {
 		t.Fatalf("manifest=%+v entries=%d", manifest, len(entries))
 	}
+}
+
+// Much FTN software leaves the stored-message header's zone and point at 0 and
+// carries the address only in INTL, FMPT and TOPT, so an envelope written that
+// way is still matched (#389). One addressed elsewhere strands its packet, and
+// the waiting-packet warning says why.
+func TestRunInReadsTheAddressFromTheKludges(t *testing.T) {
+	zeroHeader := func(t *testing.T, message string) {
+		t.Helper()
+		data, err := os.ReadFile(message)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, field := range [][2]int{{176, 178}, {178, 180}, {180, 182}, {182, 184}} {
+			binary.LittleEndian.PutUint16(data[field[0]:field[1]], 0)
+		}
+		if err := os.WriteFile(message, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bundle := func(t *testing.T) []byte {
+		raw, _ := json.Marshal(game.Packet{FromBoard: "Alpha BBS", ToBoard: "Bravo BBS", FromNode: 1, ToNode: 2, Seq: 12, League: 100})
+		var packet game.Packet
+		if err := json.Unmarshal(raw, &packet); err != nil {
+			t.Fatal(err)
+		}
+		body, _, err := makeBundle(1, "attach", []transportEntry{{Name: "mail.brp", Raw: raw, Packet: packet}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return body
+	}
+	t.Run("matched", func(t *testing.T) {
+		data := newBundledSetup(t, "Bravo BBS", "")
+		_, message := deliverAttach(t, data, bundle(t), Address{Zone: 1, Net: 229, Node: 100}, Address{Zone: 1, Net: 229, Node: 200})
+		zeroHeader(t, message)
+		result, err := RunIn(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if result.Delivered != 1 {
+			t.Fatalf("delivered = %d, warnings=%v", result.Delivered, result.Warnings)
+		}
+	})
+	t.Run("addressed elsewhere", func(t *testing.T) {
+		reportEverything(t)
+		data := newBundledSetup(t, "Bravo BBS", "")
+		_, message := deliverAttach(t, data, bundle(t), Address{Zone: 1, Net: 229, Node: 100}, Address{Zone: 1, Net: 229, Node: 201})
+		zeroHeader(t, message)
+		result, err := RunIn(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		warnings := strings.Join(result.Warnings, "\n")
+		if result.Delivered != 0 || !strings.Contains(warnings, "addressed to 1:229/201, not this board (1:229/200)") {
+			t.Fatalf("delivered = %d, warnings=%v; want the mismatch named", result.Delivered, result.Warnings)
+		}
+	})
 }
