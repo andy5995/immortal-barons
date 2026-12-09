@@ -4552,7 +4552,8 @@ stay on the board and are never sent in a packet.
 **The Messages menu's Event Log (`E`) is the "since your last play" recap, on
 demand (IB's own).** It shows the same entries the recap shows on choosing Play
 Game and consumes them the same way, so Play does not show them again. The item
-is dimmed when there is nothing to show.
+is dimmed when there is nothing to show, and carries the number waiting as
+`(n)` otherwise.
 
 **The System menu's Terrorist Ops (`O`) holds the terror ops a realm was not
 part of (#384)**, in an inter-BBS game: those its planet's other barons sent,

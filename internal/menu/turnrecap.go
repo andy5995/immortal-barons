@@ -112,10 +112,7 @@ func eventLog(s session.Session, w *ctx) Result {
 
 // noTurnEvents reports that the recap has nothing to show. Must run under the
 // world lock.
-func noTurnEvents(w *ctx) bool {
-	p := w.Player()
-	return p == nil || (len(p.Events) == 0 && p.MailLost == nil)
-}
+func noTurnEvents(w *ctx) bool { return eventCount(w) == 0 }
 
 // showTurnEvents prints and clears the active empire's accumulated events, if
 // any, and reports whether there were any to print. The read and clear happen together under w's lock so a concurrent
@@ -189,6 +186,21 @@ func showEventList(s session.Session, heading string, events []game.Event, realm
 		fmt.Fprintf(s, "%s\n%s\n\n", eventRule(i+1, ev.When, sessionZone(s)), hiNums(body))
 	}
 	pauseTight(s)
+}
+
+// eventCount is the Event Log item's count: the entries the recap would show,
+// a repeated event counted once as the recap draws it, and the mailbox-full
+// line among them. Must run under the world lock.
+func eventCount(w *ctx) int {
+	p := w.Player()
+	if p == nil {
+		return 0
+	}
+	n := len(countRepeats(p.Events))
+	if p.MailLost != nil {
+		n++
+	}
+	return n
 }
 
 // terrorReportCount is the Terrorist Ops item's count: the entries the list
