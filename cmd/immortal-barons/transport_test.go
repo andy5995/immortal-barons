@@ -419,8 +419,7 @@ func TestFTNStatusNamesMailerNone(t *testing.T) {
 }
 
 // The packet log names the transport file each game packet came out of and
-// went into, which is what lets a sysop match it against the mailer's log
-// (#311).
+// went into, which is what lets a sysop match it against the mailer's log.
 func TestTransportFilesReachThePacketLog(t *testing.T) {
 	cfg := ftnBoard(t, "")
 	alphaPacket(t, filepath.Join(cfg.DataDir, "mailer-in"))

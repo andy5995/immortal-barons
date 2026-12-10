@@ -1468,7 +1468,7 @@ and documented in `game/reset.hlp`. Each is off-league inert: IB checks
   locks again only with the event its next scores bring. A board left with no players
   says so (`Packet.NoRealms`, #314), which empties its roster here and releases
   its locks at once. A packet that arrives behind a later one from its board
-  carries no scores here (#311), so a late packet cannot bring back a baron who
+  carries no scores here, so a late packet cannot bring back a baron who
   has gone. A lock is only set while checking is on, so every lock comes with
   the event that announced it. One set earlier survives the switch going off
   and is enforced again when it comes back on; a lock that would have started
@@ -5366,7 +5366,7 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   arrives the reports on that planet's realms it no longer lists go (erased, or
   eliminated), and a realm renamed by its baron or the sysop keeps its reports
   under the new name. A packet that arrives behind a later one from its board
-  changes nothing (#311). A planet
+  changes nothing. A planet
   left with no players reports that it has none (`Packet.NoRealms`, #314), so
   its reports go too, and it is no longer offered as a target.
 
@@ -7538,7 +7538,7 @@ checks.
   number past its count, and then restarts from the clock the same way and says
   so in `planetary.log`.
 
-  **A packet that arrives behind a later one is applied (#311).** Two routes,
+  **A packet that arrives behind a later one is applied.** Two routes,
   or a mailer holding a bundle back for one exchange, deliver one board's
   packets out of order across runs. Until 0.2.7 the guard kept only the highest
   number, so the earlier packet was deleted as "already seen", and its strikes,
@@ -7554,7 +7554,7 @@ checks.
   thaw. A ledger written before the window existed treats every number
   up to its highest as applied, since it cannot tell them apart.
 
-  **A planetary run saves before it deletes or sends anything (#311).** It
+  **A planetary run saves before it deletes or sends anything.** It
   applies the inbound batch, numbers and signs its own packets, and saves the
   world. Only then does it delete the inbound files, write the outbound files,
   and save again to record them as sent. Until 0.2.9 each inbound file went as

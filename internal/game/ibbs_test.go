@@ -1575,7 +1575,7 @@ func TestScoresResendOnlyOnChangeOrNewDay(t *testing.T) {
 }
 
 // A bounce is read for its notice and nothing else, so traffic queued to the
-// same board later in the run must travel in a packet of its own (#311).
+// same board later in the run must travel in a packet of its own.
 func TestOutboxForNeverFillsABounce(t *testing.T) {
 	a := testWorld()
 	a.Config.BoardID = "Alpha"

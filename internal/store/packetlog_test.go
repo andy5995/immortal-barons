@@ -12,7 +12,7 @@ import (
 )
 
 // A packet one board writes shows in the packet log under the same number the
-// board that takes it in logs, with what became of it (#311).
+// board that takes it in logs, with what became of it.
 func TestPacketLogTracesAPacketAcrossBoards(t *testing.T) {
 	dir := t.TempDir()
 	roster := []game.LeagueNode{
@@ -93,7 +93,7 @@ func TestPacketLogCannotBeForged(t *testing.T) {
 }
 
 // A line says what became of the packet, not what was meant to: a forward that
-// destroyed the packet, or a move that failed, is logged as that (#311).
+// destroyed the packet, or a move that failed, is logged as that.
 func TestPacketLogRecordsWhatHappened(t *testing.T) {
 	dir := t.TempDir()
 	w := game.NewWorld(game.DefaultConfig())

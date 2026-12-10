@@ -168,7 +168,7 @@ func TestReadInboundKeepsOneOriginsPacketsInSeqOrder(t *testing.T) {
 
 	// The planet news records the order ApplyPacket saw them in. Counting
 	// what applied no longer shows it: a packet applied behind a later one is
-	// still applied (#311), with its state left out (withoutStaleState).
+	// still applied, with its state left out (withoutStaleState).
 	result, err := readInboundAndRemove(w, inbound, false)
 	if err != nil {
 		t.Fatalf("ReadInbound: %v", err)
@@ -1256,7 +1256,7 @@ func TestReadInboundSetsAsideABundleOffTheLeague(t *testing.T) {
 // A packet that reaches this board one run after a later packet from the same
 // board is applied, not deleted as a replay: two routes or a bundle held back for
 // one exchange deliver out of order, and the high-water guard that replaced this
-// lost the earlier packet with nobody told (#311). A second copy of it is still
+// lost the earlier packet with nobody told. A second copy of it is still
 // refused.
 func TestReadInboundAppliesAPacketThatArrivesARunLate(t *testing.T) {
 	cfg := game.DefaultConfig()

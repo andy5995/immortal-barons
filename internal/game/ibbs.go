@@ -642,9 +642,10 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	w.adoptLeagueGame(p, knew, orders)
 	// A packet that arrived behind a later one from the same board still
 	// carries its strikes, trades and mail, but its state is older than what is
-	// already here (#311). A reset or freeze order is judged by its own number
-	// instead, since the Coordinator does not send one again (#398), and a
-	// reset order sent again for its mods by what this board plays (#402).
+	// already here, so withoutStaleState strips it. A reset or freeze order is
+	// judged by its own number instead, since the Coordinator does not send one
+	// again (#398), and a reset order sent again for its mods by what this board
+	// plays (#402).
 	if late {
 		reset, freeze := p.Reset, p.Freeze
 		p = withoutStaleState(p)

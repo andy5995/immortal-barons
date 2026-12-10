@@ -12,7 +12,7 @@ import (
 
 // A run whose save fails must leave the inbound packets where they are: the
 // world that applied them is gone, and deleting them left a trade deal neither
-// delivered nor answered (#311).
+// delivered nor answered.
 func TestInboundPacketsOutliveAFailedSave(t *testing.T) {
 	dir := t.TempDir()
 	roster := []game.LeagueNode{{Number: 1, Name: "Alpha"}, {Number: 2, Name: "Beta"}}
@@ -56,7 +56,7 @@ func TestInboundPacketsOutliveAFailedSave(t *testing.T) {
 // A run that stops after writing its packets but before the last save must
 // send the same packets again under the same numbers, and anything queued
 // since goes out under a new one. Reusing the number for a packet with more in
-// it had the far board delete that packet as already seen (#311).
+// it had the far board delete that packet as already seen.
 func TestAStoppedRunResendsItsPacketsUnchanged(t *testing.T) {
 	dir := t.TempDir()
 	roster := []game.LeagueNode{{Number: 1, Name: "Alpha"}, {Number: 2, Name: "Beta"}}
@@ -125,7 +125,7 @@ func TestAStoppedRunResendsItsPacketsUnchanged(t *testing.T) {
 
 // A save that renames the ledger and then fails on the world leaves the ledger
 // one save ahead. Loading that pair must not count the failed save's packets as
-// applied, or the next run deletes them unread (#311), and must keep the packet
+// applied, or the next run deletes them unread, and must keep the packet
 // numbers it handed out.
 func TestALedgerAheadOfItsWorldIsRolledBack(t *testing.T) {
 	cfg := game.DefaultConfig()

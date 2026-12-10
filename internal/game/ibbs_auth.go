@@ -261,7 +261,7 @@ func (w *World) RestartCounts(now time.Time) (clock string) {
 // an unseen number is still accepted. Packets from one board can arrive out of
 // order across runs: two routes, or a bundle a mailer holds back for one
 // exchange. A guard holding only the highest number deleted the earlier packet
-// as a replay, unapplied and with nobody told (#311). A board numbers every
+// as a replay, unapplied and with nobody told. A board numbers every
 // packet it sends to any board, so the window is in the sender's numbers, and
 // this covers several days of a busy league's traffic.
 const ReplayWindow = 4096
@@ -468,7 +468,7 @@ func (w *World) StampOutbox() {
 // Without it a packet was written before the world that numbered it was
 // saved. A run that stopped between the two gave the same number to the next
 // packet for that board, with whatever had been queued since, and the far
-// board deleted it as already seen (#311).
+// board deleted it as already seen.
 func (w *World) SealOutbox() {
 	var waiting []Packet
 	for _, p := range w.Outbox {

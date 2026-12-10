@@ -195,7 +195,7 @@ func transportWarn(msg string) {
 // recordTransport prints a transport run's warnings and keeps them in
 // planetary.log, and puts each file it moved in packets.log: a scheduled run's
 // output is thrown away, and these are the lines that tie a game packet to the
-// file name a mailer logs (#311). kind labels a queued bundle: "out" for this
+// file name a mailer logs. kind labels a queued bundle: "out" for this
 // board's own, "pass" for one forwarded during the unwrap.
 func recordTransport(cfg game.Config, result ftn.Result, kind string) {
 	for _, warning := range result.Warnings {

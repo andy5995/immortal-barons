@@ -9,7 +9,7 @@ import (
 
 // A numbered packet is refused on replay: the same number again. An older number
 // that was never applied is not a replay; it arrived behind a later packet, and
-// refusing it lost it (#311).
+// refusing it lost it.
 func TestANumberedReplayIsRefused(t *testing.T) {
 	w := NewWorldSeed(DefaultConfig(), 1)
 	p := Packet{FromBoard: "Far BBS", Seq: 7, Date: "2026-09-28"}
@@ -111,7 +111,7 @@ func (w *World) receive(p Packet) Packet {
 
 // A packet applied after a later one from its board still delivers what it
 // carries — here a trade deal — but its scores are older than the ones already
-// imported, so they do not replace them (#311).
+// imported, so they do not replace them.
 func TestALatePacketDeliversButKeepsTheNewerScores(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.IBBS, cfg.BoardID = true, "here"

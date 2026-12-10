@@ -59,7 +59,7 @@ type ledger struct {
 	// same number (savedWorld). The ledger is renamed into place first, so a
 	// save that stops between the two renames leaves it one ahead of the world:
 	// it then records packets as applied that the world on disk never took, and
-	// the next run would delete them unread (#311). Before is what undoes that.
+	// the next run would delete them unread. Before is what undoes that.
 	Gen uint64 `json:",omitempty"`
 	// Before holds, for each board whose record of applied packets this save
 	// changed, that record as it stood. Only a planetary run changes one, so it

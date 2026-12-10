@@ -812,7 +812,7 @@ func (w *World) ReadErr() error { return w.readErr }
 // same BoardID so re-importing updates rather than duplicates, and brings the
 // Spy Database's reports on b's realms in line with them. A packet that
 // arrived behind a later one from its board never reaches here with scores:
-// ApplyPacket strips them by sequence number (#311), which orders two packets
+// ApplyPacket strips them by sequence number, which orders two packets
 // the game date cannot, such as two sent on one day.
 func (w *World) ImportBoard(b RemoteBoard) {
 	for i, existing := range w.RemoteBoards {

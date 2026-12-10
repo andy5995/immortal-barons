@@ -68,7 +68,7 @@ type batchTarget struct {
 	LastError string `json:"last_error,omitempty"`
 	// Packets names the game packet files this target carries, for the packet
 	// log: a mailer logs the alias, the game logs the packet, and this is what
-	// joins the two (#311).
+	// joins the two.
 	Packets []string `json:"packets,omitempty"`
 	// Raw marks a target carrying one unbundled packet, for a peer that cannot
 	// read a bundle. Journaled rather than re-read from the config, so a plan

@@ -12,7 +12,7 @@ import (
 
 // PacketLogFile records every packet the planetary step writes and every packet
 // it finds in inbound, with what became of it. A lost strike or trade deal is
-// otherwise untraceable (#311): the run report's counts go to stdout, which a
+// otherwise untraceable: the run report's counts go to stdout, which a
 // scheduler throws away, and no board kept the packet numbers it sent or took
 // in. With both boards' logs, a missing packet number shows which side lost it.
 //

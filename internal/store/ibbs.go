@@ -73,7 +73,7 @@ func IsBundleFile(path string) bool {
 // outbox numbered, and again after the packet files are written (SendOutbox).
 // Inbound files are removed only after the first call succeeds: a run that
 // stops earlier used to leave their packets deleted and unapplied, with
-// neither board told (#311). One left behind by a run that stopped after the
+// neither board told. One left behind by a run that stopped after the
 // save is deleted as already seen on the next.
 func RunPlanetary(w *game.World, inboundDir, outboundDir string, verbose bool, save func() error) (run PlanetaryRun, err error) {
 	before := w.LeagueNodes

@@ -51,7 +51,7 @@ func TestABoardWithNoRealmsClearsItsRoster(t *testing.T) {
 }
 
 // A NoRealms packet that arrives behind a later one from its board is stale
-// state like any other, and must not clear the newer roster (#311).
+// state like any other, and must not clear the newer roster.
 func TestALateNoRealmsPacketKeepsTheNewerRoster(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.IBBS, cfg.BoardID = true, "here"
