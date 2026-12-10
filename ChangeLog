@@ -42,6 +42,8 @@ Immortal Barons ChangeLog
     over
   * An inbound packet, bundle or stored message over its size limit is set
     aside without being read into memory
+  * See Scores and the Player List mark the caller's own realm with + in a
+    league once it has played today
 
 2026-11-11 (v0.2.9)
   * Updating from v0.1.0 or later needs no game reset

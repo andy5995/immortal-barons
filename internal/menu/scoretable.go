@@ -107,8 +107,9 @@ const (
 )
 
 // presenceOf returns the display presence for an empire relative to the caller.
-// Self is always suppressed — a deliberate divergence from BRE, which shows the
-// `+` on the caller's own row too (docs/dev/bre-screens.md).
+// The caller's own row never gets `(O)` — they are always online — but does get
+// the played-today `+`, as BRE's does (`(A)+Camembert` in
+// cap/121125-666H4H_Camembert_Public.cap).
 //
 // The played-today `+` is shown only in a league game (#249). Off a league every
 // realm on the table is a neighbor the caller can attack, and an UNMARKED row
@@ -117,10 +118,7 @@ const (
 // its presence, so the fix is to draw it for nobody. `(O)` is unaffected: being
 // on the board right now is a different fact, and the BBS shows it elsewhere.
 func presenceOf(w *ctx, e *game.Empire, self bool, today string) string {
-	if self {
-		return presenceNone
-	}
-	if e.Online() {
+	if !self && e.Online() {
 		return presenceOnline
 	}
 	if e.LastPlayed == today && w.Config.IBBS {
