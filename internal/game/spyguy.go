@@ -189,9 +189,39 @@ func (w *World) reportStandingThreats(board string) {
 			w.reportGroupAttack(board, g)
 		}
 	}
-	if d := w.Annihilator; d != nil && d.TargetBoard == board && (!d.Launched || timeNow().Before(d.ArrivesAt)) {
+	if d := w.gooieAimedAt(board); d != nil {
 		w.reportAnnihilator(board, d)
 	}
+}
+
+// gooieAimedAt is this planet's weapon when it is aimed at board and has not
+// yet landed, else nil. The one test both the event reports and the snapshot
+// (ExportThreatSnapshots) use, so they cannot disagree about what is standing.
+func (w *World) gooieAimedAt(board string) *Annihilator {
+	if d := w.Annihilator; d != nil && d.TargetBoard == board && (!d.Launched || timeNow().Before(d.ArrivesAt)) {
+		return d
+	}
+	return nil
+}
+
+// groupAttackThreat is the record a watcher is sent about g.
+func groupAttackThreat(g GroupAttack) Threat {
+	return Threat{Kind: ThreatAttack, ID: g.ID, Target: g.TargetEmpire, At: ThreatAt(g.DepartAt)}
+}
+
+// annihilatorThreat is the record a watcher is sent about d: no hour while it
+// is still being paid for, the launch hour once funded, the landing hour once
+// in the air.
+func annihilatorThreat(d *Annihilator) Threat {
+	t := Threat{Kind: ThreatGooie}
+	switch {
+	case !d.Funded:
+	case d.Launched:
+		t.At = ThreatAt(d.ArrivesAt)
+	default:
+		t.At = ThreatAt(d.LaunchAt)
+	}
+	return t
 }
 
 // reportGroupAttack and reportAnnihilator send a watcher the sentence and the
@@ -199,28 +229,12 @@ func (w *World) reportStandingThreats(board string) {
 // threat cannot reach a planet's news without reaching its Incoming view.
 func (w *World) reportGroupAttack(board string, g GroupAttack) {
 	w.reportToSpy(board, groupAttackSpyLine(w.Config.BoardID, g))
-	w.reportThreat(board, Threat{
-		Kind:   ThreatAttack,
-		ID:     g.ID,
-		Target: g.TargetEmpire,
-		At:     ThreatAt(g.DepartAt),
-	})
+	w.reportThreat(board, groupAttackThreat(g))
 }
 
 func (w *World) reportAnnihilator(board string, d *Annihilator) {
 	w.reportToSpy(board, annihilatorSpyLine(w.Config.BoardID, d))
-	if !d.Funded {
-		// Still being paid for: there is no launch date to name yet, and the
-		// view says so rather than counting down to a guess.
-		w.reportThreat(board, Threat{Kind: ThreatGooie})
-		return
-	}
-	if d.Launched {
-		// In the air, the hour that matters is the one it lands.
-		w.reportThreat(board, Threat{Kind: ThreatGooie, At: ThreatAt(d.ArrivesAt)})
-		return
-	}
-	w.reportThreat(board, Threat{Kind: ThreatGooie, At: ThreatAt(d.LaunchAt)})
+	w.reportThreat(board, annihilatorThreat(d))
 }
 
 // reportThreatGone tells a watcher his planet is off the hook.

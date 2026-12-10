@@ -5484,7 +5484,9 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   him the COMPLETE list of what is aimed at his planet on every planetary run
   (`Packet.ThreatsFull`, protocol 8): the reader replaces every record from
   that board, an empty list included, so what ended while the watcher was away
-  is cleared and the date is the last confirmation. A Gooie that lands, or is
+  is cleared and the date is the last confirmation. A snapshot that arrives behind
+  a newer packet from the same board is state like the scores, and is dropped
+  (`withoutStaleState`). A Gooie that lands, or is
   destroyed or burns out here, takes its reports with it, because the target
   sees that without a spy; one filed after the arrival is about the builder's
   next weapon and stays. A "?" report beside a weapon already in the air is

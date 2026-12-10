@@ -185,9 +185,17 @@ func (w *World) WatchDays(board string) int { return w.SpyGuysSent[board].Days }
 // on the builder's planet it needs no spy to learn of it. A report filed after
 // the weapon's arrival is about the builder's NEXT weapon and stays.
 func (w *World) dropSpentGooieThreats(d *Annihilator) {
+	w.dropThreats(func(t Threat) bool {
+		return t.Kind == ThreatGooie && t.FromBoard == d.Creator && w.threatAbout(t, d)
+	})
+}
+
+// dropThreats removes every report for which gone is true, along with its
+// received date: the one place Threats and ThreatHeard are kept in step.
+func (w *World) dropThreats(gone func(Threat) bool) {
 	kept := w.Threats[:0]
 	for _, t := range w.Threats {
-		if t.Kind == ThreatGooie && t.FromBoard == d.Creator && w.threatAbout(t, d) {
+		if gone(t) {
 			delete(w.ThreatHeard, threatKey(t))
 			continue
 		}
@@ -238,15 +246,7 @@ func (w *World) HeardAt(t Threat) time.Time {
 // dropThreatsFrom forgets every report held from a board, ahead of a complete
 // list from it replacing them.
 func (w *World) dropThreatsFrom(board string) {
-	kept := w.Threats[:0]
-	for _, t := range w.Threats {
-		if t.FromBoard == board {
-			delete(w.ThreatHeard, threatKey(t))
-			continue
-		}
-		kept = append(kept, t)
-	}
-	w.Threats = kept
+	w.dropThreats(func(t Threat) bool { return t.FromBoard == board })
 }
 
 // ExportThreatSnapshots sends every planet that has a watcher posted here the
@@ -272,19 +272,14 @@ func (w *World) standingThreats(board string) []Threat {
 	var out []Threat
 	for _, g := range w.GroupAttacks {
 		if g.TargetBoard == board {
-			out = append(out, Threat{FromBoard: w.Config.BoardID, Kind: ThreatAttack,
-				ID: g.ID, Target: g.TargetEmpire, At: ThreatAt(g.DepartAt)})
+			t := groupAttackThreat(g)
+			t.FromBoard = w.Config.BoardID
+			out = append(out, t)
 		}
 	}
-	if d := w.Annihilator; d != nil && d.TargetBoard == board && (!d.Launched || timeNow().Before(d.ArrivesAt)) {
-		t := Threat{FromBoard: w.Config.BoardID, Kind: ThreatGooie}
-		switch {
-		case !d.Funded:
-		case d.Launched:
-			t.At = ThreatAt(d.ArrivesAt)
-		default:
-			t.At = ThreatAt(d.LaunchAt)
-		}
+	if d := w.gooieAimedAt(board); d != nil {
+		t := annihilatorThreat(d)
+		t.FromBoard = w.Config.BoardID
 		out = append(out, t)
 	}
 	return out

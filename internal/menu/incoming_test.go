@@ -187,3 +187,23 @@ func TestIncomingHidesAStaleUnfundedReportForAWeaponInTheAir(t *testing.T) {
 		t.Errorf("a stale ? row is listed:\n%s", out)
 	}
 }
+
+// A line too long for the box is wrapped under its lead and loses nothing: a
+// translation runs longer than the English, and the end of the line is the
+// part that says the report may be out of date.
+func TestIncomingIntelWrapsAndKeepsItsEnd(t *testing.T) {
+	w := leagueCtx(t)
+	f := &fakeSession{}
+	long := "reported 2026-12-10 (5h ago); no SpyGuy there, and so the report may well be out of date by now, you cannot tell"
+	drawIncoming(f, w, []inRow{{planet: "Wildside", threat: "Gooie", target: "your planet", when: "?", intel: long, stale: true}})
+	out := stripANSI(f.out.String())
+	flat := strings.Join(strings.Fields(out), " ")
+	if !strings.Contains(flat, "you cannot tell") {
+		t.Errorf("the end of the intel line was cut:\n%s", out)
+	}
+	for _, line := range strings.Split(out, "\n") {
+		if len([]rune(line)) > 78 {
+			t.Errorf("line runs to %d columns: %q", len([]rune(line)), line)
+		}
+	}
+}

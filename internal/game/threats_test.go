@@ -203,3 +203,21 @@ func TestNoSnapshotWithoutAWatcher(t *testing.T) {
 		t.Errorf("an unwatched planet was sent a snapshot: %+v", p)
 	}
 }
+
+// A snapshot that arrives behind a newer one is state, and must not put back
+// what the newer one took away (#408): the day-1 snapshot lists the weapon, the
+// day-2 one says it is gone, and the day-1 packet is delivered last.
+func TestALateSnapshotDoesNotRestoreAScrappedWeapon(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.IBBS, cfg.BoardID = true, "Wildside"
+	r := NewWorldSeed(cfg, 2)
+	day1 := Packet{FromBoard: "boardA", Seq: 1, ThreatsFull: true,
+		Threats: []Threat{{FromBoard: "boardA", Kind: ThreatGooie}}}
+	day2 := Packet{FromBoard: "boardA", Seq: 2, ThreatsFull: true}
+
+	r.receive(day2)
+	r.receive(day1) // late
+	if len(r.Threats) != 0 {
+		t.Errorf("a late snapshot restored %+v", r.Threats)
+	}
+}

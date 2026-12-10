@@ -113,7 +113,12 @@ func drawIncoming(s session.Session, w *ctx, rows []inRow) {
 		if r.stale {
 			col = dim(ansi.FgYellow)
 		}
-		fmt.Fprintf(s, "  %s%s%s%s%s\n", ansi.FgBrightWhite, lead, col, fitColumn(w.Term, r.intel, len([]rune(rule))-2-len(lead)), ansi.Reset)
+		// Wrapped, never cut: a translation runs longer than the English, and
+		// the end of the line is where "may be out of date" sits.
+		wrapped := wrapHangingTo(r.intel, lead, lead, len([]rune(rule))-2)
+		for _, line := range strings.Split(wrapped, "\n") {
+			fmt.Fprintf(s, "  %s%s%s\n", col, line, ansi.Reset)
+		}
 	}
 	fmt.Fprintf(s, "%s%s%s\n", dim(ansi.FgBrightRed), rule, ansi.Reset)
 }
