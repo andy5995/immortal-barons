@@ -1,6 +1,7 @@
 package game
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -102,11 +103,23 @@ func TestAnUntrackablePacketIsRefused(t *testing.T) {
 // packets as they are written out (StampOutbox), so one handed straight from a
 // test world's Outbox, or a result returned by ApplyPacket, has no number yet
 // and ApplyPacket would refuse it.
+//
+// The packet goes through JSON first, as a real one does on disk, so a field
+// that does not survive the wire fails every two-board test instead of only
+// the Docker rig.
 func (w *World) receive(p Packet) Packet {
 	if p.Seq == 0 {
 		p.Seq = w.HighSeq[p.FromBoard] + 1
 	}
-	return w.ApplyPacket(p)
+	data, err := json.Marshal(p)
+	if err != nil {
+		panic(err)
+	}
+	var wire Packet
+	if err := json.Unmarshal(data, &wire); err != nil {
+		panic(err)
+	}
+	return w.ApplyPacket(wire)
 }
 
 // A packet applied after a later one from its board still delivers what it
