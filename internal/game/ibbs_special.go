@@ -178,24 +178,80 @@ func SpecialOpGoldCost(op SpecialOp, targetLand int) int64 {
 	return min(max(int64(targetLand)*rate, IPMissileCostMin), IPMissileCostMax)
 }
 
-// BomberShortfall is how many Bombers e lacks for a Special Operation, and what
-// they cost at e's market price.
-func (w *World) BomberShortfall(e *Empire) (need int, cost int64) {
-	need = max(BombingBombersRequired-e.Bombers, 0)
+// BomberShortfall is how many Bombers e lacks for runs Special Operations,
+// each of which spends BombingBombersRequired, and what they cost at e's market
+// price.
+func (w *World) BomberShortfall(e *Empire, runs int) (need int, cost int64) {
+	need = max(runs*BombingBombersRequired-e.Bombers, 0)
 	return need, goldCost(need, w.UnitPrice(e, Bomber))
 }
 
 // BuyBomberShortfall buys the Bombers a BomberShortfall quote named, refusing
 // with ErrBomberQuoteMoved when the shortfall or its price is no longer what
 // was quoted, so the player is never charged a figure they were not shown.
-func (w *World) BuyBomberShortfall(e *Empire, need int, cost int64) error {
+func (w *World) BuyBomberShortfall(e *Empire, runs, need int, cost int64) error {
 	if w.Config.BuyMilitary == BuyNo {
 		return ErrMilitaryNotForSale
 	}
-	if n, c := w.BomberShortfall(e); n != need || c != cost {
+	if n, c := w.BomberShortfall(e, runs); n != need || c != cost {
 		return ErrBomberQuoteMoved
 	}
 	return w.Buy(e, Bomber, need)
+}
+
+// BombingRunsCost is what runs of one bombing op cost together: each run pays
+// the op's flat price. The menu quotes it and SendBombingRuns checks it, so the
+// two cannot disagree.
+func BombingRunsCost(op SpecialOp, runs int) int64 {
+	return int64(runs) * SpecialOpGoldCost(op, 0)
+}
+
+// MsgError is a refusal whose words are a Msg, so the menu can put it in the
+// reader's language when the text carries a figure that a fixed msgid cannot.
+// Error gives the English.
+type MsgError struct{ Msg Msg }
+
+func (e MsgError) Error() string { return e.Msg.English() }
+
+// NeedBombersError is the refusal for runs that the Bombers held cannot carry:
+// ErrNeedBombers for one, and for a batch the figure the whole batch needs.
+func NeedBombersError(runs int) error {
+	if runs <= 1 {
+		return ErrNeedBombers
+	}
+	return MsgError{sayN("{n} run needs {bombers} Bombers to deliver its payload.",
+		"{n} runs need {bombers} Bombers to deliver their payloads.", "n",
+		"n", runs, "bombers", comma(runs*BombingBombersRequired))}
+}
+
+// SendBombingRuns sends runs of one bombing op at targetBoard, all or none:
+// every run is checked against the day's allowance, the Bombers and the gold
+// before the first goes. Each run is its own packet record and comes back as
+// its own result, exactly as runs sent one at a time would, so a batch needs
+// no protocol change. The original sends one bomb per pass through the menu;
+// the count is IB's.
+func (w *World) SendBombingRuns(e *Empire, targetBoard string, op SpecialOp, runs int) error {
+	if !op.TargetsPlanet() {
+		return fmt.Errorf("SendBombingRuns: %s is not a bombing op", op)
+	}
+	if runs < 1 {
+		return nil
+	}
+	if runs > w.BombingRunsSendable(e) {
+		return ErrBombingOpsExhausted
+	}
+	if e.Bombers < runs*BombingBombersRequired {
+		return NeedBombersError(runs)
+	}
+	if e.Gold < BombingRunsCost(op, runs) {
+		return ErrCantAfford
+	}
+	for range runs {
+		if err := w.SendSpecialOp(e, targetBoard, "", op, 0); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // SendSpecialOp queues an op against targetEmpire on targetBoard. The gold and

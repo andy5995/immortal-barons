@@ -95,6 +95,18 @@ func (w *World) CanBombingOp(e *Empire) bool {
 	return underDailyCap(e.BombingOpsToday, w.Config.MaxBombingOps)
 }
 
+// BombingRunsSendable is the most runs one bombing-op send may commit now: the
+// day's remaining allowance where there is a cap, and BombingRunsPerSendMax.
+// Bombers and gold are left out on purpose: a baron short of either is offered
+// them after choosing the count.
+func (w *World) BombingRunsSendable(e *Empire) int {
+	n := BombingRunsPerSendMax
+	if w.Config.MaxBombingOps > 0 {
+		n = min(n, w.Config.MaxBombingOps-e.BombingOpsToday)
+	}
+	return max(n, 0)
+}
+
 // Attack resolves a regular attack. On a win the loser bleeds its regions as a
 // proportional mix, and the winner holds the same count as Coastal, in the same
 // save; captured returns that count for the caller to retype (#58 — BRE

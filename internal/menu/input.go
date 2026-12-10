@@ -245,6 +245,25 @@ func promptInt(s session.Session, msg string) int {
 	return parseAmount(line, math.MaxInt)
 }
 
+// sendHowMany is the count step Terrorist Ops and the four interplanetary
+// bombing ops share: the original's "Send how many?", then the total quoted
+// with "This will cost you N gold.  Accept?". quoteOne asks that question for a
+// single unit too; Terrorist Ops sends a lone agent unasked, as the original
+// does. It returns 0 when the player sends none or declines the price.
+// Whether the gold is there is the caller's to settle (affordOrBank), since
+// what else is bought first differs by op.
+func sendHowMany(s session.Session, suggested, most int, price func(int) int64, quoteOne bool) (n int, cost int64) {
+	n = promptSuggested(s, "Send how many?", suggested, most)
+	if n <= 0 {
+		return 0, 0
+	}
+	cost = price(n)
+	if (n > 1 || quoteOne) && !askYesNoHere(s, fmt.Sprintf(tr(s, "This will cost you %s gold.  Accept?"), comma(cost)), true) {
+		return 0, 0
+	}
+	return n, cost
+}
+
 // promptSuggested shows "<msg> (<suggested>; <max>): " and returns a value.
 // Empty input returns suggested; typing `>` first fills the field with max
 // (still editable); otherwise the typed number (k/m shortcuts) is used.
@@ -603,14 +622,24 @@ func okNoPause(s session.Session, format string, a ...any) {
 // asks a question straight after it (affordOrBank).
 func failNoPause(s session.Session, err error) {
 	fmt.Fprintf(s, "\n%s%s%s\n", ansi.FgBrightRed,
-		wrapHanging(i18n.T(sessionLang(s), err.Error()), "  ! ", "    "), ansi.Reset)
+		wrapHanging(failText(s, err), "  ! ", "    "), ansi.Reset)
+}
+
+// failText is err in the reader's language: a MsgError renders its Msg, and
+// any other error is looked up by its English text.
+func failText(s session.Session, err error) string {
+	var me game.MsgError
+	if errors.As(err, &me) {
+		return me.Msg.In(sessionLang(s))
+	}
+	return i18n.T(sessionLang(s), err.Error())
 }
 
 func fail(s session.Session, err error) {
 	// The "!" is what tells a failure from a success on a terminal that shows no
 	// color, or to a reader who cannot tell this red from the white above it.
 	// ok() prints the same shape without it.
-	fmt.Fprintf(s, "\n%s%s%s", ansi.FgBrightRed, wrapHanging(i18n.T(sessionLang(s), err.Error()), "  ! ", "    "), ansi.Reset)
+	fmt.Fprintf(s, "\n%s%s%s", ansi.FgBrightRed, wrapHanging(failText(s, err), "  ! ", "    "), ansi.Reset)
 	pause(s)
 }
 

@@ -104,7 +104,7 @@ func TestBankVisitThatChangesNothingSaysSoAgain(t *testing.T) {
 		p.Gold, p.Bank = 0, 0
 	})
 	w.bank = BuildMenus().Bank
-	f := &fakeSession{keys: []rune("Mars\ry10 ")} // accept, (1) Visit the bank, quit it
+	f := &fakeSession{keys: []rune("Mars\r\ry10 ")} // one run, accept, (1) Visit the bank, quit it
 	ipSpecialOp(game.OpBombFood)(f, w)
 
 	out := stripANSI(f.out.String())
@@ -133,7 +133,7 @@ func TestDecliningTheBankIsNotToldTwice(t *testing.T) {
 		p.Gold, p.Bank = 0, 0
 	})
 	w.bank = BuildMenus().Bank
-	f := &fakeSession{keys: []rune("Mars\ryn")} // accept, then decline the bank
+	f := &fakeSession{keys: []rune("Mars\r\ryn")} // one run, accept, then decline the bank
 	ipSpecialOp(game.OpBombFood)(f, w)
 
 	out := stripANSI(f.out.String())

@@ -3987,6 +3987,13 @@ against BRE's 37, for the reason the covert menu's is 34 against 32. The menu wa
 two columns in the InterPlanetary menu's yellow, with no prices at all, until
 2026-09-10.
 
+**IB asks how many runs a bombing op sends; BRE sends one.** BRE's four
+bombing items each ask `Send a bomb to <planet>?` and send a single bomb. IB
+asks `Send how many?` and quotes the total with `This will cost you N gold.
+Accept?`, the two prompts Terrorist Ops already uses, so five runs are one trip
+through the menu rather than five (#410). Mechanic in
+`docs/mechanics-reference.md`.
+
 **A missile that has been fired today is dropped from the list.** Same capture,
 after Nuclear Assault and Chemical Bombing were used, then after the S3-Sabre:
 
