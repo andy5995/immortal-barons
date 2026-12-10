@@ -152,29 +152,37 @@ func TestMenuActionStampsPresence(t *testing.T) {
 // reads as a working indicator, and a blank of the wrong width moves the name.
 func assertOnlineSuffix(t *testing.T, row, realm string, online bool) {
 	t.Helper()
+	want := "   "
+	if online {
+		want = "(O)"
+	}
+	assertMark(t, row, realm, want)
+}
+
+// assertMark checks the three columns hugging realm's name on the left.
+func assertMark(t *testing.T, row, realm, want string) {
+	t.Helper()
 	i := strings.Index(row, realm)
 	if i < 3 {
 		t.Fatalf("no room for a marker before %q: %q", realm, row)
 	}
-	got, want := row[i-3:i], "   "
-	if online {
-		want = "(O)"
-	}
-	if got != want {
+	if got := row[i-3 : i]; got != want {
 		t.Errorf("marker before the name = %q, want %q: %q", got, want, row)
 	}
 }
 
-// TestScoresNeverMarksSelf pins the one row whose stamp is always fresh: your
-// own. It tells you nothing you do not know, and See Scores is the only screen
-// that lists you at all (the attack picker and Relations both exclude you).
-func TestScoresNeverMarksSelf(t *testing.T) {
+// TestScoresMarksSelfPlayedNotOnline pins the caller's own row: it carries the
+// played-today `+` in a league, as BRE's does, but never `(O)` — the caller is
+// always online, so the mark would say nothing.
+func TestScoresMarksSelfPlayedNotOnline(t *testing.T) {
 	w := newWorld()
 	var self string
 	w.With(func() {
+		w.Config.IBBS = true
 		p := w.Player()
 		self = p.Name
 		p.MarkActive()
+		p.LastPlayed = w.Today
 	})
 	f := &fakeSession{}
 	printScores(f, w)
@@ -183,7 +191,7 @@ func TestScoresNeverMarksSelf(t *testing.T) {
 		t.Fatal("expected the Scores table heading")
 	}
 	row := rowFor(t, f.out.String(), self)
-	assertOnlineSuffix(t, row, self, false)
+	assertMark(t, row, self, "  +")
 }
 
 // TestIDCellKeepsTheNameColumn covers the three id widths the score tables

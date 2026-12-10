@@ -1070,14 +1070,22 @@ flagged, then `A +`, `B —`, `C +` after `A` played and attacked `B`, then
 `A +`, `B +`, `C —` after `B` played. It is per-viewer or per-day state of some
 kind and nobody has pinned which. Do not build anything on the current wording.
 
+For the caller's OWN row, the Camembert capture
+(`cap/121125-666H4H_Camembert_Public.cap`) settles it as "played today": each
+day the score table shows `(A)+Camembert` right after "you have used all of
+your turns today", then `(A) Camembert` with the same figures after the next
+Planetary Maintenance, before any turn is played (lines 171370 and 171594, and
+every pair after them). The Lazarus capture repeats the pattern. Other realms'
+rows are not settled by this.
+
 IB uses it for its own "played today" marker: a realm that played today but is
 not online now gets `+` in the same column. The `(O)` online mark takes priority
 when both apply.
 
-**IB diverges from BRE by suppressing the `+` for your own realm.** BRE's
-capture shows the flag on the caller's own row too (`(E)+Your Empire`); IB
-omits it there — your own status is obvious from context, and the row is
-already singled out by its bright-yellow name.
+The `+` appears on the caller's own row too, as BRE's does (`(A)+Camembert` in
+`cap/121125-666H4H_Camembert_Public.cap`, where Camembert is the caller), and on
+the Coordinator's Player List, which shares the rule. The `(O)` never does: the
+caller is always online.
 
 **And IB draws it only in a league game (#249).** Off a league every realm on
 this table is a neighbor the caller can attack, and the rows WITHOUT the mark
