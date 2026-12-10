@@ -179,9 +179,9 @@ func TestTheThawMovesDeadlinesOnByTheFreeze(t *testing.T) {
 
 	timeNow = func() time.Time { return start }
 	freeze := declare(t, lc, true, "", "BravoBBS")
-	m.ApplyPacket(freeze)
+	m.receive(freeze)
 	timeNow = func() time.Time { return start.Add(30 * time.Hour) }
-	m.ApplyPacket(declare(t, lc, false, "", "BravoBBS"))
+	m.receive(declare(t, lc, false, "", "BravoBBS"))
 	if got, want := m.GroupAttacks[0].DepartAt, depart.Add(30*time.Hour); !got.Equal(want) {
 		t.Errorf("DepartAt = %v, want %v", got, want)
 	}
@@ -192,7 +192,7 @@ func TestTheThawMovesDeadlinesOnByTheFreeze(t *testing.T) {
 	if got, want := m.HeardAt(m.Threats[0]), start.Add(29*time.Hour); !got.Equal(want) {
 		t.Errorf("report filed at %v after the thaw, want %v", got, want)
 	}
-	m.ApplyPacket(freeze)
+	m.receive(freeze)
 	if m.Frozen {
 		t.Error("a replayed freeze order froze the board again")
 	}
@@ -292,12 +292,12 @@ func TestHeldPacketsAreNotDroppedAsReplaysAfterTheThaw(t *testing.T) {
 // because the thaw between them was lost, leaves it frozen.
 func TestAFreezeOverAFreezeStaysFrozen(t *testing.T) {
 	lc, m := freezePair(t)
-	m.ApplyPacket(declare(t, lc, true, "first", "BravoBBS"))
+	m.receive(declare(t, lc, true, "first", "BravoBBS"))
 	thaw := declare(t, lc, false, "", "BravoBBS")
 	second := declare(t, lc, true, "second", "BravoBBS")
 	m.ReportQuiet()
 	m.Outbox = nil
-	m.ApplyPacket(second)
+	m.receive(second)
 	if !m.Frozen || m.FreezeMessage != "second" {
 		t.Errorf("frozen=%v message=%q, want still frozen with the new message", m.Frozen, m.FreezeMessage)
 	}
@@ -307,7 +307,7 @@ func TestAFreezeOverAFreezeStaysFrozen(t *testing.T) {
 	if len(m.Outbox) != 1 || m.Outbox[0].Quiet == nil || m.Outbox[0].Quiet.Serial != second.Freeze.Serial {
 		t.Errorf("no fresh quiet report under the new freeze: %+v", m.Outbox)
 	}
-	m.ApplyPacket(thaw)
+	m.receive(thaw)
 	if !m.Frozen {
 		t.Error("the late thaw from before the second freeze opened the board")
 	}
@@ -357,13 +357,13 @@ func TestAResetIsRefusedWhileFrozen(t *testing.T) {
 // the next freeze is still newer than every one the members have applied.
 func TestAFreezeAfterTheCoordinatorResetsStillApplies(t *testing.T) {
 	lc, m := freezePair(t)
-	m.ApplyPacket(declare(t, lc, true, "", "BravoBBS"))
-	m.ApplyPacket(declare(t, lc, false, "", "BravoBBS"))
+	m.receive(declare(t, lc, true, "", "BravoBBS"))
+	m.receive(declare(t, lc, false, "", "BravoBBS"))
 	before := m.FreezeSerial
 
 	lc.Reset()
 	lc.Outbox = nil
-	m.ApplyPacket(declare(t, lc, true, "again", "BravoBBS"))
+	m.receive(declare(t, lc, true, "again", "BravoBBS"))
 	if !m.Frozen || m.FreezeMessage != "again" || m.FreezeSerial <= before {
 		t.Errorf("frozen=%v message=%q serial %d (was %d): the freeze after the reset was dropped",
 			m.Frozen, m.FreezeMessage, m.FreezeSerial, before)
@@ -384,7 +384,7 @@ func TestAFreezeNumberedPastThirtyTwoBitsApplies(t *testing.T) {
 	if err := json.Unmarshal(data, &p); err != nil {
 		t.Fatalf("the member could not read the order: %v", err)
 	}
-	m.ApplyPacket(p)
+	m.receive(p)
 	if !m.Frozen || m.FreezeSerial != 1<<50+1 {
 		t.Errorf("frozen=%v serial=%d; want the order numbered %d applied", m.Frozen, m.FreezeSerial, uint64(1<<50+1))
 	}
@@ -395,7 +395,7 @@ func TestAFreezeNumberedPastThirtyTwoBitsApplies(t *testing.T) {
 // Coordinator could not see who had installed the release until the thaw.
 func TestAFrozenBoardReportsAgainAfterAnUpdate(t *testing.T) {
 	lc, m := freezePair(t)
-	m.ApplyPacket(declare(t, lc, true, "", "BravoBBS"))
+	m.receive(declare(t, lc, true, "", "BravoBBS"))
 	m.ReportQuiet()
 	if len(m.Outbox) != 1 || m.Outbox[0].Quiet == nil {
 		t.Fatalf("no first quiet report: %+v", m.Outbox)
@@ -412,7 +412,7 @@ func TestAFrozenBoardReportsAgainAfterAnUpdate(t *testing.T) {
 		t.Fatalf("an updated board did not report again: %+v", m.Outbox)
 	}
 	m.StampOutbox()
-	lc.ApplyPacket(m.Outbox[0])
+	lc.receive(m.Outbox[0])
 	if got := lc.BoardVersion["BravoBBS"]; got != Version {
 		t.Errorf("the Coordinator recorded version %q, want %q", got, Version)
 	}
