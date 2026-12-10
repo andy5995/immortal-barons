@@ -127,15 +127,12 @@ func (w *World) expireThreats() {
 		kept = append(kept, t)
 	}
 	w.Threats = kept
+	live := make(map[string]bool, len(kept))
+	for _, t := range kept {
+		live[threatKey(t)] = true
+	}
 	for k := range w.ThreatHeard {
-		found := false
-		for _, t := range kept {
-			if threatKey(t) == k {
-				found = true
-				break
-			}
-		}
-		if !found {
+		if !live[k] {
 			delete(w.ThreatHeard, k)
 		}
 	}
@@ -178,9 +175,9 @@ func threatSoonerThan(a, b Threat) bool {
 }
 
 // WatchDays is how many more game days a SpyGuy of ours (SpyGuysSent, not the
-// watchers posted here) stays on that board's
-// planet, 0 when none does. It is what tells a reader whether an old report
-// could still be corrected by a newer one.
+// watchers posted here) stays on that board's planet, 0 when none does. It is
+// what tells a reader whether an old report could still be corrected by a
+// newer one.
 func (w *World) WatchDays(board string) int { return w.SpyGuysSent[board].Days }
 
 // dropSpentGooieThreats removes the standing reports about a weapon that has

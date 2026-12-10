@@ -167,7 +167,7 @@ func incomingIntel(s session.Session, now time.Time, heardAt time.Time, watchDay
 		heard = fmt.Sprintf(tr(s, "reported %s (%s ago)"), at.Local().Format("2006-01-02"), shortElapsed(now.Sub(at)))
 	}
 	if watchDays > 0 {
-		return fmt.Sprintf(tr(s, "%s; SpyGuy there, %d days left"), heard, watchDays), false
+		return heard + "; " + plural(s, float64(watchDays), "SpyGuy there, %.0f day left", "SpyGuy there, %.0f days left"), false
 	}
 	return fmt.Sprintf(tr(s, "%s; no SpyGuy there, may be out of date"), heard), true
 }

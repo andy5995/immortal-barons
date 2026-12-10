@@ -43,7 +43,7 @@ func TestIncomingReportsFollowAWeaponAcrossAWatcherLapse(t *testing.T) {
 	}
 
 	// A watcher arrives and is told of the weapon being built: no hour yet.
-	post(5)
+	post(8)
 	l.Days(3) // out to A, back to B, applied by B
 	got := rows()
 	if len(got) != 1 || got[0].Kind != game.ThreatGooie || got[0].When().IsZero() == false {
@@ -62,11 +62,7 @@ func TestIncomingReportsFollowAWeaponAcrossAWatcherLapse(t *testing.T) {
 	})
 	l.Days(2)
 	if got = rows(); len(got) != 1 || got[0].When().IsZero() {
-		// The watcher may have lapsed on that day; the funding report then
-		// never arrived, which is the case under test, not a failure of it.
-		if watchDays() > 0 {
-			t.Fatalf("watched and funded, yet rows = %+v", got)
-		}
+		t.Fatalf("watched and funded, yet rows = %+v", got)
 	}
 
 	// Let the watcher lapse, then the builder scraps the weapon unseen.
@@ -74,9 +70,10 @@ func TestIncomingReportsFollowAWeaponAcrossAWatcherLapse(t *testing.T) {
 		l.Day()
 	}
 	a.With(func(w *game.World) {
-		if err := w.DismantleAnnihilatorByCoordinator(w.FindByOwner("builder")); err != nil {
-			// Not the Coordinator: take the builder's own cancel by hand.
-			w.Annihilator = nil
+		e := w.FindByOwner("builder")
+		w.VoteCoordinator(e, e.Owner)
+		if err := w.DismantleAnnihilatorByCoordinator(e); err != nil {
+			t.Fatalf("DismantleAnnihilatorByCoordinator: %v", err)
 		}
 	})
 	l.Day()
