@@ -47,12 +47,22 @@ type inRow struct {
 	target string
 	when   string
 	away   bool // its hour has come and it is on its way here
+	// intel says how old the report is and whether a SpyGuy of ours could still
+	// correct it. A threat reaches this screen only through a watcher, and the
+	// reader may not be the baron who posted him.
+	intel string
+	stale bool // no watcher is posted there now: the report is last-known
 }
 
 // showIncoming draws the list.
 func showIncoming(s session.Session, w *ctx) Result {
 	rows := incomingRows(s, w)
+	drawIncoming(s, w, rows)
+	pause(s)
+	return Stay
+}
 
+func drawIncoming(s session.Session, w *ctx, rows []inRow) {
 	head := tr(s, "Incoming Attacks")
 	banner := dim(ansi.FgBrightRed) + "──" + ansi.FgBrightRed + "═" + ansi.FgBrightWhite + head +
 		ansi.FgBrightRed + "═" + dim(ansi.FgBrightRed) + "──" + ansi.Reset
@@ -69,9 +79,11 @@ func showIncoming(s session.Session, w *ctx) Result {
 	if len(rows) == 0 {
 		okNoPause(s, "Nothing is aimed at this planet.")
 		fmt.Fprintf(s, "%s%s%s\n", dim(ansi.FgBrightRed), rule, ansi.Reset)
-		pause(s)
-		return Stay
+		return
 	}
+	// Where this comes from. Said only when there is something listed, so an
+	// empty screen stays a bare line.
+	fmt.Fprintf(s, "%s  %s%s\n", ansi.FgWhite, tr(s, "Reports from SpyGuys posted on those planets."), ansi.Reset)
 
 	// The heading is laid out to the same widths as a row, with the last column
 	// right-aligned over its right-aligned figures.
@@ -94,10 +106,16 @@ func showIncoming(s session.Session, w *ctx) Result {
 			r.color, padColumn(w.Term, r.threat, inWidthThreat),
 			ansi.FgWhite, padColumn(w.Term, fitColumn(w.Term, r.target, inWidthTarget), inWidthTarget),
 			whenColor, inWidthWhen, fitColumn(w.Term, r.when, inWidthWhen), ansi.Reset)
+		// The age of the report and whether a watcher is still there to correct
+		// it. A last-known row is dimmed, never the only sign: the text says so.
+		const lead = "    "
+		col := ansi.FgCyan
+		if r.stale {
+			col = dim(ansi.FgYellow)
+		}
+		fmt.Fprintf(s, "  %s%s%s%s%s\n", ansi.FgBrightWhite, lead, col, fitColumn(w.Term, r.intel, len([]rune(rule))-2-len(lead)), ansi.Reset)
 	}
 	fmt.Fprintf(s, "%s%s%s\n", dim(ansi.FgBrightRed), rule, ansi.Reset)
-	pause(s)
-	return Stay
 }
 
 // incomingRows gathers the list under the lock, so every countdown on the screen
@@ -113,6 +131,7 @@ func incomingRows(s session.Session, w *ctx) []inRow {
 			}
 			r := inRow{}
 			r.planet = t.FromBoard
+			r.intel, r.stale = incomingIntel(s, now, w.HeardAt(t), w.WatchDays(t.FromBoard))
 			r.when, r.away = incomingWhen(s, now, t)
 			// Past its hour but not yet down, it lands on the next planetary run.
 			// A weapon already down is besieging, so a row it shares a builder
@@ -139,6 +158,20 @@ func incomingRows(s session.Session, w *ctx) []inRow {
 	return rows
 }
 
+// incomingIntel is the second line of a row: when the report came in, and
+// whether a SpyGuy of ours is still posted there. Without one nothing can
+// correct the report, so it reads as last-known rather than as fact.
+func incomingIntel(s session.Session, now time.Time, heardAt time.Time, watchDays int) (string, bool) {
+	heard := tr(s, "report date unknown")
+	if at := heardAt; !at.IsZero() {
+		heard = fmt.Sprintf(tr(s, "reported %s (%s ago)"), at.Local().Format("2006-01-02"), shortElapsed(now.Sub(at)))
+	}
+	if watchDays > 0 {
+		return fmt.Sprintf(tr(s, "%s; SpyGuy there, %d days left"), heard, watchDays), false
+	}
+	return fmt.Sprintf(tr(s, "%s; no SpyGuy there, may be out of date"), heard), true
+}
+
 // incomingListed reports whether the Incoming view lists t, and for a Gooie
 // Kablooie the launched weapon it is about, if any. A Gooie that has landed is
 // besieging rather than incoming, and the jets' picker at the top of the turn
@@ -153,7 +186,15 @@ func incomingListed(w *ctx, t game.Threat) (*game.Annihilator, bool) {
 	if d == nil || !d.Launched {
 		return nil, true
 	}
-	if at := t.When(); d.DaysLeft > 0 && !at.IsZero() && !at.After(d.ArrivesAt) {
+	at := t.When()
+	if d.DaysLeft > 0 && !at.IsZero() && !at.After(d.ArrivesAt) {
+		return d, false
+	}
+	// A report that names no hour, about a weapon already in the air, is the
+	// one the launch should have replaced and did not (a lapsed watcher, a lost
+	// packet). Builders hold one weapon at a time until it lands, so it can only
+	// be stale; showing "?" beside a weapon that has launched is the bug of #6.
+	if at.IsZero() && d.DaysLeft == 0 {
 		return d, false
 	}
 	return d, true

@@ -98,6 +98,9 @@ jobs:
       - name: reordered delivery (half the files arrive late)
         run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" binkd-reorder
 
+      - name: gooie (a SpyGuy's intelligence across a lapse)
+        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" gooie
+
       - name: sbbs rig (node 3 on Synchronet's BinkIT)
         run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" sbbs
 

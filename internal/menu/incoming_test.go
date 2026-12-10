@@ -136,3 +136,54 @@ func incomingRow(out, planet string) string {
 	}
 	return ""
 }
+
+// Every row says where it came from and how old it is, so a baron who did not
+// post the SpyGuy can tell what he is reading (#6).
+func TestIncomingNamesItsSourceAndAge(t *testing.T) {
+	w := leagueCtx(t)
+	w.With(func() {
+		w.World.SpyGuysSent = map[string]game.SpyGuyPost{"Watched": {Days: 3}}
+		w.World.ThreatHeard = map[string]string{
+			"Watched|gooie|0": game.ThreatAt(time.Now().Add(-5 * time.Hour))}
+		w.World.Threats = []game.Threat{
+			{FromBoard: "Watched", Kind: game.ThreatGooie},
+			{FromBoard: "Lapsed", Kind: game.ThreatGooie},
+		}
+	})
+	f := &fakeSession{keys: []rune("\r")}
+	showIncoming(f, w)
+	out := stripANSI(f.out.String())
+	for _, want := range []string{
+		"Reports from SpyGuys",
+		"SpyGuy there, 3 days left",
+		"no SpyGuy there, may be out of date",
+		"reported ", "(5h ago)",
+		"report date unknown", // a report saved before the date was kept
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q:\n%s", want, out)
+		}
+	}
+	for _, line := range strings.Split(out, "\n") {
+		if len([]rune(line)) > 78 {
+			t.Errorf("line runs to %d columns: %q", len([]rune(line)), line)
+		}
+	}
+}
+
+// The "?" a launch should have replaced is hidden once the weapon is in the air.
+func TestIncomingHidesAStaleUnfundedReportForAWeaponInTheAir(t *testing.T) {
+	w := newWorld()
+	w.With(func() {
+		w.World.Incoming = []*game.Annihilator{{
+			Creator: "The Eclipse", Launched: true, Intact: 100,
+			ArrivesAt: time.Now().Add(30 * time.Hour),
+		}}
+		w.World.Threats = []game.Threat{{FromBoard: "The Eclipse", Kind: game.ThreatGooie}}
+	})
+	f := &fakeSession{keys: []rune("\r")}
+	showIncoming(f, w)
+	if out := stripANSI(f.out.String()); strings.Contains(out, "The Eclipse") {
+		t.Errorf("a stale ? row is listed:\n%s", out)
+	}
+}

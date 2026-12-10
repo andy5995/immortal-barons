@@ -1,6 +1,9 @@
 package game
 
-import "time"
+import (
+	"fmt"
+	"time"
+)
 
 // threats.go — what other planets have aimed at this one, kept as records
 // rather than only as sentences (#268).
@@ -79,6 +82,7 @@ func (w *World) noteThreat(t Threat) {
 	if t.FromBoard == "" || t.Kind == "" {
 		return
 	}
+	defer w.noteHeard(t)
 	for i, have := range w.Threats {
 		if !have.Same(t) {
 			continue
@@ -123,6 +127,18 @@ func (w *World) expireThreats() {
 		kept = append(kept, t)
 	}
 	w.Threats = kept
+	for k := range w.ThreatHeard {
+		found := false
+		for _, t := range kept {
+			if threatKey(t) == k {
+				found = true
+				break
+			}
+		}
+		if !found {
+			delete(w.ThreatHeard, k)
+		}
+	}
 }
 
 // gooieInFlight reports whether t is about a Gooie that has launched and not
@@ -159,4 +175,120 @@ func threatSoonerThan(a, b Threat) bool {
 		return true
 	}
 	return x.Before(y)
+}
+
+// WatchDays is how many more game days a SpyGuy of ours (SpyGuysSent, not the
+// watchers posted here) stays on that board's
+// planet, 0 when none does. It is what tells a reader whether an old report
+// could still be corrected by a newer one.
+func (w *World) WatchDays(board string) int { return w.SpyGuysSent[board].Days }
+
+// dropSpentGooieThreats removes the standing reports about a weapon that has
+// landed or ended: the target sees that happen itself, so unlike a dismantling
+// on the builder's planet it needs no spy to learn of it. A report filed after
+// the weapon's arrival is about the builder's NEXT weapon and stays.
+func (w *World) dropSpentGooieThreats(d *Annihilator) {
+	kept := w.Threats[:0]
+	for _, t := range w.Threats {
+		if t.Kind == ThreatGooie && t.FromBoard == d.Creator && w.threatAbout(t, d) {
+			delete(w.ThreatHeard, threatKey(t))
+			continue
+		}
+		kept = append(kept, t)
+	}
+	w.Threats = kept
+}
+
+// threatAbout reports whether the Gooie report t describes weapon d rather than
+// a later one from the same board.
+func (w *World) threatAbout(t Threat, d *Annihilator) bool {
+	if at := t.When(); !at.IsZero() {
+		return !at.After(d.ArrivesAt)
+	}
+	heard := w.HeardAt(t)
+	return heard.IsZero() || heard.Before(d.ArrivesAt)
+}
+
+// threatKey names a report for the local record of when it was filed. That
+// record is deliberately NOT a field of Threat: Threat crosses the wire inside
+// a signed packet, and the age of a report is this planet's own knowledge.
+func threatKey(t Threat) string {
+	return fmt.Sprintf("%s|%s|%d", t.FromBoard, t.Kind, t.ID)
+}
+
+// noteHeard stamps the moment a report was filed, or forgets it when called off.
+func (w *World) noteHeard(t Threat) {
+	if t.Gone {
+		delete(w.ThreatHeard, threatKey(t))
+		return
+	}
+	if w.ThreatHeard == nil {
+		w.ThreatHeard = map[string]string{}
+	}
+	w.ThreatHeard[threatKey(t)] = ThreatAt(timeNow())
+}
+
+// HeardAt is when this planet filed the report, or the zero time for one saved
+// before it was recorded.
+func (w *World) HeardAt(t Threat) time.Time {
+	at, err := time.Parse(time.RFC3339, w.ThreatHeard[threatKey(t)])
+	if err != nil {
+		return time.Time{}
+	}
+	return at
+}
+
+// dropThreatsFrom forgets every report held from a board, ahead of a complete
+// list from it replacing them.
+func (w *World) dropThreatsFrom(board string) {
+	kept := w.Threats[:0]
+	for _, t := range w.Threats {
+		if t.FromBoard == board {
+			delete(w.ThreatHeard, threatKey(t))
+			continue
+		}
+		kept = append(kept, t)
+	}
+	w.Threats = kept
+}
+
+// ExportThreatSnapshots sends every planet that has a watcher posted here the
+// whole of what this planet has aimed at it, nothing included. A watcher's
+// reports are otherwise events, so what happened while his stay lapsed (a
+// weapon launched, landed or scrapped) never reached him and his planet's list
+// kept a row for it; a snapshot corrects that on the next run, and its arrival
+// is also what refreshes the date each row shows (#405). Called once a
+// planetary run, after the day's events have been reported.
+func (w *World) ExportThreatSnapshots() {
+	for board, days := range w.SpyGuys {
+		if days < 1 {
+			continue
+		}
+		p := w.outboxFor(board)
+		p.ThreatsFull = true
+		p.Threats = w.standingThreats(board)
+	}
+}
+
+// standingThreats is what this planet has aimed at board right now, as records.
+func (w *World) standingThreats(board string) []Threat {
+	var out []Threat
+	for _, g := range w.GroupAttacks {
+		if g.TargetBoard == board {
+			out = append(out, Threat{FromBoard: w.Config.BoardID, Kind: ThreatAttack,
+				ID: g.ID, Target: g.TargetEmpire, At: ThreatAt(g.DepartAt)})
+		}
+	}
+	if d := w.Annihilator; d != nil && d.TargetBoard == board && (!d.Launched || timeNow().Before(d.ArrivesAt)) {
+		t := Threat{FromBoard: w.Config.BoardID, Kind: ThreatGooie}
+		switch {
+		case !d.Funded:
+		case d.Launched:
+			t.At = ThreatAt(d.ArrivesAt)
+		default:
+			t.At = ThreatAt(d.LaunchAt)
+		}
+		out = append(out, t)
+	}
+	return out
 }

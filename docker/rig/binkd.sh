@@ -313,6 +313,12 @@ binkd_rig() {
 		exchange "$day"
 	done
 
+	if [ "${RIG_SCENARIO:-}" = gooie ]; then
+		gooie_scenario "$day"
+		log "binkd rig passed"
+		return 0
+	fi
+
 	log "launching strikes: Alethia -> Carthage (node 1 to 3), Brigantia -> Carthage (node 2 to 3, relayed through node 1)"
 	local off=$RIG_OFFSET
 	IB_CLOCK_OFFSET=$off IB_RIG_ATTACK="bob:Charlie BBS:Carthage" "$IB" -data "${BOARD_DATA[1]}" ||
@@ -360,6 +366,103 @@ binkd_rig() {
 	fi
 	[ -n "${RIG_MANGLE:-}" ] && check_mangled
 	log "binkd rig passed"
+}
+
+# threats_on BOARD_INDEX  -- what is aimed at that board and how long its own
+# SpyGuys have left, as the IB_RIG_THREATS hook prints it.
+threats_on() {
+	env ${RIG_OFFSET:+IB_CLOCK_OFFSET=$RIG_OFFSET} IB_RIG_THREATS=1 "$IB" -data "${BOARD_DATA[$1]}" || die "threats on board $(($1 + 1)) failed"
+}
+
+# expect_threats BOARD_INDEX WHAT WANT  -- WANT is none | unfunded | timed | any;
+# fails the run, naming WHAT, unless the board holds exactly that many Gooie
+# reports from Alpha BBS of that kind. Echoes the watch days left.
+expect_threats() {
+	local json
+	json=$(threats_on "$1")
+	python3 - "$json" "$2" "$3" <<'PY' || exit 1
+import json, sys
+t = json.loads(sys.argv[1])["threats"]
+what, want = sys.argv[2], sys.argv[3]
+g = [r for r in t if r["kind"] == "gooie" and r["from"] == "Alpha BBS"]
+ok = {"none": not g, "unfunded": len(g) == 1 and not g[0]["at"],
+      "timed": len(g) == 1 and bool(g[0]["at"]), "any": len(g) == 1}[want]
+if not ok:
+    sys.exit(f"RIG FAILED: {what}: want {want}, board holds {g}")
+if g and not g[0]["heard"]:
+    sys.exit(f"RIG FAILED: {what}: the report carries no received date: {g}")
+print(f"  {what}: {want}" + (f", watcher has {g[0]['watch_days']} day(s) left" if g else ""))
+PY
+}
+
+# gooie_scenario DAY  -- the Incoming view's intelligence on Bravo, about a Gooie
+# Kablooie on Alpha. Every wait is four passes (one game day), since a packet
+# written in one pass is read in the next.
+#
+#   1. a watched weapon: reported while being built, then with a launch hour,
+#      and the row goes the moment the weapon is scrapped;
+#   2. an unwatched one: the watcher lapses with the weapon still unfunded, the
+#      weapon is scrapped unseen, and the row stays as last-known. A report with
+#      no hour never expires, so it is the one that stuck for weeks (#6);
+#      only a new watcher's complete snapshot clears it.
+gooie_scenario() {
+	local day=$1 i
+	pass4() { local k; for k in 1 2; do exchange "$day"; exchange "$day"; done; day=$((day + 1)); }
+	off() { echo $((day * 24))h; }
+	# alpha_do ENV...  -- a rig hook on Alpha (the builder, alice); bravo_do on Bravo (bob).
+	alpha_do() { RIG_OFFSET=$(off); env IB_CLOCK_OFFSET=$RIG_OFFSET "$1" "$IB" -data "${BOARD_DATA[0]}" >/dev/null || die "Alpha: $1 failed"; }
+	bravo_do() { RIG_OFFSET=$(off); env IB_CLOCK_OFFSET=$RIG_OFFSET "$1" "$IB" -data "${BOARD_DATA[1]}" >/dev/null || die "Bravo: $1 failed"; }
+
+	log "day $day: Bravo posts a SpyGuy on Alpha; Alpha starts a Gooie Kablooie aimed at Bravo"
+	bravo_do "IB_RIG_SPYGUY=bob:Alpha BBS:3"
+	alpha_do "IB_RIG_GOOIE=alice:Bravo BBS"
+	pass4
+	expect_threats 1 "being built, watched" unfunded
+
+	log "day $day: Alpha funds it"
+	alpha_do "IB_RIG_GOOIE=alice:Bravo BBS:fund"
+	pass4
+	expect_threats 1 "funded, watched" timed
+
+	log "day $day: Alpha scraps it while Bravo's watcher is still posted"
+	alpha_do "IB_RIG_GOOIE=alice:Bravo BBS:scrap"
+	pass4
+	expect_threats 1 "scrapped, watched" none
+
+	log "day $day: a second weapon, with a fresh watcher"
+	bravo_do "IB_RIG_SPYGUY=bob:Alpha BBS:3"
+	alpha_do "IB_RIG_GOOIE=alice:Bravo BBS"
+	pass4
+	expect_threats 1 "second weapon, watched" unfunded
+
+	# Let the watcher run out on BOTH planets: his stay is counted in game days
+	# from the day he was sent on Bravo's side and from his arrival on Alpha's,
+	# so Alpha can still count him a day after Bravo has stopped. While it does,
+	# Alpha rightly sends complete snapshots, and the row is not yet last-known.
+	local left
+	for ((i = 0; i < 8; i++)); do
+		left=$(threats_on 1 | python3 -c 'import json,sys; j=json.load(sys.stdin); print(j["watched_for"].get("Alpha BBS", 0))')
+		left=$((left + $(threats_on 0 | python3 -c 'import json,sys; print(json.load(sys.stdin)["watchers_here"].get("Bravo BBS", 0))')))
+		((left == 0)) && break
+		log "day $day: the watcher has $left day(s) left between the two planets"
+		pass4
+	done
+	((left == 0)) || die "the watcher never lapsed"
+
+	log "day $day: Alpha scraps the second weapon while nobody is watching"
+	alpha_do "IB_RIG_GOOIE=alice:Bravo BBS:scrap"
+	pass4
+	expect_threats 1 "scrapped unseen, watcher lapsed" unfunded
+
+	log "day $day: Bravo posts a new SpyGuy"
+	bravo_do "IB_RIG_SPYGUY=bob:Alpha BBS:2"
+	pass4
+	expect_threats 1 "new watcher's snapshot" none
+	for i in 0 1 2; do
+		env ${RIG_OFFSET:+IB_CLOCK_OFFSET=$RIG_OFFSET} "$IB" -data "${BOARD_DATA[i]}" -league-check >"${BOARD_DIR[i]}/check-end.out" 2>&1 ||
+			die "board $((i + 1)) fails -league-check after the run: $(cat "${BOARD_DIR[i]}/check-end.out")"
+	done
+	echo "  all three boards pass -league-check"
 }
 
 # Every operation the binkd rig launches, as

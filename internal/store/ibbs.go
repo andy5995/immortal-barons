@@ -192,6 +192,7 @@ func RunPlanetary(w *game.World, inboundDir, outboundDir string, verbose bool, s
 		w.NoteSilentLinks(time.Now())
 		w.NoteUnansweredProbes(time.Now())
 		w.ExportAnnihilatorStatus()
+		w.ExportThreatSnapshots()
 	}
 	run.Forwarded = len(w.Transit)
 	// Drained, not copied: they belong to this run, and leaving them on the

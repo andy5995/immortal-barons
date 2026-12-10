@@ -83,6 +83,13 @@ type Packet struct {
 	// and stays exactly as it is written. omitempty for the reason every field
 	// around it is.
 	Threats []Threat `json:",omitempty"`
+	// ThreatsFull marks Threats as the COMPLETE list of what FromBoard has aimed
+	// at ToBoard, an empty one included: the reader replaces every record it
+	// holds from that board instead of merging. A watcher otherwise hears only of
+	// what changes while he is there, so a weapon launched, landed or scrapped in
+	// his absence left a row that nothing ever corrected (#405). Sent on every run
+	// while a watcher is posted. omitempty for the reason every field around it is.
+	ThreatsFull bool `json:",omitempty"`
 	// Interplanetary trading (IB's own). All three are omitempty ON PURPOSE: the
 	// origin signature is taken over the marshalled packet, so a board too old to
 	// know these fields would drop them on unmarshal and then fail to verify a
@@ -250,7 +257,7 @@ func (p Packet) PacketType() string {
 		return "spyguys"
 	case len(p.News) > 0:
 		return "news"
-	case len(p.Threats) > 0:
+	case len(p.Threats) > 0 || p.ThreatsFull:
 		return "threats"
 	case len(p.TradeBids) > 0 || len(p.TradeFills) > 0:
 		return "trade"
@@ -325,7 +332,7 @@ func (p Packet) HasPayload() bool {
 		len(p.SpecialOps) > 0 ||
 		len(p.Results) > 0 || len(p.Recon) > 0 || len(p.ReconReports) > 0 ||
 		len(p.TimeChecks) > 0 || len(p.IPMessages) > 0 ||
-		len(p.SpyGuys) > 0 || len(p.News) > 0 || len(p.Threats) > 0 ||
+		len(p.SpyGuys) > 0 || len(p.News) > 0 || len(p.Threats) > 0 || p.ThreatsFull ||
 		len(p.TradeBids) > 0 || len(p.TradeFills) > 0 || len(p.TradeDeals) > 0 || len(p.TradeReceipts) > 0 || p.Notice != "" ||
 		len(p.LeagueNodes) > 0 || p.LeagueConfig != nil || p.Annihilator != nil || p.Reset != nil ||
 		p.Freeze != nil || p.Quiet != nil
@@ -824,6 +831,9 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	}
 	// The same reports as records, for the Incoming view. Applied after the news
 	// so a called-off threat cannot be re-filed by a line in the same packet.
+	if p.ThreatsFull {
+		w.dropThreatsFrom(p.FromBoard)
+	}
 	for _, t := range p.Threats {
 		w.noteThreat(t)
 	}

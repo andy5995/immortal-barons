@@ -5476,6 +5476,20 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   carries its forming parties: a group attack until it departs (nothing records
   when it lands), a Gooie until it lands.
 
+  The view says where it comes from and how old it is (#6, #405). A line under
+  each row gives the date this planet last filed the report
+  (`World.ThreatHeard`, local only, never on the wire) and whether a SpyGuy of
+  ours is still posted there; with none, the report reads "may be out of date",
+  since nothing can correct it. While a watcher is posted, the builder sends
+  him the COMPLETE list of what is aimed at his planet on every planetary run
+  (`Packet.ThreatsFull`, protocol 8): the reader replaces every record from
+  that board, an empty list included, so what ended while the watcher was away
+  is cleared and the date is the last confirmation. A Gooie that lands, or is
+  destroyed or burns out here, takes its reports with it, because the target
+  sees that without a spy; one filed after the arrival is about the builder's
+  next weapon and stays. A "?" report beside a weapon already in the air is
+  hidden: the launch should have replaced it.
+
   **IB adds an Attacks Away view, keyed `W` on the same menu (#379).** Join
   Group Attack lists a party only until it departs; this lists every military
   strike in `World.InFlight`, group and individual, to every baron on the

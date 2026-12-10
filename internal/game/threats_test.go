@@ -137,3 +137,69 @@ func TestAGooieRecordOutlivesItsLaunchHourInFlight(t *testing.T) {
 		t.Errorf("the record outlived the landing: %+v", w.Threats)
 	}
 }
+
+// A landed weapon is known to its target without any spy, so its reports go;
+// a report filed after the arrival is about the next weapon and stays (#6).
+func TestLandingClearsTheSpentGooieReports(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.IBBS, cfg.BoardID = true, "boardA"
+	w := NewWorldSeed(cfg, 1)
+	arrive := timeNow().Add(-time.Hour)
+	d := &Annihilator{Creator: "B", Launched: true, ArrivesAt: arrive}
+	w.Incoming = []*Annihilator{d}
+	w.noteThreat(Threat{FromBoard: "B", Kind: ThreatGooie})
+	w.noteThreat(Threat{FromBoard: "C", Kind: ThreatGooie})
+	if w.HeardAt(w.Threats[0]).IsZero() {
+		t.Fatal("filing a report did not record when")
+	}
+	w.ThreatHeard[threatKey(Threat{FromBoard: "B", Kind: ThreatGooie})] = ThreatAt(arrive.Add(time.Minute))
+	next := w.Threats[0]
+	w.dropSpentGooieThreats(d)
+	if len(w.Threats) != 2 {
+		t.Fatalf("a report heard after the arrival was dropped: %+v", w.Threats)
+	}
+	w.ThreatHeard[threatKey(next)] = ThreatAt(arrive.Add(-time.Hour))
+	w.dropSpentGooieThreats(d)
+	if len(w.Threats) != 1 || w.Threats[0].FromBoard != "C" {
+		t.Errorf("threats = %+v, want only C's", w.Threats)
+	}
+}
+
+// A watcher's planet gets the complete list every run, so a row about something
+// that ended while he was away is replaced by nothing (#405).
+func TestSnapshotReplacesWhatTheWatcherHolds(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.IBBS, cfg.BoardID = true, "boardA"
+	builder := NewWorldSeed(cfg, 1)
+	builder.RemoteBoards = []RemoteBoard{{BoardID: "Wildside"}}
+	builder.receiveSpyGuy(SpyGuyDispatch{FromBoard: "Wildside", Days: 3})
+
+	// Nothing aimed there: the snapshot is empty but still sent.
+	builder.ExportThreatSnapshots()
+	p := builder.outboxFor("Wildside")
+	if !p.ThreatsFull || len(p.Threats) != 0 || !p.HasPayload() {
+		t.Fatalf("empty snapshot = %+v", p)
+	}
+
+	cfg2 := DefaultConfig()
+	cfg2.IBBS, cfg2.BoardID = true, "Wildside"
+	reader := NewWorldSeed(cfg2, 2)
+	reader.noteThreat(Threat{FromBoard: "boardA", Kind: ThreatGooie})
+	reader.noteThreat(Threat{FromBoard: "elsewhere", Kind: ThreatGooie})
+	reader.dropThreatsFrom("boardA") // what applying a ThreatsFull packet does first
+	if len(reader.Threats) != 1 || reader.Threats[0].FromBoard != "elsewhere" {
+		t.Errorf("threats = %+v, want only the other board's", reader.Threats)
+	}
+}
+
+// A board with no watcher posted is sent no snapshot.
+func TestNoSnapshotWithoutAWatcher(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.IBBS, cfg.BoardID = true, "boardA"
+	w := NewWorldSeed(cfg, 1)
+	w.RemoteBoards = []RemoteBoard{{BoardID: "Wildside"}}
+	w.ExportThreatSnapshots()
+	if p := w.outboxFor("Wildside"); p.ThreatsFull {
+		t.Errorf("an unwatched planet was sent a snapshot: %+v", p)
+	}
+}

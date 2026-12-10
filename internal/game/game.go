@@ -199,6 +199,9 @@ type World struct {
 	// it — records beside the frozen news lines, so the Incoming view can count
 	// them down live (#268). See threats.go.
 	Threats []Threat `json:",omitempty"`
+	// ThreatHeard is when each of those was filed here, by threatKey: the age
+	// of the intelligence. Local only, never sent.
+	ThreatHeard map[string]string `json:",omitempty"`
 	// Battles is the league-wide attack log the world report is drawn from. It
 	// travels with the scores broadcast, so every board can show the whole
 	// league's wars rather than only its own (#233).

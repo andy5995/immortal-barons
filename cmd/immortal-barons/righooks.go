@@ -29,11 +29,19 @@ import (
 //	                                   same force from HANDLE and each JOINER on this board
 //	IB_RIG_TERROR=HANDLE:BOARD:TARGET:OP
 //	                                   send 5 agents on terror op OP (1 = Send Spy … 9 = Sabotage HQ)
+//	IB_RIG_SPYGUY=HANDLE:BOARD:DAYS    post a SpyGuy on BOARD for DAYS days
+//	IB_RIG_GOOIE=HANDLE:BOARD[:fund|:scrap]
+//	                                   start a Gooie Kablooie aimed at BOARD; "fund"
+//	                                   also pays for it (the realm is given the gold),
+//	                                   "scrap" instead dismantles this board's weapon
+//	                                   (HANDLE is made Coordinator to do it; BOARD is ignored)
+//	IB_RIG_THREATS=1                   print what is aimed at this planet and how long
+//	                                   each of our SpyGuys has left, as JSON
 //	IB_RIG_STATUS=HANDLE               print the realm's strikes in flight (and group
 //	                                   strikes not yet left), how each one ended, and
 //	                                   its events, as JSON
 
-var rigHookVars = []string{"IB_RIG_REALM", "IB_RIG_ATTACK", "IB_RIG_GROUP", "IB_RIG_TERROR", "IB_RIG_STATUS"}
+var rigHookVars = []string{"IB_RIG_REALM", "IB_RIG_ATTACK", "IB_RIG_GROUP", "IB_RIG_TERROR", "IB_RIG_SPYGUY", "IB_RIG_GOOIE", "IB_RIG_THREATS", "IB_RIG_STATUS"}
 
 // rigForce is what every rig strike commits, per realm.
 var rigForce = game.AttackForce{Troopers: 500_000, Tanks: 5000}
@@ -147,6 +155,83 @@ func runRigHook(cfg game.Config, name, value string) error {
 			return err
 		}
 		fmt.Printf("%s sent %s on %s / %s\n", f[0], game.TerrorOpType(op), f[1], f[2])
+	case "IB_RIG_SPYGUY":
+		if len(f) != 3 {
+			return fmt.Errorf("want HANDLE:BOARD:DAYS, not %q", value)
+		}
+		e := w.FindByOwner(f[0])
+		if e == nil {
+			return fmt.Errorf("no realm for %q", f[0])
+		}
+		days, err := strconv.Atoi(f[2])
+		if err != nil {
+			return fmt.Errorf("DAYS must be a number, not %q", f[2])
+		}
+		if err := w.SendSpyGuy(e, f[1], days); err != nil {
+			return err
+		}
+		if err := store.Save(w, cfg); err != nil {
+			return err
+		}
+		fmt.Printf("%s posted a SpyGuy on %s for %d days\n", f[0], f[1], days)
+	case "IB_RIG_GOOIE":
+		if len(f) < 2 || len(f) > 3 || (len(f) == 3 && f[2] != "fund" && f[2] != "scrap") {
+			return fmt.Errorf("want HANDLE:BOARD[:fund|:scrap], not %q", value)
+		}
+		e := w.FindByOwner(f[0])
+		if e == nil {
+			return fmt.Errorf("no realm for %q", f[0])
+		}
+		switch {
+		case len(f) == 3 && f[2] == "scrap":
+			// Only the Coordinator may dismantle a weapon, so the realm votes
+			// itself into the office first; a rig board has no other voters.
+			w.VoteCoordinator(e, e.Owner)
+			if err := w.DismantleAnnihilatorByCoordinator(e); err != nil {
+				return err
+			}
+		default:
+			if w.Annihilator == nil {
+				if err := w.StartAnnihilator(e, f[1]); err != nil {
+					return err
+				}
+			}
+			if len(f) == 3 { // fund: the realm is given the gold, as "rich" gives an army
+				e.Gold = 1 << 60
+				if _, err := w.FundAnnihilator(e, w.Annihilator.CostMillion-w.Annihilator.PaidMillion); err != nil {
+					return err
+				}
+			}
+		}
+		if err := store.Save(w, cfg); err != nil {
+			return err
+		}
+		fmt.Printf("%s: Gooie Kablooie %s\n", f[0], strings.Join(f[1:], " "))
+	case "IB_RIG_THREATS":
+		type row struct {
+			From  string `json:"from"`
+			Kind  string `json:"kind"`
+			At    string `json:"at"`
+			Heard string `json:"heard"`
+			Watch int    `json:"watch_days"`
+		}
+		out := struct {
+			Threats []row `json:"threats"`
+			// WatchersHere is the stay left of each watcher posted ON this board.
+			WatchersHere map[string]int `json:"watchers_here"`
+			// WatchedFor is the stay left of each of this board's own watchers.
+			WatchedFor map[string]int `json:"watched_for"`
+		}{Threats: []row{}, WatchersHere: map[string]int{}, WatchedFor: map[string]int{}}
+		for b, d := range w.SpyGuys {
+			out.WatchersHere[b] = d
+		}
+		for b, p := range w.SpyGuysSent {
+			out.WatchedFor[b] = p.Days
+		}
+		for _, t := range w.Threats {
+			out.Threats = append(out.Threats, row{t.FromBoard, t.Kind, t.At, game.ThreatAt(w.HeardAt(t)), w.WatchDays(t.FromBoard)})
+		}
+		return json.NewEncoder(os.Stdout).Encode(out)
 	case "IB_RIG_STATUS":
 		e := w.FindByOwner(value)
 		if e == nil {
