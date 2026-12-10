@@ -87,10 +87,9 @@ func runCovertUntil(t *testing.T, w *World, a *Empire, run func() (Msg, error), 
 }
 
 // caught reports whether a covert report is the one the attacker gets when the
-// agent is taken: one of the caught-agent pool's Yours lines.
+// agent is taken.
 func caught(report string) bool {
-	i, ok := agentEntryFor(report)
-	return ok && report == agentCaughtPool[i].Yours
+	return strings.Contains(report, " caught and publicly executed ")
 }
 
 // TestCovertRollIgnoresTheTargetAndScalesWithDifficulty pins the two things

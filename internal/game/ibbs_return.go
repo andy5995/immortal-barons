@@ -540,7 +540,7 @@ func missileReturnNews(firer, missile, target, board string, res AttackResult) s
 	case OutcomeMisfire:
 		return fmt.Sprintf("%s's %s vanished on the way to %s.", firer, missile, board)
 	case OutcomeIntercepted:
-		return fmt.Sprintf("%s's SDI shot down %s's %s.", target, firer, missile)
+		return fmt.Sprintf("%s's %s was shot down by %s's SDI system.", firer, missile, target)
 	case OutcomeGuarded:
 		return fmt.Sprintf("%s's defenses brought down %s's %s.", target, firer, missile)
 	case OutcomeNegligible:

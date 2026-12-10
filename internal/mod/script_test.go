@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"go.starlark.net/starlark"
 
@@ -182,10 +183,12 @@ func TestScriptGameReplaysForASeed(t *testing.T) {
 		if len(e.PirateHits) == 0 {
 			t.Fatal("the script never raided")
 		}
-		// Founded is the wall-clock moment the realm was made, to the second,
-		// which no seed decides: two plays a second boundary apart differ there
-		// and nowhere else.
+		// Founded and each event's When are wall-clock moments, which no seed
+		// decides.
 		e.Founded = ""
+		for i := range e.Events {
+			e.Events[i].When = time.Time{}
+		}
 		b, err := json.Marshal([]any{e, w.Pirates})
 		if err != nil {
 			t.Fatal(err)

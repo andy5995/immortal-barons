@@ -42,7 +42,7 @@ func TestAttackCannotBeRepeatedByLeavingAfterIt(t *testing.T) {
 		{"chemical", 0, "CAy", "Your gas laid waste", "Paused<«─", ""},
 		{"biological", 0, "BAy", "Your plague killed", "Paused<«─", ""},
 		// faction 1, 100 troopers, no jets or tanks
-		{"pirates", 0, "P1100\r\r\r", "Your raid on the Humans", "Paused<«─", ""},
+		{"pirates", 0, "P1100\r\r\r", "You lost ", "Paused<«─", ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

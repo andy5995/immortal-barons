@@ -94,29 +94,14 @@ func (w *World) postCombatNews(a, d *Empire, won, conquered bool, land int) {
 	// battle passes through, and the alternative is reading it back out of the
 	// prose below.
 	w.logBattle(BattleLogEntry{Attacker: a.Name, Defender: d.Name, Won: won, Land: land, Crushed: conquered})
-	var lines []string
 	switch {
 	case conquered:
-		lines = []string{
-			fmt.Sprintf("NEWS! The empire of %s has been wiped from the map by %s!", d.Name, a.Name),
-			fmt.Sprintf("%s conquered %s outright — the realm is no more.", a.Name, d.Name),
-			fmt.Sprintf("Historians will remember %s's destruction of %s.", a.Name, d.Name),
-		}
+		w.postNews(fmt.Sprintf("NEWS! The empire of %s has been wiped from the map by %s!", d.Name, a.Name))
 	case won:
-		lines = []string{
-			fmt.Sprintf("The wars grind on: %s overran %s in battle.", a.Name, d.Name),
-			fmt.Sprintf("%s broke through the defenses of %s today.", a.Name, d.Name),
-			fmt.Sprintf("%s claimed a hard-won victory over %s.", a.Name, d.Name),
-			fmt.Sprintf("%s got thrashed by %s.", d.Name, a.Name),
-		}
+		w.postNews(fmt.Sprintf("%s broke through the defenses of %s today.", a.Name, d.Name))
 	default:
-		lines = []string{
-			fmt.Sprintf("%s threw itself at %s and was thrown back.", a.Name, d.Name),
-			fmt.Sprintf("%s repelled an assault from %s.", d.Name, a.Name),
-			fmt.Sprintf("%s retreated in disarray from the walls of %s.", a.Name, d.Name),
-		}
+		w.postNews(fmt.Sprintf("%s repelled an assault from %s.", d.Name, a.Name))
 	}
-	w.postNews(lines[w.rng.Intn(len(lines))])
 }
 
 // postStrikeNews broadcasts a WMD strike (weapon = "nuclear"/"chemical"/
@@ -126,12 +111,7 @@ func (w *World) postStrikeNews(a, d *Empire, weapon string) {
 	// report used to carry attacks only, which left it blank in a league whose
 	// fighting is mostly missiles.
 	w.logBattle(BattleLogEntry{Attacker: a.Name, Defender: d.Name, Won: true, Weapon: weapon})
-	lines := []string{
-		fmt.Sprintf("ALERT: %s struck %s with %s weapons!", a.Name, d.Name, weapon),
-		fmt.Sprintf("%s unleashed %s fire upon %s.", a.Name, weapon, d.Name),
-		fmt.Sprintf("The planet recoils as %s hits %s with %s missiles.", a.Name, d.Name, weapon),
-	}
-	w.postNews(lines[w.rng.Intn(len(lines))])
+	w.postNews(fmt.Sprintf("ALERT: %s struck %s with %s weapons!", a.Name, d.Name, weapon))
 }
 
 // postPirateNews broadcasts a pirate-raid outcome (BRE PIRATEWIN/PIRATELOSS).
@@ -142,43 +122,27 @@ func (w *World) postPirateNews(a *Empire, faction string, won bool) {
 	if !w.Config.PirateNews {
 		return
 	}
-	var lines []string
 	if won {
-		lines = []string{
-			fmt.Sprintf("%s drove off the %s in a daring raid.", a.Name, faction),
-			fmt.Sprintf("The %s were bloodied by %s today.", faction, a.Name),
-		}
-	} else {
-		lines = []string{
-			fmt.Sprintf("%s's raid on the %s ended in humiliation.", a.Name, faction),
-			fmt.Sprintf("The %s repelled %s with ease.", faction, a.Name),
-		}
+		w.postNews(fmt.Sprintf("%s drove off the %s in a daring raid.", a.Name, faction))
+		return
 	}
-	w.postNews(lines[w.rng.Intn(len(lines))])
+	w.postNews(fmt.Sprintf("%s's raid on the %s ended in humiliation.", a.Name, faction))
 }
 
 // postRiotNews broadcasts unrest in an unpopular realm (BRE RIOTS). Only the
 // low-support test calls it, as only it calls BRE's write_riot_news; a tax riot
 // itself makes no news.
 func (w *World) postRiotNews(e *Empire) {
-	lines := []string{
-		// No cause is named: low support comes from taxes, hunger, strikes and
-		// covert work alike.
-		fmt.Sprintf("Riots erupt in %s!", e.Name),
-		fmt.Sprintf("The people of %s take to the streets against their ruler.", e.Name),
-	}
-	w.postNews(lines[w.rng.Intn(len(lines))])
+	// No cause is named: low support comes from taxes, hunger, strikes and
+	// covert work alike.
+	w.postNews(fmt.Sprintf("Riots erupt in %s!", e.Name))
 }
 
 // postCivilWarNews broadcasts a realm collapsing into civil war. It names no
 // cause: hunger is only one of the two triggers, and unpaid land upkeep is the
 // commoner one (see CivilWarReportBands).
 func (w *World) postCivilWarNews(e *Empire) {
-	lines := []string{
-		fmt.Sprintf("Civil war breaks out in %s as the people turn on the crown.", e.Name),
-		fmt.Sprintf("The realm of %s tears itself apart.", e.Name),
-	}
-	w.postNews(lines[w.rng.Intn(len(lines))])
+	w.postNews(fmt.Sprintf("Civil war breaks out in %s.", e.Name))
 }
 
 // investRateNewsTenths is the smallest move in the investment rate that makes
@@ -273,9 +237,8 @@ func (w *World) payMaster(e *Empire) {
 // report is about armies meeting, and a weapon landing on a city is a
 // different story the news already tells.
 //
-// Structured rather than parsed back out of the news: the news wording is
-// picked at random from three phrasings and then translated, so anything
-// reading it would be reading a sentence that changes under it.
+// Structured rather than parsed back out of the news: the news is prose whose
+// wording can change, so anything reading it back would break when it did.
 type BattleLogEntry struct {
 	Date     string
 	Planet   string // the board it was fought on; empty means this one

@@ -2093,8 +2093,14 @@ queuing, and '1' and '6' resolve immediately through `report_spy_result` at
 `internal/game/covert_queue.go`), read 2026-08-16 and built the same day. The
 menu path takes the fee, the agent and one of the day’s allowance and files a record;
 `DailyMaintenance` drains the queue — before `aiPlay`, so an AI's operations wait
-a day exactly as a player's do — and files each result on the ATTACKER's event
-recap, which is where an asynchronous player reads it. Where the evidence sits:
+a day exactly as a player's do — and files the results on the ATTACKER's event
+recap, which is where an asynchronous player reads it. IB adds the results up
+rather than filing a line per record, as the original does (#409). The sender
+reads one report per target: a line per kind of result, counted ("3 times"),
+and a line for the agents caught. The target reads what got through added up
+across every sender, naming nobody, and each sender's caught agents as a
+separate event naming that sender but not the operation; filed together, the
+caught line would say who carried out the rest. Where the evidence sits:
 
 - **The record.** `commit_agent` (`BRE.OVR 0x01793C`) sets the per-digit byte at
   `+0xFD + digit`, decrements agents at `+0x26F`, then passes a 19-byte buffer to
@@ -5404,13 +5410,14 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   left to damage — so the sender can see when a batch was larger than the
   target could absorb. The report is written on the target's board, which
   knows both the target and its own name, and the sender prints it with no
-  heading: "Your agents sank Mango Salsa's morale on ConstructiveChaos BBS 9
-  times. One of them didn't make it home." Each part is a sentence of its own,
-  so each translates on its own (#297); it travels as a message and is put into
-  words on the sender's board, in the sender's language. The target's own
+  heading, each part on a line of its own: "Your agents sank Mango Salsa's
+  morale on ConstructiveChaos BBS 9 times." then "Mango Salsa caught and
+  publicly executed 1 of your agents." Each part translates on its own
+  (#297); it travels as a message and is put into words on the sender's
+  board, in the sender's language. The target's own
   event counts only the hits, because that is all the defender can observe,
   and it says terrorists got nowhere only when an agent actually got past its
-  security. The caught-agent sentence comes from the agent pool (below).
+  security. The caught-agent sentence is one of the failure lines (below).
 - **Send SpyGuy — BINARY-VERIFIED, and not a covert agent at all.** IB keeps the
   original's name here, as it does for the Gooie Kablooie and the S3-Sabre
   (#218): players coming from the original look for these by name. Do not
@@ -5779,7 +5786,7 @@ chosen by the outcome and worded as IB's own (`missileNews`, `planetOpNews` in
 - for the bombing ops, a run driven off by the landing roll before it arrived
 
 A misfire is the one missile outcome with no line on the target's planet: the
-target reads it as a personal event instead, from the missile pool (below).
+target reads it as a personal event instead, one of the failure lines (below).
 
 **Who is told in person — BINARY-VERIFIED, and IB matches since
 2026-10-01.** The news is the only channel the original never skips; the
@@ -5822,19 +5829,15 @@ original's choice:
   that case; IB can, because its effects are the local ops' and report what
   they destroyed.
 
-**Failure pools — IB's own.** Three kinds of failure read one line picked at
-random from a pool (`internal/game/flavor.go`): a missile that misfired, a
-bombing run driven off, and a caught agent (interplanetary Terrorist Ops and
-the local covert ops alike). The missile and agent entries are pairs: the
-board where the strike lands picks one entry and uses both halves, the target's
-event and the report the firer reads, so the two sides tell the same story. The
-bomber pool holds the target planet's news line alone, because a bombing run
-has no firer event: the firer is told through its planet's news only, and a
-run that fails sends home an empty report. The firer's own planet news cannot
-follow any pick, since it is written from the returned outcome alone and
-carrying the pick would be a new packet field, so it keeps one plain line per
-outcome. The pick is a draw on the world's RNG and changes no outcome of this
-strike, though it does shift the random draws that follow.
+**Failure lines — IB's own.** Three kinds of failure each read one fixed line
+(`internal/game/flavor.go`): a missile that misfired, a bombing run driven off,
+and a caught agent (interplanetary Terrorist Ops and the local covert ops
+alike). The missile and agent lines come in halves, the target's event and the
+report the firer reads, both filled on the board where the strike lands. The
+bombing run has the target planet's news line alone, because it has no firer
+event: the firer is told through its planet's news only, and a run that fails
+sends home an empty report. IB picked one of several wordings at random until
+#409.
 
 A Sabre backfire's count of new regions appears in the target's event and the
 target planet's news. The firer's planet line gives no count, since the land is
@@ -6997,7 +7000,8 @@ flavor variants and placeholders `%F` (from/attacker), `%T` (target), `%N`
   attacks), `TOTALWIN` (an empire is destroyed), `NUKE` / `CHEM` / `BIO`
   (WMD strikes), `PIRATEWIN` / `PIRATELOSS` (pirate raids), `CIVILWAR`
   (collapse from poor leadership), `RIOTS` (an unpopular realm; written only by
-  the low-support test, never by the tax riot itself).
+  the low-support test, never by the tax riot itself). IB writes one line per
+  category, with no random variant (#409).
 - **Interplanetary news** (`game/ipnews.dat`) — inter-BBS attacks: individual /
   group-on-single / group-on-whole-BBS, each with a WIN and LOSS variant, plus
   the returning-strike (`IP-RET-*`) versions and `IP-RET-KILL`.

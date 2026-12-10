@@ -52,7 +52,7 @@ func TestMissileNewsFollowsTheOutcome(t *testing.T) {
 	}{
 		{OpNuclear, "Nuclear Assault", map[AttackOutcome]string{
 			OutcomeMisfire:     "",
-			OutcomeIntercepted: "Victim's SDI shot down the nuclear missile from Selby of Home.",
+			OutcomeIntercepted: "The nuclear missile from Selby of Home was shot down by Victim's SDI system.",
 			OutcomeWon:         "The nuclear missile from Selby of Home hit Victim.",
 		}, func(d *Empire) { d.SDI = 60 }},
 		{OpSabre, "S3-Sabre", map[AttackOutcome]string{
@@ -134,7 +134,7 @@ func TestPlanetOpNewsFollowsTheOutcome(t *testing.T) {
 // Both must be reached for the test to mean anything.
 func TestTradeRouteBombingNewsSeparatesTheTwoFailures(t *testing.T) {
 	want := map[AttackOutcome]string{
-		OutcomeDrivenOff: "", // one of the bomber pool's lines; see drivenOffNews
+		OutcomeDrivenOff: "", // see drivenOffNews
 		OutcomeNothing:   "Bombers from Selby of Home found nothing to destroy on the planet.",
 	}
 	seen := map[AttackOutcome]bool{}
@@ -145,7 +145,7 @@ func TestTradeRouteBombingNewsSeparatesTheTwoFailures(t *testing.T) {
 			seen[res.Outcome] = true
 			if res.Outcome == OutcomeDrivenOff {
 				if !drivenOffNews(news, "Selby of Home", "trade routes") {
-					t.Errorf("seed %d: driven-off news %q is not from the bomber pool", seed, news)
+					t.Errorf("seed %d: driven-off news %q is not the driven-off line", seed, news)
 				}
 				continue
 			}
@@ -203,7 +203,7 @@ func TestEveryBombingOpMeetsTheLandingRoll(t *testing.T) {
 				t.Errorf("%s seed %d: a run driven off reported a win", tc.op, seed)
 			}
 			if !drivenOffNews(news, "Selby of Home", tc.object) {
-				t.Errorf("%s seed %d: news %q is not from the bomber pool", tc.op, seed, news)
+				t.Errorf("%s seed %d: news %q is not the driven-off line", tc.op, seed, news)
 			}
 			if w.FoodMarketSupply != 10_000 || d.Investments[0].Amount != 1000 {
 				t.Errorf("%s seed %d: a run driven off still did damage", tc.op, seed)
@@ -232,7 +232,7 @@ func TestFiringPlanetReadsEveryMissileOutcome(t *testing.T) {
 	}{
 		{OpNuclear, func(d *Empire) { d.SDI = 60 }, map[AttackOutcome]string{
 			OutcomeMisfire:     "Alpha Baron's nuclear missile vanished on the way to Bravo BBS.",
-			OutcomeIntercepted: "Bravo Hold's SDI shot down Alpha Baron's nuclear missile.",
+			OutcomeIntercepted: "Alpha Baron's nuclear missile was shot down by Bravo Hold's SDI system.",
 			OutcomeWon:         "Alpha Baron's nuclear missile hit Bravo Hold of Bravo BBS.",
 		}},
 		{OpNuclear, func(d *Empire) { d.SDI = 0; d.Turrets = (d.Land + 1) * 25_000 }, map[AttackOutcome]string{
@@ -367,7 +367,7 @@ func TestBombingNewsNamesOneCarrier(t *testing.T) {
 // its news call on every path (process_bombing_results, BRE.OVR 0x04a4a6
 // +0x0622). Each seed is classified by the outcome the TARGET board settled,
 // and a stocked and an empty planet between them must reach all three outcomes
-// for every op. A driven-off run's target line is one of the bomber pool's.
+// for every op. A driven-off run's target line is the driven-off line.
 func TestFiringPlanetReadsEveryBombingOutcome(t *testing.T) {
 	shareSuffix := regexp.MustCompile(`^ \d+% of (the supply burned|every listing was destroyed|the investments coming due was lost)\.$`)
 	for _, tc := range []struct {
@@ -427,7 +427,7 @@ func TestFiringPlanetReadsEveryBombingOutcome(t *testing.T) {
 			seen[res.Outcome] = true
 			if res.Outcome == OutcomeDrivenOff {
 				if !drivenOffNews(there, "Alpha Baron of Alpha BBS", tc.object) {
-					t.Errorf("%s seed %d: target read %q, not a bomber-pool line", tc.op, seed, there)
+					t.Errorf("%s seed %d: target read %q, not the driven-off line", tc.op, seed, there)
 				}
 			} else if there != lines[0] {
 				t.Errorf("%s seed %d: target read %q, want %q", tc.op, seed, there, lines[0])
@@ -519,7 +519,7 @@ func TestEveryOutcomeHasANewsLineOnBothPlanets(t *testing.T) {
 		there, here := map[string]specialOutcome{}, map[string]specialOutcome{}
 		fallback := bombingReturnNews("F", op, "B", legacy)
 		for o := range planet {
-			a := planetOpNews(op, "F", o, func() string { return bomberDrivenOffPool[0] })
+			a := planetOpNews(op, "F", o)
 			b := bombingReturnNews("F", op, "B", AttackResult{Outcome: planetOpOutcome(o)})
 			if a == "" || b == "" {
 				t.Errorf("%s outcome %d: target %q, firer %q", op, o, a, b)

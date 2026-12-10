@@ -69,7 +69,7 @@ func TestCaughtSpyRecapHasNoFigures(t *testing.T) {
 		}
 		wA.receive(reply)
 		got := sender.Events[len(sender.Events)-1].Text
-		if got != "Victim's security on boardB caught your agent." {
+		if got != "Victim of boardB caught and publicly executed your agent." {
 			t.Errorf("seed %d: a caught spy's report = %q, want the caught line and no figures", seed, got)
 		}
 		return

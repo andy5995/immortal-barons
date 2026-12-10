@@ -189,3 +189,25 @@ func TestUnknownQueuedOpStillReports(t *testing.T) {
 		t.Error("the sender was filed a blank recap line")
 	}
 }
+
+// A bribe is one flag per realm, so a second one that lands buys nothing. It
+// must not be counted with the first: the report would claim two agents bribed.
+func TestRepeatBribeIsNotCounted(t *testing.T) {
+	w, a, d := newAttackerAndTarget(t)
+	a.Agents = 500
+	a.Bribed = []string{d.Name}
+	for range 200 {
+		e := w.resolveBribery(a, d)
+		if e.caught {
+			continue
+		}
+		if e.key != "already" || e.theirs.one != "" {
+			t.Fatalf("a repeat bribe should report on its own and tell the target nothing: %+v", e)
+		}
+		if len(a.Bribed) != 1 {
+			t.Fatalf("a repeat bribe added a second flag: %v", a.Bribed)
+		}
+		return
+	}
+	t.Fatal("no bribe landed in 200 tries; the test never reached its check")
+}
