@@ -75,6 +75,8 @@ jobs:
           - { label: macos, runner: macos-latest }
           - { label: linux, runner: ubuntu-24.04 }
     runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
     env:
       # A plain "brew install --dry-run" will otherwise auto-update Homebrew
       # itself before doing anything.
