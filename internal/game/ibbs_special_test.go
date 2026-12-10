@@ -476,17 +476,17 @@ func TestInterplanetaryMissilePricesMatchTheCapture(t *testing.T) {
 func TestBuyBomberShortfallRefusesAMovedQuote(t *testing.T) {
 	w, _, e, _ := specialOpWorlds(t)
 	e.Bombers, e.Gold = 100, 1_000_000_000
-	need, cost := w.BomberShortfall(e)
+	need, cost := w.BomberShortfall(e, 1)
 	if need != 400 {
 		t.Fatalf("shortfall %d, want 400", need)
 	}
-	if err := w.BuyBomberShortfall(e, need, cost+1); err != ErrBomberQuoteMoved {
+	if err := w.BuyBomberShortfall(e, 1, need, cost+1); err != ErrBomberQuoteMoved {
 		t.Fatalf("moved quote: %v, want ErrBomberQuoteMoved", err)
 	}
 	if e.Bombers != 100 {
 		t.Errorf("bombers %d after a refused purchase, want 100", e.Bombers)
 	}
-	if err := w.BuyBomberShortfall(e, need, cost); err != nil || e.Bombers != BombingBombersRequired {
+	if err := w.BuyBomberShortfall(e, 1, need, cost); err != nil || e.Bombers != BombingBombersRequired {
 		t.Errorf("buying at the quote: %v, bombers %d", err, e.Bombers)
 	}
 }
@@ -495,12 +495,57 @@ func TestBuyBomberShortfallRefusesAMovedQuote(t *testing.T) {
 func TestBuyBomberShortfallHonorsBuyMilitary(t *testing.T) {
 	w, _, e, _ := specialOpWorlds(t)
 	e.Bombers, e.Gold = 100, 1_000_000_000
-	need, cost := w.BomberShortfall(e)
+	need, cost := w.BomberShortfall(e, 1)
 	w.Config.BuyMilitary = BuyNo
-	if err := w.BuyBomberShortfall(e, need, cost); err != ErrMilitaryNotForSale {
+	if err := w.BuyBomberShortfall(e, 1, need, cost); err != ErrMilitaryNotForSale {
 		t.Fatalf("got %v, want ErrMilitaryNotForSale", err)
 	}
 	if e.Bombers != 100 {
 		t.Errorf("bombers %d, want 100", e.Bombers)
+	}
+}
+
+// A batch of bombing runs is several ordinary runs: each its own record, its
+// own 500 Bombers, its own price and its own share of the day's allowance. A
+// batch that cannot all go sends nothing.
+func TestBombingRunsGoTogetherOrNotAtAll(t *testing.T) {
+	from, _, attacker, _ := specialOpWorlds(t)
+	attacker.Bombers, attacker.Gold = 1_600, 40_000_000
+
+	// Four runs need 2,000 Bombers; 1,600 is short.
+	err := from.SendBombingRuns(attacker, "Bravo BBS", OpBombFood, 4)
+	if err == nil || err.Error() != "4 runs need 2,000 Bombers to deliver their payloads." {
+		t.Fatalf("four runs on 1,600 bombers: %v, want the figure for all four", err)
+	}
+	// Three runs at 10,000,000 each would fit the bombers but need 30,000,000.
+	attacker.Gold = 29_999_999
+	if err := from.SendBombingRuns(attacker, "Bravo BBS", OpBombFood, 3); err != ErrCantAfford {
+		t.Fatalf("three runs on 29,999,999 gold: %v, want ErrCantAfford", err)
+	}
+	if attacker.Bombers != 1_600 || attacker.BombingOpsToday != 0 || len(from.Outbox) != 0 {
+		t.Fatalf("a refused batch spent something: %d bombers, %d ops, %d packets",
+			attacker.Bombers, attacker.BombingOpsToday, len(from.Outbox))
+	}
+
+	attacker.Gold = 40_000_000
+	if err := from.SendBombingRuns(attacker, "Bravo BBS", OpBombFood, 3); err != nil {
+		t.Fatalf("three runs: %v", err)
+	}
+	if attacker.Bombers != 100 || attacker.Gold != 10_000_000 || attacker.BombingOpsToday != 3 {
+		t.Errorf("after three runs: %d bombers, %d gold, %d ops; want 100, 10,000,000, 3",
+			attacker.Bombers, attacker.Gold, attacker.BombingOpsToday)
+	}
+	if n := len(from.Outbox[0].SpecialOps); n != 3 {
+		t.Errorf("%d records in the packet, want one per run", n)
+	}
+
+	// The default allowance is five a day; three are spent, so three more is
+	// one too many.
+	attacker.Bombers, attacker.Gold = 5_000, 1_000_000_000
+	if got := from.BombingRunsSendable(attacker); got != 2 {
+		t.Errorf("sendable after three of five: %d, want 2", got)
+	}
+	if err := from.SendBombingRuns(attacker, "Bravo BBS", OpBombFood, 3); err != ErrBombingOpsExhausted {
+		t.Errorf("three past the allowance: %v, want ErrBombingOpsExhausted", err)
 	}
 }

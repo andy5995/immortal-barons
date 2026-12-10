@@ -7,6 +7,7 @@ Immortal Barons ChangeLog
     runs and planet news (#409)
   * Covert op results are combined per target, with caught agents on a line of
     their own (#409)
+  * The four interplanetary bombing ops can send several runs at once
   * Initial mod support; see docs/mods.md
   * An interplanetary attack's jets need carriers, which go with them
   * An interplanetary attack counts the attacker's morale and HeadQuarters

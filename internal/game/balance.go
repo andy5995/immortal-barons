@@ -462,6 +462,13 @@ const (
 // no bomber requirement at all.
 const BombingBombersRequired = 500
 
+// BombingRunsPerSendMax caps one "Send how many?" answer on the four bombing
+// ops. IB's own: the original sends one bomb per pass through the menu
+// ("Send a bomb to <planet>?"). The sysop's daily cap binds first when it is
+// set; this bounds a send under an unlimited cap, and matches the highest cap
+// the config editor offers.
+const BombingRunsPerSendMax = 100
+
 // IPMissileCostMin and IPMissileCostMax bound a missile's price once it is
 // multiplied out. BINARY-VERIFIED: prepare_bombing_attack (BRE.OVR ovr_029088
 // +0x58b) passes the product through max_i32 against 1,000,000 and then min_i32

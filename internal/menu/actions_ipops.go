@@ -113,28 +113,32 @@ func sendSpyGuy(s session.Session, w *ctx) Result {
 	return Stay
 }
 
-// bombersOrBuy reports whether the caller holds the bombers a Special
-// Operation needs, offering the missing ones when they do not rather than
+// bombersOrBuy reports whether the caller holds the bombers runs Special
+// Operations need, offering the missing ones when they do not rather than
 // sending the player off to the Spending menu and back. IB's own: the original
 // refuses and stops. It runs once the op is priced, so the quote can show what
 // the bombers and the op come to together, and the bank, when it is needed, is
 // offered for both: bombers bought for an op the gold then cannot send are
 // bombers the player did not want.
-func bombersOrBuy(s session.Session, w *ctx, opCost int64) bool {
+func bombersOrBuy(s session.Session, w *ctx, runs int, opCost int64) bool {
 	var need int
 	var cost int64
 	w.Read(func() {
 		if p := w.Player(); p != nil {
-			need, cost = w.BomberShortfall(p)
+			need, cost = w.BomberShortfall(p, runs)
 		}
 	})
 	if need == 0 {
 		return true
 	}
-	failNoPause(s, game.ErrNeedBombers)
+	failNoPause(s, game.NeedBombersError(runs))
 	bombers := plural(s, float64(need), "%.0f Bomber", "%.0f Bombers")
 	total := cost + opCost
-	okNoPause(s, "Price of %s: %s gold, %s with the operation.", bombers, comma(cost), comma(total))
+	if runs == 1 {
+		okNoPause(s, "Price of %s: %s gold, %s with the operation.", bombers, comma(cost), comma(total))
+	} else {
+		okNoPause(s, "Price of %s: %s gold, %s with the operations.", bombers, comma(cost), comma(total))
+	}
 	if short, present := shortOf(w, total); present && short > 0 &&
 		!bankTheShortfall(s, w, total, short, game.ErrCantAfford) {
 		return false
@@ -145,7 +149,7 @@ func bombersOrBuy(s session.Session, w *ctx, opCost int64) bool {
 		return false
 	}
 	if err := w.mutatePlayer(func(p *game.Empire) error {
-		return w.World.BuyBomberShortfall(p, need, cost)
+		return w.World.BuyBomberShortfall(p, runs, need, cost)
 	}); err != nil {
 		fail(s, err)
 		return false
@@ -242,6 +246,9 @@ func ipSpecialOp(op game.SpecialOp) func(session.Session, *ctx) Result {
 				return Stay
 			}
 		}
+		if op.TargetsPlanet() {
+			return sendBombingRuns(s, w, op, board)
+		}
 		// After the target is chosen, because the three missiles are priced off
 		// what that realm holds — which is also where the original quotes it
 		// ("Cost: N Gold", prepare_bombing_attack).
@@ -250,7 +257,7 @@ func ipSpecialOp(op game.SpecialOp) func(session.Session, *ctx) Result {
 		if !askYesNoHere(s, "Send this Operation?", true) {
 			return Stay
 		}
-		if !bombersOrBuy(s, w, cost) {
+		if !bombersOrBuy(s, w, 1, cost) {
 			return Stay
 		}
 		// Accepted but short: the refusal, then the bank, rather than the send
@@ -265,13 +272,68 @@ func ipSpecialOp(op game.SpecialOp) func(session.Session, *ctx) Result {
 			fail(s, err)
 			return Stay
 		}
-		if baron == "" {
-			ok(s, "Your %s is away against %s. Word will come back with the next packet.", label, board)
-			return Stay
-		}
 		ok(s, "Your %s is away against %s of %s. Word will come back with the next packet.", label, baron, board)
 		return Stay
 	}
+}
+
+// sendBombingRuns sends one or more runs of a bombing op at board. The count
+// is IB's: the original sends one bomb per pass through the menu, which made
+// five runs five trips through it (#410). Each run still costs its own gold
+// and 500 Bombers and counts against the day's allowance, and each comes back
+// as its own result.
+func sendBombingRuns(s session.Session, w *ctx, op game.SpecialOp, board string) Result {
+	var allowed, carried int
+	forSale := militaryForSale(w)
+	w.Read(func() {
+		if p := w.Player(); p != nil {
+			allowed = w.BombingRunsSendable(p)
+			carried = p.Bombers / game.BombingBombersRequired
+		}
+	})
+	// With no market to buy more, the Bombers held are a limit too, and the
+	// refusal names whichever limit is the one at zero.
+	most := allowed
+	if !forSale {
+		most = min(most, carried)
+	}
+	if most < 1 {
+		if allowed < 1 {
+			fail(s, game.ErrBombingOpsExhausted)
+		} else {
+			fail(s, game.ErrNeedBombers)
+		}
+		return Stay
+	}
+	// A single run is quoted too, where Terrorist Ops sends a lone agent
+	// unasked: the original confirms every bomb ("Send a bomb to <planet>?").
+	runs, cost := sendHowMany(s, 1, most, func(n int) int64 {
+		return game.BombingRunsCost(op, n)
+	}, true)
+	if runs <= 0 {
+		return Stay
+	}
+	if !bombersOrBuy(s, w, runs, cost) {
+		return Stay
+	}
+	if !affordOrBank(s, w, cost, game.ErrCantAfford) {
+		return Stay
+	}
+	err := w.mutatePlayer(func(p *game.Empire) error {
+		return w.World.SendBombingRuns(p, board, op, runs)
+	})
+	if err != nil {
+		fail(s, err)
+		return Stay
+	}
+	label := game.SpecialOpLabel(op)
+	if runs == 1 {
+		ok(s, "Your %s is away against %s. Word will come back with the next packet.", label, board)
+		return Stay
+	}
+	ok(s, "%s of %s are away against %s. Word will come back with the next packet.",
+		plural(s, float64(runs), "%.0f run", "%.0f runs"), label, board)
+	return Stay
 }
 
 // spyDatabase is the read-only Spy Database viewer (sending is Special
@@ -623,15 +685,14 @@ func sendTerrorOp(s session.Session, w *ctx, t terrorTarget, op game.TerrorOpTyp
 	// short, functional, and dictated by what is being asked (see AGENTS.md on
 	// where that line falls). The suggested count is 1, as the original's
 	// number reader returns its lower bound on Enter (056d:01bf → 0851:0bd9).
-	agents := promptSuggested(s, "Send how many?", 1, most)
-	if agents <= 0 {
-		return Stay
-	}
+	//
 	// The whole charge is quoted only for two or more agents: the original
 	// sends a lone agent without asking (BRE.OVR 0x2afbf, unit ovr_02aca8
 	// +0x79f), its price being the one already on the InterPlanetary menu.
-	cost := w.TerrorOpGoldCost(w.Player(), agents)
-	if agents > 1 && !askYesNoHere(s, fmt.Sprintf(tr(s, "This will cost you %s gold.  Accept?"), comma(cost)), true) {
+	agents, cost := sendHowMany(s, 1, most, func(n int) int64 {
+		return w.TerrorOpGoldCost(w.Player(), n)
+	}, false)
+	if agents <= 0 {
 		return Stay
 	}
 	// Short: the bank is opened here rather than the send simply being

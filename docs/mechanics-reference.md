@@ -5677,6 +5677,19 @@ the bank is offered first. A purchase is refused if the price moved after the
 quote. A league with Buy Military set to No gets the plain refusal, before a
 target is asked for.
 
+**A bombing op sends one or more runs at once (IB's own).** The original sends
+one bomb per pass through the menu: its shared bombing handler asks
+`Send a bomb to <planet>?` and answers a no with `The bomb was not sent.`
+(`ovr_029088 +0x10b`). IB asks `Send how many?` once the planet is picked,
+quotes the total with `This will cost you N gold.  Accept?` (for one run too,
+since the original confirms every bomb), and sends the batch all or none
+(`SendBombingRuns`). The count is bounded by the day's remaining allowance and
+by `BombingRunsPerSendMax`, and, where the league sells no military, by the
+Bombers held. Each run is still its own op: its own price, its own 500 Bombers,
+its own slot in the allowance, its own packet record and its own result, so a
+batch changed nothing on the wire. The three missiles stay one per send, since
+each is once a day.
+
 **New Realm Protection shields the target from a missile, never from a bombing
 op — BINARY-VERIFIED.** A baron under protection cannot launch either kind: the
 InterPlanetary menu refuses Special Operations as a whole ("The caller's own

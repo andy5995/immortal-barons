@@ -42,7 +42,7 @@ func sent(w *ctx) int {
 // target, hears the price of both, buys the bombers, and the op goes.
 func TestTooFewBombersOffersToBuyThem(t *testing.T) {
 	w := bomberOpWorld(t, 1_000_000_000, 0)
-	f := &fakeSession{keys: []rune("Mars\ry1 ")}
+	f := &fakeSession{keys: []rune("Mars\r\ry1 ")}
 	ipSpecialOp(game.OpBombFood)(f, w)
 
 	out := stripANSI(f.out.String())
@@ -67,7 +67,7 @@ func TestTooFewBombersOffersToBuyThem(t *testing.T) {
 // together; what is withdrawn pays for both.
 func TestTooFewBombersAndGoldOffersTheBankFirst(t *testing.T) {
 	w := bomberOpWorld(t, 0, 1_000_000_000)
-	f := &fakeSession{keys: []rune("Mars\ry11 ")} // (1) Withdraw, then (1) Buy
+	f := &fakeSession{keys: []rune("Mars\r\ry11 ")} // (1) Withdraw, then (1) Buy
 	ipSpecialOp(game.OpBombFood)(f, w)
 
 	out := stripANSI(f.out.String())
@@ -85,7 +85,7 @@ func TestTooFewBombersAndGoldOffersTheBankFirst(t *testing.T) {
 // Back from the bank no richer, the caller is told so and nothing is bought.
 func TestTooFewBombersStillShortAfterTheBank(t *testing.T) {
 	w := bomberOpWorld(t, 0, 0)
-	f := &fakeSession{keys: []rune("Mars\ry10 ")} // (1) Visit the bank, quit it, pause
+	f := &fakeSession{keys: []rune("Mars\r\ry10 ")} // (1) Visit the bank, quit it, pause
 	ipSpecialOp(game.OpBombFood)(f, w)
 
 	out := stripANSI(f.out.String())
@@ -101,7 +101,7 @@ func TestTooFewBombersStillShortAfterTheBank(t *testing.T) {
 func TestOneMissingBomberIsSingular(t *testing.T) {
 	w := bomberOpWorld(t, 1_000_000_000, 0)
 	w.With(func() { w.Player().Bombers = 499 })
-	f := &fakeSession{keys: []rune("Mars\ry1 ")}
+	f := &fakeSession{keys: []rune("Mars\r\ry1 ")}
 	ipSpecialOp(game.OpBombFood)(f, w)
 
 	out := stripANSI(f.out.String())
@@ -113,7 +113,7 @@ func TestOneMissingBomberIsSingular(t *testing.T) {
 // Quitting the offer buys nothing and sends nothing.
 func TestQuittingTheBomberOfferBuysNothing(t *testing.T) {
 	w := bomberOpWorld(t, 1_000_000_000, 0)
-	f := &fakeSession{keys: []rune("Mars\ry0")}
+	f := &fakeSession{keys: []rune("Mars\r\ry0")}
 	ipSpecialOp(game.OpBombFood)(f, w)
 
 	if out := stripANSI(f.out.String()); !strings.Contains(out, "Bombers Needed") {
@@ -138,5 +138,30 @@ func TestTooFewBombersWithoutAMarketIsRefused(t *testing.T) {
 	}
 	if strings.Contains(out, "Bombers Needed") || strings.Contains(out, "against which planet") {
 		t.Errorf("walked on past a refusal that cannot be answered:\n%s", out)
+	}
+}
+
+// Several runs in one send: the count, the total, the Bombers for all of them,
+// and one record per run in the packet (#410).
+func TestSeveralBombingRunsGoInOneSend(t *testing.T) {
+	w := bomberOpWorld(t, 1_000_000_000, 0)
+	f := &fakeSession{keys: []rune("Mars\r3\ry1 ")}
+	ipSpecialOp(game.OpBombFood)(f, w)
+
+	out := stripANSI(f.out.String())
+	if !strings.Contains(out, "This will cost you 30,000,000 gold.") {
+		t.Fatalf("the total for three runs was not quoted:\n%s", out)
+	}
+	if !strings.Contains(out, "3 runs need 1,500 Bombers") || !strings.Contains(out, "Buy 1400 Bombers") ||
+		!strings.Contains(out, "3 runs of Bomb Food Market are away") {
+		t.Errorf("want the need and shortfall for three runs, and the batch line:\n%s", out)
+	}
+	var runs, spent int
+	w.Read(func() {
+		runs = len(w.World.Outbox[0].SpecialOps)
+		spent = w.Player().BombingOpsToday
+	})
+	if runs != 3 || spent != 3 || bombers(w) != 0 {
+		t.Errorf("%d records, %d ops counted, %d bombers left; want 3, 3, 0", runs, spent, bombers(w))
 	}
 }
