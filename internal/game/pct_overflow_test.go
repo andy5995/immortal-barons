@@ -1,7 +1,6 @@
 package game
 
 import (
-	"strings"
 	"testing"
 )
 
@@ -18,12 +17,12 @@ func TestPercentLossesOfHugeHoldingsDoNotWrap(t *testing.T) {
 	for i := 0; i < 400 && landed < 40; i++ {
 		a.Agents, d.Agents = 1_000_000, huge
 		d.People, d.Troopers, d.Tanks, d.Jets, d.Food = huge, huge, huge, huge, huge
-		report := w.resolveBombEnemyTargets(a, d).English()
-		if strings.Contains(report, "found nothing worth bombing") {
-			t.Fatalf("every holding is %d, yet the bombing found nothing to destroy", huge)
+		e := w.resolveBombEnemyTargets(a, d)
+		if e.caught {
+			continue
 		}
-		if !strings.Contains(report, "destroying") {
-			continue // the agent was caught
+		if e.key == "nothing" {
+			t.Fatalf("every holding is %d, yet the bombing found nothing to destroy", huge)
 		}
 		landed++
 		for name, n := range map[string]int{"people": d.People, "troopers": d.Troopers,

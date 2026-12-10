@@ -3,6 +3,10 @@ Immortal Barons ChangeLog
 (in-progress:)
   * BREAKING: packet protocol 8
   * Updating from v0.1.0 or later needs no game reset
+  * Shorter wording for caught agents, misfired missiles, driven-off bombing
+    runs and planet news (#409)
+  * Covert op results are combined per target, with caught agents on a line of
+    their own (#409)
   * Initial mod support; see docs/mods.md
   * An interplanetary attack's jets need carriers, which go with them
   * An interplanetary attack counts the attacker's morale and HeadQuarters

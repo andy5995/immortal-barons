@@ -3,41 +3,16 @@ package game
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 )
 
-// misfireEntryFor is the index of the missile-pool entry whose firer half reads
-// report, filled for missile, target and board.
-func misfireEntryFor(report, missile, target, board string) (int, bool) {
-	for i, m := range missileMisfirePool {
-		if report == fill(m.Yours, "missile", missile, "target", target, "board", board) {
-			return i, true
-		}
-	}
-	return 0, false
-}
-
-// agentEntryFor is the index of the agent-pool entry whose sender half is in
-// report: its Yours line locally, or one of its counted sentences on a
-// Terrorist Ops report.
-func agentEntryFor(report string) (int, bool) {
-	for i, a := range agentCaughtPool {
-		for _, line := range []string{a.Yours, a.Caught.one, a.Caught.many, a.Other.one, a.Other.many} {
-			if strings.Contains(report, strings.TrimPrefix(line, "{n}")) {
-				return i, true
-			}
-		}
-	}
-	return 0, false
-}
-
-// A misfire picks ONE entry of the missile pool and both sides read it: the
-// target's event and the report the firer gets home. Which entry a seed picks
-// is not assumed; across seeds more than one must turn up.
-func TestMissileMisfirePairsBothHalves(t *testing.T) {
-	picked := map[int]bool{}
+// A misfire tells both sides: the target's event and the report the firer gets
+// home.
+func TestMissileMisfireTellsBothSides(t *testing.T) {
+	seen := false
 	for seed := int64(1); seed <= 400; seed++ {
 		w, d := specialNewsBoard(seed)
 		d.SDI, d.Turrets = 0, 0
@@ -47,51 +22,23 @@ func TestMissileMisfirePairsBothHalves(t *testing.T) {
 		if res.Outcome != OutcomeMisfire {
 			continue
 		}
-		i, ok := misfireEntryFor(text(res.Report), "nuclear missile", "Victim", "Far")
-		if !ok {
-			t.Fatalf("seed %d: misfire report %q is not from the pool", seed, text(res.Report))
+		seen = true
+		if want := fill(misfireYours, "missile", "nuclear missile", "target", "Victim", "board", "Far"); text(res.Report) != want {
+			t.Errorf("seed %d: firer read %q, want %q", seed, text(res.Report), want)
 		}
-		want := fill(missileMisfirePool[i].Theirs, "missile", "nuclear missile", "from", "Selby of Home")
-		if got := d.Events[len(d.Events)-1].Text; got != want {
-			t.Errorf("seed %d: target read %q, want the paired half %q", seed, got, want)
+		if want := fill(misfireTheirs, "missile", "nuclear missile", "from", "Selby of Home"); d.Events[len(d.Events)-1].Text != want {
+			t.Errorf("seed %d: target read %q, want %q", seed, d.Events[len(d.Events)-1].Text, want)
 		}
-		picked[i] = true
 	}
-	if len(picked) < 2 {
-		t.Errorf("400 seeds picked %d distinct misfire lines, want the pool used", len(picked))
+	if !seen {
+		t.Fatal("no seed misfired; the test proves nothing")
 	}
 }
 
-// A driven-off bombing run's target-planet news is one of the bomber pool's
-// lines, and the report that rides home is empty: a bombing run files no
-// firer event. Which line a seed picks is not assumed.
-func TestBomberDrivenOffNewsComesFromThePool(t *testing.T) {
-	picked := map[string]bool{}
-	for seed := int64(1); seed <= 200; seed++ {
-		w, _ := specialNewsBoard(seed)
-		res, news := resolveOneSpecial(t, w, RemoteSpecialOp{
-			ID: 1, FromBoard: "Home", FromEmpire: "Selby", Op: OpBombFood,
-		})
-		if res.Outcome != OutcomeDrivenOff {
-			continue
-		}
-		if !drivenOffNews(news, "Selby of Home", "food market") {
-			t.Fatalf("seed %d: driven-off news %q is not from the pool", seed, news)
-		}
-		if res.Report != nil {
-			t.Errorf("seed %d: a driven-off run reported %q, want nothing", seed, text(res.Report))
-		}
-		picked[news] = true
-	}
-	if len(picked) < 2 {
-		t.Errorf("200 seeds picked %d distinct driven-off lines, want the pool used", len(picked))
-	}
-}
-
-// A caught agent picks ONE entry of the agent pool, on both paths that catch
-// one: an interplanetary Terrorist Ops send and a local covert op.
-func TestAgentCaughtPairsBothHalves(t *testing.T) {
-	picked := map[int]bool{}
+// A caught agent tells both sides, on both paths that catch one: an
+// interplanetary Terrorist Ops send and a local covert op.
+func TestAgentCaughtTellsBothSides(t *testing.T) {
+	terror, local := false, false
 	for seed := int64(1); seed <= 200; seed++ {
 		w, d := specialNewsBoard(seed)
 		d.Agents = 5_000
@@ -101,30 +48,14 @@ func TestAgentCaughtPairsBothHalves(t *testing.T) {
 		})
 		caught := 0
 		for _, e := range d.Events {
-			if strings.Contains(e.Text, "sent by Selby of Home") {
-				caught++
-				n := caughtInReport(text(res.Report), 6)
-				// A batch caught to the last agent gets the plain all-caught
-				// sentence, with no pool clause to pair; the target's line is
-				// still one of the pool's, with the same count.
-				if strings.HasPrefix(text(res.Report), "Victim's security on Far caught") {
-					found := false
-					for i := range agentCaughtPool {
-						found = found || e.Text == caughtEvent(i, n, "Selby of Home")
-					}
-					if !found {
-						t.Errorf("seed %d: target read %q, not a pool line for %d agents", seed, e.Text, n)
-					}
-					continue
-				}
-				i, ok := agentEntryFor(text(res.Report))
-				if !ok {
-					t.Fatalf("seed %d: report %q carries no caught-agent line", seed, text(res.Report))
-				}
-				picked[i] = true
-				if want := caughtEvent(i, n, "Selby of Home"); e.Text != want {
-					t.Errorf("seed %d: target read %q, want the half paired with report %q: %q", seed, e.Text, text(res.Report), want)
-				}
+			if !strings.Contains(e.Text, "sent by Selby of Home") {
+				continue
+			}
+			caught++
+			terror = true
+			n := caughtInReport(text(res.Report), 6)
+			if want := caughtEvent(n, "Selby of Home"); e.Text != want {
+				t.Errorf("seed %d: target read %q, want %q (report %q)", seed, e.Text, want, text(res.Report))
 			}
 		}
 		if caught > 1 {
@@ -132,62 +63,102 @@ func TestAgentCaughtPairsBothHalves(t *testing.T) {
 		}
 	}
 
+	// Three agents against one realm come back as one report for the sender: a
+	// line for the ones that got through and a line for the ones caught. The
+	// target reads the caught line, which names the sender, apart from what got
+	// through, which names nobody, so the one cannot attribute the other.
 	for seed := int64(1); seed <= 200; seed++ {
 		w := NewWorldSeed(DefaultConfig(), seed)
 		a := w.AddHuman("a", "Attacker")
 		d := w.AddHuman("d", "Defendia")
 		a.Agents, d.Agents = 1, 1_000_000
-		got := w.resolveStirRevolts(a, d)
-		if !strings.HasPrefix(got.English(), "Your agent ") {
+		for range 3 {
+			w.CovertQueue = append(w.CovertQueue, QueuedCovertOp{Attacker: a.Name, Target: d.Name, Op: OpStirRevolts})
+		}
+		w.resolveCovertQueue()
+		landed := a.Agents - 1 // each agent that gets through comes home
+		if landed != 1 && landed != 2 {
 			continue
 		}
-		i, ok := agentEntryFor(got.English())
-		if !ok {
-			t.Fatalf("seed %d: local report %q is not from the pool", seed, got)
+		local = true
+		yours := map[int]string{
+			1: "Your agitators stirred revolts in Defendia 1 time.\nDefendia caught and publicly executed 2 of your agents.",
+			2: "Your agitators stirred revolts in Defendia 2 times.\nDefendia caught and publicly executed 1 of your agents.",
+		}[landed]
+		theirs := []string{
+			map[int]string{1: "Your security caught 2 agents in Attacker's pay.",
+				2: "Your security caught 1 agent in Attacker's pay."}[landed],
+			map[int]string{1: "Agitators stirred revolts in your realm 1 time.",
+				2: "Agitators stirred revolts in your realm 2 times."}[landed],
 		}
-		picked[i] = true
-		want := fill(agentCaughtPool[i].Theirs, "who", "an agent behind an agitation attempt, in Attacker's pay")
-		if ev := d.Events[len(d.Events)-1].Text; ev != want {
-			t.Errorf("seed %d: target read %q, want the paired half %q", seed, ev, want)
+		if len(a.Events) != 1 || a.Events[0].Text != yours {
+			t.Errorf("seed %d: attacker read %v, want %q", seed, a.Events, yours)
+		}
+		var got []string
+		for _, e := range d.Events {
+			got = append(got, e.Text)
+		}
+		if !slices.Equal(got, theirs) {
+			t.Errorf("seed %d: target read %q, want %q", seed, got, theirs)
 		}
 	}
-	if len(picked) < 2 {
-		t.Errorf("picked %d distinct caught-agent lines, want the pool used", len(picked))
+
+	// Two senders' successes against one target are one anonymous line.
+	both := false
+	for seed := int64(1); seed <= 200; seed++ {
+		w := NewWorldSeed(DefaultConfig(), seed)
+		a := w.AddHuman("a", "Attacker")
+		b := w.AddHuman("b", "Brigand")
+		d := w.AddHuman("d", "Defendia")
+		a.Agents, b.Agents = 1, 1
+		w.CovertQueue = []QueuedCovertOp{
+			{Attacker: a.Name, Target: d.Name, Op: OpStirRevolts},
+			{Attacker: b.Name, Target: d.Name, Op: OpStirRevolts},
+		}
+		w.resolveCovertQueue()
+		if a.Agents != 2 || b.Agents != 2 {
+			continue // not both got through
+		}
+		if len(d.Events) != 1 || d.Events[0].Text != "Agitators stirred revolts in your realm 2 times." {
+			t.Errorf("seed %d: target read %v, want one line for both senders", seed, d.Events)
+		}
+		both = true
+		break
+	}
+	if !both {
+		t.Fatal("no seed got both senders' agents through")
+	}
+	if !terror || !local {
+		t.Fatalf("caught an agent on Terrorist Ops %v, locally %v; want both", terror, local)
 	}
 }
 
-// drivenOffNews reports whether news is one of the bomber pool's lines, for a
-// run from from sent at object.
+// drivenOffNews reports whether news is the driven-off line for a run from from
+// sent at object.
 func drivenOffNews(news, from, object string) bool {
-	for _, line := range bomberDrivenOffPool {
-		if news == fill(line, "from", from, "target", object) {
-			return true
-		}
-	}
-	return false
+	return news == fill(bomberDrivenOff, "from", from, "target", object)
 }
 
-// caughtEvent is the target's line from agent-pool entry i for n agents sent
-// by from.
-func caughtEvent(i, n int, from string) string {
+// caughtEvent is the target's line for n agents sent by from.
+func caughtEvent(n int, from string) string {
 	who := fmt.Sprintf("%d agents sent by %s", n, from)
 	if n == 1 {
 		who = "1 agent sent by " + from
 	}
-	return fill(agentCaughtPool[i].Theirs, "who", who)
+	return fill(agentCaughtTheirs, "who", who)
 }
 
 // caughtInReport is the number of agents a Terrorist Ops report says were
 // caught, out of sent.
 func caughtInReport(report string, sent int) int {
-	switch {
-	case strings.Contains(report, "caught every one of your"):
+	if strings.Contains(report, "caught and publicly executed all ") {
 		return sent
-	case strings.Contains(report, "caught your agent"), strings.Contains(report, "One of them "),
-		strings.Contains(report, "One of your other agents "):
+	}
+	if strings.Contains(report, "caught and publicly executed your agent") ||
+		strings.Contains(report, "caught and publicly executed one of your other agents") {
 		return 1
 	}
-	if m := regexp.MustCompile(`(\d+) of (them|your other agents) `).FindStringSubmatch(report); m != nil {
+	if m := regexp.MustCompile(`publicly executed (\d+) of your `).FindStringSubmatch(report); m != nil {
 		n, _ := strconv.Atoi(m[1])
 		return n
 	}

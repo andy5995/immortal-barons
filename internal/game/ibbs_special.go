@@ -345,7 +345,7 @@ func (w *World) resolveRemoteSpecialOp(op RemoteSpecialOp) AttackResult {
 		res.Report = optMsg(report)
 		res.Won = outcome == specialHit
 		res.Outcome = planetOpOutcome(outcome)
-		w.postNews(planetOpNews(op.Op, from, outcome, w.pickBomberDrivenOff))
+		w.postNews(planetOpNews(op.Op, from, outcome))
 		return res
 	}
 
@@ -426,7 +426,7 @@ func missileNews(op SpecialOp, from, target string, outcome specialOutcome, gain
 	case specialMisfire:
 		return ""
 	case specialIntercepted:
-		return fmt.Sprintf("%s's SDI shot down the %s from %s.", target, missile, from)
+		return fmt.Sprintf("The %s from %s was shot down by %s's SDI system.", missile, from, target)
 	case specialBackfire:
 		if gained <= 0 {
 			return fmt.Sprintf("The %s from %s backfired over %s.", missile, from, target)
@@ -458,12 +458,11 @@ func missileNoun(op SpecialOp) string {
 // run that fails its landing roll names the realm that sent it, and each
 // operation has a success line of its own — but has no form for a run that
 // landed on nothing, because its receiver applies the percentage whatever is
-// there. IB says so. A driven-off run reads a line picked from the bomber pool
-// by pick, which is drawn only for that outcome.
-func planetOpNews(op SpecialOp, from string, outcome specialOutcome, pick func() string) string {
+// there. IB says so.
+func planetOpNews(op SpecialOp, from string, outcome specialOutcome) string {
 	switch outcome {
 	case specialDrivenOff:
-		return fill(pick(), "from", from, "target", planetOpObject(op))
+		return fill(bomberDrivenOff, "from", from, "target", planetOpObject(op))
 	case specialNothing:
 		return fmt.Sprintf("Bombers from %s found nothing to destroy on the planet.", from)
 	}
@@ -645,8 +644,9 @@ func (w *World) arrivingMissileStopped(d *Empire, guard int) specialOutcome {
 //
 // The garrison is the target's unit that stands against op: turrets for a
 // nuclear missile, tanks for a chemical one, troopers for an S3-Sabre (see
-// arrivingMissileStopped). A misfire picks one entry of the misfire pool and
-// uses both halves. Returns "" and specialHit when the missile gets through.
+// arrivingMissileStopped). A misfire files the target's half of the misfire
+// line and returns the firer's. Returns "" and specialHit when the missile gets
+// through.
 func (w *World) stopArrivingMissile(d *Empire, op SpecialOp, from string) (Msg, specialOutcome) {
 	// The garrison's two lines, the target's and the firer's, by which unit it is.
 	guard := d.Troopers
@@ -667,11 +667,10 @@ func (w *World) stopArrivingMissile(d *Empire, op SpecialOp, from string) (Msg, 
 	board := w.Config.BoardID
 	switch why {
 	case specialMisfire:
-		fate := w.pickMissileMisfire()
-		d.addEvent(say(fate.Theirs, "missile", missile, "from", from))
-		return say(fate.Yours, "missile", missile, "target", d.Name, "board", board), why
+		d.addEvent(say(misfireTheirs, "missile", missile, "from", from))
+		return say(misfireYours, "missile", missile, "target", d.Name, "board", board), why
 	case specialIntercepted:
-		return say("{who}'s SDI shot down your {missile} over {board}.", "who", d.Name, "missile", missile, "board", board), why
+		return say("Your {missile} was shot down over {board} by {who}'s SDI system.", "who", d.Name, "missile", missile, "board", board), why
 	case specialGuarded:
 		d.addEvent(say(theirs, "missile", missile, "from", from))
 		return say(yours, "who", d.Name, "board", board, "missile", missile), why

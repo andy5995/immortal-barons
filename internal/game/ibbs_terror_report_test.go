@@ -9,28 +9,26 @@ import (
 // than the target can absorb otherwise reads exactly like a batch that was the
 // right size. It names the target and its board, since the sender prints it
 // with no heading, and each part is a sentence of its own so each translates
-// on its own (#297). The caught-agent sentence is the pool entry handed in,
-// fixed here so the wording is exact.
+// on its own (#297).
 func TestTerrorOpReportAccountsForEveryAgent(t *testing.T) {
-	fate := agentCaughtPool[0]
 	for _, tc := range []struct {
 		name              string
 		sent, hit, caught int
 		want              string
 	}{
-		{"batch outruns the target", 25, 7, 1, "Your agents sabotaged Victim's headquarters on boardB 7 times. " +
-			"One of them didn't make it home. 17 more found nothing left to damage."},
+		{"batch outruns the target", 25, 7, 1, "Your agents sabotaged Victim's headquarters on boardB 7 times.\n" +
+			"Victim caught and publicly executed 1 of your agents.\n17 of your agents found nothing left to damage."},
 		{"clean sweep", 4, 4, 0, "Your agents sabotaged Victim's headquarters on boardB 4 times."},
-		{"all stopped", 3, 0, 3, "Victim's security on boardB caught every one of your 3 agents."},
-		{"one of several lands", 3, 1, 2, "Your agents sabotaged Victim's headquarters on boardB once. 2 of them didn't make it home."},
-		{"none land, some caught", 3, 0, 1, "Your agents reached Victim's headquarters on boardB and found nothing left to damage. " +
-			"One of them didn't make it home."},
+		{"all stopped", 3, 0, 3, "Victim of boardB caught and publicly executed all 3 of your agents."},
+		{"one of several lands", 3, 1, 2, "Your agents sabotaged Victim's headquarters on boardB 1 time.\nVictim caught and publicly executed 2 of your agents."},
+		{"none land, some caught", 3, 0, 1, "Your agents reached Victim's headquarters on boardB and found nothing left to damage.\n" +
+			"Victim caught and publicly executed 1 of your agents."},
 		{"lone agent lands", 1, 1, 0, "Your agent sabotaged Victim's headquarters on boardB once."},
-		{"lone agent caught", 1, 0, 1, "Victim's security on boardB caught your agent."},
+		{"lone agent caught", 1, 0, 1, "Victim of boardB caught and publicly executed your agent."},
 		{"lone agent wasted", 1, 0, 0, "Your agent reached Victim's headquarters on boardB and found nothing left to damage."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := terrorOpReport(TerrorOpSabotageHQ, "Victim", "boardB", tc.sent, tc.hit, tc.caught, fate)
+			got := terrorOpReport(TerrorOpSabotageHQ, "Victim", "boardB", tc.sent, tc.hit, tc.caught)
 			if got.English() != tc.want {
 				t.Errorf("terrorOpReport(%d, %d, %d):\n got %q\nwant %q", tc.sent, tc.hit, tc.caught, got, tc.want)
 			}
@@ -80,10 +78,10 @@ func TestTerrorOpPostsNoNewsOnEitherBoard(t *testing.T) {
 		if len(sender.Events) != senderEvents+1 {
 			t.Fatalf("seed %d: the sender's recap gained %d entries, want 1", seed, len(sender.Events)-senderEvents)
 		}
-		// One sentence from the target's board, naming the target and the board,
-		// printed with no heading.
-		if got := sender.Events[len(sender.Events)-1].Text; strings.Contains(got, "\n") ||
-			!strings.Contains(got, "Victim") || !strings.Contains(got, "boardB") {
+		// The target's board's report, its first line naming the target and the
+		// board, printed with no heading.
+		got := sender.Events[len(sender.Events)-1].Text
+		if first, _, _ := strings.Cut(got, "\n"); !strings.Contains(first, "Victim") || !strings.Contains(first, "boardB") {
 			t.Errorf("seed %d: sender's report = %q", seed, got)
 		}
 	}
@@ -103,7 +101,7 @@ func TestTerrorCaughtBatchIsNotAlsoTheGotNowhereLine(t *testing.T) {
 			ID: 1, FromBoard: "boardA", FromEmpire: "Selby", TargetEmpire: "Victim",
 			Agents: 3, Op: TerrorOpDemoralize, Strength: 1,
 		})
-		if text(res.Report) != "Victim's security on boardB caught every one of your 3 agents." {
+		if text(res.Report) != "Victim of boardB caught and publicly executed all 3 of your agents." {
 			// The one-in-a-hundred automatic success let one through; this seed
 			// does not exercise the all-caught path.
 			continue
@@ -113,11 +111,7 @@ func TestTerrorCaughtBatchIsNotAlsoTheGotNowhereLine(t *testing.T) {
 			text = append(text, ev.Text)
 		}
 		all := strings.Join(text, "\n")
-		found := false
-		for i := range agentCaughtPool {
-			found = found || all == caughtEvent(i, 3, "Selby of boardA")
-		}
-		if !found {
+		if all != caughtEvent(3, "Selby of boardA") {
 			t.Errorf("seed %d: target recap = %q", seed, all)
 		}
 		return

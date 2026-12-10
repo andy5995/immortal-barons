@@ -184,12 +184,8 @@ func (w *World) resolveRemoteTerror(t RemoteTerror) AttackResult {
 		// below — the caught count and the per-operation line — are never
 		// filed. The target of a spy that got in is told nothing at all.
 		if t.Op == TerrorOpSpy {
-			var fate agentCaught
-			if caught > 0 {
-				fate = w.pickAgentCaught()
-			}
 			res.Hit, res.Caught = hit, caught
-			res.Report = optMsg(terrorOpReport(t.Op, target.Name, w.Config.BoardID, t.Agents, hit, caught, fate))
+			res.Report = optMsg(terrorOpReport(t.Op, target.Name, w.Config.BoardID, t.Agents, hit, caught))
 			res.Won = true
 			res.Outcome = OutcomeWon
 			return res
@@ -203,17 +199,10 @@ func (w *World) resolveRemoteTerror(t RemoteTerror) AttackResult {
 	//
 	// The agents that did NOT get through are the only thing that gives the
 	// sender away, and they give it away whatever the rest of the batch did.
-	//
-	// One caught-agent line is picked for both sides, so the target's event and
-	// the sender's report tell the same story.
-	var fate agentCaught
-	if caught > 0 {
-		fate = w.pickAgentCaught()
-	}
-	agentsCaught(target, t, caught, fate)
+	agentsCaught(target, t, caught)
 	w.tellTerrorBystanders(bystanderTerrorReport(t, target.Name, hit, caught), func(e *Empire) bool { return e == target })
 	res.Hit, res.Caught = hit, caught
-	res.Report = optMsg(terrorOpReport(t.Op, target.Name, w.Config.BoardID, t.Agents, hit, caught, fate))
+	res.Report = optMsg(terrorOpReport(t.Op, target.Name, w.Config.BoardID, t.Agents, hit, caught))
 	if hit == 0 {
 		res.Outcome = OutcomeRepelled
 		// Only an agent that got past security struck at anything; a batch that
@@ -242,10 +231,8 @@ func (w *World) resolveRemoteTerror(t RemoteTerror) AttackResult {
 // it name nobody. See covertFoiled for the local sibling of the same rule.
 //
 // A packet with no realm recorded names the board alone rather than dropping
-// the line: the board is the part IB has always carried. fate is the entry of
-// the caught-agent pool picked for this strike, whose other half the sender
-// reads.
-func agentsCaught(target *Empire, t RemoteTerror, caught int, fate agentCaught) {
+// the line: the board is the part IB has always carried.
+func agentsCaught(target *Empire, t RemoteTerror, caught int) {
 	if caught <= 0 {
 		return
 	}
@@ -254,7 +241,7 @@ func agentsCaught(target *Empire, t RemoteTerror, caught int, fate agentCaught) 
 		who = sayN("{n} agent sent by {who} of {board}", "{n} agents sent by {who} of {board}", "n",
 			"n", caught, "who", t.FromEmpire, "board", t.FromBoard)
 	}
-	target.addEvent(say(fate.Theirs, "who", who))
+	target.addEvent(say(agentCaughtTheirs, "who", who))
 }
 
 // terrorAgentLands is whether one committed agent gets through, weighing the
@@ -373,73 +360,73 @@ var terrorTexts = map[TerrorOpType]terrorText{
 		empty:     msgid("Your agents reached {target}'s secrets on {board} and found nothing left to damage."),
 	},
 	TerrorOpBombIntel: {
-		msgidN("Terrorists bombed your intelligence agencies.", "Terrorists bombed your intelligence agencies {n} times."),
+		msgidN("Terrorists bombed your intelligence agencies {n} time.", "Terrorists bombed your intelligence agencies {n} times."),
 		msgid("Terrorists went after your intelligence agencies and got nowhere."),
 		msgid("Your agent bombed {target}'s intelligence agencies on {board} once."),
-		msgidN("Your agents bombed {target}'s intelligence agencies on {board} once.",
+		msgidN("Your agents bombed {target}'s intelligence agencies on {board} {n} time.",
 			"Your agents bombed {target}'s intelligence agencies on {board} {n} times."),
 		msgid("Your agent reached {target}'s intelligence agencies on {board} and found nothing left to damage."),
 		msgid("Your agents reached {target}'s intelligence agencies on {board} and found nothing left to damage."),
 	},
 	TerrorOpDemoralize: {
-		msgidN("Terrorists demoralized your forces.", "Terrorists demoralized your forces {n} times."),
+		msgidN("Terrorists demoralized your forces {n} time.", "Terrorists demoralized your forces {n} times."),
 		msgid("Terrorists went after your forces and got nowhere."),
 		msgid("Your agent sank {target}'s morale on {board} once."),
-		msgidN("Your agents sank {target}'s morale on {board} once.",
+		msgidN("Your agents sank {target}'s morale on {board} {n} time.",
 			"Your agents sank {target}'s morale on {board} {n} times."),
 		msgid("Your agent reached {target}'s forces on {board} and found nothing left to damage."),
 		msgid("Your agents reached {target}'s forces on {board} and found nothing left to damage."),
 	},
 	TerrorOpDissensions: {
-		msgidN("Terrorists stirred dissent in your ranks.", "Terrorists stirred dissent in your ranks {n} times."),
+		msgidN("Terrorists stirred dissent in your ranks {n} time.", "Terrorists stirred dissent in your ranks {n} times."),
 		msgid("Terrorists went after your ranks and got nowhere."),
 		msgid("Your agent stirred up dissent in {target}'s ranks on {board} once."),
-		msgidN("Your agents stirred up dissent in {target}'s ranks on {board} once.",
+		msgidN("Your agents stirred up dissent in {target}'s ranks on {board} {n} time.",
 			"Your agents stirred up dissent in {target}'s ranks on {board} {n} times."),
 		msgid("Your agent reached {target}'s ranks on {board} and found nothing left to damage."),
 		msgid("Your agents reached {target}'s ranks on {board} and found nothing left to damage."),
 	},
 	TerrorOpBombAirBases: {
-		msgidN("Terrorists bombed your air bases.", "Terrorists bombed your air bases {n} times."),
+		msgidN("Terrorists bombed your air bases {n} time.", "Terrorists bombed your air bases {n} times."),
 		msgid("Terrorists went after your air bases and got nowhere."),
 		msgid("Your agent bombed {target}'s air bases on {board} once."),
-		msgidN("Your agents bombed {target}'s air bases on {board} once.",
+		msgidN("Your agents bombed {target}'s air bases on {board} {n} time.",
 			"Your agents bombed {target}'s air bases on {board} {n} times."),
 		msgid("Your agent reached {target}'s air bases on {board} and found nothing left to damage."),
 		msgid("Your agents reached {target}'s air bases on {board} and found nothing left to damage."),
 	},
 	TerrorOpEmigrations: {
-		msgidN("Terrorists drove your people into exile.", "Terrorists drove your people into exile {n} times."),
+		msgidN("Terrorists drove your people into exile {n} time.", "Terrorists drove your people into exile {n} times."),
 		msgid("Terrorists went after your people and got nowhere."),
 		msgid("Your agent drove {target}'s people into exile on {board} once."),
-		msgidN("Your agents drove {target}'s people into exile on {board} once.",
+		msgidN("Your agents drove {target}'s people into exile on {board} {n} time.",
 			"Your agents drove {target}'s people into exile on {board} {n} times."),
 		msgid("Your agent reached {target}'s people on {board} and found nothing left to damage."),
 		msgid("Your agents reached {target}'s people on {board} and found nothing left to damage."),
 	},
 	TerrorOpPropaganda: {
-		msgidN("Terrorists spread false rumors through your realm.", "Terrorists spread false rumors through your realm {n} times."),
+		msgidN("Terrorists spread false rumors through your realm {n} time.", "Terrorists spread false rumors through your realm {n} times."),
 		msgid("Terrorists went after your streets and got nowhere."),
 		msgid("Your agent spread rumors through {target}'s realm on {board} once."),
-		msgidN("Your agents spread rumors through {target}'s realm on {board} once.",
+		msgidN("Your agents spread rumors through {target}'s realm on {board} {n} time.",
 			"Your agents spread rumors through {target}'s realm on {board} {n} times."),
 		msgid("Your agent reached {target}'s streets on {board} and found nothing left to damage."),
 		msgid("Your agents reached {target}'s streets on {board} and found nothing left to damage."),
 	},
 	TerrorOpBombFood: {
-		msgidN("Terrorists bombed your food stores.", "Terrorists bombed your food stores {n} times."),
+		msgidN("Terrorists bombed your food stores {n} time.", "Terrorists bombed your food stores {n} times."),
 		msgid("Terrorists went after your food stores and got nowhere."),
 		msgid("Your agent bombed {target}'s food stores on {board} once."),
-		msgidN("Your agents bombed {target}'s food stores on {board} once.",
+		msgidN("Your agents bombed {target}'s food stores on {board} {n} time.",
 			"Your agents bombed {target}'s food stores on {board} {n} times."),
 		msgid("Your agent reached {target}'s food stores on {board} and found nothing left to damage."),
 		msgid("Your agents reached {target}'s food stores on {board} and found nothing left to damage."),
 	},
 	TerrorOpSabotageHQ: {
-		msgidN("Terrorists sabotaged your headquarters.", "Terrorists sabotaged your headquarters {n} times."),
+		msgidN("Terrorists sabotaged your headquarters {n} time.", "Terrorists sabotaged your headquarters {n} times."),
 		msgid("Terrorists went after your headquarters and got nowhere."),
 		msgid("Your agent sabotaged {target}'s headquarters on {board} once."),
-		msgidN("Your agents sabotaged {target}'s headquarters on {board} once.",
+		msgidN("Your agents sabotaged {target}'s headquarters on {board} {n} time.",
 			"Your agents sabotaged {target}'s headquarters on {board} {n} times."),
 		msgid("Your agent reached {target}'s headquarters on {board} and found nothing left to damage."),
 		msgid("Your agents reached {target}'s headquarters on {board} and found nothing left to damage."),
@@ -449,10 +436,10 @@ var terrorTexts = map[TerrorOpType]terrorText{
 // unknownTerrorText reports an operation this build does not know, from a
 // newer board.
 var unknownTerrorText = terrorText{
-	msgidN("Terrorists struck your realm.", "Terrorists struck your realm {n} times."),
+	msgidN("Terrorists struck your realm {n} time.", "Terrorists struck your realm {n} times."),
 	msgid("Terrorists went after your realm and got nowhere."),
 	msgid("Your agent struck {target}'s realm on {board} once."),
-	msgidN("Your agents struck {target}'s realm on {board} once.",
+	msgidN("Your agents struck {target}'s realm on {board} {n} time.",
 		"Your agents struck {target}'s realm on {board} {n} times."),
 	msgid("Your agent reached {target}'s realm on {board} and found nothing left to damage."),
 	msgid("Your agents reached {target}'s realm on {board} and found nothing left to damage."),
@@ -469,19 +456,17 @@ func terrorTextFor(op TerrorOpType) terrorText {
 // written here on the target's board because only it knows the target and the
 // board both, and put into words by the sender's board. It accounts for every
 // agent — what the ones that got through did, then, when it applies, the ones
-// caught (fate, the pool entry whose other half the target read) and the ones
-// that got through to nothing left to damage, each in a sentence of its own. An
-// agent that got through to a target already at zero costs the same gold as one
-// that did damage, so IB says how many landed on nothing. The original's report
-// has the same parts (process_terrorist_report, BRE.OVR 0x04b38a); the words
-// are IB's.
-func terrorOpReport(op TerrorOpType, target, board string, sent, hit, caught int, fate agentCaught) Msg {
+// caught and the ones that got through to nothing left to damage, each on a
+// line of its own. An agent that got through to a target already at zero
+// costs the same gold as one that did damage, so IB says how many landed on
+// nothing. The original's report has the same parts (process_terrorist_report,
+// BRE.OVR 0x04b38a); the words are IB's.
+func terrorOpReport(op TerrorOpType, target, board string, sent, hit, caught int) Msg {
 	if caught >= sent {
 		if sent == 1 {
-			return say("{target}'s security on {board} caught your agent.", "target", target, "board", board)
+			return say(agentExecutedLoneAll, "who", target, "board", board)
 		}
-		return say("{target}'s security on {board} caught every one of your {n} agents.",
-			"target", target, "board", board, "n", sent)
+		return sayIn(agentExecutedAll, "n", "who", target, "board", board, "n", sent)
 	}
 	text := terrorTextFor(op)
 	where := []any{"target", target, "board", board}
@@ -505,15 +490,15 @@ func terrorOpReport(op TerrorOpType, target, board string, sent, hit, caught int
 	}
 	var lost Msg
 	if caught > 0 {
-		f := fate.Caught
+		f := agentExecuted
 		if op == TerrorOpSpy {
-			f = fate.Other
+			f = agentExecutedOther
 		}
-		lost = sayIn(f, "n", "n", caught)
+		lost = sayIn(f, "n", "who", target, "n", caught)
 	}
 	var idle Msg
 	if wasted > 0 {
-		idle = sayN("One more found nothing left to damage.", "{n} more found nothing left to damage.", "n", "n", wasted)
+		idle = sayN("{n} of your agents found nothing left to damage.", "{n} of your agents found nothing left to damage.", "n", "n", wasted)
 	}
-	return sentences(did, lost, idle)
+	return lines(did, lost, idle)
 }

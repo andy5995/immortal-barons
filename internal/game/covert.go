@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 )
 
 // CovertOp names one item on the local Covert Operations menu. BRE keys BOTH the
@@ -132,16 +133,10 @@ func (w *World) covertStrength(e *Empire, offense bool) int {
 //     in three and, on failure, files the one line in its template that names
 //     the source; the four success lines name nobody.
 //
-// The Expose Enemy Ops guard in covertRoll routes to this same branch, so a
-// realm you have exposed hands you the attacker's name nine times in ten — which
-// is most of what the shield buys.
-//
-// The line is one entry of the caught-agent pool, picked here and used on both
-// sides: the target's event, and the returned report the caller reads.
+// The queued ops report a caught agent through covertCaught instead.
 func (w *World) covertFoiled(a, d *Empire, attempt Msg) Msg {
-	fate := w.pickAgentCaught()
-	d.addEvent(say(fate.Theirs, "who", say("an agent behind {attempt}, in {who}'s pay", "attempt", attempt, "who", a.Name)))
-	return say(fate.Yours)
+	d.addEvent(say(agentCaughtTheirs, "who", say("an agent behind {attempt}, in {who}'s pay", "attempt", attempt, "who", a.Name)))
+	return say(agentExecutedLone, "who", d.Name)
 }
 
 // covertStatLoss docks points off a morale or support figure and holds the
@@ -256,15 +251,18 @@ func (w *World) SupportDissensions(a, d *Empire) (Msg, error) {
 // anonymous; a caught agent gives the attacker away (see covertFoiled). The
 // share that flees is BRE's own two-roll spread (dissensionsPct), which averages
 // a tenth but ranges from a scratch to a fifth.
-func (w *World) resolveSupportDissensions(a, d *Empire) Msg {
+func (w *World) resolveSupportDissensions(a, d *Empire) covertEffect {
 	if !w.covertRoll(a, d, OpSupportDissensions) {
-		return w.covertFoiled(a, d, say("a sabotage attempt"))
+		return covertCaught
 	}
 	covertReturned(a)
 	lost := pctOf(d.Troopers, w.dissensionsPct())
 	d.Troopers -= lost
-	d.addEvent(say("Agitators stirred dissent in your army, and {n} troopers deserted.", "n", lost))
-	return say("Your agents stirred dissent in {who}'s army, and {n} troopers deserted.", "who", d.Name, "n", lost)
+	return covertEffect{n: lost,
+		yours: msgidN("Your agents stirred dissent in {who}'s army {times} time, and {n} troopers deserted.",
+			"Your agents stirred dissent in {who}'s army {times} times, and {n} troopers deserted."),
+		theirs: msgidN("Agitators stirred dissent in your army {times} time, and {n} troopers deserted.",
+			"Agitators stirred dissent in your army {times} times, and {n} troopers deserted.")}
 }
 
 // DemoralizeForces lowers d's military morale on success, weakening combat and
@@ -283,14 +281,15 @@ func (w *World) DemoralizeForces(a, d *Empire) (Msg, error) {
 // docks a few POINTS and holds the stat at CovertStatFloor; the x6/7 scaling IB
 // used before is the inter-BBS packet resolver's figure, read against the wrong
 // op enumeration.
-func (w *World) resolveDemoralizeForces(a, d *Empire) Msg {
+func (w *World) resolveDemoralizeForces(a, d *Empire) covertEffect {
 	if !w.covertRoll(a, d, OpDemoralizeForces) {
-		return w.covertFoiled(a, d, say("an attempt to demoralize your forces"))
+		return covertCaught
 	}
 	covertReturned(a)
 	d.Morale = covertStatLoss(d.Morale, DemoralizeLossBase+w.rng.Intn(DemoralizeLossSpread))
-	d.addEvent(say("Agents found your forces' weaknesses, and their self-esteem dropped."))
-	return say("Your agents found weaknesses and caused {who}'s self-esteem to drop.", "who", d.Name)
+	return covertEffect{
+		yours:  msgidN("Your agents demoralized {who}'s forces {times} time.", "Your agents demoralized {who}'s forces {times} times."),
+		theirs: msgidN("Agents demoralized your forces {times} time.", "Agents demoralized your forces {times} times.")}
 }
 
 // SetUp tricks d and one of its treaty partners into believing the other
@@ -315,13 +314,13 @@ func (w *World) SetUp(a, d *Empire) (Msg, error) {
 // courts, so it rolls once against each; either miss loses it. A partner that
 // died between the queue and here leaves nothing to unravel, and the operation
 // is rolled against the target alone for the agent's sake.
-func (w *World) resolveSetUp(a, d, partner *Empire) Msg {
+func (w *World) resolveSetUp(a, d, partner *Empire) covertEffect {
 	if partner == nil || !partner.Alive {
 		if !w.covertRoll(a, d, OpSetUp) {
-			return w.covertFoiled(a, d, say("an attempt to set you up"))
+			return covertCaught
 		}
 		covertReturned(a)
-		return say("{who} holds no treaty for you to unravel.", "who", d.Name)
+		return covertEffect{key: "none", yours: same(msgid("{who} holds no treaty for you to unravel."))}
 	}
 	if w.covertRoll(a, d, OpSetUp) && w.covertRoll(a, partner, OpSetUp) {
 		covertReturned(a)
@@ -330,12 +329,11 @@ func (w *World) resolveSetUp(a, d, partner *Empire) Msg {
 			w.BreakTreaty(d, partner, tt)
 		}
 		forged := msgid("Forged papers convinced you and {who} that war had been declared; every treaty between you is void.")
-		d.addEvent(say(forged, "who", partner.Name))
-		partner.addEvent(say(forged, "who", d.Name))
-		return say("Your forged declaration of war fooled {a} and {b} into tearing up {n} treaties.",
-			"a", d.Name, "b", partner.Name, "n", len(voided))
+		return covertEffect{key: partner.Name, n: len(voided), partner: partner.Name,
+			yours:  same(msgid("Your forged declaration of war fooled {who} and {partner} into tearing up {n} treaties.")),
+			theirs: same(forged), partnerReads: forged}
 	}
-	return w.covertFoiled(a, d, say("an attempt to set you up"))
+	return covertCaught
 }
 
 // setUpPartner picks the realm to turn against d: the one whose pact with d
@@ -491,16 +489,21 @@ func (w *World) Bribery(a, d *Empire) (Msg, error) {
 // resolveBribery is the queued operation arriving. Because the bribe only lands
 // at maintenance, Expose Enemy Ops — which needs the agent already in place —
 // cannot be run against that realm until the day after the bribe was paid for.
-func (w *World) resolveBribery(a, d *Empire) Msg {
+func (w *World) resolveBribery(a, d *Empire) covertEffect {
 	if !w.covertRoll(a, d, OpBribery) {
-		return w.covertFoiled(a, d, say("a bribery attempt"))
+		return covertCaught
 	}
 	covertReturned(a)
-	if !a.hasBribed(d.Name) {
-		a.Bribed = append(a.Bribed, d.Name)
+	// A bribe is one flag per realm, so a second one buys nothing and is
+	// reported on its own rather than counted with the first.
+	if a.hasBribed(d.Name) {
+		return covertEffect{key: "already", yours: same(msgid("{who}'s agents are already in your pay."))}
 	}
-	d.addEvent(say("One of your agents took a rival's bribe."))
-	return say("You bribed one of {who}'s agents, so your operations against them now land more often.", "who", d.Name)
+	a.Bribed = append(a.Bribed, d.Name)
+	return covertEffect{
+		yours: same(msgid("You bribed one of {who}'s agents, so your operations against them now land more often.")),
+		// Counted across senders: each one bribed an agent of its own.
+		theirs: msgidN("{times} of your agents took a rival's bribe.", "{times} of your agents took a rival's bribe.")}
 }
 
 // StirRevolts spreads propaganda that lowers d's popular support (rioting and
@@ -515,24 +518,25 @@ func (w *World) StirRevolts(a, d *Empire) (Msg, error) {
 
 // resolveStirRevolts is the queued operation arriving. Support is docked in
 // points and floored, as Demoralize Forces is.
-func (w *World) resolveStirRevolts(a, d *Empire) Msg {
+func (w *World) resolveStirRevolts(a, d *Empire) covertEffect {
 	if !w.covertRoll(a, d, OpStirRevolts) {
-		return w.covertFoiled(a, d, say("an agitation attempt"))
+		return covertCaught
 	}
 	covertReturned(a)
 	d.Support = covertStatLoss(d.Support, StirRevoltsLossBase+w.rng.Intn(StirRevoltsLossSpread))
-	d.addEvent(say("Agitators stirred revolts in your realm, and your popular support fell."))
-	return say("Your agitators stirred revolts in {who}, and their popular support fell.", "who", d.Name)
+	return covertEffect{
+		yours:  msgidN("Your agitators stirred revolts in {who} {times} time.", "Your agitators stirred revolts in {who} {times} times."),
+		theirs: msgidN("Agitators stirred revolts in your realm {times} time.", "Agitators stirred revolts in your realm {times} times.")}
 }
 
 // bombTarget is one holding a Bomb Enemy Targets strike can find, with the
 // percentage band that holding loses.
 //
-// theirs and yours are the two sides' lines when it is hit, {n} the count lost
-// and {who} the target.
+// theirs and yours are the two sides' lines when it is hit: {n} the count lost,
+// {times} the agents that hit it, {who} the target.
 type bombTarget struct {
-	theirs   string
-	yours    string
+	theirs   forms
+	yours    forms
 	base     int
 	spread   int
 	get      func(*Empire) int
@@ -542,7 +546,7 @@ type bombTarget struct {
 
 // bombGood is a target that is one of the canonical goods (#134), so its name
 // and its accessor come from the table rather than being spelled out again.
-func bombGood(g *Good, theirs, yours string, base, spread int, roundsUp bool) bombTarget {
+func bombGood(g *Good, theirs, yours forms, base, spread int, roundsUp bool) bombTarget {
 	return bombTarget{theirs, yours, base, spread,
 		func(e *Empire) int { return *g.Count(e) },
 		func(e *Empire, v int) { *g.Count(e) = v }, roundsUp}
@@ -552,24 +556,29 @@ func bombGood(g *Good, theirs, yours string, base, spread int, roundsUp bool) bo
 // straight into it. The player picks nothing.
 func bombTargets() []bombTarget {
 	return []bombTarget{
-		{msgid("Terrorists bombed your people and destroyed {n} of them."),
-			msgid("Your agents bombed {who}'s people, destroying {n} of them."),
+		{msgidN("Terrorists bombed your people {times} time, killing {n}.", "Terrorists bombed your people {times} times, killing {n}."),
+			msgidN("Your agents bombed {who}'s people {times} time, killing {n}.", "Your agents bombed {who}'s people {times} times, killing {n}."),
 			BombTargetPeoplePctBase, BombTargetPeoplePctSpread,
 			func(e *Empire) int { return e.People }, func(e *Empire, v int) { e.People = v }, false},
-		bombGood(Trooper, msgid("Terrorists bombed your troopers and destroyed {n} of them."),
-			msgid("Your agents bombed {who}'s troopers, destroying {n} of them."),
+		bombGood(Trooper,
+			msgidN("Terrorists bombed your troopers {times} time, destroying {n}.", "Terrorists bombed your troopers {times} times, destroying {n}."),
+			msgidN("Your agents bombed {who}'s troopers {times} time, destroying {n}.", "Your agents bombed {who}'s troopers {times} times, destroying {n}."),
 			BombTargetTrooperPctBase, BombTargetTrooperPctSpread, false),
-		bombGood(Agent, msgid("Terrorists bombed your agents and destroyed {n} of them."),
-			msgid("Your agents bombed {who}'s agents, destroying {n} of them."),
+		bombGood(Agent,
+			msgidN("Terrorists bombed your agents {times} time, destroying {n}.", "Terrorists bombed your agents {times} times, destroying {n}."),
+			msgidN("Your agents bombed {who}'s agents {times} time, destroying {n}.", "Your agents bombed {who}'s agents {times} times, destroying {n}."),
 			BombTargetAgentPctBase, BombTargetAgentPctSpread, false),
-		bombGood(Tank, msgid("Terrorists bombed your tanks and destroyed {n} of them."),
-			msgid("Your agents bombed {who}'s tanks, destroying {n} of them."),
+		bombGood(Tank,
+			msgidN("Terrorists bombed your tanks {times} time, destroying {n}.", "Terrorists bombed your tanks {times} times, destroying {n}."),
+			msgidN("Your agents bombed {who}'s tanks {times} time, destroying {n}.", "Your agents bombed {who}'s tanks {times} times, destroying {n}."),
 			BombTargetTankPctBase, BombTargetTankPctSpread, false),
-		bombGood(Jet, msgid("Terrorists bombed your jets and destroyed {n} of them."),
-			msgid("Your agents bombed {who}'s jets, destroying {n} of them."),
+		bombGood(Jet,
+			msgidN("Terrorists bombed your jets {times} time, destroying {n}.", "Terrorists bombed your jets {times} times, destroying {n}."),
+			msgidN("Your agents bombed {who}'s jets {times} time, destroying {n}.", "Your agents bombed {who}'s jets {times} times, destroying {n}."),
 			BombTargetJetPctBase, BombTargetJetPctSpread, false),
-		bombGood(Food, msgid("Terrorists bombed your food and destroyed {n} of them."),
-			msgid("Your agents bombed {who}'s food, destroying {n} of them."),
+		bombGood(Food,
+			msgidN("Terrorists bombed your food {times} time, destroying {n}.", "Terrorists bombed your food {times} times, destroying {n}."),
+			msgidN("Your agents bombed {who}'s food {times} time, destroying {n}.", "Your agents bombed {who}'s food {times} times, destroying {n}."),
 			BombTargetFoodPctBase, BombTargetFoodPctSpread, true),
 	}
 }
@@ -587,12 +596,13 @@ func (w *World) BombEnemyTargets(a, d *Empire) (Msg, error) {
 }
 
 // resolveBombEnemyTargets is the queued operation arriving.
-func (w *World) resolveBombEnemyTargets(a, d *Empire) Msg {
+func (w *World) resolveBombEnemyTargets(a, d *Empire) covertEffect {
 	if !w.covertRoll(a, d, OpBombEnemyTargets) {
-		return w.covertFoiled(a, d, say("a terror bombing"))
+		return covertCaught
 	}
 	covertReturned(a)
-	t := bombTargets()[w.rng.Intn(BombTargetPickCount)]
+	pick := w.rng.Intn(BombTargetPickCount)
+	t := bombTargets()[pick]
 	pct := t.base + w.rng.Intn(t.spread)
 	held := t.get(d)
 	lost := pctOf(held, pct)
@@ -602,9 +612,8 @@ func (w *World) resolveBombEnemyTargets(a, d *Empire) Msg {
 		lost++
 	}
 	if lost <= 0 {
-		return say("Your agents found nothing worth bombing in {who}.", "who", d.Name)
+		return covertEffect{key: "nothing", yours: same(msgid("Your agents found nothing worth bombing in {who}."))}
 	}
 	t.set(d, held-lost)
-	d.addEvent(say(t.theirs, "n", lost))
-	return say(t.yours, "who", d.Name, "n", lost)
+	return covertEffect{key: strconv.Itoa(pick), n: lost, yours: t.yours, theirs: t.theirs}
 }
