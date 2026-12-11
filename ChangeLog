@@ -3,6 +3,8 @@ Immortal Barons ChangeLog
 (in-progress:)
   * BREAKING: packet protocol 8
   * Updating from v0.1.0 or later needs no game reset
+  * Incoming Attacks names where each report came from and how old it is,
+    and clears a stale ? row after five days unwatched
   * Shorter wording for caught agents, misfired missiles, driven-off bombing
     runs and planet news (#409)
   * Covert op results are combined per target, with caught agents on a line of
