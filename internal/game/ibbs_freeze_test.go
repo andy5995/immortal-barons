@@ -173,6 +173,7 @@ func TestTheThawMovesDeadlinesOnByTheFreeze(t *testing.T) {
 	depart := start.Add(6 * time.Hour)
 	m.GroupAttacks = []GroupAttack{{ID: 1, DepartAt: depart}}
 	m.Threats = []Threat{{FromBoard: "AlphaBBS", Kind: "group", At: ThreatAt(depart)}}
+	m.ThreatHeard = map[string]string{"AlphaBBS|group|0": ThreatAt(start.Add(-time.Hour))}
 	restore := timeNow
 	defer func() { timeNow = restore }()
 
@@ -186,6 +187,10 @@ func TestTheThawMovesDeadlinesOnByTheFreeze(t *testing.T) {
 	}
 	if got, want := m.Threats[0].When(), depart.Add(30*time.Hour); !got.Equal(want) {
 		t.Errorf("threat At = %v, want %v", got, want)
+	}
+	// The report's age does not count the time the clock was stopped.
+	if got, want := m.HeardAt(m.Threats[0]), start.Add(29*time.Hour); !got.Equal(want) {
+		t.Errorf("report filed at %v after the thaw, want %v", got, want)
 	}
 	m.ApplyPacket(freeze)
 	if m.Frozen {

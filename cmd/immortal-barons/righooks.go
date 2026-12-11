@@ -196,9 +196,11 @@ func runRigHook(cfg game.Config, name, value string) error {
 					return err
 				}
 			}
-			if len(f) == 3 { // fund: the realm is given the gold, as "rich" gives an army
+			// fund: the realm is given the gold, as "rich" gives an army. A weapon
+			// already paid for is left as it is.
+			if rest := w.Annihilator.CostMillion - w.Annihilator.PaidMillion; len(f) == 3 && rest > 0 {
 				e.Gold = 1 << 60
-				if _, err := w.FundAnnihilator(e, w.Annihilator.CostMillion-w.Annihilator.PaidMillion); err != nil {
+				if _, err := w.FundAnnihilator(e, rest); err != nil {
 					return err
 				}
 			}

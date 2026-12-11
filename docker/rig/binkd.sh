@@ -370,8 +370,21 @@ binkd_rig() {
 
 # threats_on BOARD_INDEX  -- what is aimed at that board and how long its own
 # SpyGuys have left, as the IB_RIG_THREATS hook prints it.
+# It returns the hook's status rather than calling die: it runs inside $(...),
+# where die would end only the subshell and leave the caller with empty output.
 threats_on() {
-	env ${RIG_OFFSET:+IB_CLOCK_OFFSET=$RIG_OFFSET} IB_RIG_THREATS=1 "$IB" -data "${BOARD_DATA[$1]}" || die "threats on board $(($1 + 1)) failed"
+	env ${RIG_OFFSET:+IB_CLOCK_OFFSET=$RIG_OFFSET} IB_RIG_THREATS=1 "$IB" -data "${BOARD_DATA[$1]}"
+}
+
+# threat_field BOARD_INDEX KEY BOARD_ID  -- a number from threats_on's JSON
+# (KEY is watched_for or watchers_here). Dies, in this shell, on a failed hook
+# or on output that is not the expected JSON, so a failure is never read as 0.
+threat_field() {
+	local json n
+	json=$(threats_on "$1") || die "threats on board $(($1 + 1)) failed"
+	n=$(python3 -c 'import json,sys; print(int(json.load(sys.stdin)[sys.argv[1]].get(sys.argv[2], 0)))' "$2" "$3" <<<"$json") ||
+		die "board $(($1 + 1)): threats output is not the expected JSON: $json"
+	echo "$n"
 }
 
 # expect_threats BOARD_INDEX WHAT WANT  -- WANT is none | unfunded | timed | any;
@@ -379,7 +392,7 @@ threats_on() {
 # reports from Alpha BBS of that kind. Echoes the watch days left.
 expect_threats() {
 	local json
-	json=$(threats_on "$1")
+	json=$(threats_on "$1") || die "threats on board $(($1 + 1)) failed"
 	python3 - "$json" "$2" "$3" <<'PY' || exit 1
 import json, sys
 t = json.loads(sys.argv[1])["threats"]
@@ -441,8 +454,8 @@ gooie_scenario() {
 	# Alpha rightly sends complete snapshots, and the row is not yet last-known.
 	local left
 	for ((i = 0; i < 8; i++)); do
-		left=$(threats_on 1 | python3 -c 'import json,sys; j=json.load(sys.stdin); print(j["watched_for"].get("Alpha BBS", 0))')
-		left=$((left + $(threats_on 0 | python3 -c 'import json,sys; print(json.load(sys.stdin)["watchers_here"].get("Bravo BBS", 0))')))
+		left=$(threat_field 1 watched_for "Alpha BBS")
+		left=$((left + $(threat_field 0 watchers_here "Bravo BBS")))
 		((left == 0)) && break
 		log "day $day: the watcher has $left day(s) left between the two planets"
 		pass4

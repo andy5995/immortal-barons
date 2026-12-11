@@ -207,3 +207,30 @@ func TestIncomingIntelWrapsAndKeepsItsEnd(t *testing.T) {
 		}
 	}
 }
+
+// A "?" report heard AFTER a weapon went up is about the builder's next one and
+// is listed; one heard before it is the stale report the launch should have
+// replaced, and is not (#408).
+func TestIncomingListsTheNextWeaponsReportBesideOneInTheAir(t *testing.T) {
+	w := newWorld()
+	launch := time.Now().Add(-3 * time.Hour)
+	w.With(func() {
+		w.World.Incoming = []*game.Annihilator{{
+			Creator: "The Eclipse", Launched: true, Intact: 100,
+			LaunchAt: launch, ArrivesAt: time.Now().Add(30 * time.Hour),
+		}}
+		w.World.Threats = []game.Threat{{FromBoard: "The Eclipse", Kind: game.ThreatGooie}}
+		w.World.ThreatHeard = map[string]string{"The Eclipse|gooie|0": game.ThreatAt(launch.Add(-time.Hour))}
+	})
+	w.Read(func() {
+		if _, listed := incomingListed(w, w.World.Threats[0]); listed {
+			t.Error("a report heard before the launch is listed")
+		}
+	})
+	w.With(func() { w.World.ThreatHeard["The Eclipse|gooie|0"] = game.ThreatAt(launch.Add(time.Hour)) })
+	w.Read(func() {
+		if _, listed := incomingListed(w, w.World.Threats[0]); !listed {
+			t.Error("a report heard after the launch is hidden")
+		}
+	})
+}

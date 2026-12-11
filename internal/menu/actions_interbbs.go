@@ -125,6 +125,12 @@ func plural(s session.Session, n float64, one, many string) string {
 	return fmt.Sprintf(i18n.TN(sessionLang(s), one, many, int64(n)), n)
 }
 
+// pluralOf is plural for a template with other values in it: the count is the
+// LAST value, after args, so the template reads "... %s (%s ago) ... %d days".
+func pluralOf(s session.Session, one, many string, n int, args ...any) string {
+	return fmt.Sprintf(i18n.TN(sessionLang(s), one, many, int64(n)), append(args, n)...)
+}
+
 // voteCoordinator lets the player cast (or change) their vote for the BBS
 // Coordinator — the elected player who gets the Coordinator menu. BRE: "Who do
 // you feel should be the BBS Coordinator?"; the vote can change any time.

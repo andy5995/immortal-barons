@@ -221,3 +221,62 @@ func TestALateSnapshotDoesNotRestoreAScrappedWeapon(t *testing.T) {
 		t.Errorf("a late snapshot restored %+v", r.Threats)
 	}
 }
+
+// A group party that has left is no longer pending, but the watcher's row for
+// it stays for the memory window as "away"; a snapshot must still list it, or
+// applying the snapshot clears the row at the moment it matters most (#408).
+func TestSnapshotKeepsADepartedPartyForTheMemoryWindow(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.IBBS, cfg.BoardID = true, "boardA"
+	w := NewWorldSeed(cfg, 1)
+	w.RemoteBoards = []RemoteBoard{{BoardID: "Wildside"}}
+	w.receiveSpyGuy(SpyGuyDispatch{FromBoard: "Wildside", Days: 3})
+	now := timeNow()
+	w.InFlight = []InFlightStrike{
+		{ID: 7, Kind: "attack", Group: true, TargetBoard: "Wildside", TargetEmpire: "Dacia", Launched: now.Add(-2 * time.Hour)},
+		{ID: 8, Kind: "attack", Group: true, TargetBoard: "Wildside", Launched: now.Add(-30 * time.Hour)}, // long gone
+		{ID: 9, Kind: "attack", TargetBoard: "Wildside", Launched: now.Add(-time.Hour)},                   // not a group party
+		{ID: 10, Kind: "attack", Group: true, TargetBoard: "Elsewhere", Launched: now.Add(-time.Hour)},    // aimed elsewhere
+	}
+	got := w.standingThreats("Wildside")
+	if len(got) != 1 || got[0].ID != 7 || got[0].Kind != ThreatAttack || got[0].Target != "Dacia" || got[0].When().IsZero() {
+		t.Fatalf("snapshot = %+v, want only the party that left two hours ago", got)
+	}
+}
+
+// Only a board we have a SpyGuy on can have its rows replaced by a complete
+// list; from any other it is filed as events and nothing is lost.
+func TestASnapshotFromAnUnwatchedBoardKeepsLastKnownRows(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.IBBS, cfg.BoardID = true, "Wildside"
+	r := NewWorldSeed(cfg, 2)
+	r.noteThreat(Threat{FromBoard: "boardA", Kind: ThreatGooie})
+
+	r.receive(Packet{FromBoard: "boardA", ThreatsFull: true}) // empty, but we have no watcher there
+	if len(r.Threats) != 1 {
+		t.Fatalf("an unwatched board's snapshot cleared the last-known rows: %+v", r.Threats)
+	}
+
+	r.SpyGuysSent = map[string]SpyGuyPost{"boardA": {Days: 2}}
+	r.receive(Packet{FromBoard: "boardA", ThreatsFull: true})
+	if len(r.Threats) != 0 {
+		t.Errorf("a watcher's empty snapshot left %+v", r.Threats)
+	}
+}
+
+// A call-off filed earlier in the run rides along with the snapshot, so a reader
+// who has just lost his watcher (and so files the list as events) still hears
+// that the weapon is gone.
+func TestSnapshotCarriesTheCallOffs(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.IBBS, cfg.BoardID = true, "boardA"
+	w := NewWorldSeed(cfg, 1)
+	w.RemoteBoards = []RemoteBoard{{BoardID: "Wildside"}}
+	w.receiveSpyGuy(SpyGuyDispatch{FromBoard: "Wildside", Days: 3})
+	w.reportThreatGone("Wildside", ThreatGooie, 0)
+	w.ExportThreatSnapshots()
+	p := w.outboxFor("Wildside")
+	if !p.ThreatsFull || len(p.Threats) != 1 || !p.Threats[0].Gone {
+		t.Fatalf("snapshot = %+v, want the call-off carried", p.Threats)
+	}
+}

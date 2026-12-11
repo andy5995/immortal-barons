@@ -167,14 +167,19 @@ func incomingRows(s session.Session, w *ctx) []inRow {
 // whether a SpyGuy of ours is still posted there. Without one nothing can
 // correct the report, so it reads as last-known rather than as fact.
 func incomingIntel(s session.Session, now time.Time, heardAt time.Time, watchDays int) (string, bool) {
-	heard := tr(s, "report date unknown")
+	// One whole template per case, so a language can order the clauses its own
+	// way. The date is the UTC day, the same for every reader of the same report.
 	if at := heardAt; !at.IsZero() {
-		heard = fmt.Sprintf(tr(s, "reported %s (%s ago)"), at.Local().Format("2006-01-02"), shortElapsed(now.Sub(at)))
+		date, ago := at.UTC().Format("2006-01-02"), shortElapsed(now.Sub(at))
+		if watchDays > 0 {
+			return pluralOf(s, "reported %s (%s ago); SpyGuy there, %d day left", "reported %s (%s ago); SpyGuy there, %d days left", watchDays, date, ago), false
+		}
+		return fmt.Sprintf(tr(s, "reported %s (%s ago); no SpyGuy there, may be out of date"), date, ago), true
 	}
 	if watchDays > 0 {
-		return heard + "; " + plural(s, float64(watchDays), "SpyGuy there, %.0f day left", "SpyGuy there, %.0f days left"), false
+		return pluralOf(s, "report date unknown; SpyGuy there, %d day left", "report date unknown; SpyGuy there, %d days left", watchDays), false
 	}
-	return fmt.Sprintf(tr(s, "%s; no SpyGuy there, may be out of date"), heard), true
+	return tr(s, "report date unknown; no SpyGuy there, may be out of date"), true
 }
 
 // incomingListed reports whether the Incoming view lists t, and for a Gooie
@@ -199,8 +204,12 @@ func incomingListed(w *ctx, t game.Threat) (*game.Annihilator, bool) {
 	// one the launch should have replaced and did not (a lapsed watcher, a lost
 	// packet). Builders hold one weapon at a time until it lands, so it can only
 	// be stale; showing "?" beside a weapon that has launched is the bug of #6.
+	// "About that weapon" is judged by when the report was filed against when
+	// the weapon went: a report heard after the launch is the next weapon's.
 	if at.IsZero() && d.DaysLeft == 0 {
-		return d, false
+		if h := w.HeardAt(t); h.IsZero() || d.LaunchAt.IsZero() || h.Before(d.LaunchAt) {
+			return d, false
+		}
 	}
 	return d, true
 }

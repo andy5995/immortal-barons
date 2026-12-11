@@ -5482,8 +5482,9 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   ours is still posted there; with none, the report reads "may be out of date",
   since nothing can correct it. While a watcher is posted, the builder sends
   him the COMPLETE list of what is aimed at his planet on every planetary run
-  (`Packet.ThreatsFull`, protocol 8): the reader replaces every record from
-  that board, an empty list included, so what ended while the watcher was away
+  (`Packet.ThreatsFull`, protocol 8; it lists a group party that left in the last
+  24 hours too, as "away"): a reader with a SpyGuy posted there replaces every
+  record from that board, an empty list included, so what ended while the watcher was away
   is cleared and the date is the last confirmation. A snapshot that arrives behind
   a newer packet from the same board is state like the scores, and is dropped
   (`withoutStaleState`). A Gooie that lands, or is

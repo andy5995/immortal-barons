@@ -263,7 +263,17 @@ func (w *World) ExportThreatSnapshots() {
 		}
 		p := w.outboxFor(board)
 		p.ThreatsFull = true
-		p.Threats = w.standingThreats(board)
+		// The list replaces the events filed earlier this run, but a called-off
+		// record rides on with it: a reader with no SpyGuy of ours left (the two
+		// planets count his stay a day apart) files the list as events, and
+		// the weapon's absence from it would otherwise never reach him.
+		var gone []Threat
+		for _, e := range p.Threats {
+			if e.Gone {
+				gone = append(gone, e)
+			}
+		}
+		p.Threats = append(w.standingThreats(board), gone...)
 	}
 }
 
@@ -275,6 +285,16 @@ func (w *World) standingThreats(board string) []Threat {
 			t := groupAttackThreat(g)
 			t.FromBoard = w.Config.BoardID
 			out = append(out, t)
+		}
+	}
+	// A party that has left is no longer in GroupAttacks, but its row stays on
+	// the target's list for ThreatMemoryHours as "away"; a snapshot that left it
+	// out would clear that row at the moment the warning matters most.
+	cutoff := timeNow().Add(-ThreatMemoryHours * time.Hour)
+	for _, s := range w.InFlight {
+		if s.Group && s.Kind == "attack" && s.TargetBoard == board && s.Launched.After(cutoff) {
+			out = append(out, Threat{FromBoard: w.Config.BoardID, Kind: ThreatAttack,
+				ID: s.ID, Target: s.TargetEmpire, At: ThreatAt(s.Launched)})
 		}
 	}
 	if d := w.gooieAimedAt(board); d != nil {

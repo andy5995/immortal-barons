@@ -573,7 +573,7 @@ func withoutStaleState(p Packet) Packet {
 	p.Scores, p.NoRealms, p.Market, p.Annihilator = nil, false, nil, nil
 	if p.ThreatsFull {
 		// A snapshot is state: an older one would put back what a newer one
-		// removed. Its Threats are the whole list, so no event is lost with it.
+		// removed, and the newer list already reflects what it called off.
 		p.Threats, p.ThreatsFull = nil, false
 	}
 	p.LeagueConfig, p.LeagueNodes, p.Reset, p.Freeze, p.Bulletins = nil, nil, nil, nil, nil
@@ -836,7 +836,10 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	}
 	// The same reports as records, for the Incoming view. Applied after the news
 	// so a called-off threat cannot be re-filed by a line in the same packet.
-	if p.ThreatsFull {
+	// A complete list replaces what we hold only from a board we have a SpyGuy
+	// on: without one, a late or replayed list has nothing to correct, and its
+	// records are filed as events, leaving the last-known rows in place.
+	if p.ThreatsFull && w.WatchDays(p.FromBoard) > 0 {
 		w.dropThreatsFrom(p.FromBoard)
 	}
 	for _, t := range p.Threats {
