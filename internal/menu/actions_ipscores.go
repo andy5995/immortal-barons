@@ -189,7 +189,6 @@ func ipScoreViewName(s session.Session, kind ipRankKind) string {
 
 type planetAgg struct {
 	name            string
-	realms          int
 	score, nw, land int
 	protected       bool // every realm on it is under New Realm Protection
 }
@@ -248,7 +247,7 @@ func renderIPScoreRank(s session.Session, term Term, rows []ipScoreRow, kind ipR
 		})
 	}
 	isPlanet := kind <= ipRankPlanetDensity
-	var empty []string // planets with no realms, named under the table unranked (#403)
+	empty := planetsWithNoRealms(rows)
 	var viewRows []struct {
 		name, planet string
 		val          int
@@ -257,15 +256,14 @@ func renderIPScoreRank(s session.Session, term Term, rows []ipScoreRow, kind ipR
 	if isPlanet {
 		agg := map[string]*planetAgg{}
 		for _, r := range rows {
+			if r.name == "" {
+				continue // the empty row that keeps a planet with no realms listed
+			}
 			a, ok := agg[r.planet]
 			if !ok {
 				a = &planetAgg{name: r.planet, protected: true}
 				agg[r.planet] = a
 			}
-			if r.name == "" {
-				continue // the empty row that keeps a planet with no realms listed
-			}
-			a.realms++
 			a.protected = a.protected && r.protected
 			a.score += r.score
 			a.nw += r.nw
@@ -273,13 +271,8 @@ func renderIPScoreRank(s session.Session, term Term, rows []ipScoreRow, kind ipR
 		}
 		var list []planetAgg
 		for _, a := range agg {
-			if a.realms == 0 {
-				empty = append(empty, a.name)
-				continue
-			}
 			list = append(list, *a)
 		}
-		sort.Strings(empty)
 		// Re-sort the aggregated list using the same comparator.
 		switch kind {
 		case ipRankPlanetScore:
@@ -392,6 +385,27 @@ func renderIPScoreRank(s session.Session, term Term, rows []ipScoreRow, kind ipR
 		fmt.Fprintf(s, "%s%s%s\n%s%s%s\n", ansi.FgWhite, tr(s, "Terraforming not yet complete:"), ansi.Reset,
 			ansi.FgBrightWhite, WrapIndented(strings.Join(empty, ", "), "  "), ansi.Reset)
 	}
+}
+
+// planetsWithNoRealms names, sorted, the planets in rows that hold no realm.
+// Every view lists them unranked under its table (#403).
+func planetsWithNoRealms(rows []ipScoreRow) []string {
+	realms := map[string]int{}
+	for _, r := range rows {
+		n := realms[r.planet]
+		if r.name != "" {
+			n++
+		}
+		realms[r.planet] = n
+	}
+	var empty []string
+	for p, n := range realms {
+		if n == 0 {
+			empty = append(empty, p)
+		}
+	}
+	sort.Strings(empty)
+	return empty
 }
 
 func metricValue(kind ipRankKind, score, nw, land int) int {

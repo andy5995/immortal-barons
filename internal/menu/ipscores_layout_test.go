@@ -179,9 +179,8 @@ func TestIPScoresBracketProtectedRanks(t *testing.T) {
 	}
 }
 
-// A planet with no realms, or not heard from yet, is named unranked under the
-// planet views' table and is absent from the player views; a relay is shown in
-// neither (#403).
+// A planet with no realms, or not heard from yet, is named unranked under
+// every view's table; a relay is shown in neither (#403).
 func TestIPScoresListPlanetsWithNoRealms(t *testing.T) {
 	w := newWorld()
 	w.With(func() {
@@ -210,7 +209,11 @@ func TestIPScoresListPlanetsWithNoRealms(t *testing.T) {
 		t.Errorf("the planet view shows the relay:\n%s", planets)
 	}
 	players := render(ipRankPlayerScore)
-	if !strings.Contains(players, "Rome") || strings.Contains(players, "Empty BBS") || strings.Contains(players, "Home BBS") {
-		t.Errorf("the player view should hold Rome alone:\n%s", players)
+	table, below, _ := strings.Cut(players, "Terraforming not yet complete:")
+	if !strings.Contains(table, "Rome") || strings.Contains(table, "Empty BBS") || strings.Contains(table, "Home BBS") {
+		t.Errorf("the player table should hold Rome alone:\n%s", players)
+	}
+	if !strings.Contains(below, "Empty BBS, Home BBS, Silent BBS") || strings.Contains(players, "Hub BBS") {
+		t.Errorf("the player view does not name the planets with no realms:\n%s", players)
 	}
 }

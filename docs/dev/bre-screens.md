@@ -1904,7 +1904,7 @@ columns, which ends it on the rule.
 46-column planet table and a 57-column player table. It is not misalignment and
 must not be "corrected".
 
-**IB names a planet that has no realms under the planet views' table (#403)**,
+**IB names a planet that has no realms under every view's table (#403)**,
 unranked, after `Terraforming not yet complete:`. Whether BRE lists such a
 planet at all is not established. A planet on the roster that has sent no
 scores yet is named there too, and a relay is never listed.
