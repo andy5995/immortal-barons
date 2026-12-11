@@ -18,6 +18,7 @@ Packet:
   SpyGuys `json:",omitempty"`
   News `json:",omitempty"`
   Threats `json:",omitempty"`
+  ThreatsFull `json:",omitempty"`
   TradeBids `json:",omitempty"`
   TradeFills `json:",omitempty"`
   Market `json:",omitempty"`

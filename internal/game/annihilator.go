@@ -332,6 +332,7 @@ func (w *World) Landed() []*Annihilator {
 // a late copy of its status cannot raise it again.
 func (w *World) forgetIncoming(d *Annihilator) {
 	w.markAnnihilatorDone(d)
+	w.dropSpentGooieThreats(d)
 	for i, x := range w.Incoming {
 		if x == d {
 			w.Incoming = append(w.Incoming[:i], w.Incoming[i+1:]...)

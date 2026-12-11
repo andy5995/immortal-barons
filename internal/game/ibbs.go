@@ -83,6 +83,13 @@ type Packet struct {
 	// and stays exactly as it is written. omitempty for the reason every field
 	// around it is.
 	Threats []Threat `json:",omitempty"`
+	// ThreatsFull marks Threats as the COMPLETE list of what FromBoard has aimed
+	// at ToBoard, an empty one included: the reader replaces every record it
+	// holds from that board instead of merging. A watcher otherwise hears only of
+	// what changes while he is there, so a weapon launched, landed or scrapped in
+	// his absence left a row that nothing ever corrected (#405). Sent on every run
+	// while a watcher is posted. omitempty for the reason every field around it is.
+	ThreatsFull bool `json:",omitempty"`
 	// Interplanetary trading (IB's own). All three are omitempty ON PURPOSE: the
 	// origin signature is taken over the marshalled packet, so a board too old to
 	// know these fields would drop them on unmarshal and then fail to verify a
@@ -250,7 +257,7 @@ func (p Packet) PacketType() string {
 		return "spyguys"
 	case len(p.News) > 0:
 		return "news"
-	case len(p.Threats) > 0:
+	case len(p.Threats) > 0 || p.ThreatsFull:
 		return "threats"
 	case len(p.TradeBids) > 0 || len(p.TradeFills) > 0:
 		return "trade"
@@ -325,7 +332,7 @@ func (p Packet) HasPayload() bool {
 		len(p.SpecialOps) > 0 ||
 		len(p.Results) > 0 || len(p.Recon) > 0 || len(p.ReconReports) > 0 ||
 		len(p.TimeChecks) > 0 || len(p.IPMessages) > 0 ||
-		len(p.SpyGuys) > 0 || len(p.News) > 0 || len(p.Threats) > 0 ||
+		len(p.SpyGuys) > 0 || len(p.News) > 0 || len(p.Threats) > 0 || p.ThreatsFull ||
 		len(p.TradeBids) > 0 || len(p.TradeFills) > 0 || len(p.TradeDeals) > 0 || len(p.TradeReceipts) > 0 || p.Notice != "" ||
 		len(p.LeagueNodes) > 0 || p.LeagueConfig != nil || p.Annihilator != nil || p.Reset != nil ||
 		p.Freeze != nil || p.Quiet != nil
@@ -555,15 +562,20 @@ func (w *World) spyIntelIndex(p Packet) []int {
 
 // withoutStaleState is a packet that arrived after a later one from the same
 // board, with what the later one has already replaced taken out: the sender's
-// scores and market, the state of a weapon it aims here, and every Coordinator
-// order. Applied, an older roster or ruleset would undo the newer one. The
-// ruleset, roster and bulletins come again on the Coordinator's next run; a
-// reset or freeze does not, and ApplyPacket puts one back when its own number
-// says it is newer than the last applied (#398).
+// scores and market, the state of a weapon it aims here, its complete threat
+// list, and every Coordinator order. Applied, an older roster or ruleset would
+// undo the newer one. The ruleset, roster and bulletins come again on the
+// Coordinator's next run; a reset or freeze does not, and ApplyPacket puts one
+// back when its own number says it is newer than the last applied (#398).
 // What is left — strikes, results, trades, mail, recon, threat records —
 // happened once, and is lost if refused.
 func withoutStaleState(p Packet) Packet {
 	p.Scores, p.NoRealms, p.Market, p.Annihilator = nil, false, nil, nil
+	if p.ThreatsFull {
+		// A snapshot is state: an older one would put back what a newer one
+		// removed, and the newer list already reflects what it called off.
+		p.Threats, p.ThreatsFull = nil, false
+	}
 	p.LeagueConfig, p.LeagueNodes, p.Reset, p.Freeze, p.Bulletins = nil, nil, nil, nil, nil
 	return p
 }
@@ -825,6 +837,12 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	}
 	// The same reports as records, for the Incoming view. Applied after the news
 	// so a called-off threat cannot be re-filed by a line in the same packet.
+	// A complete list replaces what we hold only from a board we have a SpyGuy
+	// on: without one, a late or replayed list has nothing to correct, and its
+	// records are filed as events, leaving the last-known rows in place.
+	if p.ThreatsFull && w.WatchDays(p.FromBoard) > 0 {
+		w.dropThreatsFrom(p.FromBoard)
+	}
 	for _, t := range p.Threats {
 		w.noteThreat(t)
 	}

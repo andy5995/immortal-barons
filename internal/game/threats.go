@@ -1,6 +1,9 @@
 package game
 
-import "time"
+import (
+	"fmt"
+	"time"
+)
 
 // threats.go — what other planets have aimed at this one, kept as records
 // rather than only as sentences (#268).
@@ -79,6 +82,7 @@ func (w *World) noteThreat(t Threat) {
 	if t.FromBoard == "" || t.Kind == "" {
 		return
 	}
+	defer w.noteHeard(t)
 	for i, have := range w.Threats {
 		if !have.Same(t) {
 			continue
@@ -112,7 +116,8 @@ func (w *World) reportThreat(board string, t Threat) {
 // warning off the screen at the one moment it matters most.
 const ThreatMemoryHours = 24
 
-// expireThreats drops what is long past. Run once a game day.
+// expireThreats drops what is long past, and a report naming no hour that no
+// SpyGuy of ours is left to correct (unwatchedTooLong). Run once a game day.
 func (w *World) expireThreats() {
 	cutoff := timeNow().Add(-ThreatMemoryHours * time.Hour)
 	kept := w.Threats[:0]
@@ -120,9 +125,32 @@ func (w *World) expireThreats() {
 		if at := t.When(); !at.IsZero() && at.Before(cutoff) && !w.gooieInFlight(t) {
 			continue
 		}
+		if w.unwatchedTooLong(t) {
+			continue
+		}
 		kept = append(kept, t)
 	}
 	w.Threats = kept
+	live := make(map[string]bool, len(kept))
+	for _, t := range kept {
+		live[threatKey(t)] = true
+	}
+	for k := range w.ThreatHeard {
+		if !live[k] {
+			delete(w.ThreatHeard, k)
+		}
+	}
+}
+
+// unwatchedTooLong reports whether t names no hour, no SpyGuy of ours is left
+// to correct it, and it was filed more than UnwatchedThreatMaxAgeDays ago (or
+// before filing dates were kept).
+func (w *World) unwatchedTooLong(t Threat) bool {
+	if !t.When().IsZero() || w.WatchDays(t.FromBoard) > 0 {
+		return false
+	}
+	heard := w.HeardAt(t)
+	return heard.IsZero() || timeNow().Sub(heard) > UnwatchedThreatMaxAgeDays*24*time.Hour
 }
 
 // gooieInFlight reports whether t is about a Gooie that has launched and not
@@ -159,4 +187,136 @@ func threatSoonerThan(a, b Threat) bool {
 		return true
 	}
 	return x.Before(y)
+}
+
+// WatchDays is how many more game days a SpyGuy of ours (SpyGuysSent, not the
+// watchers posted here) stays on that board's planet, 0 when none does. It is
+// what tells a reader whether an old report could still be corrected by a
+// newer one.
+func (w *World) WatchDays(board string) int { return w.SpyGuysSent[board].Days }
+
+// dropSpentGooieThreats removes the standing reports about a weapon that has
+// landed or ended: the target sees that happen itself, so unlike a dismantling
+// on the builder's planet it needs no spy to learn of it. A report filed after
+// the weapon's arrival is about the builder's NEXT weapon and stays.
+func (w *World) dropSpentGooieThreats(d *Annihilator) {
+	w.dropThreats(func(t Threat) bool {
+		return t.Kind == ThreatGooie && t.FromBoard == d.Creator && w.threatAbout(t, d)
+	})
+}
+
+// dropThreats removes every report for which gone is true, along with its
+// received date: the one place Threats and ThreatHeard are kept in step.
+func (w *World) dropThreats(gone func(Threat) bool) {
+	kept := w.Threats[:0]
+	for _, t := range w.Threats {
+		if gone(t) {
+			delete(w.ThreatHeard, threatKey(t))
+			continue
+		}
+		kept = append(kept, t)
+	}
+	w.Threats = kept
+}
+
+// threatAbout reports whether the Gooie report t describes weapon d rather than
+// a later one from the same board.
+func (w *World) threatAbout(t Threat, d *Annihilator) bool {
+	if at := t.When(); !at.IsZero() {
+		return !at.After(d.ArrivesAt)
+	}
+	heard := w.HeardAt(t)
+	return heard.IsZero() || heard.Before(d.ArrivesAt)
+}
+
+// threatKey names a report for the local record of when it was filed. That
+// record is deliberately NOT a field of Threat: Threat crosses the wire inside
+// a signed packet, and the age of a report is this planet's own knowledge.
+func threatKey(t Threat) string {
+	return fmt.Sprintf("%s|%s|%d", t.FromBoard, t.Kind, t.ID)
+}
+
+// noteHeard stamps the moment a report was filed, or forgets it when called off.
+func (w *World) noteHeard(t Threat) {
+	if t.Gone {
+		delete(w.ThreatHeard, threatKey(t))
+		return
+	}
+	if w.ThreatHeard == nil {
+		w.ThreatHeard = map[string]string{}
+	}
+	w.ThreatHeard[threatKey(t)] = ThreatAt(timeNow())
+}
+
+// HeardAt is when this planet filed the report, or the zero time for one saved
+// before it was recorded.
+func (w *World) HeardAt(t Threat) time.Time {
+	at, err := time.Parse(time.RFC3339, w.ThreatHeard[threatKey(t)])
+	if err != nil {
+		return time.Time{}
+	}
+	return at
+}
+
+// dropThreatsFrom forgets every report held from a board, ahead of a complete
+// list from it replacing them.
+func (w *World) dropThreatsFrom(board string) {
+	w.dropThreats(func(t Threat) bool { return t.FromBoard == board })
+}
+
+// ExportThreatSnapshots sends every planet that has a watcher posted here the
+// whole of what this planet has aimed at it, nothing included. A watcher's
+// reports are otherwise events, so what happened while his stay lapsed (a
+// weapon launched, landed or scrapped) never reached him and his planet's list
+// kept a row for it; a snapshot corrects that on the next run, and its arrival
+// is also what refreshes the date each row shows (#405). Called once a
+// planetary run, after the day's events have been reported.
+func (w *World) ExportThreatSnapshots() {
+	for board, days := range w.SpyGuys {
+		if days < 1 {
+			continue
+		}
+		p := w.outboxFor(board)
+		p.ThreatsFull = true
+		// The list replaces the events filed earlier this run, but a called-off
+		// record rides on with it: a reader with no SpyGuy of ours left (the two
+		// planets count his stay a day apart) files the list as events, and
+		// the weapon's absence from it would otherwise never reach him.
+		var gone []Threat
+		for _, e := range p.Threats {
+			if e.Gone {
+				gone = append(gone, e)
+			}
+		}
+		p.Threats = append(w.standingThreats(board), gone...)
+	}
+}
+
+// standingThreats is what this planet has aimed at board right now, as records.
+func (w *World) standingThreats(board string) []Threat {
+	var out []Threat
+	for _, g := range w.GroupAttacks {
+		if g.TargetBoard == board {
+			t := groupAttackThreat(g)
+			t.FromBoard = w.Config.BoardID
+			out = append(out, t)
+		}
+	}
+	// A party that has left is no longer in GroupAttacks, but its row stays on
+	// the target's list for ThreatMemoryHours as "away"; a snapshot that left it
+	// out would clear that row at the moment the warning matters most.
+	cutoff := timeNow().Add(-ThreatMemoryHours * time.Hour)
+	for _, s := range w.InFlight {
+		if s.Group && s.Kind == "attack" && s.TargetBoard == board && s.Launched.After(cutoff) {
+			t := departedGroupThreat(s)
+			t.FromBoard = w.Config.BoardID
+			out = append(out, t)
+		}
+	}
+	if d := w.gooieAimedAt(board); d != nil {
+		t := annihilatorThreat(d)
+		t.FromBoard = w.Config.BoardID
+		out = append(out, t)
+	}
+	return out
 }

@@ -121,6 +121,9 @@ GAME_MSG_PAIRS = [
 # the call rather than counting arguments. The pair is ONE catalog entry, a
 # msgid with its msgid_plural, so a language can give it more than two forms.
 PLURAL_PATTERN = re.compile(r'\bplural\(s,.*?' + STR + r',\s*' + STR + r'\)')
+# pluralOf(s, "one", "many", n, args...) takes the two wordings first, because
+# its template holds other values too.
+PLURALOF_PATTERN = re.compile(r'\bpluralOf\(s,\s*' + STR + r',\s*' + STR)
 
 def go_files(*subdirs):
     for sub in subdirs:
@@ -148,6 +151,8 @@ def extract():
                 for m in pat.finditer(line):
                     add(m.group(1), f"{rel}:{n}")
             for m in PLURAL_PATTERN.finditer(line):
+                add_plural(m.group(1), m.group(2), f"{rel}:{n}")
+            for m in PLURALOF_PATTERN.finditer(line):
                 add_plural(m.group(1), m.group(2), f"{rel}:{n}")
             # The menu's own sentinel errors reach the player through fail(),
             # as internal/game's do. cmd's are for the sysop and stay English.

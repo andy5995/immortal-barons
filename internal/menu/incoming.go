@@ -47,12 +47,22 @@ type inRow struct {
 	target string
 	when   string
 	away   bool // its hour has come and it is on its way here
+	// intel says how old the report is and whether a SpyGuy of ours could still
+	// correct it. A threat reaches this screen only through a watcher, and the
+	// reader may not be the baron who posted him.
+	intel string
+	stale bool // no watcher is posted there now: the report is last-known
 }
 
 // showIncoming draws the list.
 func showIncoming(s session.Session, w *ctx) Result {
 	rows := incomingRows(s, w)
+	drawIncoming(s, w, rows)
+	pause(s)
+	return Stay
+}
 
+func drawIncoming(s session.Session, w *ctx, rows []inRow) {
 	head := tr(s, "Incoming Attacks")
 	banner := dim(ansi.FgBrightRed) + "──" + ansi.FgBrightRed + "═" + ansi.FgBrightWhite + head +
 		ansi.FgBrightRed + "═" + dim(ansi.FgBrightRed) + "──" + ansi.Reset
@@ -69,9 +79,11 @@ func showIncoming(s session.Session, w *ctx) Result {
 	if len(rows) == 0 {
 		okNoPause(s, "Nothing is aimed at this planet.")
 		fmt.Fprintf(s, "%s%s%s\n", dim(ansi.FgBrightRed), rule, ansi.Reset)
-		pause(s)
-		return Stay
+		return
 	}
+	// Where this comes from. Said only when there is something listed, so an
+	// empty screen stays a bare line.
+	fmt.Fprintf(s, "%s  %s%s\n", ansi.FgWhite, tr(s, "Reports from SpyGuys posted on those planets."), ansi.Reset)
 
 	// The heading is laid out to the same widths as a row, with the last column
 	// right-aligned over its right-aligned figures.
@@ -94,10 +106,21 @@ func showIncoming(s session.Session, w *ctx) Result {
 			r.color, padColumn(w.Term, r.threat, inWidthThreat),
 			ansi.FgWhite, padColumn(w.Term, fitColumn(w.Term, r.target, inWidthTarget), inWidthTarget),
 			whenColor, inWidthWhen, fitColumn(w.Term, r.when, inWidthWhen), ansi.Reset)
+		// The age of the report and whether a watcher is still there to correct
+		// it. A last-known row is dimmed, never the only sign: the text says so.
+		const lead = "    "
+		col := ansi.FgCyan
+		if r.stale {
+			col = dim(ansi.FgYellow)
+		}
+		// Wrapped, never cut: a translation runs longer than the English, and
+		// the end of the line is where "may be out of date" sits.
+		wrapped := wrapHangingTo(r.intel, lead, lead, len([]rune(rule))-2)
+		for _, line := range strings.Split(wrapped, "\n") {
+			fmt.Fprintf(s, "  %s%s%s\n", col, line, ansi.Reset)
+		}
 	}
 	fmt.Fprintf(s, "%s%s%s\n", dim(ansi.FgBrightRed), rule, ansi.Reset)
-	pause(s)
-	return Stay
 }
 
 // incomingRows gathers the list under the lock, so every countdown on the screen
@@ -113,6 +136,7 @@ func incomingRows(s session.Session, w *ctx) []inRow {
 			}
 			r := inRow{}
 			r.planet = t.FromBoard
+			r.intel, r.stale = incomingIntel(s, now, w.HeardAt(t), w.WatchDays(t.FromBoard))
 			r.when, r.away = incomingWhen(s, now, t)
 			// Past its hour but not yet down, it lands on the next planetary run.
 			// A weapon already down is besieging, so a row it shares a builder
@@ -137,6 +161,25 @@ func incomingRows(s session.Session, w *ctx) []inRow {
 		}
 	})
 	return rows
+}
+
+// incomingIntel is the second line of a row: when the report came in, and
+// whether a SpyGuy of ours is still posted there. Without one nothing can
+// correct the report, so it reads as last-known rather than as fact.
+func incomingIntel(s session.Session, now time.Time, heardAt time.Time, watchDays int) (string, bool) {
+	// One whole template per case, so a language can order the clauses its own
+	// way. The date is the UTC day, the same for every reader of the same report.
+	if at := heardAt; !at.IsZero() {
+		date, ago := at.UTC().Format("2006-01-02"), shortElapsed(now.Sub(at))
+		if watchDays > 0 {
+			return pluralOf(s, "reported %s (%s ago); SpyGuy there, %d day left", "reported %s (%s ago); SpyGuy there, %d days left", watchDays, date, ago), false
+		}
+		return fmt.Sprintf(tr(s, "reported %s (%s ago); no SpyGuy there, may be out of date"), date, ago), true
+	}
+	if watchDays > 0 {
+		return pluralOf(s, "report date unknown; SpyGuy there, %d day left", "report date unknown; SpyGuy there, %d days left", watchDays), false
+	}
+	return tr(s, "report date unknown; no SpyGuy there, may be out of date"), true
 }
 
 // incomingListed reports whether the Incoming view lists t, and for a Gooie

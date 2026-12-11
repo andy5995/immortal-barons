@@ -175,6 +175,13 @@ func (w *World) shiftDeadlines(d time.Duration) {
 			w.Threats[i].At = ThreatAt(at.Add(d))
 		}
 	}
+	// And the dates they were filed, so a report's age does not count the time
+	// the clock was stopped.
+	for k, v := range w.ThreatHeard {
+		if at, err := time.Parse(time.RFC3339, v); err == nil {
+			w.ThreatHeard[k] = ThreatAt(at.Add(d))
+		}
+	}
 }
 
 // noteFrozenTraffic records that a frozen board applied a packet that was not

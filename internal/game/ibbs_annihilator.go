@@ -135,6 +135,7 @@ func (w *World) ArriveAnnihilator() {
 			continue
 		}
 		d.DaysLeft = AnnihilatorSiegeDays
+		w.dropSpentGooieThreats(d)
 	}
 }
 

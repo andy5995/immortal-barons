@@ -70,8 +70,8 @@ func TestThreatsReplaceAndClear(t *testing.T) {
 	}
 }
 
-// A threat long past drops off the list; one still to come, and one whose hour
-// was never named, stay.
+// A threat long past drops off the list; one still to come, and a fresh one
+// whose hour was never named, stay.
 func TestThreatsExpire(t *testing.T) {
 	w := NewWorldSeed(DefaultConfig(), 1)
 	w.Threats = []Threat{
@@ -79,6 +79,7 @@ func TestThreatsExpire(t *testing.T) {
 		{FromBoard: "far", Kind: ThreatAttack, ID: 2, At: ThreatAt(time.Now().Add(-time.Hour))},
 		{FromBoard: "far", Kind: ThreatGooie},
 	}
+	w.ThreatHeard = map[string]string{threatKey(w.Threats[2]): ThreatAt(time.Now())}
 	w.expireThreats()
 	if len(w.Threats) != 2 || w.Threats[0].ID != 2 {
 		t.Errorf("threats after expiry = %+v", w.Threats)
@@ -135,5 +136,185 @@ func TestAGooieRecordOutlivesItsLaunchHourInFlight(t *testing.T) {
 	w.expireThreats()
 	if len(w.Threats) != 0 {
 		t.Errorf("the record outlived the landing: %+v", w.Threats)
+	}
+}
+
+// A landed weapon is known to its target without any spy, so its reports go;
+// a report filed after the arrival is about the next weapon and stays (#6).
+func TestLandingClearsTheSpentGooieReports(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.IBBS, cfg.BoardID = true, "boardA"
+	w := NewWorldSeed(cfg, 1)
+	arrive := timeNow().Add(-time.Hour)
+	d := &Annihilator{Creator: "B", Launched: true, ArrivesAt: arrive}
+	w.Incoming = []*Annihilator{d}
+	w.noteThreat(Threat{FromBoard: "B", Kind: ThreatGooie})
+	w.noteThreat(Threat{FromBoard: "C", Kind: ThreatGooie})
+	if w.HeardAt(w.Threats[0]).IsZero() {
+		t.Fatal("filing a report did not record when")
+	}
+	w.ThreatHeard[threatKey(Threat{FromBoard: "B", Kind: ThreatGooie})] = ThreatAt(arrive.Add(time.Minute))
+	next := w.Threats[0]
+	w.dropSpentGooieThreats(d)
+	if len(w.Threats) != 2 {
+		t.Fatalf("a report heard after the arrival was dropped: %+v", w.Threats)
+	}
+	w.ThreatHeard[threatKey(next)] = ThreatAt(arrive.Add(-time.Hour))
+	w.dropSpentGooieThreats(d)
+	if len(w.Threats) != 1 || w.Threats[0].FromBoard != "C" {
+		t.Errorf("threats = %+v, want only C's", w.Threats)
+	}
+}
+
+// A watcher's planet gets the complete list every run, so a row about something
+// that ended while he was away is replaced by nothing (#405).
+func TestSnapshotReplacesWhatTheWatcherHolds(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.IBBS, cfg.BoardID = true, "boardA"
+	builder := NewWorldSeed(cfg, 1)
+	builder.RemoteBoards = []RemoteBoard{{BoardID: "Wildside"}}
+	builder.receiveSpyGuy(SpyGuyDispatch{FromBoard: "Wildside", Days: 3})
+
+	// Nothing aimed there: the snapshot is empty but still sent.
+	builder.ExportThreatSnapshots()
+	p := builder.outboxFor("Wildside")
+	if !p.ThreatsFull || len(p.Threats) != 0 || !p.HasPayload() {
+		t.Fatalf("empty snapshot = %+v", p)
+	}
+
+	cfg2 := DefaultConfig()
+	cfg2.IBBS, cfg2.BoardID = true, "Wildside"
+	reader := NewWorldSeed(cfg2, 2)
+	reader.noteThreat(Threat{FromBoard: "boardA", Kind: ThreatGooie})
+	reader.noteThreat(Threat{FromBoard: "elsewhere", Kind: ThreatGooie})
+	reader.dropThreatsFrom("boardA") // what applying a ThreatsFull packet does first
+	if len(reader.Threats) != 1 || reader.Threats[0].FromBoard != "elsewhere" {
+		t.Errorf("threats = %+v, want only the other board's", reader.Threats)
+	}
+}
+
+// A board with no watcher posted is sent no snapshot.
+func TestNoSnapshotWithoutAWatcher(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.IBBS, cfg.BoardID = true, "boardA"
+	w := NewWorldSeed(cfg, 1)
+	w.RemoteBoards = []RemoteBoard{{BoardID: "Wildside"}}
+	w.ExportThreatSnapshots()
+	if p := w.outboxFor("Wildside"); p.ThreatsFull {
+		t.Errorf("an unwatched planet was sent a snapshot: %+v", p)
+	}
+}
+
+// A snapshot that arrives behind a newer one is state, and must not put back
+// what the newer one took away (#408): the day-1 snapshot lists the weapon, the
+// day-2 one says it is gone, and the day-1 packet is delivered last.
+func TestALateSnapshotDoesNotRestoreAScrappedWeapon(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.IBBS, cfg.BoardID = true, "Wildside"
+	r := NewWorldSeed(cfg, 2)
+	day1 := Packet{FromBoard: "boardA", Seq: 1, ThreatsFull: true,
+		Threats: []Threat{{FromBoard: "boardA", Kind: ThreatGooie}}}
+	day2 := Packet{FromBoard: "boardA", Seq: 2, ThreatsFull: true}
+
+	r.receive(day2)
+	r.receive(day1) // late
+	if len(r.Threats) != 0 {
+		t.Errorf("a late snapshot restored %+v", r.Threats)
+	}
+}
+
+// A group party that has left is no longer pending, but the watcher's row for
+// it stays for the memory window as "away"; a snapshot must still list it, or
+// applying the snapshot clears the row at the moment it matters most (#408).
+func TestSnapshotKeepsADepartedPartyForTheMemoryWindow(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.IBBS, cfg.BoardID = true, "boardA"
+	w := NewWorldSeed(cfg, 1)
+	w.RemoteBoards = []RemoteBoard{{BoardID: "Wildside"}}
+	w.receiveSpyGuy(SpyGuyDispatch{FromBoard: "Wildside", Days: 3})
+	now := timeNow()
+	w.InFlight = []InFlightStrike{
+		{ID: 7, Kind: "attack", Group: true, TargetBoard: "Wildside", TargetEmpire: "Dacia", Launched: now.Add(-2 * time.Hour)},
+		{ID: 8, Kind: "attack", Group: true, TargetBoard: "Wildside", Launched: now.Add(-30 * time.Hour)}, // long gone
+		{ID: 9, Kind: "attack", TargetBoard: "Wildside", Launched: now.Add(-time.Hour)},                   // not a group party
+		{ID: 10, Kind: "attack", Group: true, TargetBoard: "Elsewhere", Launched: now.Add(-time.Hour)},    // aimed elsewhere
+	}
+	got := w.standingThreats("Wildside")
+	if len(got) != 1 || got[0].ID != 7 || got[0].Kind != ThreatAttack || got[0].Target != "Dacia" || got[0].When().IsZero() {
+		t.Fatalf("snapshot = %+v, want only the party that left two hours ago", got)
+	}
+}
+
+// Only a board we have a SpyGuy on can have its rows replaced by a complete
+// list; from any other it is filed as events and nothing is lost.
+func TestASnapshotFromAnUnwatchedBoardKeepsLastKnownRows(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.IBBS, cfg.BoardID = true, "Wildside"
+	r := NewWorldSeed(cfg, 2)
+	r.noteThreat(Threat{FromBoard: "boardA", Kind: ThreatGooie})
+
+	r.receive(Packet{FromBoard: "boardA", ThreatsFull: true}) // empty, but we have no watcher there
+	if len(r.Threats) != 1 {
+		t.Fatalf("an unwatched board's snapshot cleared the last-known rows: %+v", r.Threats)
+	}
+
+	r.SpyGuysSent = map[string]SpyGuyPost{"boardA": {Days: 2}}
+	r.receive(Packet{FromBoard: "boardA", ThreatsFull: true})
+	if len(r.Threats) != 0 {
+		t.Errorf("a watcher's empty snapshot left %+v", r.Threats)
+	}
+}
+
+// A call-off filed earlier in the run rides along with the snapshot, so a reader
+// who has just lost his watcher (and so files the list as events) still hears
+// that the weapon is gone.
+func TestSnapshotCarriesTheCallOffs(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.IBBS, cfg.BoardID = true, "boardA"
+	w := NewWorldSeed(cfg, 1)
+	w.RemoteBoards = []RemoteBoard{{BoardID: "Wildside"}}
+	w.receiveSpyGuy(SpyGuyDispatch{FromBoard: "Wildside", Days: 3})
+	w.reportThreatGone("Wildside", ThreatGooie, 0)
+	w.ExportThreatSnapshots()
+	p := w.outboxFor("Wildside")
+	if !p.ThreatsFull || len(p.Threats) != 1 || !p.Threats[0].Gone {
+		t.Fatalf("snapshot = %+v, want the call-off carried", p.Threats)
+	}
+}
+
+// A report that names no hour expires once no SpyGuy of ours is left to correct
+// it and it is older than UnwatchedThreatMaxAgeDays, or has no filing date.
+func TestAnUnwatchedTimelessReportExpires(t *testing.T) {
+	day := 24 * time.Hour
+	for _, c := range []struct {
+		name    string
+		heard   time.Duration // how long ago it was filed; 0 for no date
+		timed   bool
+		watched bool
+		kept    bool
+	}{
+		{"no filing date", 0, false, false, false},
+		{"6 days old", 6 * day, false, false, false},
+		{"4 days old", 4 * day, false, false, true},
+		{"old but watched", 6 * day, false, true, true},
+		{"no date but watched", 0, false, true, true},
+		{"names an hour", 6 * day, true, false, true},
+	} {
+		w := NewWorldSeed(DefaultConfig(), 1)
+		th := Threat{FromBoard: "far", Kind: ThreatGooie}
+		if c.timed {
+			th.At = ThreatAt(timeNow().Add(day))
+		}
+		w.Threats = []Threat{th}
+		if c.heard > 0 {
+			w.ThreatHeard = map[string]string{threatKey(th): ThreatAt(timeNow().Add(-c.heard))}
+		}
+		if c.watched {
+			w.SpyGuysSent = map[string]SpyGuyPost{"far": {Days: 2}}
+		}
+		w.expireThreats()
+		if got := len(w.Threats) == 1; got != c.kept {
+			t.Errorf("%s: kept = %v, want %v", c.name, got, c.kept)
+		}
 	}
 }

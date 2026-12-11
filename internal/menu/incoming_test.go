@@ -136,3 +136,78 @@ func incomingRow(out, planet string) string {
 	}
 	return ""
 }
+
+// Every row says where it came from and how old it is, so a baron who did not
+// post the SpyGuy can tell what he is reading (#6).
+func TestIncomingNamesItsSourceAndAge(t *testing.T) {
+	w := leagueCtx(t)
+	w.With(func() {
+		w.World.SpyGuysSent = map[string]game.SpyGuyPost{"Watched": {Days: 3}}
+		w.World.ThreatHeard = map[string]string{
+			"Watched|gooie|0": game.ThreatAt(time.Now().Add(-5 * time.Hour))}
+		w.World.Threats = []game.Threat{
+			{FromBoard: "Watched", Kind: game.ThreatGooie},
+			{FromBoard: "Lapsed", Kind: game.ThreatGooie},
+		}
+	})
+	f := &fakeSession{keys: []rune("\r")}
+	showIncoming(f, w)
+	out := stripANSI(f.out.String())
+	for _, want := range []string{
+		"Reports from SpyGuys",
+		"SpyGuy there, 3 days left",
+		"no SpyGuy there, may be out of date",
+		"reported ", "(5h ago)",
+		"report date unknown", // a report saved before the date was kept
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q:\n%s", want, out)
+		}
+	}
+	for _, line := range strings.Split(out, "\n") {
+		if len([]rune(line)) > 78 {
+			t.Errorf("line runs to %d columns: %q", len([]rune(line)), line)
+		}
+	}
+}
+
+// A "?" report stays listed when the weapon launches: hiding it then would tell
+// a planet with no SpyGuy there that the weapon had gone up. Without a watcher
+// it reads as out of date until it expires.
+func TestIncomingKeepsAStaleReportWhenTheWeaponLaunches(t *testing.T) {
+	w := newWorld()
+	w.With(func() {
+		w.World.Incoming = []*game.Annihilator{{
+			Creator: "The Eclipse", Launched: true, Intact: 100,
+			LaunchAt: time.Now().Add(-time.Hour), ArrivesAt: time.Now().Add(30 * time.Hour),
+		}}
+		w.World.Threats = []game.Threat{{FromBoard: "The Eclipse", Kind: game.ThreatGooie}}
+		w.World.ThreatHeard = map[string]string{"The Eclipse|gooie|0": game.ThreatAt(time.Now().Add(-48 * time.Hour))}
+	})
+	f := &fakeSession{keys: []rune("\r")}
+	showIncoming(f, w)
+	out := stripANSI(f.out.String())
+	if !strings.Contains(out, "The Eclipse") || !strings.Contains(out, "out of date") {
+		t.Errorf("the stale report is not listed as out of date:\n%s", out)
+	}
+}
+
+// A line too long for the box is wrapped under its lead and loses nothing: a
+// translation runs longer than the English, and the end of the line is the
+// part that says the report may be out of date.
+func TestIncomingIntelWrapsAndKeepsItsEnd(t *testing.T) {
+	w := leagueCtx(t)
+	f := &fakeSession{}
+	long := "reported 2026-12-10 (5h ago); no SpyGuy there, and so the report may well be out of date by now, you cannot tell"
+	drawIncoming(f, w, []inRow{{planet: "Wildside", threat: "Gooie", target: "your planet", when: "?", intel: long, stale: true}})
+	out := stripANSI(f.out.String())
+	flat := strings.Join(strings.Fields(out), " ")
+	if !strings.Contains(flat, "you cannot tell") {
+		t.Errorf("the end of the intel line was cut:\n%s", out)
+	}
+	for _, line := range strings.Split(out, "\n") {
+		if len([]rune(line)) > 78 {
+			t.Errorf("line runs to %d columns: %q", len([]rune(line)), line)
+		}
+	}
+}
