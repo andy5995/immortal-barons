@@ -209,6 +209,12 @@ func groupAttackThreat(g GroupAttack) Threat {
 	return Threat{Kind: ThreatAttack, ID: g.ID, Target: g.TargetEmpire, At: ThreatAt(g.DepartAt)}
 }
 
+// departedGroupThreat is the record of a group party that has left, from its
+// in-flight entry: the same record groupAttackThreat made before it went.
+func departedGroupThreat(s InFlightStrike) Threat {
+	return Threat{Kind: ThreatAttack, ID: s.ID, Target: s.TargetEmpire, At: ThreatAt(s.Launched)}
+}
+
 // annihilatorThreat is the record a watcher is sent about d: no hour while it
 // is still being paid for, the launch hour once funded, the landing hour once
 // in the air.

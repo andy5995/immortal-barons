@@ -308,8 +308,9 @@ func (w *World) standingThreats(board string) []Threat {
 	cutoff := timeNow().Add(-ThreatMemoryHours * time.Hour)
 	for _, s := range w.InFlight {
 		if s.Group && s.Kind == "attack" && s.TargetBoard == board && s.Launched.After(cutoff) {
-			out = append(out, Threat{FromBoard: w.Config.BoardID, Kind: ThreatAttack,
-				ID: s.ID, Target: s.TargetEmpire, At: ThreatAt(s.Launched)})
+			t := departedGroupThreat(s)
+			t.FromBoard = w.Config.BoardID
+			out = append(out, t)
 		}
 	}
 	if d := w.gooieAimedAt(board); d != nil {

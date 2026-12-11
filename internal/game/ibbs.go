@@ -563,10 +563,10 @@ func (w *World) spyIntelIndex(p Packet) []int {
 // withoutStaleState is a packet that arrived after a later one from the same
 // board, with what the later one has already replaced taken out: the sender's
 // scores and market, the state of a weapon it aims here, its complete threat
-// list, and every Coordinator order. Applied, an older roster or ruleset would undo the newer one. The
-// ruleset, roster and bulletins come again on the Coordinator's next run; a
-// reset or freeze does not, and ApplyPacket puts one back when its own number
-// says it is newer than the last applied (#398).
+// list, and every Coordinator order. Applied, an older roster or ruleset would
+// undo the newer one. The ruleset, roster and bulletins come again on the
+// Coordinator's next run; a reset or freeze does not, and ApplyPacket puts one
+// back when its own number says it is newer than the last applied (#398).
 // What is left — strikes, results, trades, mail, recon, threat records —
 // happened once, and is lost if refused.
 func withoutStaleState(p Packet) Packet {

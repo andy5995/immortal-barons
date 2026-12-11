@@ -46,7 +46,7 @@ func TestIncomingReportsFollowAWeaponAcrossAWatcherLapse(t *testing.T) {
 	post(8)
 	l.Days(3) // out to A, back to B, applied by B
 	got := rows()
-	if len(got) != 1 || got[0].Kind != game.ThreatGooie || got[0].When().IsZero() == false {
+	if len(got) != 1 || got[0].Kind != game.ThreatGooie || !got[0].When().IsZero() {
 		t.Fatalf("after the watcher arrived, rows = %+v, want one Gooie with no hour", got)
 	}
 	if watchDays() < 1 {
