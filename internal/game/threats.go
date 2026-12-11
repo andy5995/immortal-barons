@@ -116,12 +116,16 @@ func (w *World) reportThreat(board string, t Threat) {
 // warning off the screen at the one moment it matters most.
 const ThreatMemoryHours = 24
 
-// expireThreats drops what is long past. Run once a game day.
+// expireThreats drops what is long past, and a report naming no hour that no
+// SpyGuy of ours is left to correct (unwatchedTooLong). Run once a game day.
 func (w *World) expireThreats() {
 	cutoff := timeNow().Add(-ThreatMemoryHours * time.Hour)
 	kept := w.Threats[:0]
 	for _, t := range w.Threats {
 		if at := t.When(); !at.IsZero() && at.Before(cutoff) && !w.gooieInFlight(t) {
+			continue
+		}
+		if w.unwatchedTooLong(t) {
 			continue
 		}
 		kept = append(kept, t)
@@ -136,6 +140,17 @@ func (w *World) expireThreats() {
 			delete(w.ThreatHeard, k)
 		}
 	}
+}
+
+// unwatchedTooLong reports whether t names no hour, no SpyGuy of ours is left
+// to correct it, and it was filed more than UnwatchedThreatMaxAgeDays ago (or
+// before filing dates were kept).
+func (w *World) unwatchedTooLong(t Threat) bool {
+	if !t.When().IsZero() || w.WatchDays(t.FromBoard) > 0 {
+		return false
+	}
+	heard := w.HeardAt(t)
+	return heard.IsZero() || timeNow().Sub(heard) > UnwatchedThreatMaxAgeDays*24*time.Hour
 }
 
 // gooieInFlight reports whether t is about a Gooie that has launched and not

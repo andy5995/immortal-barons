@@ -415,9 +415,9 @@ PY
 #   1. a watched weapon: reported while being built, then with a launch hour,
 #      and the row goes the moment the weapon is scrapped;
 #   2. an unwatched one: the watcher lapses with the weapon still unfunded, the
-#      weapon is scrapped unseen, and the row stays as last-known. A report with
-#      no hour never expires, so it is the one that stuck for weeks (#6);
-#      only a new watcher's complete snapshot clears it.
+#      weapon is scrapped unseen, and the row stays as last-known (an
+#      unwatched report with no hour stays five days); a new watcher's
+#      complete snapshot clears it at once.
 gooie_scenario() {
 	local day=$1 i
 	pass4() { local k; for k in 1 2; do exchange "$day"; exchange "$day"; done; day=$((day + 1)); }

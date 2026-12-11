@@ -569,6 +569,14 @@ const SpyReportsPerRealm = 5
 // own.
 const SpyReportMaxAgeDays = 7
 
+// UnwatchedThreatMaxAgeDays is how long an Incoming Attacks report that names
+// no hour stays on the list, in real days from when it was filed, once no
+// SpyGuy of ours is posted on its planet. Nothing else retires such a report,
+// and removing it at the launch instead would tell the target that the weapon
+// had gone up. A report with no filing date (saved before dates were kept) is
+// treated as older than this. IB's own.
+const UnwatchedThreatMaxAgeDays = 5
+
 // NewsDayMaxLines bounds one day's planetary news. IB's own resource bound, not
 // a fidelity figure: the original keeps every line (see postNews). News also
 // arrives in other boards' packets, and without a bound a faulty or hostile

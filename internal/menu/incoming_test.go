@@ -171,20 +171,24 @@ func TestIncomingNamesItsSourceAndAge(t *testing.T) {
 	}
 }
 
-// The "?" a launch should have replaced is hidden once the weapon is in the air.
-func TestIncomingHidesAStaleUnfundedReportForAWeaponInTheAir(t *testing.T) {
+// A "?" report stays listed when the weapon launches: hiding it then would tell
+// a planet with no SpyGuy there that the weapon had gone up. Without a watcher
+// it reads as out of date until it expires.
+func TestIncomingKeepsAStaleReportWhenTheWeaponLaunches(t *testing.T) {
 	w := newWorld()
 	w.With(func() {
 		w.World.Incoming = []*game.Annihilator{{
 			Creator: "The Eclipse", Launched: true, Intact: 100,
-			ArrivesAt: time.Now().Add(30 * time.Hour),
+			LaunchAt: time.Now().Add(-time.Hour), ArrivesAt: time.Now().Add(30 * time.Hour),
 		}}
 		w.World.Threats = []game.Threat{{FromBoard: "The Eclipse", Kind: game.ThreatGooie}}
+		w.World.ThreatHeard = map[string]string{"The Eclipse|gooie|0": game.ThreatAt(time.Now().Add(-48 * time.Hour))}
 	})
 	f := &fakeSession{keys: []rune("\r")}
 	showIncoming(f, w)
-	if out := stripANSI(f.out.String()); strings.Contains(out, "The Eclipse") {
-		t.Errorf("a stale ? row is listed:\n%s", out)
+	out := stripANSI(f.out.String())
+	if !strings.Contains(out, "The Eclipse") || !strings.Contains(out, "out of date") {
+		t.Errorf("the stale report is not listed as out of date:\n%s", out)
 	}
 }
 
@@ -206,31 +210,4 @@ func TestIncomingIntelWrapsAndKeepsItsEnd(t *testing.T) {
 			t.Errorf("line runs to %d columns: %q", len([]rune(line)), line)
 		}
 	}
-}
-
-// A "?" report heard AFTER a weapon went up is about the builder's next one and
-// is listed; one heard before it is the stale report the launch should have
-// replaced, and is not (#408).
-func TestIncomingListsTheNextWeaponsReportBesideOneInTheAir(t *testing.T) {
-	w := newWorld()
-	launch := time.Now().Add(-3 * time.Hour)
-	w.With(func() {
-		w.World.Incoming = []*game.Annihilator{{
-			Creator: "The Eclipse", Launched: true, Intact: 100,
-			LaunchAt: launch, ArrivesAt: time.Now().Add(30 * time.Hour),
-		}}
-		w.World.Threats = []game.Threat{{FromBoard: "The Eclipse", Kind: game.ThreatGooie}}
-		w.World.ThreatHeard = map[string]string{"The Eclipse|gooie|0": game.ThreatAt(launch.Add(-time.Hour))}
-	})
-	w.Read(func() {
-		if _, listed := incomingListed(w, w.World.Threats[0]); listed {
-			t.Error("a report heard before the launch is listed")
-		}
-	})
-	w.With(func() { w.World.ThreatHeard["The Eclipse|gooie|0"] = game.ThreatAt(launch.Add(time.Hour)) })
-	w.Read(func() {
-		if _, listed := incomingListed(w, w.World.Threats[0]); !listed {
-			t.Error("a report heard after the launch is hidden")
-		}
-	})
 }

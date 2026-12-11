@@ -5490,8 +5490,11 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   (`withoutStaleState`). A Gooie that lands, or is
   destroyed or burns out here, takes its reports with it, because the target
   sees that without a spy; one filed after the arrival is about the builder's
-  next weapon and stays. A "?" report beside a weapon already in the air is
-  hidden: the launch should have replaced it.
+  next weapon and stays. A report that names no hour, with no SpyGuy of ours
+  left on its planet, leaves the list once it is more than
+  `UnwatchedThreatMaxAgeDays` (5) days old, or at once when it has no filing
+  date; nothing else would retire it, and hiding it at the launch would tell the
+  target that the weapon had gone up.
 
   **IB adds an Attacks Away view, keyed `W` on the same menu (#379).** Join
   Group Attack lists a party only until it departs; this lists every military

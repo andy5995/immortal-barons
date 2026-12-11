@@ -70,8 +70,8 @@ func TestThreatsReplaceAndClear(t *testing.T) {
 	}
 }
 
-// A threat long past drops off the list; one still to come, and one whose hour
-// was never named, stay.
+// A threat long past drops off the list; one still to come, and a fresh one
+// whose hour was never named, stay.
 func TestThreatsExpire(t *testing.T) {
 	w := NewWorldSeed(DefaultConfig(), 1)
 	w.Threats = []Threat{
@@ -79,6 +79,7 @@ func TestThreatsExpire(t *testing.T) {
 		{FromBoard: "far", Kind: ThreatAttack, ID: 2, At: ThreatAt(time.Now().Add(-time.Hour))},
 		{FromBoard: "far", Kind: ThreatGooie},
 	}
+	w.ThreatHeard = map[string]string{threatKey(w.Threats[2]): ThreatAt(time.Now())}
 	w.expireThreats()
 	if len(w.Threats) != 2 || w.Threats[0].ID != 2 {
 		t.Errorf("threats after expiry = %+v", w.Threats)
@@ -278,5 +279,42 @@ func TestSnapshotCarriesTheCallOffs(t *testing.T) {
 	p := w.outboxFor("Wildside")
 	if !p.ThreatsFull || len(p.Threats) != 1 || !p.Threats[0].Gone {
 		t.Fatalf("snapshot = %+v, want the call-off carried", p.Threats)
+	}
+}
+
+// A report that names no hour expires once no SpyGuy of ours is left to correct
+// it and it is older than UnwatchedThreatMaxAgeDays, or has no filing date.
+func TestAnUnwatchedTimelessReportExpires(t *testing.T) {
+	day := 24 * time.Hour
+	for _, c := range []struct {
+		name    string
+		heard   time.Duration // how long ago it was filed; 0 for no date
+		timed   bool
+		watched bool
+		kept    bool
+	}{
+		{"no filing date", 0, false, false, false},
+		{"6 days old", 6 * day, false, false, false},
+		{"4 days old", 4 * day, false, false, true},
+		{"old but watched", 6 * day, false, true, true},
+		{"no date but watched", 0, false, true, true},
+		{"names an hour", 6 * day, true, false, true},
+	} {
+		w := NewWorldSeed(DefaultConfig(), 1)
+		th := Threat{FromBoard: "far", Kind: ThreatGooie}
+		if c.timed {
+			th.At = ThreatAt(timeNow().Add(day))
+		}
+		w.Threats = []Threat{th}
+		if c.heard > 0 {
+			w.ThreatHeard = map[string]string{threatKey(th): ThreatAt(timeNow().Add(-c.heard))}
+		}
+		if c.watched {
+			w.SpyGuysSent = map[string]SpyGuyPost{"far": {Days: 2}}
+		}
+		w.expireThreats()
+		if got := len(w.Threats) == 1; got != c.kept {
+			t.Errorf("%s: kept = %v, want %v", c.name, got, c.kept)
+		}
 	}
 }

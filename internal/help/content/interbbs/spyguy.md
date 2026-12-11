@@ -56,10 +56,11 @@ flight counts down to the hour it lands, and drops off the list once it has.
 
 Under each row it says when the report came in and whether a SpyGuy of yours is
 still posted there. Without one, the report is last-known and may be out of
-date: nothing will tell you if the planet changes its mind. A Gooie that lands
-or is destroyed here leaves the list by itself. While your man is posted, the
-planet he watches sends him the full list every run, so a row about something
-that has ended clears on the next one.
+date: nothing will tell you if the planet changes its mind. A report with no
+hour leaves the list five days after it came in, once no SpyGuy of yours is
+there. A Gooie that lands or is destroyed here leaves the list by itself. While
+your man is posted, the planet he watches sends him the full list every run, so
+a row about something that has ended clears on the next one.
 
 An empty list does not prove that nobody is coming. Only a watcher posted on
 another planet can report anything.

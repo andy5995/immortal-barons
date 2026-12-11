@@ -85,8 +85,8 @@ must hold a report with no hour while it is being paid for, one with a launch
 hour once funded, and none the moment the weapon is scrapped while the watcher
 is posted. A second weapon is then begun, the watcher is allowed to lapse on
 both planets, and the weapon is scrapped unseen: node 2 must still hold its
-report, which has no hour and so never expires. Only a new watcher's complete
-snapshot may clear it. Every report must carry the date it was received. Take
+report, since a report with no hour stays five days once nobody watches. A new
+watcher's complete snapshot must then clear it. Every report must carry the date it was received. Take
 the snapshot out (`ExportThreatSnapshots`) and the run fails at that last step.
 
 **sbbs**. The binkd run with node 3 on Synchronet instead of binkd: a

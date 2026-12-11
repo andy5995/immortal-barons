@@ -196,20 +196,8 @@ func incomingListed(w *ctx, t game.Threat) (*game.Annihilator, bool) {
 	if d == nil || !d.Launched {
 		return nil, true
 	}
-	at := t.When()
-	if d.DaysLeft > 0 && !at.IsZero() && !at.After(d.ArrivesAt) {
+	if at := t.When(); d.DaysLeft > 0 && !at.IsZero() && !at.After(d.ArrivesAt) {
 		return d, false
-	}
-	// A report that names no hour, about a weapon already in the air, is the
-	// one the launch should have replaced and did not (a lapsed watcher, a lost
-	// packet). Builders hold one weapon at a time until it lands, so it can only
-	// be stale; showing "?" beside a weapon that has launched is the bug of #6.
-	// "About that weapon" is judged by when the report was filed against when
-	// the weapon went: a report heard after the launch is the next weapon's.
-	if at.IsZero() && d.DaysLeft == 0 {
-		if h := w.HeardAt(t); h.IsZero() || d.LaunchAt.IsZero() || h.Before(d.LaunchAt) {
-			return d, false
-		}
 	}
 	return d, true
 }
