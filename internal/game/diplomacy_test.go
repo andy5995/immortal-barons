@@ -411,7 +411,7 @@ func TestBleedAlliesTellsThePartner(t *testing.T) {
 
 	// The committed 30% (300 troopers / 150 tanks) bleeds at a 20% rate:
 	// 60 troopers and 30 tanks lost from Beta.
-	w.bleedAllies(raider, a, 0.20, UnitLoss{Troopers: 400, Tanks: 25})
+	w.bleedAllies(raider, a, 0.20, AttackForce{Troopers: 4000, Jets: 100, Tanks: 250}, UnitLoss{Troopers: 400, Tanks: 25})
 	if b.Troopers != 940 || b.Tanks != 470 {
 		t.Errorf("want Beta 940 troopers / 470 tanks, got %d / %d", b.Troopers, b.Tanks)
 	}
@@ -419,10 +419,31 @@ func TestBleedAlliesTellsThePartner(t *testing.T) {
 		t.Fatalf("want one event filed on the ally, got %d: %v", len(b.Events), b.Events)
 	}
 	got := b.Events[0].Text
-	for _, want := range []string{"60 troopers", "30 tanks", "Alpha", "Raider", "Raider lost 400 troopers, 0 jets, 25 tanks, 0 bombers."} {
+	for _, want := range []string{"Raider attacked Alpha: you lost 60 Troopers and 30 Tanks in the defense.", "Raider lost 400 Troopers, 0 Jets, and 25 Tanks."} {
 		if !strings.Contains(got, want) {
 			t.Errorf("ally's event %q omits %q", got, want)
 		}
+	}
+}
+
+// A type the partner sent shows its loss even when that loss is 0; a type it
+// sent none of is left out.
+func TestBleedAlliesShowsAZeroForASentType(t *testing.T) {
+	w := NewWorldSeed(DefaultConfig(), 1)
+	a := w.AddHuman("a", "Alpha")
+	b := w.AddHuman("b", "Beta")
+	raider := w.AddHuman("r", "Raider")
+	b.Troopers, b.Tanks = 1000, 0
+	w.ProposeTreaty(a, b, fullDefenseAlliance)
+	w.AcceptTreaty(b, a.Name, fullDefenseAlliance)
+	b.Events = nil
+
+	w.bleedAllies(raider, a, 0, AttackForce{Troopers: 10}, UnitLoss{})
+	if len(b.Events) != 1 {
+		t.Fatalf("want one event, got %d: %v", len(b.Events), b.Events)
+	}
+	if got, want := b.Events[0].Text, "Raider attacked Alpha: you lost 0 Troopers in the defense. Raider lost 0 Troopers."; got != want {
+		t.Errorf("event = %q, want %q", got, want)
 	}
 }
 
@@ -445,21 +466,18 @@ func TestBleedAlliesTruncatesTheDetachment(t *testing.T) {
 	if got := w.AllyDefenders(a); len(got) != 1 || got[0].Troopers != 303 || got[0].Tanks != 3271 {
 		t.Fatalf("want the battle to see 303 troopers / 3271 tanks, got %+v", got)
 	}
-	w.bleedAllies(raider, a, 0.34, UnitLoss{})
+	w.bleedAllies(raider, a, 0.34, AttackForce{}, UnitLoss{})
 	if b.Troopers != 1009-102 || b.Tanks != 10903-1111 {
 		t.Errorf("want Beta to lose 102 troopers / 1111 tanks, lost %d / %d", 1009-b.Troopers, 10903-b.Tanks)
 	}
-	if len(b.Events) != 1 || !strings.Contains(b.Events[0].Text, "102 troopers") || !strings.Contains(b.Events[0].Text, "1111 tanks") {
+	if len(b.Events) != 1 || !strings.Contains(b.Events[0].Text, "102 Troopers") || !strings.Contains(b.Events[0].Text, "1,111 Tanks") {
 		t.Errorf("the notice must read what was taken: %v", b.Events)
 	}
 }
 
-// A partner with nothing to send is not sent a line of zeroes.
-// A partner that sent nothing is still told, with a line reading zero and zero.
-// BRE has no suppression anywhere on that path: no branch between the loop
-// guard and the deduction, and no zero test inside the recap filer. Skipping
-// the line would be a deliberate divergence, so this pins the faithful
-// behavior against a future "fix".
+// A partner that sent nothing is still told about the battle, but not with a
+// line of zeros: BRE prints "0 troopers and 0 tanks" here, and IB says it sent
+// no forces instead (a deliberate divergence, see bleedAllies).
 func TestBleedAlliesTellsAPartnerThatLostNothing(t *testing.T) {
 	w := NewWorldSeed(DefaultConfig(), 1)
 	a := w.AddHuman("a", "Alpha")
@@ -470,15 +488,13 @@ func TestBleedAlliesTellsAPartnerThatLostNothing(t *testing.T) {
 	w.AcceptTreaty(b, a.Name, fullDefenseAlliance)
 	b.Events = nil
 
-	w.bleedAllies(raider, a, 0.20, UnitLoss{})
+	w.bleedAllies(raider, a, 0.20, AttackForce{}, UnitLoss{})
 	if len(b.Events) != 1 {
 		t.Fatalf("want one event even with nothing lost, got %d: %v", len(b.Events), b.Events)
 	}
 	got := b.Events[0].Text
-	for _, want := range []string{"0 troopers", "0 tanks", "Alpha", "Raider"} {
-		if !strings.Contains(got, want) {
-			t.Errorf("event %q omits %q", got, want)
-		}
+	if want := "Raider attacked Alpha. You sent no forces to the defense."; !strings.Contains(got, want) {
+		t.Errorf("event %q omits %q", got, want)
 	}
 }
 
@@ -496,11 +512,11 @@ func TestTechnologyAgreementPartnerIsToldAboutTheBattle(t *testing.T) {
 	w.AcceptTreaty(tech, a.Name, technologyAgreement)
 	tech.Events = nil
 
-	w.bleedAllies(raider, a, 0.20, UnitLoss{})
+	w.bleedAllies(raider, a, 0.20, AttackForce{}, UnitLoss{})
 	if len(tech.Events) != 1 {
 		t.Fatalf("a Technology Agreement partner is told, got %d events: %v", len(tech.Events), tech.Events)
 	}
-	if got := tech.Events[0].Text; !strings.Contains(got, "0 troopers") || !strings.Contains(got, "0 tanks") {
+	if got := tech.Events[0].Text; !strings.Contains(got, "You sent no forces to the defense.") {
 		t.Errorf("it sends nothing, so it loses nothing: %q", got)
 	}
 	if tech.Troopers != 1000 || tech.Tanks != 500 {
@@ -520,7 +536,7 @@ func TestUnalliedRealmsAreNotToldAboutTheBattle(t *testing.T) {
 	w.setRelation(a.Name, foe.Name, RelationEnemy)
 	none.Events, foe.Events = nil, nil
 
-	w.bleedAllies(raider, a, 0.20, UnitLoss{})
+	w.bleedAllies(raider, a, 0.20, AttackForce{}, UnitLoss{})
 	if len(none.Events) != 0 || len(foe.Events) != 0 {
 		t.Errorf("only relations above 5 are told, got neutral=%v foe=%v", none.Events, foe.Events)
 	}

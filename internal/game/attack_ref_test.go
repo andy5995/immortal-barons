@@ -61,8 +61,9 @@ func refAttack(w *World, a, d *Empire, f AttackForce) (report string, captured i
 	// retreat share and the winner pays whatever the strength ratio cost it.
 	attackerWins, aLoss, dLoss := w.battleAttrition(ap, dp, w.Config.AttackDamage.AttackRetreatPct())
 	aloss := loseCommitted(a, f, aLoss)
+	dheld := UnitLoss{Troopers: d.Troopers, Jets: d.Jets, Turrets: d.Turrets, Tanks: d.Tanks}
 	dloss := loseForces(d, dLoss)
-	w.bleedAllies(a, d, dLoss, aloss) // the allies' committed 30% bleeds at the defender's rate, and each is told
+	w.bleedAllies(a, d, dLoss, f, aloss) // the allies' committed 30% bleeds at the defender's rate, and each is told
 
 	// A beaten defender's HeadQuarters is knocked back, and can be flattened by
 	// repeated defeats. BINARY-VERIFIED (BRE.OVR 0xFFA2: Random(3)+5 subtracted
@@ -80,8 +81,8 @@ func refAttack(w *World, a, d *Empire, f AttackForce) (report string, captured i
 	// breakdown). The field order mirrors what each side fields: the attacker
 	// commits troopers/jets/tanks/bombers, the defender holds troopers/turrets/
 	// tanks/jets.
-	attackerCas := func(u UnitLoss) string { return attackerCasualties(u).In(a.Language) }
-	defenderCasIn := func(u UnitLoss) string { return defenderCas(u).In(a.Language) }
+	attackerCas := func(u UnitLoss) string { return attackerCasualties(f, u).In(a.Language) }
+	defenderCasIn := func(u UnitLoss) string { return defenderCas(dheld, u).In(a.Language) }
 
 	if attackerWins {
 		// BRE's Normal Attack yields LAND ONLY — "a successful assault brings you
@@ -145,8 +146,8 @@ func refAttack(w *World, a, d *Empire, f AttackForce) (report string, captured i
 		}
 		d.addEvent(sentences(
 			say("{who} attacked you and took {n} regions. You lost {lost}.",
-				"who", a.Name, "n", captured, "lost", defenderCas(dloss)),
-			say("{who} lost {lost}.", "who", a.Name, "lost", attackerCasualties(aloss))))
+				"who", a.Name, "n", captured, "lost", defenderCas(dheld, dloss)),
+			say("{who} lost {lost}.", "who", a.Name, "lost", attackerCasualties(f, aloss))))
 		w.postCombatNews(a, d, true, !d.Alive, captured)
 	} else {
 		// A repelled attack scores nothing for either side. The original's only two
@@ -165,8 +166,8 @@ func refAttack(w *World, a, d *Empire, f AttackForce) (report string, captured i
 		}
 		d.addEvent(sentences(
 			say("{who} attacked you and was repelled. You lost {lost}.",
-				"who", a.Name, "lost", defenderCas(dloss)),
-			say("{who} lost {lost}.", "who", a.Name, "lost", attackerCasualties(aloss))))
+				"who", a.Name, "lost", defenderCas(dheld, dloss)),
+			say("{who} lost {lost}.", "who", a.Name, "lost", attackerCasualties(f, aloss))))
 		w.postCombatNews(a, d, false, false, 0)
 	}
 	return b.String(), captured

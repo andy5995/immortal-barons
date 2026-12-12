@@ -568,14 +568,14 @@ holding that column blank so the names lined up. On the common screen — nothin
 raided you — the whole list read as indented for no reason, which is how it was
 reported (#197).
 
-**IB status (2026-08-09):** matched, with three recorded divergences:
+**IB status (2026-12-12):** matched, with three recorded divergences:
 
 - IB prints the gold figure in full where BRE abbreviates it (`78k Gold`), so a
   full tally can pass 80 columns and is wrapped at display.
 - IB adds an `Agents` field, which BRE's raid has no counterpart for.
-- IB omits the `You lost` line on a win, because a winning raid costs the
-  attacker nothing here — BRE charges one, and setting a rate needs evidence
-  rather than a guess.
+- The `You lost` line leaves out a type the player sent none of, where BRE's
+  tallies print it (`and 0 Tanks`), as the regular attack's casualty lines do.
+  A type sent and spared still shows its `0`, on a win as on a loss.
 
 The headline is one of five
 picked at random (`raidWinLines` / `raidFailLines` in `internal/game/pirates.go`),
@@ -2758,6 +2758,15 @@ a bare `2472438 Tanks` is hard to read, so the casualty lines group every
 figure (`2,472,438 tanks`), in the attacker's report and in the defender's
 event alike (Andy's call, 2026-11-07). The allies line keeps BRE's spelling, so
 a four-digit ally figure still reads `6000` beside a grouped casualty line.
+
+**Deliberate divergence — IB leaves out a type that was not in the battle.**
+BRE prints all four slots (`You lost 0 Troopers, 0 Jets, 2206 Tanks, and 0
+Bombers.`). IB names each type the attacker committed, or the defender held,
+with its loss, `0` included, and leaves the rest out; `nothing` when no type was
+there at all (2026-12-12). This covers the attacker's report, the defender's
+event and the allied partner's notice, which lists the partner's own losses the
+same way; a partner that sent nothing (no troops of either kind, or a Technology
+Agreement) reads `You sent no forces to the defense.` where BRE prints zeros.
 
 **Deliberate divergence — the defender-jets figure in a LOSING report.** BRE's
 `You destroyed … and N Jets` slot shows only the bombers-vs-jets air tally, and

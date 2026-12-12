@@ -30,7 +30,7 @@ func TestAttackRecordsVictimEvent(t *testing.T) {
 	// And it names what was lost by unit type, as the original's report does,
 	// rather than one total ("lost N units").
 	ev := d.Events[len(d.Events)-1].Text
-	for _, want := range []string{" troopers", " turrets", " tanks", " jets"} {
+	for _, want := range []string{" Troopers", " Turrets"} {
 		if !strings.Contains(ev, want) {
 			t.Errorf("the victim's event does not itemise %q: %q", want, ev)
 		}
@@ -39,7 +39,7 @@ func TestAttackRecordsVictimEvent(t *testing.T) {
 		t.Errorf("the victim's event still totals the losses: %q", ev)
 	}
 	// And what the attacker lost, which BRE never tells a defender.
-	if !strings.Contains(ev, a.Name+" lost ") || !strings.Contains(ev, " bombers") {
+	if !strings.Contains(ev, a.Name+" lost ") || !strings.Contains(ev, " Troopers.") {
 		t.Errorf("the victim's event does not say what the attacker lost: %q", ev)
 	}
 }
@@ -618,14 +618,21 @@ func TestAllyLineGroupsPastFourDigits(t *testing.T) {
 
 // Battle losses run into the millions, so both casualty lists group their
 // figures. BRE prints them bare; this is a deliberate divergence, recorded in
-// docs/dev/bre-screens.md beside the allies-line note.
+// docs/dev/bre-screens.md beside the allies-line note. A type that was not in
+// the battle is left out; one that was shows its loss, 0 included.
 func TestCasualtyListsGroupFigures(t *testing.T) {
 	u := UnitLoss{Troopers: 614200, Jets: 210866, Turrets: 807547, Tanks: 2472438, Bombers: 337940}
-	if got, want := defenderCas(u).English(), "614,200 troopers, 807,547 turrets, 2,472,438 tanks, 210,866 jets"; got != want {
+	if got, want := defenderCas(u, u).English(), "614,200 Troopers, 807,547 Turrets, 2,472,438 Tanks, and 210,866 Jets"; got != want {
 		t.Errorf("defender casualties = %q, want %q", got, want)
 	}
-	if got, want := attackerCasualties(u).English(), "614,200 troopers, 210,866 jets, 2,472,438 tanks, 337,940 bombers"; got != want {
+	if got, want := attackerCasualties(AttackForce{Troopers: 1, Jets: 1, Tanks: 1, Bombers: 1}, u).English(), "614,200 Troopers, 210,866 Jets, 2,472,438 Tanks, and 337,940 Bombers"; got != want {
 		t.Errorf("attacker casualties = %q, want %q", got, want)
+	}
+	if got, want := attackerCasualties(AttackForce{Troopers: 20503, Jets: 100000, Bombers: 50}, UnitLoss{Troopers: 1230, Jets: 3000}).English(), "1,230 Troopers, 3,000 Jets, and 0 Bombers"; got != want {
+		t.Errorf("attacker casualties with unsent types = %q, want %q", got, want)
+	}
+	if got, want := defenderCas(UnitLoss{}, UnitLoss{}).English(), "nothing"; got != want {
+		t.Errorf("no casualties = %q, want %q", got, want)
 	}
 }
 

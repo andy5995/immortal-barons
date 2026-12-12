@@ -168,8 +168,9 @@ func (w *World) Attack(a, d *Empire, f AttackForce) (report string, captured int
 	// What a mod's unit capture may take: the attacker's survivors and each
 	// ally's surviving detachment, read before the allies bleed.
 	bf := battleForces{sent: survivingForce(f, aloss), allies: w.allyDetachments(d, dLoss)}
+	dheld := UnitLoss{Troopers: d.Troopers, Jets: d.Jets, Turrets: d.Turrets, Tanks: d.Tanks}
 	dloss := loseForces(d, dLoss)
-	w.bleedAllies(a, d, dLoss, aloss) // the allies' committed 30% bleeds at the defender's rate, and each is told
+	w.bleedAllies(a, d, dLoss, f, aloss) // the allies' committed 30% bleeds at the defender's rate, and each is told
 
 	// A beaten defender's HeadQuarters is knocked back, and can be flattened by
 	// repeated defeats. BINARY-VERIFIED (BRE.OVR 0xFFA2: Random(3)+5 subtracted
@@ -187,8 +188,8 @@ func (w *World) Attack(a, d *Empire, f AttackForce) (report string, captured int
 	// breakdown). The field order mirrors what each side fields: the attacker
 	// commits troopers/jets/tanks/bombers, the defender holds troopers/turrets/
 	// tanks/jets.
-	attackerCas := func(u UnitLoss) string { return attackerCasualties(u).In(a.Language) }
-	defenderCasIn := func(u UnitLoss) string { return defenderCas(u).In(a.Language) }
+	attackerCas := func(u UnitLoss) string { return attackerCasualties(f, u).In(a.Language) }
+	defenderCasIn := func(u UnitLoss) string { return defenderCas(dheld, u).In(a.Language) }
 
 	if attackerWins {
 		// BRE's Normal Attack yields LAND ONLY — "a successful assault brings you
@@ -263,8 +264,8 @@ func (w *World) Attack(a, d *Empire, f AttackForce) (report string, captured int
 		}
 		d.addEvent(sentences(
 			say("{who} attacked you and took {n} regions. You lost {lost}.",
-				"who", a.Name, "n", captured, "lost", defenderCas(dloss)),
-			say("{who} lost {lost}.", "who", a.Name, "lost", attackerCasualties(aloss)),
+				"who", a.Name, "n", captured, "lost", defenderCas(dheld, dloss)),
+			say("{who} lost {lost}.", "who", a.Name, "lost", attackerCasualties(f, aloss)),
 			wonEvent))
 		w.postCombatNews(a, d, true, !d.Alive, captured)
 	} else {
@@ -289,8 +290,8 @@ func (w *World) Attack(a, d *Empire, f AttackForce) (report string, captured int
 		}
 		d.addEvent(sentences(
 			say("{who} attacked you and was repelled. You lost {lost}.",
-				"who", a.Name, "lost", defenderCas(dloss)),
-			say("{who} lost {lost}.", "who", a.Name, "lost", attackerCasualties(aloss)),
+				"who", a.Name, "lost", defenderCas(dheld, dloss)),
+			say("{who} lost {lost}.", "who", a.Name, "lost", attackerCasualties(f, aloss)),
 			lostEvent))
 		w.postCombatNews(a, d, false, false, 0)
 	}
@@ -301,17 +302,50 @@ func (w *World) Attack(a, d *Empire, f AttackForce) (report string, captured int
 // and the defender's own event both read it, each in its reader's language. A
 // total on its own ("lost N units") is what the defender's event used to get,
 // and it is not what a player wants to know after a battle.
-func defenderCas(u UnitLoss) Msg {
-	return say("{troopers} troopers, {turrets} turrets, {tanks} tanks, {jets} jets",
-		"troopers", comma(u.Troopers), "turrets", comma(u.Turrets), "tanks", comma(u.Tanks), "jets", comma(u.Jets))
+func defenderCas(held, u UnitLoss) Msg {
+	return casualtyList([]fieldedLoss{
+		{Trooper, held.Troopers, u.Troopers}, {Turret, held.Turrets, u.Turrets},
+		{Tank, held.Tanks, u.Tanks}, {Jet, held.Jets, u.Jets},
+	})
 }
 
 // attackerCasualties is defenderCas for the side that attacked: what it
 // commits, in the order it commits them. DELIBERATE DIVERGENCE where a
 // defender or its allies read it: BRE tells them only their own losses.
-func attackerCasualties(u UnitLoss) Msg {
-	return say("{troopers} troopers, {jets} jets, {tanks} tanks, {bombers} bombers",
-		"troopers", comma(u.Troopers), "jets", comma(u.Jets), "tanks", comma(u.Tanks), "bombers", comma(u.Bombers))
+func attackerCasualties(f AttackForce, u UnitLoss) Msg {
+	return casualtyList([]fieldedLoss{
+		{Trooper, f.Troopers, u.Troopers}, {Jet, f.Jets, u.Jets},
+		{Tank, f.Tanks, u.Tanks}, {Bomber, f.Bombers, u.Bombers},
+	})
+}
+
+// fieldedLoss is one unit type's line in a casualty list: how many went into
+// the battle and how many of those were lost.
+type fieldedLoss struct {
+	unit          *Good
+	fielded, lost int
+}
+
+// casualtyList names each type that went into the battle with its loss, 0
+// included; a type that was not there is left out, where BRE prints "0 Bombers"
+// for it. "nothing" when no type was there at all.
+func casualtyList(rows []fieldedLoss) Msg {
+	if l := fieldedList(rows, comma[int]); len(l) > 0 {
+		return say("{units}", "units", l)
+	}
+	return say("nothing")
+}
+
+// fieldedList is casualtyList's list, each loss written by count; empty when
+// no type was fielded.
+func fieldedList(rows []fieldedLoss, count func(int) Arg) []Msg {
+	var l []Msg
+	for _, r := range rows {
+		if r.fielded > 0 {
+			l = append(l, counted(r.unit, count(r.lost)))
+		}
+	}
+	return l
 }
 
 // absorbMilitary transfers a conquered empire's surviving military to the

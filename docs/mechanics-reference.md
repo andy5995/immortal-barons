@@ -6615,7 +6615,11 @@ and each carries a gameplay effect (#11 wired the last two):
   instructions between guard and deduction contain no branch of any kind, and the
   recap filer itself (`04ef:002f`) is 25 instructions with no conditional jump —
   there is no zero-total test and no dedup, so a partner that sent nothing is
-  told so. IB matches both behaviors (`battleNotified`).
+  told so. IB matches who is told and files the notice unconditionally
+  (`battleNotified`), but words it as its other casualty lists: a type the
+  partner sent shows its loss, 0 included, one it sent none of is left out, and a
+  partner that sent nothing reads "You sent no forces to the defense." in place
+  of BRE's zeros (deliberate divergence, 2026-12-12).
 
   **A Declaration Of War does NOT qualify**, and the reasoning that first said so
   was incomplete rather than wrong (#242). It rested on `break_diplomatic_treaty`

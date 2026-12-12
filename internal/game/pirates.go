@@ -449,13 +449,9 @@ var raidFailLines = []string{
 }
 
 // raidWin renders a winning raid under an already-chosen headline (the caller
-// owns the RNG). The losses line appears only when the raid actually cost
-// something; see the note at the call site.
-func raidWin(headline Msg, loot []Msg, troopers, jets, tanks int) Msg {
-	var lost Msg
-	if troopers > 0 || jets > 0 || tanks > 0 {
-		lost = say("You lost {l}.", "l", raidLosses(troopers, jets, tanks))
-	}
+// owns the RNG). The losses line is BRE's, printed on a win too; see the note at
+// the call site.
+func raidWin(headline Msg, loot []Msg, losses []fieldedLoss) Msg {
 	// No capture shows a win against a faction holding nothing, so what BRE
 	// prints then is not known; IB leaves the tally out rather than print an
 	// empty "You took .".
@@ -463,12 +459,24 @@ func raidWin(headline Msg, loot []Msg, troopers, jets, tanks int) Msg {
 	if len(loot) > 0 {
 		took = say("You took {l}.", "l", loot)
 	}
-	return lines(headline, took, lost)
+	return lines(headline, took, raidLostLine(losses))
 }
 
-// raidLosses is the "You lost" tally — the three types a raid may commit.
-func raidLosses(troopers, jets, tanks int) []Msg {
-	return []Msg{counted(Trooper, short(troopers)), counted(Jet, short(jets)), counted(Tank, short(tanks))}
+// raidLosses pairs what a raid committed of each type with what it lost.
+func raidLosses(troopers, jets, tanks, tLost, jLost, kLost int) []fieldedLoss {
+	return []fieldedLoss{{Trooper, troopers, tLost}, {Jet, jets, jLost}, {Tank, tanks, kLost}}
+}
+
+// raidLostLine is the "You lost" tally. A type sent shows its loss, 0 included;
+// one the player sent none of is left out, where BRE prints it ("and 0 Tanks").
+// Empty when nothing was sent, which the menu refuses but a clamp to a
+// concurrently emptied realm can still reach.
+func raidLostLine(losses []fieldedLoss) Msg {
+	l := fieldedList(losses, short[int])
+	if len(l) == 0 {
+		return Msg{}
+	}
+	return say("You lost {l}.", "l", l)
 }
 
 // RaidFaction resolves a player's attack on a pirate faction. The attacker
@@ -509,6 +517,7 @@ func (w *World) RaidFaction(a *Empire, faction, troopers, jets, tanks int) (repo
 	a.Troopers -= tLost
 	a.Jets -= jLost
 	a.Tanks -= kLost
+	losses := raidLosses(troopers, jets, tanks, tLost, jLost, kLost)
 	p.LootTroopers -= battleLoss(p.LootTroopers, defenderLoss())
 	p.LootJets -= battleLoss(p.LootJets, defenderLoss())
 	p.LootTanks -= battleLoss(p.LootTanks, defenderLoss())
@@ -557,12 +566,12 @@ func (w *World) RaidFaction(a *Empire, faction, troopers, jets, tanks int) (repo
 		// The third line is the attacker's own casualties, which BRE prints on a
 		// win too — a winning raid is not free there (#119).
 		headline := say(raidWinLines[w.rng.Intn(len(raidWinLines))], "who", p.Name)
-		return raidWin(headline, raidLoot(gotG, gotLand, gotT, gotJ, gotU, gotK, gotA), tLost, jLost, kLost), capturedLand
+		return raidWin(headline, raidLoot(gotG, gotLand, gotT, gotJ, gotU, gotK, gotA), losses), capturedLand
 	}
 
 	// A failed raid costs no Score: launch_pirate_raid has ONE Score site and it
 	// is the award. The penalty here was IB's own.
 	w.postPirateNews(a, p.Name, false)
 	return lines(say(raidFailLines[w.rng.Intn(len(raidFailLines))], "who", p.Name),
-		say("You lost {l}.", "l", raidLosses(tLost, jLost, kLost))), 0
+		raidLostLine(losses)), 0
 }

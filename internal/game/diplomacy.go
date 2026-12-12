@@ -374,33 +374,39 @@ func (w *World) allyDefenseBoost(d *Empire) int {
 // a choice. Its loop guard is `cmp word [es:di-0xebf],0x5 / jg` (BRE.OVR
 // 0x10545) — every relation ABOVE 5 — while the detachment share is written
 // only at `cmp ax,0x7 / jnz` (0xf541), equality with Full Defense Alliance. A
-// Technology Agreement partner therefore receives a battle notice reading zero
-// and zero, having contributed nothing and lost nothing. Relation 8 looks like
-// it should qualify too, but is never stored: break_diplomatic_treaty writes
-// `xor ax,ax` to both relation rows (0x1a8f0, 0x1a912), so a Declaration Of War
-// leaves 0 behind and the value exists only as a display string.
+// Technology Agreement partner therefore receives a battle notice, having
+// contributed nothing and lost nothing (BRE's reads zero and zero). Relation 8
+// looks like it should qualify too, but is never stored: break_diplomatic_treaty
+// writes `xor ax,ax` to both relation rows (0x1a8f0, 0x1a912), so a Declaration
+// Of War leaves 0 behind and the value exists only as a display string.
 //
-// NOTHING SUPPRESSES A ZERO LINE. The 236 instructions between the guard and
-// the deduction contain no branch of any kind, and the recap filer itself
+// NOTHING SUPPRESSES A ZERO LINE in BRE. The 236 instructions between the guard
+// and the deduction contain no branch of any kind, and the recap filer itself
 // (04ef:002f) is 25 instructions with no conditional jump — no zero-total test,
 // no dedup. A partner that sent nothing is told so.
 //
-// The zero lines are faithful, not a defect: if play shows them to be noise,
-// suppressing them is a deliberate divergence to be recorded as one, not a bug
-// fix to be quietly applied.
-func (w *World) bleedAllies(a, d *Empire, frac float64, aloss UnitLoss) {
+// IB still files the notice unconditionally, but words the losses as every
+// casualty list does (DELIBERATE DIVERGENCE, 2026-12-12): a type the partner
+// sent shows its loss, 0 included, a type it sent none of is left out, and a
+// partner that sent nothing is told it sent no forces rather than "0 troopers
+// and 0 tanks".
+func (w *World) bleedAllies(a, d *Empire, frac float64, f AttackForce, aloss UnitLoss) {
 	for _, ally := range w.battleNotified(d) {
-		var troopers, tanks int
+		var sentT, sentK, troopers, tanks int
 		if w.HasTreaty(d, ally, fullDefenseAlliance) {
+			sentT, sentK = allySent(ally.Troopers), allySent(ally.Tanks)
 			troopers = allyBled(ally.Troopers, frac)
 			tanks = allyBled(ally.Tanks, frac)
 			ally.Troopers -= troopers
 			ally.Tanks -= tanks
 		}
-		ally.addEvent(sentences(
-			say("{a} attacked {d}: you lost {troopers} troopers and {tanks} tanks in the defense.",
-				"a", a.Name, "d", d.Name, "troopers", troopers, "tanks", tanks),
-			say("{who} lost {lost}.", "who", a.Name, "lost", attackerCasualties(aloss))))
+		defense := say("{a} attacked {d}. You sent no forces to the defense.", "a", a.Name, "d", d.Name)
+		if sentT+sentK > 0 {
+			defense = say("{a} attacked {d}: you lost {lost} in the defense.", "a", a.Name, "d", d.Name,
+				"lost", casualtyList([]fieldedLoss{{Trooper, sentT, troopers}, {Tank, sentK, tanks}}))
+		}
+		ally.addEvent(sentences(defense,
+			say("{who} lost {lost}.", "who", a.Name, "lost", attackerCasualties(f, aloss))))
 	}
 }
 

@@ -463,7 +463,7 @@ func TestPirateTakeCappedAtMax(t *testing.T) {
 // with capitalised units and "and" before the last, and short lines that never
 // need wrapping. Wording is verbatim from BRE.OVR.
 func TestRaidReportMatchesBREsShape(t *testing.T) {
-	got := raidWin(say(raidWinLines[0], "who", "Dunkleoids"), raidLoot(4999, 6, 104, 62, 116, 19, 4), 0, 0, 0).English()
+	got := raidWin(say(raidWinLines[0], "who", "Dunkleoids"), raidLoot(4999, 6, 104, 62, 116, 19, 4), nil).English()
 	want := "Your efforts against Dunkleoids have brought you success!\n" +
 		"You took 4999 Gold, 6 Regions, 4 Agents, 104 Troopers, 62 Jets, 116 Turrets, and 19 Tanks."
 	if got != want {
@@ -699,8 +699,30 @@ func TestRaidLootOmitsZeroFields(t *testing.T) {
 	if got, want := list(raidLoot(0, 13, 75, 709, 0, 20_000, 0)), "13 Regions, 75 Troopers, 709 Jets, and 20k Tanks"; got != want {
 		t.Errorf("tally = %q, want %q", got, want)
 	}
-	got := raidWin(say(raidWinLines[0], "who", "Dunkleoids"), raidLoot(0, 0, 0, 0, 0, 0, 0), 0, 0, 0).English()
+	got := raidWin(say(raidWinLines[0], "who", "Dunkleoids"), raidLoot(0, 0, 0, 0, 0, 0, 0), nil).English()
 	if want := "Your efforts against Dunkleoids have brought you success!"; got != want {
 		t.Errorf("empty win = %q, want %q", got, want)
+	}
+}
+
+// A type the player sent none of is left out of the losses line; one sent and
+// spared still shows its 0, on a win as on a loss.
+func TestRaidLostLineOmitsUnsentTypes(t *testing.T) {
+	for _, c := range []struct {
+		sent, lost [3]int
+		want       string
+	}{
+		{[3]int{20503, 100000, 0}, [3]int{1230, 3000, 0}, "You lost 1230 Troopers and 3000 Jets."},
+		{[3]int{0, 500, 10}, [3]int{0, 0, 2}, "You lost 0 Jets and 2 Tanks."},
+		{[3]int{}, [3]int{}, ""},
+	} {
+		losses := raidLosses(c.sent[0], c.sent[1], c.sent[2], c.lost[0], c.lost[1], c.lost[2])
+		if got := raidLostLine(losses).English(); got != c.want {
+			t.Errorf("sent %v lost %v: got %q, want %q", c.sent, c.lost, got, c.want)
+		}
+	}
+	got := raidWin(say(raidWinLines[0], "who", "Ammonians"), nil, raidLosses(0, 500, 0, 0, 0, 0)).English()
+	if want := "Your efforts against Ammonians have brought you success!\nYou lost 0 Jets."; got != want {
+		t.Errorf("spared win = %q, want %q", got, want)
 	}
 }
