@@ -483,14 +483,15 @@ gooie_scenario() {
 # launching realm is on, the strike record expect_returned looks for, and the
 # text its one report must carry (check_mangled). A terror report names the
 # target's board whatever became of the agents (terrorOpReport,
-# ibbs_terror.go), so the spy's marker is the board.
+# ibbs_terror.go), "on" it when the spy got in and "of" it when caught, so the
+# spy's marker is the bare board name.
 RIG_OPS=(
 	"0|alice|Carthage|Charlie BBS|attack|Normal Attack Results|Alethia's strike on Carthage (node 1 -> 3)"
 	"1|bob|Carthage|Charlie BBS|attack|Normal Attack Results|Brigantia's strike on Carthage (node 2 -> 3, relayed)"
 	"2|carol|Alethia|Alpha BBS|attack|Normal Attack Results|Carthage's strike on Alethia (node 3 -> 1)"
 	"0|dave|Brigantia|Bravo BBS|attack|Group Attack Results|Dacia's group strike on Brigantia (node 1 -> 2)"
 	"0|alice|Brigantia|Bravo BBS|attack|Group Attack Results|Alethia's part in that group strike"
-	"2|carol|Brigantia|Bravo BBS|terror|on Bravo BBS|Carthage's spy on Brigantia (node 3 -> 2, relayed)"
+	"2|carol|Brigantia|Bravo BBS|terror|Bravo BBS|Carthage's spy on Brigantia (node 3 -> 2, relayed)"
 )
 
 check_binkd() {
