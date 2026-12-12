@@ -1,38 +1,40 @@
 Immortal Barons ChangeLog
 
-(in-progress:)
+2026-12-12 (v0.3.0)
   * BREAKING: packet protocol 8
   * Updating from v0.1.0 or later needs no game reset
-  * A pirate raid that commits no units is called off
-  * Incoming Attacks names where each report came from and how old it is,
-    and clears a stale ? row after five days unwatched
-  * Shorter wording for caught agents, misfired missiles, driven-off bombing
-    runs and planet news (#409)
-  * Covert op results are combined per target, with caught agents on a line of
-    their own (#409)
-  * The four interplanetary bombing ops can send several runs at once
   * Initial mod support; see docs/mods.md
+  * The World Report can be read in the game, from (7) on the opening menu
+  * The four interplanetary bombing ops can send several runs at once
   * An interplanetary attack's jets need carriers, which go with them
   * An interplanetary attack counts the attacker's morale and HeadQuarters
-  * A pirate raid that takes nothing grants its faction no land and gives no
-    chance of another raid that turn
-  * The World Report can be read in the game, from (7) on the opening menu
-  * Replying to local mail asks whether it goes to everyone the message went
-    to, the author only, or chosen realms
   * InterPlanetary "Attacks Away" lists the group and individual attacks
     still in flight, with how long each has been gone
+  * Incoming Attacks names where each report came from and how old it is,
+    and clears a stale ? row after five days unwatched
   * Every realm on a board reads the losses and regions taken in an individual
     interplanetary attack, on both the attacking and the defending planet
+  * Covert op results are combined per target, with caught agents on a line of
+    their own (#409)
+  * Shorter wording for caught agents, misfired missiles, driven-off bombing
+    runs and planet news (#409)
   * The System menu's Terrorist Ops lists the interplanetary terror ops the
     rest of the planet sent or suffered
   * The Event Log and Terrorist Ops items show how many entries are waiting
+  * Replying to local mail asks whether it goes to everyone the message went
+    to, the author only, or chosen realms
+  * See Scores and the Player List mark the caller's own realm with + in a
+    league once it has played today
   * The InterBBS Scores rankings name the planets that have no realms
   * New preference Show Waste Decon Prompt (on); turned off, waste no longer
     stops Auto-Pay Maintenance
+  * A pirate raid that commits no units is called off
+  * A pirate raid that takes nothing grants its faction no land and gives no
+    chance of another raid that turn
   * Line breaks around prompts, Paused bars and the lottery match the original
-  * The BBS Coordinator can no longer call off an attack party
   * Play is refused before a scheduled Game Start Date
   * A realm never played is removed only once the game is over three days old
+  * The BBS Coordinator can no longer call off an attack party
   * A lost strike result, trade fill or trade receipt is sent again, up to
     twice
   * Fixed several ways an inter-BBS packet could be lost with nothing logged
@@ -50,8 +52,6 @@ Immortal Barons ChangeLog
     over
   * An inbound packet, bundle or stored message over its size limit is set
     aside without being read into memory
-  * See Scores and the Player List mark the caller's own realm with + in a
-    league once it has played today
 
 2026-11-11 (v0.2.9)
   * Updating from v0.1.0 or later needs no game reset
