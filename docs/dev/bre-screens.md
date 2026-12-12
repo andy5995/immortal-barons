@@ -575,7 +575,8 @@ reported (#197).
 - IB adds an `Agents` field, which BRE's raid has no counterpart for.
 - The `You lost` line leaves out a type the player sent none of, where BRE's
   tallies print it (`and 0 Tanks`), as the regular attack's casualty lines do.
-  A type sent and spared still shows its `0`, on a win as on a loss.
+  A type sent and spared still shows its `0`, on a win as on a loss. A raid
+  committing nothing is called off before it starts, as a regular attack is.
 
 The headline is one of five
 picked at random (`raidWinLines` / `raidFailLines` in `internal/game/pirates.go`),

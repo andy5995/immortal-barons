@@ -88,7 +88,7 @@ func TestPirateRaidVanishedRaiderConflict(t *testing.T) {
 	})
 
 	fb := &hookSession{
-		fakeSession: fakeSession{keys: []rune("1\r\r\r")}, // faction 1, then troopers/jets/tanks (defaults)
+		fakeSession: fakeSession{keys: []rune("1100\r\r\r")}, // faction 1 (one key), 100 troopers, default jets/tanks
 		marker:      "Commit how many Troopers",
 		hook: func() {
 			commitOnFile(t, cfg, func(w *game.World) { w.RemoveEmpire(w.FindByOwner("alice")) })

@@ -647,6 +647,10 @@ func attackPirates(s session.Session, w *ctx) Result {
 	troopers := promptSuggestedTight(s, "Commit how many Troopers?", 0, p.Troopers)
 	jets := promptSuggestedTight(s, "Commit how many Jets?", 0, p.Jets)
 	tanks := promptSuggestedTight(s, "Commit how many Tanks?", 0, p.Tanks)
+	if (game.AttackForce{Troopers: troopers, Jets: jets, Tanks: tanks}).Empty() {
+		ok(s, "You committed no forces; the attack is called off.")
+		return Stay
+	}
 
 	// RaidFaction bounds-checks the faction index itself, so a faction that
 	// vanished between the snapshot above and here just reports "no such

@@ -496,6 +496,24 @@ func TestAttackGatedByProtection(t *testing.T) {
 	}
 }
 
+// A raid committing no units is called off, as a regular attack is, and does
+// not spend the turn's attack.
+func TestPirateRaidWithNoForcesIsCalledOff(t *testing.T) {
+	w := newWorld()
+	p := w.Player()
+	p.Protection = 0
+	f := &fakeSession{keys: []rune("1\r\r\r ")} // faction 1 (one key), the 0 defaults, a key for the pause
+	if r := attackPirates(f, w); r != Stay {
+		t.Errorf("want Stay, got %v", r)
+	}
+	if !strings.Contains(f.out.String(), "You committed no forces; the attack is called off.") {
+		t.Errorf("raid with no forces was not called off; output:\n%s", f.out.String())
+	}
+	if p := w.Player(); p.TurnProgress.AttackDone || p.LocalAttacksToday != 0 {
+		t.Errorf("a called-off raid spent the attack: done=%v today=%d", p.TurnProgress.AttackDone, p.LocalAttacksToday)
+	}
+}
+
 // TestRegularAttackAdvancesTurn: a completed War-menu attack returns Back so the
 // turn pipeline moves forward (one attack per turn).
 func TestRegularAttackAdvancesTurn(t *testing.T) {
