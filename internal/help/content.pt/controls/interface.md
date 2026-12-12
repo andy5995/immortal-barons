@@ -17,9 +17,9 @@ próxima etapa do turno, e o turno não volta àquela etapa. Num menu lateral
 (como o Banco ou o Menu do Sistema), Sair leva você de volta para onde
 estava.
 
-O Menu do Sistema abre com a tecla `*` a partir do menu de Gastos. Ele
-guarda opções extras como Preferências, Definir o Imposto e Mostrar as
-Instruções.
+The System Menu opens with the `*` key from the Spending menu. It holds
+extra options like Preferences, Set Tax Rate, and Show Instructions. A mod
+in play may add its own yes/no choices to Preferences, after the usual ones.
 
 Pressionar Enter sem nenhuma outra tecla também escolhe Sair. O prompt
 mostra "Sair" para você ver o que o Enter vai fazer. No menu de Gastos, isso
@@ -67,6 +67,11 @@ mesma letra em todas as telas — a coluna `Id` em Ver o Placar é essa letra
 também, e é por isso que aquelas linhas não estão em ordem alfabética. As
 letras de todos para quem a mensagem foi aparecem no topo dela quando é
 lida.
+
+Replying to a message from a realm on this planet asks who the reply goes
+to: `P` sends it to everyone the message went to, `A` to its author only,
+and `S` lets you choose with the same prompt as Send Message. The author
+always gets it.
 
 Uma letra fica livre quando o reino que a tinha é varrido do mapa, e um
 barão mais novo pode recebê-la. Então uma letra nomeia quem a tem hoje, não

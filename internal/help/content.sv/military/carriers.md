@@ -10,9 +10,10 @@ title: Hangarfartyg
 Hangarfartyg är en stödenhet utan egen anfalls- eller försvarsstyrka.  De
 gör två saker.
 
-Först flyttar de dina jetplan till en strid: ett hangarfartyg bär upp till
-100 jetplan.  Utan tillräckligt många hangarfartyg kan dina jetplan inte nå
-fienden.
+First, they move your jets to a battle: one carrier carries up to 100 jets.
+Without enough carriers, your jets cannot reach the enemy. On an attack on
+another planet the carriers go with the jets, and come back with the
+survivors.
 
 Sedan fraktar de varor för handel mellan riken.
 

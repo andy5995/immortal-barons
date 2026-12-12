@@ -56,13 +56,14 @@ shows beside the item how many there are. Read those columns before you
 commit: they are how you tell a party worth reinforcing from one that will
 not survive the trip.
 
-Zodra een strijdmacht vertrekt, is zij uit uw handen en uit uw leger tot het
-BBS van de andere planeet de slag afhandelt en het antwoord
-terugreist. Wanneer dat gebeurt, krijgt u een persoonlijk verslag: wat u
-stuurde, wat er thuiskwam, wat het vernietigde, en of het het doelwit
-überhaupt gevonden heeft. Van een strijdmacht die geen zodanig rijk vond, of
-het nog onder de bescherming voor nieuwe rijken aantrof, wordt dat gemeld in
-plaats van dat het als nederlaag telt.
+Once a force leaves, it is out of your hands and out of your army until the
+other planet's board resolves it and the answer travels back. When it does,
+you get a private report: what you sent, what came home, what it destroyed,
+and whether it found the target at all. Until then, Attacks Away on the
+InterPlanetary menu lists every attack your planet has in flight, group and
+individual, with how long each has been gone. A force that found no such
+realm, or found it still under New Realm Protection, is told so rather than
+counted as a defeat.
 
 Regio's die u in het buitenland verovert hebben geen type tot u ze er een
 geeft, dus ze wachten op u, en de regiokiezer verschijnt aan het begin van

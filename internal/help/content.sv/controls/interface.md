@@ -16,8 +16,9 @@ Varje meny lämnas med tangenten `0`, märkt "Avsluta". I en dragmeny
 nästa steg i draget, och draget går inte tillbaka till det steget. I en
 sidomeny (som Banken eller Systemmenyn) tar Avsluta dig tillbaka dit du var.
 
-Systemmenyn öppnas med tangenten `*` från Utgifter-menyn. Den innehåller
-extra alternativ som Inställningar, Ange skattesats och Visa instruktioner.
+The System Menu opens with the `*` key from the Spending menu. It holds
+extra options like Preferences, Set Tax Rate, and Show Instructions. A mod
+in play may add its own yes/no choices to Preferences, after the usual ones.
 
 Att trycka Enter utan någon annan tangent väljer också Avsluta. Prompten
 visar "Avsluta" så att du ser vad Enter gör. I Utgifter-menyn sker detta
@@ -65,6 +66,11 @@ och det är samma bokstav på varje skärm - kolumnen `Id` i Visa poäng är
 också den bokstaven, vilket är varför de raderna inte står i
 bokstavsordning. Bokstäverna för alla ett meddelande gick till visas överst
 i det när det läses.
+
+Replying to a message from a realm on this planet asks who the reply goes
+to: `P` sends it to everyone the message went to, `A` to its author only,
+and `S` lets you choose with the same prompt as Send Message. The author
+always gets it.
 
 En bokstav frigörs när riket som har den sveps bort från kartan, och en
 senare baron kan tilldelas den. Så en bokstav namnger den som har den idag,

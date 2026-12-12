@@ -76,11 +76,17 @@ quiser mudar os seus planos.
 
 ## Boletins do Jogo
 
-Seu sysop pode publicar avisos para os jogadores lerem. Escolha **Boletins
-do Jogo** no menu de abertura para ver a lista, e depois escolha um pelo
-número. Num jogo ligado, os avisos da própria liga vêm primeiro, sob
-"Galáctico", e todo planeta da liga vê os mesmos. Quando um aviso é
-publicado ou alterado, ele é citado nas notícias do dia.
+Your sysop can put up notices for players to read. Choose **Game Bulletins**
+from the opening menu to see the list, then pick one by its number. In a
+league game the league's own notices are listed first, under "Galactic", and
+every planet in the league sees the same ones. When a notice is put up or
+changed, it is named in the day's news.
+
+## World Report
+
+In a league game, **World Report** on the opening menu lists the recent
+attacks and WMD strikes from across the league that your board has heard
+about, newest first, with who won.
 
 ## Lendo o resto
 

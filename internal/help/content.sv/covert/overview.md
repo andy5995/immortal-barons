@@ -68,10 +68,11 @@ operation som lyckas rapporteras till målet utan namn bifogat. Det enda
 sättet någon får veta vem som kör operationer mot dem är genom att fånga en
 agent.
 
-Varje operation har sitt eget ämne. Några av ämnena i den här sektionen
-handlar istället om interplanetära specialoperationer, som riktas mot en
-annan planet och behöver bombplan för att leverera sin last; vardera säger
-det.
+Each operation has its own topic. Some of the topics in this section cover
+InterPlanetary Special Operations instead, which are aimed at another planet
+and need Bombers to deliver their payloads; each says so. The four bombing
+operations can send several runs at once. Each run costs its own price and
+its own Bombers, and counts against the day's limit.
 
 Menyn Hemliga operationer visas under ditt drag, före Utgifter- och
 Anfalls-menyerna, när du har minst en agent och "Besök hemliga menyn" är på

@@ -13,8 +13,8 @@ bouwproject dat elke beurt een stukje vordert tot het klaar is.
 Bouw het vroeg. De prijs stijgt elke beurt die u speelt, tot een
 plafond. Hij hangt niet af van de omvang van uw rijk.
 
-Terwijl het gebouwd wordt - en nog meer zodra het af is - verhoogt het wat
-uw tanks bijdragen aan zowel aanval als verdediging. Als u als verdediger
-een slag verliest, gaat een deel van de voortgang verloren. Als een invasie
-van een andere planeet u verslaat, gaat een vijfde ervan verloren. Agenten
-van een andere planeet kunnen het ook saboteren.
+While it is being built — and more so once it is finished — it raises how
+much your tanks add to both attack and defense, on your own planet and
+against other planets. When you lose a battle as the defender, some of its
+progress is lost. When an invasion from another planet beats you, a fifth of
+it is lost. Agents from another planet can also sabotage it.

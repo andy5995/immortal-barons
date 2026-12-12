@@ -27,6 +27,11 @@ aangeboden zodra u verwoest land bezit. Er gelden twee grenzen:
 
 Een deel van de rekening betalen ruimt een deel van het verwoeste land op.
 
+With Auto-Pay Maintenance on, holding waste means you answer every
+maintenance prompt by hand. To avoid that, turn off Show Waste Decon Prompt
+in Preferences: you are then never offered decontamination, maintenance is
+paid without asking, and your waste stays until you turn the prompt back on.
+
 Schoongemaakte regio's hebben geen type totdat u ze er een geeft. U wordt
 gevraagd ze te verdelen over de regiotypes, op dezelfde manier als regio's
 die u hebt veroverd.

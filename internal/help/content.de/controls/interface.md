@@ -17,9 +17,9 @@ nächsten Schritt Ihres Zuges, und der Zug kehrt nicht zu diesem Schritt
 zurück. In einem Nebenmenü (etwa der Bank oder dem Systemmenü) bringt
 Beenden Sie dorthin zurück, wo Sie waren.
 
-Das Systemmenü öffnet sich mit der Taste `*` im Ausgabenmenü. Es enthält
-zusätzliche Optionen wie Einstellungen, Steuersatz festlegen und Anweisungen
-anzeigen.
+The System Menu opens with the `*` key from the Spending menu. It holds
+extra options like Preferences, Set Tax Rate, and Show Instructions. A mod
+in play may add its own yes/no choices to Preferences, after the usual ones.
 
 Die Eingabetaste ohne weitere Taste wählt ebenfalls Beenden. Die
 Eingabezeile zeigt "Beenden", damit Sie sehen, was die Eingabetaste
@@ -72,6 +72,11 @@ gleich wer sonst hinzukommt oder fällt, und es ist auf jedem Bildschirm
 derselbe Buchstabe - die Spalte `Id` in Punkte ansehen ist ebenfalls dieser
 Buchstabe, weshalb jene Zeilen nicht nach Buchstaben geordnet sind. Die
 Buchstaben aller Empfänger einer Nachricht stehen beim Lesen oben in ihr.
+
+Replying to a message from a realm on this planet asks who the reply goes
+to: `P` sends it to everyone the message went to, `A` to its author only,
+and `S` lets you choose with the same prompt as Send Message. The author
+always gets it.
 
 Ein Buchstabe wird frei, wenn das Reich, das ihn hält, von der Karte getilgt
 wird, und ein späterer Baron kann ihn erhalten. Ein Buchstabe nennt also den

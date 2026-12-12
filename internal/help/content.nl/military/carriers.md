@@ -10,9 +10,10 @@ title: Vliegdekschepen
 Vliegdekschepen zijn een steuneenheid zonder eigen aanvals- of
 verdedigingskracht.  Zij doen twee dingen.
 
-Ten eerste brengen zij uw jagers naar een veldslag: één vliegdekschip draagt
-tot 100 jagers.  Zonder genoeg vliegdekschepen kunnen uw jagers de vijand
-niet bereiken.
+First, they move your jets to a battle: one carrier carries up to 100 jets.
+Without enough carriers, your jets cannot reach the enemy. On an attack on
+another planet the carriers go with the jets, and come back with the
+survivors.
 
 Ten tweede vervoeren zij handelsgoederen tussen rijken.
 

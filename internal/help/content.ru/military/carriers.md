@@ -10,9 +10,10 @@ title: Авианосцы
 Авианосцы — вспомогательные части без собственной силы атаки и защиты. У них
 две задачи.
 
-Во-первых, они доставляют ваши самолёты к месту боя: один авианосец берёт до
-100 самолётов. Без достаточного числа авианосцев ваши самолёты до врага не
-долетят.
+First, they move your jets to a battle: one carrier carries up to 100 jets.
+Without enough carriers, your jets cannot reach the enemy. On an attack on
+another planet the carriers go with the jets, and come back with the
+survivors.
 
 Во-вторых, они возят товары для торговли между державами.
 

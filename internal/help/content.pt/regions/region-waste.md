@@ -28,6 +28,11 @@ sempre que você tiver alguma. Valem dois limites:
 
 Pagar parte da conta limpa parte da região devastada.
 
+With Auto-Pay Maintenance on, holding waste means you answer every
+maintenance prompt by hand. To avoid that, turn off Show Waste Decon Prompt
+in Preferences: you are then never offered decontamination, maintenance is
+paid without asking, and your waste stays until you turn the prompt back on.
+
 As regiões limpas não têm tipo até você dar um. Pedem que você as distribua
 entre os tipos de região, do mesmo jeito que distribui as regiões que
 conquistou.

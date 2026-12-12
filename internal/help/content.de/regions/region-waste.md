@@ -28,6 +28,11 @@ sobald Sie welches halten. Es gelten zwei Grenzen:
 
 Wer einen Teil der Rechnung zahlt, reinigt einen Teil des Ödlands.
 
+With Auto-Pay Maintenance on, holding waste means you answer every
+maintenance prompt by hand. To avoid that, turn off Show Waste Decon Prompt
+in Preferences: you are then never offered decontamination, maintenance is
+paid without asking, and your waste stays until you turn the prompt back on.
+
 Gereinigte Regionen haben keine Art, bis Sie ihnen eine geben. Sie werden
 gebeten, sie auf die Regionsarten aufzuteilen, genau wie eroberte Regionen.
 

@@ -36,10 +36,11 @@ torres nunca desertam por Moral — mas pagar menos que o devido às suas
 forças armadas faz desertar também as torres, junto com soldados, caças e
 tanques, seja qual for a Moral.
 
-Pagar a Manutenção Automaticamente só paga as suas contas sem perguntar
-enquanto **os dois** números marcam exatamente 100, você não tem regiões
-Devastadas e tem ouro para pagar tudo. Se alguma dessas condições falhar,
-você responde os avisos de manutenção na mão naquele turno.
+Auto-Pay Maintenance pays your bills without asking only while **both**
+numbers read exactly 100, you hold no Waste regions, and you have the gold
+to pay in full. If any of these fails, you answer the maintenance prompts by
+hand that turn. Turning off Show Waste Decon Prompt in Preferences removes
+the Waste condition.
 
 ## O que os derruba
 

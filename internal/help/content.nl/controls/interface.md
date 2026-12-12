@@ -17,8 +17,9 @@ naar de volgende stap van uw beurt, en de beurt komt niet naar die stap
 terug. In een zijmenu (zoals de Bank of het Systeemmenu) brengt Stoppen u
 terug waar u was.
 
-Het Systeemmenu opent met de toets `*` vanuit het menu Uitgaven. Het bevat
-extra keuzes zoals Voorkeuren, Belasting instellen en Instructies tonen.
+The System Menu opens with the `*` key from the Spending menu. It holds
+extra options like Preferences, Set Tax Rate, and Show Instructions. A mod
+in play may add its own yes/no choices to Preferences, after the usual ones.
 
 Enter indrukken zonder andere toets kiest ook Stoppen. Bij de prompt staat
 "Stoppen", zodat u ziet wat Enter doet. In het menu Uitgaven gebeurt dat
@@ -67,6 +68,11 @@ bijkomt of wegvalt, en het is op elk scherm dezelfde letter - de kolom `Id`
 bij Scores bekijken is ook die letter, en daarom staan die regels niet op
 letter gesorteerd. De letters van iedereen naar wie een bericht ging, staan
 bovenaan als het gelezen wordt.
+
+Replying to a message from a realm on this planet asks who the reply goes
+to: `P` sends it to everyone the message went to, `A` to its author only,
+and `S` lets you choose with the same prompt as Send Message. The author
+always gets it.
 
 Een letter komt vrij zodra het rijk dat hem had van de kaart geveegd is, en
 een latere baron kan hem krijgen. Een letter noemt dus wie hem vandaag

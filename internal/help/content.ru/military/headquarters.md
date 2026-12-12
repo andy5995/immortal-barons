@@ -13,7 +13,8 @@ title: Штаб
 Стройте его рано. Цена растёт с каждым сыгранным ходом, до некоторого
 потолка. От размера державы она не зависит.
 
-Пока он строится — и тем более когда достроен — он увеличивает вклад ваших
-танков и в атаку, и в защиту. Проиграв бой в обороне, вы теряете часть его
-готовности. Если вас побеждает вторжение с другой планеты, вы теряете пятую
-часть. Кроме того, его могут повредить агенты с другой планеты.
+While it is being built — and more so once it is finished — it raises how
+much your tanks add to both attack and defense, on your own planet and
+against other planets. When you lose a battle as the defender, some of its
+progress is lost. When an invasion from another planet beats you, a fifth of
+it is lost. Agents from another planet can also sabotage it.

@@ -10,8 +10,10 @@ title: Porta-aviões
 Porta-aviões são uma unidade de apoio sem força de ataque nem de defesa
 própria.  Eles fazem duas coisas.
 
-Primeiro, levam os seus caças até a batalha: um porta-aviões leva até 100
-caças.  Sem porta-aviões suficientes, seus caças não chegam ao inimigo.
+First, they move your jets to a battle: one carrier carries up to 100 jets.
+Without enough carriers, your jets cannot reach the enemy. On an attack on
+another planet the carriers go with the jets, and come back with the
+survivors.
 
 Segundo, levam mercadorias no comércio entre impérios.
 

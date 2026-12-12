@@ -16,8 +16,9 @@ title: 'Перемещение по меню'
 шагу хода, и ход к этому шагу уже не вернётся. В боковом меню (например,
 Банк или Системное меню) Выход возвращает вас туда, где вы были.
 
-Системное меню открывается клавишей `*` из меню Расходов. В нём собраны
-дополнительные пункты: Настройки, Задать налог и Показать инструкции.
+The System Menu opens with the `*` key from the Spending menu. It holds
+extra options like Preferences, Set Tax Rate, and Show Instructions. A mod
+in play may add its own yes/no choices to Preferences, after the usual ones.
 
 Нажатие Enter без другой клавиши тоже выбирает Выход. В приглашении показано
 «Выход», чтобы вы видели, что сделает Enter. В меню Расходы так бывает,
@@ -65,6 +66,11 @@ Enter выбирает отмеченную строку, набор неско�
 ни падал, и это одна и та же буква на всех экранах — колонка `Id` в Очках и
 есть эта буква, потому её строки идут не по алфавиту. Буквы всех, кому ушло
 сообщение, показаны в его начале при чтении.
+
+Replying to a message from a realm on this planet asks who the reply goes
+to: `P` sends it to everyone the message went to, `A` to its author only,
+and `S` lets you choose with the same prompt as Send Message. The author
+always gets it.
 
 Буква освобождается, когда владевшую ею державу стирают с карты, и позже её
 может получить другой барон. Поэтому буква называет того, кто владеет ею

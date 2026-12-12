@@ -6,7 +6,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: andy 5995\n"
-"POT-Creation-Date: 2026-11-03 22:36-0600\n"
+"POT-Creation-Date: 2026-12-12 05:46-0600\n"
 "PO-Revision-Date: 2026-10-02 16:05-0500\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -48,16 +48,21 @@ msgstr ""
 "sidomeny (som Banken eller Systemmenyn) tar Avsluta dig tillbaka dit du var."
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:20
+#: internal/help/content/controls/interface.md:21
+#, fuzzy
+#| msgid ""
+#| "The System Menu opens with the `*` key from the Spending menu. It holds "
+#| "extra options like Preferences, Set Tax Rate, and Show Instructions."
 msgid ""
 "The System Menu opens with the `*` key from the Spending menu. It holds "
-"extra options like Preferences, Set Tax Rate, and Show Instructions."
+"extra options like Preferences, Set Tax Rate, and Show Instructions. A mod "
+"in play may add its own yes/no choices to Preferences, after the usual ones."
 msgstr ""
 "Systemmenyn öppnas med tangenten `*` från Utgifter-menyn. Den innehåller "
 "extra alternativ som Inställningar, Ange skattesats och Visa instruktioner."
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:26
+#: internal/help/content/controls/interface.md:27
 msgid ""
 "Pressing Enter with no other key also chooses Quit. The prompt shows "
 "\"Quit\" so you can see what Enter will do. On the Spending menu this "
@@ -72,7 +77,7 @@ msgstr ""
 "menyer väljer Enter alltid Avsluta."
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:31
+#: internal/help/content/controls/interface.md:32
 msgid ""
 "The help browser and other pick-a-topic lists move a highlight with the "
 "arrow keys: Enter chooses the marked row, typing a few letters jumps to a "
@@ -87,13 +92,13 @@ msgstr ""
 "och tryck Enter."
 
 #. type: Title ##
-#: internal/help/content/controls/interface.md:32
+#: internal/help/content/controls/interface.md:33
 #, no-wrap
 msgid "Typing an answer"
 msgstr "Att skriva ett svar"
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:40
+#: internal/help/content/controls/interface.md:41
 msgid ""
 "Where a prompt takes something typed rather than one key — a number of "
 "troopers, a realm name, a line of a message — Backspace erases the last "
@@ -110,13 +115,13 @@ msgstr ""
 "raden du står på, inte meddelandet - `/C` gör fortfarande det."
 
 #. type: Title ##
-#: internal/help/content/controls/interface.md:41
+#: internal/help/content/controls/interface.md:42
 #, no-wrap
 msgid "Choosing who an action goes to"
 msgstr "Välja vem en åtgärd riktas mot"
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:48
+#: internal/help/content/controls/interface.md:49
 msgid ""
 "Send Message asks `(A-Y,Z=All,?=List) Send to:` and takes a whole list, not "
 "one name. Press a realm's letter to add it and press the same letter again "
@@ -132,7 +137,7 @@ msgstr ""
 "markerat lämnar utan att skicka."
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:51
+#: internal/help/content/controls/interface.md:52
 #, no-wrap
 msgid ""
 "InterPlanetary Ops -> Send Message -> Single Planet uses the same prompt for the\n"
@@ -142,7 +147,7 @@ msgstr ""
 "baronerna på planeten du namngav.\n"
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:57
+#: internal/help/content/controls/interface.md:58
 msgid ""
 "Every Diplomacy option that names a realm takes the same list: offer a "
 "treaty to several realms at once, or declare war on several. There `?` shows "
@@ -157,7 +162,7 @@ msgstr ""
 "redan har erbjudit dig den. För att avsluta en pakt, använd Krigsförklaring."
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:64
+#: internal/help/content/controls/interface.md:65
 msgid ""
 "The letters belong to the realms, not to the rows, so a letter may be "
 "missing from the list: it is either yours or a realm that has fallen. A "
@@ -176,7 +181,16 @@ msgstr ""
 "i det när det läses."
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:68
+#: internal/help/content/controls/interface.md:70
+msgid ""
+"Replying to a message from a realm on this planet asks who the reply goes "
+"to: `P` sends it to everyone the message went to, `A` to its author only, "
+"and `S` lets you choose with the same prompt as Send Message. The author "
+"always gets it."
+msgstr ""
+
+#. type: Plain text
+#: internal/help/content/controls/interface.md:74
 msgid ""
 "A letter is freed when the realm holding it is swept from the map, and a "
 "later baron may be given it. So a letter names whoever holds it today, not "
@@ -187,13 +201,13 @@ msgstr ""
 "inte den som hade den när ett gammalt meddelande skrevs."
 
 #. type: Title ##
-#: internal/help/content/controls/interface.md:69
+#: internal/help/content/controls/interface.md:75
 #, no-wrap
 msgid "Who else is on"
 msgstr "Vem annan är inloggad"
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:76
+#: internal/help/content/controls/interface.md:82
 msgid ""
 "An `O` beside a realm's letter — on See Scores, the attack and message "
 "target lists, and the View Treaties roster — means that baron is on the "
@@ -209,7 +223,7 @@ msgstr ""
 "utan att ha lämnat."
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:77
+#: internal/help/content/controls/interface.md:83
 msgid "On a menu that lists Help, press `?` to open this help."
 msgstr "I en meny som listar Hjälp, tryck `?` för att öppna den här hjälpen."
 
@@ -721,11 +735,18 @@ msgstr ""
 "agent."
 
 #. type: Plain text
-#: internal/help/content/covert/overview.md:69
+#: internal/help/content/covert/overview.md:71
+#, fuzzy
+#| msgid ""
+#| "Each operation has its own topic. Some of the topics in this section "
+#| "cover InterPlanetary Special Operations instead, which are aimed at "
+#| "another planet and need Bombers to deliver their payloads; each says so."
 msgid ""
 "Each operation has its own topic. Some of the topics in this section cover "
 "InterPlanetary Special Operations instead, which are aimed at another planet "
-"and need Bombers to deliver their payloads; each says so."
+"and need Bombers to deliver their payloads; each says so. The four bombing "
+"operations can send several runs at once. Each run costs its own price and "
+"its own Bombers, and counts against the day's limit."
 msgstr ""
 "Varje operation har sitt eget ämne. Några av ämnena i den här sektionen "
 "handlar istället om interplanetära specialoperationer, som riktas mot en "
@@ -733,7 +754,7 @@ msgstr ""
 "det."
 
 #. type: Plain text
-#: internal/help/content/covert/overview.md:73
+#: internal/help/content/covert/overview.md:75
 msgid ""
 "The Covert Operations menu appears during your turn, before the Spending and "
 "Attack menus, when you hold at least one agent and \"Visit Covert Menu\" is "
@@ -1671,12 +1692,19 @@ msgstr ""
 "vad moralen visar."
 
 #. type: Plain text
-#: internal/help/content/economy/morale-and-support.md:39
+#: internal/help/content/economy/morale-and-support.md:40
+#, fuzzy
+#| msgid ""
+#| "Auto-Pay Maintenance pays your bills without asking only while **both** "
+#| "numbers read exactly 100, you hold no Waste regions, and you have the "
+#| "gold to pay in full. If any of these fails, you answer the maintenance "
+#| "prompts by hand that turn."
 msgid ""
 "Auto-Pay Maintenance pays your bills without asking only while **both** "
 "numbers read exactly 100, you hold no Waste regions, and you have the gold "
 "to pay in full. If any of these fails, you answer the maintenance prompts by "
-"hand that turn."
+"hand that turn. Turning off Show Waste Decon Prompt in Preferences removes "
+"the Waste condition."
 msgstr ""
 "Betala underhåll automatiskt betalar dina räkningar utan att fråga bara "
 "medan **båda** talen visar exakt 100, du inte har några Ödemark-regioner, "
@@ -1684,13 +1712,13 @@ msgstr ""
 "du på underhållsfrågorna själv det draget."
 
 #. type: Title ##
-#: internal/help/content/economy/morale-and-support.md:40
+#: internal/help/content/economy/morale-and-support.md:41
 #, no-wrap
 msgid "What lowers them"
 msgstr "Vad som sänker dem"
 
 #. type: Bullet: '- '
-#: internal/help/content/economy/morale-and-support.md:53
+#: internal/help/content/economy/morale-and-support.md:54
 msgid ""
 "Underpaying your armed forces costs Morale. Underpaying your region upkeep, "
 "the Queen's tax, or your people's food costs Support. Underfeeding the army "
@@ -1701,12 +1729,12 @@ msgstr ""
 "underfödja armén kostar moral."
 
 #. type: Bullet: '- '
-#: internal/help/content/economy/morale-and-support.md:53
+#: internal/help/content/economy/morale-and-support.md:54
 msgid "A riot from high taxes costs Support."
 msgstr "Ett upplopp orsakat av höga skatter kostar stöd."
 
 #. type: Bullet: '- '
-#: internal/help/content/economy/morale-and-support.md:53
+#: internal/help/content/economy/morale-and-support.md:54
 msgid ""
 "Declaring war on a ruler you hold an agreement with costs you nothing. "
 "Attacking that ruler without declaring war first ends the agreement too, and "
@@ -1717,7 +1745,7 @@ msgstr ""
 "avtalet, och kostar dig stöd och moral."
 
 #. type: Bullet: '- '
-#: internal/help/content/economy/morale-and-support.md:53
+#: internal/help/content/economy/morale-and-support.md:54
 msgid ""
 "A chemical or biological strike on your realm hurts both. The plague is far "
 "worse for your army than the gas is."
@@ -1726,7 +1754,7 @@ msgstr ""
 "mycket värre för din armé än gasen är."
 
 #. type: Bullet: '- '
-#: internal/help/content/economy/morale-and-support.md:53
+#: internal/help/content/economy/morale-and-support.md:54
 msgid ""
 "Enemy agents can lower either one directly. See Stir Revolts and Demoralize "
 "Forces."
@@ -1735,13 +1763,13 @@ msgstr ""
 "Demoralisera styrkor."
 
 #. type: Title ##
-#: internal/help/content/economy/morale-and-support.md:54
+#: internal/help/content/economy/morale-and-support.md:55
 #, no-wrap
 msgid "Paying them back"
 msgstr "Att betala tillbaka dem"
 
 #. type: Plain text
-#: internal/help/content/economy/morale-and-support.md:60
+#: internal/help/content/economy/morale-and-support.md:61
 msgid ""
 "At the maintenance stage the crown asks for gold to buy back up to fifteen "
 "points of each. Support is priced by the size of your population, Morale by "
@@ -1756,7 +1784,7 @@ msgstr ""
 "lagt ut på Handelsmarknaden räknas fortfarande."
 
 #. type: Plain text
-#: internal/help/content/economy/morale-and-support.md:65
+#: internal/help/content/economy/morale-and-support.md:66
 msgid ""
 "What you pay buys points in proportion, so paying half the request buys "
 "about half the points. You may pay up to half again as much as is asked, and "
@@ -1770,7 +1798,7 @@ msgstr ""
 "slösar bort skillnaden."
 
 #. type: Plain text
-#: internal/help/content/economy/morale-and-support.md:69
+#: internal/help/content/economy/morale-and-support.md:70
 msgid ""
 "Nothing changes the moment you pay. The points you buy reduce what this "
 "turn's unpaid costs take away. Morale changes right after your food is paid "
@@ -2575,14 +2603,24 @@ msgstr ""
 "skiljer en grupp värd att stärka från en som inte kommer överleva resan."
 
 #. type: Plain text
-#: internal/help/content/interbbs/attack-types.md:59
+#: internal/help/content/interbbs/attack-types.md:61
+#, fuzzy
+#| msgid ""
+#| "Once a force leaves, it is out of your hands and out of your army until "
+#| "the other planet's board resolves it and the answer travels back. When it "
+#| "does, you get a private report: what you sent, what came home, what it "
+#| "destroyed, and whether it found the target at all. A force that found no "
+#| "such realm, or found it still under New Realm Protection, is told so "
+#| "rather than counted as a defeat."
 msgid ""
 "Once a force leaves, it is out of your hands and out of your army until the "
 "other planet's board resolves it and the answer travels back. When it does, "
 "you get a private report: what you sent, what came home, what it destroyed, "
-"and whether it found the target at all. A force that found no such realm, or "
-"found it still under New Realm Protection, is told so rather than counted as "
-"a defeat."
+"and whether it found the target at all. Until then, Attacks Away on the "
+"InterPlanetary menu lists every attack your planet has in flight, group and "
+"individual, with how long each has been gone. A force that found no such "
+"realm, or found it still under New Realm Protection, is told so rather than "
+"counted as a defeat."
 msgstr ""
 "När en styrka väl avgår är den ur dina händer och ur din armé tills den "
 "andra planetens BBS avgör det och svaret färdas tillbaka. När det gör det "
@@ -2592,7 +2630,7 @@ msgstr ""
 "hellre än att räknas som ett nederlag."
 
 #. type: Plain text
-#: internal/help/content/interbbs/attack-types.md:65
+#: internal/help/content/interbbs/attack-types.md:67
 msgid ""
 "Regions you capture abroad have no type until you give them one, so they "
 "wait for you, and the region picker comes up at the start of your next turn "
@@ -2607,7 +2645,7 @@ msgstr ""
 "och en satsade."
 
 #. type: Plain text
-#: internal/help/content/interbbs/attack-types.md:68
+#: internal/help/content/interbbs/attack-types.md:70
 msgid ""
 "If the answer never arrives — a board goes quiet, a packet is lost — your "
 "forces come home by themselves after the number of days your sysop has set, "
@@ -3103,7 +3141,19 @@ msgstr ""
 "flyger listas med antal dagar kvar tills det landar.\n"
 
 #. type: Plain text
-#: internal/help/content/interbbs/spyguy.md:59
+#: internal/help/content/interbbs/spyguy.md:64
+msgid ""
+"Under each row it says when the report came in and whether a SpyGuy of yours "
+"is still posted there. Without one, the report is last-known and may be out "
+"of date: nothing will tell you if the planet changes its mind. A report with "
+"no hour leaves the list five days after it came in, once no SpyGuy of yours "
+"is there. A Gooie that lands or is destroyed here leaves the list by itself. "
+"While your man is posted, the planet he watches sends him the full list "
+"every run, so a row about something that has ended clears on the next one."
+msgstr ""
+
+#. type: Plain text
+#: internal/help/content/interbbs/spyguy.md:67
 #, fuzzy
 #| msgid ""
 #| "An empty list does not prove that nobody is coming. Apart from a weapon "
@@ -3118,13 +3168,13 @@ msgstr ""
 "rapportera något."
 
 #. type: Title ##
-#: internal/help/content/interbbs/spyguy.md:60
+#: internal/help/content/interbbs/spyguy.md:68
 #, no-wrap
 msgid "Why it matters"
 msgstr "Varför det spelar roll"
 
 #. type: Plain text
-#: internal/help/content/interbbs/spyguy.md:66
+#: internal/help/content/interbbs/spyguy.md:74
 #, fuzzy
 #| msgid ""
 #| "A weapon still on the ground is the builders' own business: nobody tells "
@@ -3143,7 +3193,7 @@ msgstr ""
 "på rätt planet köper dig de dagar du behöver för att resa dem."
 
 #. type: Plain text
-#: internal/help/content/interbbs/spyguy.md:70
+#: internal/help/content/interbbs/spyguy.md:78
 msgid ""
 "The planet you are watching is told nothing. There is no discovery, no "
 "trial, and no execution; when the days you paid for run out, your man simply "
@@ -3154,13 +3204,13 @@ msgstr ""
 "din man helt enkelt hem."
 
 #. type: Title ##
-#: internal/help/content/interbbs/spyguy.md:71
+#: internal/help/content/interbbs/spyguy.md:79
 #, no-wrap
 msgid "Strategy"
 msgstr "Strategi"
 
 #. type: Plain text
-#: internal/help/content/interbbs/spyguy.md:76
+#: internal/help/content/interbbs/spyguy.md:84
 msgid ""
 "Post him where the threat is, not where the grudge is. The planet that just "
 "lost a battle to you is the one assembling the answer, and the rate is the "
@@ -3171,7 +3221,7 @@ msgstr ""
 "densamma oavsett om du bevakar en rival eller en granne du litar på."
 
 #. type: Plain text
-#: internal/help/content/interbbs/spyguy.md:80
+#: internal/help/content/interbbs/spyguy.md:88
 msgid ""
 "Sending another SpyGuy to a planet already watched from here does not add "
 "the two stays together. The stay becomes whichever is longer, and you still "
@@ -3351,12 +3401,38 @@ msgstr ""
 
 #. type: Title ##
 #: internal/help/content/interbbs/terrorist-ops.md:58
+#, fuzzy, no-wrap
+#| msgid "What each operation does"
+msgid "Other realms' operations"
+msgstr "Vad varje operation gör"
+
+#. type: Plain text
+#: internal/help/content/interbbs/terrorist-ops.md:65
+msgid ""
+"Terrorist Ops on the System menu lists the operations the rest of your "
+"planet sent, and the ones other planets sent against your planet's realms, "
+"since you last looked. The number beside it is how many are waiting. Once "
+"read, they are gone. Your own operations, and those against your realm, are "
+"in your event log instead."
+msgstr ""
+
+#. type: Plain text
+#: internal/help/content/interbbs/terrorist-ops.md:70
+msgid ""
+"Of an operation against another realm on your planet, you learn no more than "
+"its target does. A spy that got in is not listed, and neither is an "
+"operation stopped by New Realm Protection. The sender is named only when "
+"agents were caught."
+msgstr ""
+
+#. type: Title ##
+#: internal/help/content/interbbs/terrorist-ops.md:71
 #, no-wrap
 msgid "Getting through"
 msgstr "Att komma igenom"
 
 #. type: Plain text
-#: internal/help/content/interbbs/terrorist-ops.md:65
+#: internal/help/content/interbbs/terrorist-ops.md:78
 msgid ""
 "Each agent is rolled for on its own, and the target's agents defend against "
 "it.  The more agents your realm holds, the better each one's chance, but "
@@ -3371,7 +3447,7 @@ msgstr ""
 "hållet beror inte på någon av sidorna."
 
 #. type: Plain text
-#: internal/help/content/interbbs/terrorist-ops.md:69
+#: internal/help/content/interbbs/terrorist-ops.md:82
 msgid ""
 "So sending more agents does more damage on average, but it never makes one "
 "agent more likely to get through. A Terrorist Prevention pact adds part of "
@@ -3608,10 +3684,17 @@ msgstr "Spelbulletiner"
 
 #. type: Plain text
 #: internal/help/content/introduction/overview.md:77
+#, fuzzy
+#| msgid ""
+#| "Your sysop can put up notices for players to read. Choose **Game "
+#| "Bulletins** from the opening menu to see the list, then pick one by its "
+#| "number. In a linked game the league's own notices are listed first, under "
+#| "\"Galactic\", and every planet in the league sees the same ones. When a "
+#| "notice is put up or changed, it is named in the day's news."
 msgid ""
 "Your sysop can put up notices for players to read. Choose **Game Bulletins** "
 "from the opening menu to see the list, then pick one by its number. In a "
-"linked game the league's own notices are listed first, under \"Galactic\", "
+"league game the league's own notices are listed first, under \"Galactic\", "
 "and every planet in the league sees the same ones. When a notice is put up "
 "or changed, it is named in the day's news."
 msgstr ""
@@ -3623,12 +3706,27 @@ msgstr ""
 
 #. type: Title ##
 #: internal/help/content/introduction/overview.md:78
+#, fuzzy, no-wrap
+#| msgid "Morale and Support"
+msgid "World Report"
+msgstr "Moral och stöd"
+
+#. type: Plain text
+#: internal/help/content/introduction/overview.md:83
+msgid ""
+"In a league game, **World Report** on the opening menu lists the recent "
+"attacks and WMD strikes from across the league that your board has heard "
+"about, newest first, with who won."
+msgstr ""
+
+#. type: Title ##
+#: internal/help/content/introduction/overview.md:84
 #, no-wrap
 msgid "Reading the rest"
 msgstr "Läsa resten"
 
 #. type: Plain text
-#: internal/help/content/introduction/overview.md:83
+#: internal/help/content/introduction/overview.md:89
 msgid ""
 "The sections that follow explain each part of the game in turn: the "
 "controls, your military, your economy, warfare, covert operations, "
@@ -3763,22 +3861,28 @@ msgstr ""
 "gör två saker."
 
 #. type: Plain text
-#: internal/help/content/military/carriers.md:15
+#: internal/help/content/military/carriers.md:17
+#, fuzzy
+#| msgid ""
+#| "First, they move your jets to a battle: one carrier carries up to 100 "
+#| "jets.  Without enough carriers, your jets cannot reach the enemy."
 msgid ""
 "First, they move your jets to a battle: one carrier carries up to 100 jets.  "
-"Without enough carriers, your jets cannot reach the enemy."
+"Without enough carriers, your jets cannot reach the enemy. On an attack on "
+"another planet the carriers go with the jets, and come back with the "
+"survivors."
 msgstr ""
 "Först flyttar de dina jetplan till en strid: ett hangarfartyg bär upp till "
 "100 jetplan.  Utan tillräckligt många hangarfartyg kan dina jetplan inte nå "
 "fienden."
 
 #. type: Plain text
-#: internal/help/content/military/carriers.md:17
+#: internal/help/content/military/carriers.md:19
 msgid "Second, they carry goods for trade between empires."
 msgstr "Sedan fraktar de varor för handel mellan riken."
 
 #. type: Plain text
-#: internal/help/content/military/carriers.md:21
+#: internal/help/content/military/carriers.md:23
 msgid ""
 "You do not have to buy them separately: a large jet order offers to include "
 "the carriers for them, for the same gold. If your jets outnumber what your "
@@ -3791,7 +3895,7 @@ msgstr ""
 "många fler som skulle täcka dem."
 
 #. type: Plain text
-#: internal/help/content/military/carriers.md:24
+#: internal/help/content/military/carriers.md:26
 msgid ""
 "Carriers are very cheap to keep. A common way to earn gold is to set your "
 "industry to build carriers and then sell them. This can earn more than "
@@ -3827,13 +3931,20 @@ msgstr ""
 "beror inte på hur stort ditt rike är."
 
 #. type: Plain text
-#: internal/help/content/military/headquarters.md:20
+#: internal/help/content/military/headquarters.md:21
+#, fuzzy
+#| msgid ""
+#| "While it is being built — and more so once it is finished — it raises how "
+#| "much your tanks add to both attack and defense. When you lose a battle as "
+#| "the defender, some of its progress is lost. When an invasion from another "
+#| "planet beats you, a fifth of it is lost. Agents from another planet can "
+#| "also sabotage it."
 msgid ""
 "While it is being built — and more so once it is finished — it raises how "
-"much your tanks add to both attack and defense. When you lose a battle as "
-"the defender, some of its progress is lost. When an invasion from another "
-"planet beats you, a fifth of it is lost. Agents from another planet can also "
-"sabotage it."
+"much your tanks add to both attack and defense, on your own planet and "
+"against other planets. When you lose a battle as the defender, some of its "
+"progress is lost. When an invasion from another planet beats you, a fifth of "
+"it is lost. Agents from another planet can also sabotage it."
 msgstr ""
 "Medan det byggs - och mer så när det är klart - höjer det hur mycket dina "
 "stridsvagnar tillför både anfall och försvar. När du förlorar en strid som "
@@ -4510,7 +4621,16 @@ msgid "Paying part of the bill cleans part of the waste."
 msgstr "Att betala en del av notan sanerar en del av ödemarken."
 
 #. type: Plain text
-#: internal/help/content/regions/region-waste.md:32
+#: internal/help/content/regions/region-waste.md:33
+msgid ""
+"With Auto-Pay Maintenance on, holding waste means you answer every "
+"maintenance prompt by hand. To avoid that, turn off Show Waste Decon Prompt "
+"in Preferences: you are then never offered decontamination, maintenance is "
+"paid without asking, and your waste stays until you turn the prompt back on."
+msgstr ""
+
+#. type: Plain text
+#: internal/help/content/regions/region-waste.md:37
 msgid ""
 "Cleaned regions have no type until you give them one. You are asked to share "
 "them out across region types, the same way you share out regions you have "
@@ -4521,7 +4641,7 @@ msgstr ""
 "har erövrat."
 
 #. type: Plain text
-#: internal/help/content/regions/region-waste.md:34
+#: internal/help/content/regions/region-waste.md:39
 msgid ""
 "Strategy: decontaminate early. You pay upkeep on waste every turn, and you "
 "can clean only part of it each turn."

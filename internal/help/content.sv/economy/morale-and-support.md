@@ -35,10 +35,11 @@ moral - men att underbetala underhållet för dina stridskrafter får även
 kanontorn att desertera, tillsammans med soldater, jetplan och stridsvagnar,
 oavsett vad moralen visar.
 
-Betala underhåll automatiskt betalar dina räkningar utan att fråga bara
-medan **båda** talen visar exakt 100, du inte har några Ödemark-regioner,
-och du har guldet att betala fullt ut. Om något av detta inte stämmer svarar
-du på underhållsfrågorna själv det draget.
+Auto-Pay Maintenance pays your bills without asking only while **both**
+numbers read exactly 100, you hold no Waste regions, and you have the gold
+to pay in full. If any of these fails, you answer the maintenance prompts by
+hand that turn. Turning off Show Waste Decon Prompt in Preferences removes
+the Waste condition.
 
 ## Vad som sänker dem
 

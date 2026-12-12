@@ -76,12 +76,17 @@ wanneer u uw plannen wilt bijstellen.
 
 ## Spelmededelingen
 
-Uw sysop kan mededelingen ophangen voor spelers om te lezen. Kies
-**Spelbulletins** in het openingsmenu om de lijst te zien, en kies er dan
-een op nummer. In een gekoppeld spel staan de mededelingen van de competitie
-bovenaan, onder \"Galactic\", en elke planeet in de competitie ziet
-dezelfde. Wordt een mededeling opgehangen of gewijzigd, dan wordt dat in het
-nieuws van die dag genoemd.
+Your sysop can put up notices for players to read. Choose **Game Bulletins**
+from the opening menu to see the list, then pick one by its number. In a
+league game the league's own notices are listed first, under "Galactic", and
+every planet in the league sees the same ones. When a notice is put up or
+changed, it is named in the day's news.
+
+## World Report
+
+In a league game, **World Report** on the opening menu lists the recent
+attacks and WMD strikes from across the league that your board has heard
+about, newest first, with who won.
 
 ## De rest lezen
 

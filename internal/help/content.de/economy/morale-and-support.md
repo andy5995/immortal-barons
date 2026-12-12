@@ -36,10 +36,11 @@ desertieren nie wegen der Moral - aber wer den Unterhalt seiner Streitkräfte
 zu knapp bezahlt, verliert auch Geschütztürme durch Fahnenflucht, zusammen
 mit Soldaten, Jets und Panzern, was die Moral auch anzeigen mag.
 
-Unterhalt automatisch zahlen zahlt Ihre Rechnungen nur dann ohne Nachfrage,
-wenn **beide** Zahlen genau 100 anzeigen, Sie keine Ödland-Regionen halten
-und Sie das Gold haben, um voll zu zahlen. Trifft eines davon nicht zu,
-beantworten Sie die Unterhaltsfragen in diesem Zug von Hand.
+Auto-Pay Maintenance pays your bills without asking only while **both**
+numbers read exactly 100, you hold no Waste regions, and you have the gold
+to pay in full. If any of these fails, you answer the maintenance prompts by
+hand that turn. Turning off Show Waste Decon Prompt in Preferences removes
+the Waste condition.
 
 ## Was sie senkt
 

@@ -53,12 +53,14 @@ shows beside the item how many there are. Read those columns before you
 commit: they are how you tell a party worth reinforcing from one that will
 not survive the trip.
 
-När en styrka väl avgår är den ur dina händer och ur din armé tills den
-andra planetens BBS avgör det och svaret färdas tillbaka. När det gör det
-får du en privat rapport: vad du skickade, vad som kom hem, vad den
-förstörde, och om den hittade målet alls. En styrka som inte hittade något
-sådant rike, eller fann det fortfarande under nybörjarskydd, får veta det
-hellre än att räknas som ett nederlag.
+Once a force leaves, it is out of your hands and out of your army until the
+other planet's board resolves it and the answer travels back. When it does,
+you get a private report: what you sent, what came home, what it destroyed,
+and whether it found the target at all. Until then, Attacks Away on the
+InterPlanetary menu lists every attack your planet has in flight, group and
+individual, with how long each has been gone. A force that found no such
+realm, or found it still under New Realm Protection, is told so rather than
+counted as a defeat.
 
 Regioner du erövrar utomlands har ingen typ förrän du ger dem en, så de
 väntar på dig, och regionväljaren dyker upp i början av ditt nästa drag -

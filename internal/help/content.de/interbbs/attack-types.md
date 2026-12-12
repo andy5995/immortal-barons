@@ -59,13 +59,14 @@ shows beside the item how many there are. Read those columns before you
 commit: they are how you tell a party worth reinforcing from one that will
 not survive the trip.
 
-Ist eine Streitmacht erst einmal fort, ist sie Ihrer Hand und Ihrer Armee
-entzogen, bis das Board des anderen Planeten sie auswertet und die Antwort
-zurückreist. Dann erhalten Sie einen persönlichen Bericht: was Sie geschickt
-haben, was heimgekommen ist, was es zerstört hat, und ob es das Ziel
-überhaupt gefunden hat. Eine Streitmacht, die kein solches Reich fand oder
-es noch unter Neureich-Schutz antraf, erfährt das, statt als Niederlage zu
-gelten.
+Once a force leaves, it is out of your hands and out of your army until the
+other planet's board resolves it and the answer travels back. When it does,
+you get a private report: what you sent, what came home, what it destroyed,
+and whether it found the target at all. Until then, Attacks Away on the
+InterPlanetary menu lists every attack your planet has in flight, group and
+individual, with how long each has been gone. A force that found no such
+realm, or found it still under New Realm Protection, is told so rather than
+counted as a defeat.
 
 Regionen, die Sie in der Fremde erobern, haben keine Art, bis Sie ihnen eine
 geben; sie warten also auf Sie, und zu Beginn Ihres nächsten Zuges erscheint

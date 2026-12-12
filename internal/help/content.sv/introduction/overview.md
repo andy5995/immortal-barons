@@ -74,11 +74,17 @@ produktion är ett automatiskt stopp i ett drag, så besök dem när du vill
 
 ## Spelbulletiner
 
-Din sysop kan sätta upp meddelanden för spelare att läsa. Välj
-**Spelbulletiner** från startmenyn för att se listan, och välj sedan en med
-dess nummer. I ett länkat spel listas ligans egna meddelanden först, under
-"Galactic", och varje planet i ligan ser samma. När ett meddelande sätts upp
-eller ändras nämns det i dagens nyheter.
+Your sysop can put up notices for players to read. Choose **Game Bulletins**
+from the opening menu to see the list, then pick one by its number. In a
+league game the league's own notices are listed first, under "Galactic", and
+every planet in the league sees the same ones. When a notice is put up or
+changed, it is named in the day's news.
+
+## World Report
+
+In a league game, **World Report** on the opening menu lists the recent
+attacks and WMD strikes from across the league that your board has heard
+about, newest first, with who won.
 
 ## Läsa resten
 

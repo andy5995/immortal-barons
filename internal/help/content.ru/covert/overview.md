@@ -64,9 +64,11 @@ title: 'Тайные операции'
 никого. Единственный способ узнать, кто ведёт против вас операции, — поймать
 агента.
 
-У каждой операции своя тема. Некоторые темы этого раздела описывают
-межпланетные спецоперации, которые нацелены на другую планету и требуют
-бомбардировщиков для доставки; о каждой из них сказано отдельно.
+Each operation has its own topic. Some of the topics in this section cover
+InterPlanetary Special Operations instead, which are aimed at another planet
+and need Bombers to deliver their payloads; each says so. The four bombing
+operations can send several runs at once. Each run costs its own price and
+its own Bombers, and counts against the day's limit.
 
 Меню Тайные операции появляется во время вашего хода, перед меню Расходы и
 Атака, если у вас есть хотя бы один агент и в меню Настройки включён пункт

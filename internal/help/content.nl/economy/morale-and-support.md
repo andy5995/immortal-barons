@@ -37,10 +37,11 @@ wie het onderhoud van zijn strijdkrachten te laag betaalt, ziet ook
 geschutstorens deserteren, samen met soldaten, jagers en tanks, wat het
 moreel ook aangeeft.
 
-Onderhoud automatisch betalen betaalt uw rekeningen zonder te vragen alleen
-zolang **beide** getallen precies 100 aangeven, u geen verwoeste regio's
-hebt en u het goud hebt om alles te betalen. Gaat een van die voorwaarden
-mis, dan beantwoordt u die beurt de onderhoudsvragen met de hand.
+Auto-Pay Maintenance pays your bills without asking only while **both**
+numbers read exactly 100, you hold no Waste regions, and you have the gold
+to pay in full. If any of these fails, you answer the maintenance prompts by
+hand that turn. Turning off Show Waste Decon Prompt in Preferences removes
+the Waste condition.
 
 ## Wat ze verlaagt
 

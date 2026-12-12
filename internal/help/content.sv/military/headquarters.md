@@ -13,8 +13,8 @@ som framskrider lite varje drag tills det är klart.
 Bygg det tidigt. Priset stiger varje drag du spelar, upp till ett tak. Det
 beror inte på hur stort ditt rike är.
 
-Medan det byggs - och mer så när det är klart - höjer det hur mycket dina
-stridsvagnar tillför både anfall och försvar. När du förlorar en strid som
-försvarare går en del av dess framsteg förlorade. När en invasion från en
-annan planet slår dig förloras en femtedel av det. Agenter från en annan
-planet kan också sabotera det.
+While it is being built — and more so once it is finished — it raises how
+much your tanks add to both attack and defense, on your own planet and
+against other planets. When you lose a battle as the defender, some of its
+progress is lost. When an invasion from another planet beats you, a fifth of
+it is lost. Agents from another planet can also sabotage it.

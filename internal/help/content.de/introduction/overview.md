@@ -78,12 +78,17 @@ Ihre Pläne ändern wollen.
 
 ## Spielaushänge
 
-Ihr Sysop kann Aushänge für die Spieler anschlagen. Wählen Sie
-**Spielaushänge** im Eröffnungsmenü, um die Liste zu sehen, und dann einen
-über seine Nummer. In einem verbundenen Spiel stehen die Aushänge der Liga
-zuerst, unter \"Galactic\", und jeder Planet der Liga sieht dieselben. Wird
-ein Aushang angeschlagen oder geändert, wird er in den Nachrichten des Tages
-genannt.
+Your sysop can put up notices for players to read. Choose **Game Bulletins**
+from the opening menu to see the list, then pick one by its number. In a
+league game the league's own notices are listed first, under "Galactic", and
+every planet in the league sees the same ones. When a notice is put up or
+changed, it is named in the day's news.
+
+## World Report
+
+In a league game, **World Report** on the opening menu lists the recent
+attacks and WMD strikes from across the league that your board has heard
+about, newest first, with who won.
 
 ## Den Rest lesen
 

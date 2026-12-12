@@ -72,10 +72,11 @@ doelwit gemeld zonder dat er een naam aan hangt. De enige manier waarop
 iemand ontdekt wie er operaties tegen hem uitvoert, is door een agent te
 betrappen.
 
-Elke operatie heeft haar eigen onderwerp. Sommige onderwerpen in dit deel
-gaan in plaats daarvan over Interplanetaire Speciale Operaties, die op een
-andere planeet gericht zijn en bommenwerpers nodig hebben om hun lading af
-te leveren; dat staat er steeds bij.
+Each operation has its own topic. Some of the topics in this section cover
+InterPlanetary Special Operations instead, which are aimed at another planet
+and need Bombers to deliver their payloads; each says so. The four bombing
+operations can send several runs at once. Each run costs its own price and
+its own Bombers, and counts against the day's limit.
 
 Het menu Geheime Operaties verschijnt tijdens uw beurt, voor de menu's
 Uitgaven en Aanval, als u minstens één agent hebt en "Geheim menu tonen" aan

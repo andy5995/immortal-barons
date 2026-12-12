@@ -35,10 +35,11 @@ title: 'Боевой дух и поддержка'
 вооружённым силам, вместе с солдатами, самолётами и танками разбегаются и
 турели, каков бы ни был Боевой дух.
 
-Автооплата содержания платит по вашим счетам без вопросов, только пока
-**оба** числа показывают ровно 100, у вас нет регионов Пустоши и золота
-хватает на полную оплату. Если хоть одно условие не выполнено, на этом ходу
-вы отвечаете на запросы содержания вручную.
+Auto-Pay Maintenance pays your bills without asking only while **both**
+numbers read exactly 100, you hold no Waste regions, and you have the gold
+to pay in full. If any of these fails, you answer the maintenance prompts by
+hand that turn. Turning off Show Waste Decon Prompt in Preferences removes
+the Waste condition.
 
 ## Что их снижает
 

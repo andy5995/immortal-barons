@@ -74,10 +74,11 @@ Name Ihres Reiches genannt. Eine Operation, die gelingt, wird dem Ziel ohne
 Namen gemeldet. Der einzige Weg, zu erfahren, wer Operationen gegen einen
 führt, ist das Fassen eines Agenten.
 
-Jede Operation hat ihr eigenes Thema. Einige Themen in diesem Abschnitt
-behandeln stattdessen interplanetare Spezialoperationen, die auf einen
-anderen Planeten gerichtet sind und Bomber brauchen, um ihre Fracht
-auszuliefern; jedes sagt das dazu.
+Each operation has its own topic. Some of the topics in this section cover
+InterPlanetary Special Operations instead, which are aimed at another planet
+and need Bombers to deliver their payloads; each says so. The four bombing
+operations can send several runs at once. Each run costs its own price and
+its own Bombers, and counts against the day's limit.
 
 Das Menü Geheimoperationen erscheint während Ihres Zuges, vor den Menüs
 Ausgaben und Angriff, wenn Sie mindestens einen Agenten haben und

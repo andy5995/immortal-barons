@@ -10,8 +10,10 @@ title: Träger
 Träger sind eine Unterstützungseinheit ohne eigene Angriffs- oder
 Verteidigungsstärke. Sie haben zwei Aufgaben.
 
-Erstens bringen sie Ihre Jets zur Schlacht: Ein Träger nimmt bis zu 100 Jets
-auf. Ohne genügend Träger erreichen Ihre Jets den Feind nicht.
+First, they move your jets to a battle: one carrier carries up to 100 jets.
+Without enough carriers, your jets cannot reach the enemy. On an attack on
+another planet the carriers go with the jets, and come back with the
+survivors.
 
 Zweitens befördern sie Waren für den Handel zwischen Reichen.
 

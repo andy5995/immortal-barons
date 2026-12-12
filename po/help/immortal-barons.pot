@@ -7,7 +7,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-11-11 19:01-0600\n"
+"POT-Creation-Date: 2026-12-12 05:46-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -43,15 +43,16 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:20
+#: internal/help/content/controls/interface.md:21
 #, markdown-text
 msgid ""
 "The System Menu opens with the `*` key from the Spending menu. It holds "
-"extra options like Preferences, Set Tax Rate, and Show Instructions."
+"extra options like Preferences, Set Tax Rate, and Show Instructions. A mod "
+"in play may add its own yes/no choices to Preferences, after the usual ones."
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:26
+#: internal/help/content/controls/interface.md:27
 #, markdown-text
 msgid ""
 "Pressing Enter with no other key also chooses Quit. The prompt shows "
@@ -62,7 +63,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:31
+#: internal/help/content/controls/interface.md:32
 #, markdown-text
 msgid ""
 "The help browser and other pick-a-topic lists move a highlight with the "
@@ -73,13 +74,13 @@ msgid ""
 msgstr ""
 
 #. type: Title ##
-#: internal/help/content/controls/interface.md:32
+#: internal/help/content/controls/interface.md:33
 #, markdown-text, no-wrap
 msgid "Typing an answer"
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:40
+#: internal/help/content/controls/interface.md:41
 #, markdown-text
 msgid ""
 "Where a prompt takes something typed rather than one key — a number of "
@@ -91,13 +92,13 @@ msgid ""
 msgstr ""
 
 #. type: Title ##
-#: internal/help/content/controls/interface.md:41
+#: internal/help/content/controls/interface.md:42
 #, markdown-text, no-wrap
 msgid "Choosing who an action goes to"
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:48
+#: internal/help/content/controls/interface.md:49
 #, markdown-text
 msgid ""
 "Send Message asks `(A-Y,Z=All,?=List) Send to:` and takes a whole list, not "
@@ -108,7 +109,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:51
+#: internal/help/content/controls/interface.md:52
 #, markdown-text, no-wrap
 msgid ""
 "InterPlanetary Ops -> Send Message -> Single Planet uses the same prompt for "
@@ -117,7 +118,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:57
+#: internal/help/content/controls/interface.md:58
 #, markdown-text
 msgid ""
 "Every Diplomacy option that names a realm takes the same list: offer a "
@@ -128,7 +129,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:64
+#: internal/help/content/controls/interface.md:65
 #, markdown-text
 msgid ""
 "The letters belong to the realms, not to the rows, so a letter may be "
@@ -141,7 +142,17 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:68
+#: internal/help/content/controls/interface.md:70
+#, markdown-text
+msgid ""
+"Replying to a message from a realm on this planet asks who the reply goes "
+"to: `P` sends it to everyone the message went to, `A` to its author only, "
+"and `S` lets you choose with the same prompt as Send Message. The author "
+"always gets it."
+msgstr ""
+
+#. type: Plain text
+#: internal/help/content/controls/interface.md:74
 #, markdown-text
 msgid ""
 "A letter is freed when the realm holding it is swept from the map, and a "
@@ -150,13 +161,13 @@ msgid ""
 msgstr ""
 
 #. type: Title ##
-#: internal/help/content/controls/interface.md:69
+#: internal/help/content/controls/interface.md:75
 #, markdown-text, no-wrap
 msgid "Who else is on"
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:76
+#: internal/help/content/controls/interface.md:82
 #, markdown-text
 msgid ""
 "An `O` beside a realm's letter — on See Scores, the attack and message "
@@ -167,7 +178,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/controls/interface.md:77
+#: internal/help/content/controls/interface.md:83
 #, markdown-text
 msgid "On a menu that lists Help, press `?` to open this help."
 msgstr ""
@@ -582,16 +593,18 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/covert/overview.md:69
+#: internal/help/content/covert/overview.md:71
 #, markdown-text
 msgid ""
 "Each operation has its own topic. Some of the topics in this section cover "
 "InterPlanetary Special Operations instead, which are aimed at another planet "
-"and need Bombers to deliver their payloads; each says so."
+"and need Bombers to deliver their payloads; each says so. The four bombing "
+"operations can send several runs at once. Each run costs its own price and "
+"its own Bombers, and counts against the day's limit."
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/covert/overview.md:73
+#: internal/help/content/covert/overview.md:75
 #, markdown-text
 msgid ""
 "The Covert Operations menu appears during your turn, before the Spending and "
@@ -1352,23 +1365,24 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/economy/morale-and-support.md:39
+#: internal/help/content/economy/morale-and-support.md:40
 #, markdown-text
 msgid ""
 "Auto-Pay Maintenance pays your bills without asking only while **both** "
 "numbers read exactly 100, you hold no Waste regions, and you have the gold "
 "to pay in full. If any of these fails, you answer the maintenance prompts by "
-"hand that turn."
+"hand that turn. Turning off Show Waste Decon Prompt in Preferences removes "
+"the Waste condition."
 msgstr ""
 
 #. type: Title ##
-#: internal/help/content/economy/morale-and-support.md:40
+#: internal/help/content/economy/morale-and-support.md:41
 #, markdown-text, no-wrap
 msgid "What lowers them"
 msgstr ""
 
 #. type: Bullet: '- '
-#: internal/help/content/economy/morale-and-support.md:53
+#: internal/help/content/economy/morale-and-support.md:54
 #, markdown-text
 msgid ""
 "Underpaying your armed forces costs Morale. Underpaying your region upkeep, "
@@ -1377,13 +1391,13 @@ msgid ""
 msgstr ""
 
 #. type: Bullet: '- '
-#: internal/help/content/economy/morale-and-support.md:53
+#: internal/help/content/economy/morale-and-support.md:54
 #, markdown-text
 msgid "A riot from high taxes costs Support."
 msgstr ""
 
 #. type: Bullet: '- '
-#: internal/help/content/economy/morale-and-support.md:53
+#: internal/help/content/economy/morale-and-support.md:54
 #, markdown-text
 msgid ""
 "Declaring war on a ruler you hold an agreement with costs you "
@@ -1392,7 +1406,7 @@ msgid ""
 msgstr ""
 
 #. type: Bullet: '- '
-#: internal/help/content/economy/morale-and-support.md:53
+#: internal/help/content/economy/morale-and-support.md:54
 #, markdown-text
 msgid ""
 "A chemical or biological strike on your realm hurts both. The plague is far "
@@ -1400,7 +1414,7 @@ msgid ""
 msgstr ""
 
 #. type: Bullet: '- '
-#: internal/help/content/economy/morale-and-support.md:53
+#: internal/help/content/economy/morale-and-support.md:54
 #, markdown-text
 msgid ""
 "Enemy agents can lower either one directly. See Stir Revolts and Demoralize "
@@ -1408,13 +1422,13 @@ msgid ""
 msgstr ""
 
 #. type: Title ##
-#: internal/help/content/economy/morale-and-support.md:54
+#: internal/help/content/economy/morale-and-support.md:55
 #, markdown-text, no-wrap
 msgid "Paying them back"
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/economy/morale-and-support.md:60
+#: internal/help/content/economy/morale-and-support.md:61
 #, markdown-text
 msgid ""
 "At the maintenance stage the crown asks for gold to buy back up to fifteen "
@@ -1425,7 +1439,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/economy/morale-and-support.md:65
+#: internal/help/content/economy/morale-and-support.md:66
 #, markdown-text
 msgid ""
 "What you pay buys points in proportion, so paying half the request buys "
@@ -1435,7 +1449,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/economy/morale-and-support.md:69
+#: internal/help/content/economy/morale-and-support.md:70
 #, markdown-text
 msgid ""
 "Nothing changes the moment you pay. The points you buy reduce what this "
@@ -2111,19 +2125,21 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/interbbs/attack-types.md:59
+#: internal/help/content/interbbs/attack-types.md:61
 #, markdown-text
 msgid ""
 "Once a force leaves, it is out of your hands and out of your army until the "
 "other planet's board resolves it and the answer travels back. When it does, "
 "you get a private report: what you sent, what came home, what it destroyed, "
-"and whether it found the target at all. A force that found no such realm, or "
-"found it still under New Realm Protection, is told so rather than counted as "
-"a defeat."
+"and whether it found the target at all. Until then, Attacks Away on the "
+"InterPlanetary menu lists every attack your planet has in flight, group and "
+"individual, with how long each has been gone. A force that found no such "
+"realm, or found it still under New Realm Protection, is told so rather than "
+"counted as a defeat."
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/interbbs/attack-types.md:65
+#: internal/help/content/interbbs/attack-types.md:67
 #, markdown-text
 msgid ""
 "Regions you capture abroad have no type until you give them one, so they "
@@ -2134,7 +2150,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/interbbs/attack-types.md:68
+#: internal/help/content/interbbs/attack-types.md:70
 #, markdown-text
 msgid ""
 "If the answer never arrives — a board goes quiet, a packet is lost — your "
@@ -2526,7 +2542,21 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/interbbs/spyguy.md:59
+#: internal/help/content/interbbs/spyguy.md:64
+#, markdown-text
+msgid ""
+"Under each row it says when the report came in and whether a SpyGuy of yours "
+"is still posted there. Without one, the report is last-known and may be out "
+"of date: nothing will tell you if the planet changes its mind. A report with "
+"no hour leaves the list five days after it came in, once no SpyGuy of yours "
+"is there. A Gooie that lands or is destroyed here leaves the list by "
+"itself. While your man is posted, the planet he watches sends him the full "
+"list every run, so a row about something that has ended clears on the next "
+"one."
+msgstr ""
+
+#. type: Plain text
+#: internal/help/content/interbbs/spyguy.md:67
 #, markdown-text
 msgid ""
 "An empty list does not prove that nobody is coming. Only a watcher posted on "
@@ -2534,13 +2564,13 @@ msgid ""
 msgstr ""
 
 #. type: Title ##
-#: internal/help/content/interbbs/spyguy.md:60
+#: internal/help/content/interbbs/spyguy.md:68
 #, markdown-text, no-wrap
 msgid "Why it matters"
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/interbbs/spyguy.md:66
+#: internal/help/content/interbbs/spyguy.md:74
 #, markdown-text
 msgid ""
 "A Gooie Kablooie is the builders' own business: nobody tells you it exists, "
@@ -2550,7 +2580,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/interbbs/spyguy.md:70
+#: internal/help/content/interbbs/spyguy.md:78
 #, markdown-text
 msgid ""
 "The planet you are watching is told nothing. There is no discovery, no "
@@ -2559,13 +2589,13 @@ msgid ""
 msgstr ""
 
 #. type: Title ##
-#: internal/help/content/interbbs/spyguy.md:71
+#: internal/help/content/interbbs/spyguy.md:79
 #, markdown-text, no-wrap
 msgid "Strategy"
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/interbbs/spyguy.md:76
+#: internal/help/content/interbbs/spyguy.md:84
 #, markdown-text
 msgid ""
 "Post him where the threat is, not where the grudge is. The planet that just "
@@ -2574,7 +2604,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/interbbs/spyguy.md:80
+#: internal/help/content/interbbs/spyguy.md:88
 #, markdown-text
 msgid ""
 "Sending another SpyGuy to a planet already watched from here does not add "
@@ -2726,11 +2756,38 @@ msgstr ""
 #. type: Title ##
 #: internal/help/content/interbbs/terrorist-ops.md:58
 #, markdown-text, no-wrap
-msgid "Getting through"
+msgid "Other realms' operations"
 msgstr ""
 
 #. type: Plain text
 #: internal/help/content/interbbs/terrorist-ops.md:65
+#, markdown-text
+msgid ""
+"Terrorist Ops on the System menu lists the operations the rest of your "
+"planet sent, and the ones other planets sent against your planet's realms, "
+"since you last looked. The number beside it is how many are waiting. Once "
+"read, they are gone. Your own operations, and those against your realm, are "
+"in your event log instead."
+msgstr ""
+
+#. type: Plain text
+#: internal/help/content/interbbs/terrorist-ops.md:70
+#, markdown-text
+msgid ""
+"Of an operation against another realm on your planet, you learn no more than "
+"its target does. A spy that got in is not listed, and neither is an "
+"operation stopped by New Realm Protection. The sender is named only when "
+"agents were caught."
+msgstr ""
+
+#. type: Title ##
+#: internal/help/content/interbbs/terrorist-ops.md:71
+#, markdown-text, no-wrap
+msgid "Getting through"
+msgstr ""
+
+#. type: Plain text
+#: internal/help/content/interbbs/terrorist-ops.md:78
 #, markdown-text
 msgid ""
 "Each agent is rolled for on its own, and the target's agents defend against "
@@ -2741,7 +2798,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/interbbs/terrorist-ops.md:69
+#: internal/help/content/interbbs/terrorist-ops.md:82
 #, markdown-text
 msgid ""
 "So sending more agents does more damage on average, but it never makes one "
@@ -2953,7 +3010,7 @@ msgstr ""
 msgid ""
 "Your sysop can put up notices for players to read. Choose **Game Bulletins** "
 "from the opening menu to see the list, then pick one by its number. In a "
-"linked game the league's own notices are listed first, under \"Galactic\", "
+"league game the league's own notices are listed first, under \"Galactic\", "
 "and every planet in the league sees the same ones. When a notice is put up "
 "or changed, it is named in the day's news."
 msgstr ""
@@ -2961,11 +3018,26 @@ msgstr ""
 #. type: Title ##
 #: internal/help/content/introduction/overview.md:78
 #, markdown-text, no-wrap
-msgid "Reading the rest"
+msgid "World Report"
 msgstr ""
 
 #. type: Plain text
 #: internal/help/content/introduction/overview.md:83
+#, markdown-text
+msgid ""
+"In a league game, **World Report** on the opening menu lists the recent "
+"attacks and WMD strikes from across the league that your board has heard "
+"about, newest first, with who won."
+msgstr ""
+
+#. type: Title ##
+#: internal/help/content/introduction/overview.md:84
+#, markdown-text, no-wrap
+msgid "Reading the rest"
+msgstr ""
+
+#. type: Plain text
+#: internal/help/content/introduction/overview.md:89
 #, markdown-text
 msgid ""
 "The sections that follow explain each part of the game in turn: the "
@@ -3074,21 +3146,23 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/military/carriers.md:15
+#: internal/help/content/military/carriers.md:17
 #, markdown-text
 msgid ""
 "First, they move your jets to a battle: one carrier carries up to 100 jets.  "
-"Without enough carriers, your jets cannot reach the enemy."
+"Without enough carriers, your jets cannot reach the enemy. On an attack on "
+"another planet the carriers go with the jets, and come back with the "
+"survivors."
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/military/carriers.md:17
+#: internal/help/content/military/carriers.md:19
 #, markdown-text
 msgid "Second, they carry goods for trade between empires."
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/military/carriers.md:21
+#: internal/help/content/military/carriers.md:23
 #, markdown-text
 msgid ""
 "You do not have to buy them separately: a large jet order offers to include "
@@ -3098,7 +3172,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/military/carriers.md:24
+#: internal/help/content/military/carriers.md:26
 #, markdown-text
 msgid ""
 "Carriers are very cheap to keep. A common way to earn gold is to set your "
@@ -3130,14 +3204,14 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/military/headquarters.md:20
+#: internal/help/content/military/headquarters.md:21
 #, markdown-text
 msgid ""
 "While it is being built — and more so once it is finished — it raises how "
-"much your tanks add to both attack and defense. When you lose a battle as "
-"the defender, some of its progress is lost. When an invasion from another "
-"planet beats you, a fifth of it is lost. Agents from another planet can also "
-"sabotage it."
+"much your tanks add to both attack and defense, on your own planet and "
+"against other planets. When you lose a battle as the defender, some of its "
+"progress is lost. When an invasion from another planet beats you, a fifth of "
+"it is lost. Agents from another planet can also sabotage it."
 msgstr ""
 
 #. type: Title #
@@ -3727,7 +3801,17 @@ msgid "Paying part of the bill cleans part of the waste."
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/regions/region-waste.md:32
+#: internal/help/content/regions/region-waste.md:33
+#, markdown-text
+msgid ""
+"With Auto-Pay Maintenance on, holding waste means you answer every "
+"maintenance prompt by hand. To avoid that, turn off Show Waste Decon Prompt "
+"in Preferences: you are then never offered decontamination, maintenance is "
+"paid without asking, and your waste stays until you turn the prompt back on."
+msgstr ""
+
+#. type: Plain text
+#: internal/help/content/regions/region-waste.md:37
 #, markdown-text
 msgid ""
 "Cleaned regions have no type until you give them one. You are asked to share "
@@ -3736,7 +3820,7 @@ msgid ""
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/regions/region-waste.md:34
+#: internal/help/content/regions/region-waste.md:39
 #, markdown-text
 msgid ""
 "Strategy: decontaminate early. You pay upkeep on waste every turn, and you "

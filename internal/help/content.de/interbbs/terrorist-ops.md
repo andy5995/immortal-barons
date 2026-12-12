@@ -56,6 +56,19 @@ Choose the operation for what you plan to do next. Before an interplanetary
 attack, weaken what will fight back: troopers, jets, morale. Against a realm
 you cannot attack yet, slow its growth: food, people, support.
 
+## Other realms' operations
+
+Terrorist Ops on the System menu lists the operations the rest of your
+planet sent, and the ones other planets sent against your planet's realms,
+since you last looked. The number beside it is how many are waiting. Once
+read, they are gone. Your own operations, and those against your realm, are
+in your event log instead.
+
+Of an operation against another realm on your planet, you learn no more than
+its target does. A spy that got in is not listed, and neither is an
+operation stopped by New Realm Protection. The sender is named only when
+agents were caught.
+
 ## Durchkommen
 
 Each agent is rolled for on its own, and the target's agents defend against

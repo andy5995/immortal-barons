@@ -14,9 +14,8 @@ ist.
 Bauen Sie es früh. Der Preis steigt mit jedem Zug, den Sie spielen, bis zu
 einer Obergrenze. Er hängt nicht von der Größe Ihres Reiches ab.
 
-Während es gebaut wird - und noch mehr, sobald es fertig ist - erhöht es,
-was Ihre Panzer zu Angriff und Verteidigung beitragen. Wenn Sie eine
-Schlacht als Verteidiger verlieren, geht ein Teil des Baufortschritts
-verloren. Wenn Sie eine Invasion von einem anderen Planeten verlieren, geht
-ein Fünftel davon verloren. Agenten von einem anderen Planeten können es
-ebenfalls sabotieren.
+While it is being built — and more so once it is finished — it raises how
+much your tanks add to both attack and defense, on your own planet and
+against other planets. When you lose a battle as the defender, some of its
+progress is lost. When an invasion from another planet beats you, a fifth of
+it is lost. Agents from another planet can also sabotage it.

@@ -66,9 +66,11 @@ e agente pego fala, então dizem ao alvo o nome do seu reino. Uma operação
 que dá certo é relatada ao alvo sem nome nenhum. O único jeito de alguém
 descobrir quem está fazendo operações contra ele é pegando um agente.
 
-Cada operação tem o seu próprio tópico. Alguns dos tópicos desta seção
-tratam das Operações Especiais Interplanetárias, que são dirigidas a outro
-planeta e precisam de bombardeiros para levar a carga; cada um deles avisa.
+Each operation has its own topic. Some of the topics in this section cover
+InterPlanetary Special Operations instead, which are aimed at another planet
+and need Bombers to deliver their payloads; each says so. The four bombing
+operations can send several runs at once. Each run costs its own price and
+its own Bombers, and counts against the day's limit.
 
 O menu de Operações Secretas aparece durante o seu turno, antes dos menus de
 Gastos e de Ataque, quando você tem pelo menos um agente e "Abrir o Menu

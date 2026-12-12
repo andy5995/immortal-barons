@@ -27,6 +27,11 @@ arrives clean, and you choose its type like any other conquered region.
 
 Оплатив часть счёта, вы очистите часть пустоши.
 
+With Auto-Pay Maintenance on, holding waste means you answer every
+maintenance prompt by hand. To avoid that, turn off Show Waste Decon Prompt
+in Preferences: you are then never offered decontamination, maintenance is
+paid without asking, and your waste stays until you turn the prompt back on.
+
 У очищенных регионов нет типа, пока вы его не зададите. Вас попросят
 распределить их по типам регионов — так же, как захваченные регионы.
 

@@ -54,12 +54,14 @@ shows beside the item how many there are. Read those columns before you
 commit: they are how you tell a party worth reinforcing from one that will
 not survive the trip.
 
-Depois que uma força parte, ela sai das suas mãos e do seu exército até o
-BBS do outro planeta resolver o ataque e a resposta viajar de volta. Quando
-isso acontece, você recebe um relatório particular: o que enviou, o que
-voltou, o que foi destruído e se o alvo foi encontrado. Uma força que não
-encontrou o reino, ou o encontrou ainda sob Proteção de Reino Novo, é
-informada disso em vez de contar como derrota.
+Once a force leaves, it is out of your hands and out of your army until the
+other planet's board resolves it and the answer travels back. When it does,
+you get a private report: what you sent, what came home, what it destroyed,
+and whether it found the target at all. Until then, Attacks Away on the
+InterPlanetary menu lists every attack your planet has in flight, group and
+individual, with how long each has been gone. A force that found no such
+realm, or found it still under New Realm Protection, is told so rather than
+counted as a defeat.
 
 As regiões que você captura no exterior não têm tipo até você dar um, então
 elas esperam por você, e o seletor de regiões aparece no começo do seu
