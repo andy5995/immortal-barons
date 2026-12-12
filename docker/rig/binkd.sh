@@ -483,15 +483,15 @@ gooie_scenario() {
 # launching realm is on, the strike record expect_returned looks for, and the
 # text its one report must carry (check_mangled). A terror report names the
 # target's board whatever became of the agents (terrorOpReport,
-# ibbs_terror.go), "on" it when the spy got in and "of" it when caught, so the
-# spy's marker is the bare board name.
+# ibbs_terror.go), but carol's invasion news names it too, so the spy's marker
+# is the words its outcomes use. A comma in MARKER separates alternatives.
 RIG_OPS=(
 	"0|alice|Carthage|Charlie BBS|attack|Normal Attack Results|Alethia's strike on Carthage (node 1 -> 3)"
 	"1|bob|Carthage|Charlie BBS|attack|Normal Attack Results|Brigantia's strike on Carthage (node 2 -> 3, relayed)"
 	"2|carol|Alethia|Alpha BBS|attack|Normal Attack Results|Carthage's strike on Alethia (node 3 -> 1)"
 	"0|dave|Brigantia|Bravo BBS|attack|Group Attack Results|Dacia's group strike on Brigantia (node 1 -> 2)"
 	"0|alice|Brigantia|Bravo BBS|attack|Group Attack Results|Alethia's part in that group strike"
-	"2|carol|Brigantia|Bravo BBS|terror|Bravo BBS|Carthage's spy on Brigantia (node 3 -> 2, relayed)"
+	"2|carol|Brigantia|Bravo BBS|terror|spy,agent|Carthage's spy on Brigantia (node 3 -> 2, relayed)"
 )
 
 check_binkd() {
@@ -573,7 +573,7 @@ check_mangled() {
 		python3 - "$st" "$who" "$target" "$marker" <<'PY2' || exit 1
 import json, sys
 st, who, target, marker = json.loads(sys.argv[1]), *sys.argv[2:5]
-n = sum(1 for e in st["events"] if marker in e and target in e)
+n = sum(1 for e in st["events"] if target in e and any(m in e for m in marker.split(",")))
 if n != 1:
     sys.exit(f"RIG FAILED: {who} has {n} {marker!r} reports for {target}, want exactly 1")
 print(f"  {who}: exactly one {marker!r} report for {target}")
