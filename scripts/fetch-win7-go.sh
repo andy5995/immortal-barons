@@ -22,9 +22,9 @@ set -eu
 
 # Pinned deliberately. Bump both lines together, taking the hash from the
 # release page — never from the download.
-VERSION="1.26.10-1"
+VERSION="1.26.12-1"
 ARCHIVE="go-legacy-win7-${VERSION}.linux_amd64.tar.gz"
-SHA256="39f0d5efcc3a8bf1ed54532706f3b2f0403db5b63f0693a486673f7f5a8daad4"
+SHA256="bdcc665766f3a53ab436b415bbdd4e07c968cf5d69235a7abf3618188761e702"
 URL="https://github.com/thongtech/go-legacy-win7/releases/download/v${VERSION}/${ARCHIVE}"
 
 CACHE_DIR="${WIN386_GO_CACHE:-${TMPDIR:-/tmp}/go-legacy-win7-${VERSION}}"
