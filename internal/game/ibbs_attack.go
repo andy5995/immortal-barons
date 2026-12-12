@@ -55,8 +55,11 @@ func (f AttackForce) plus(o AttackForce) AttackForce {
 	return f.perTypeWith(o, func(a, b int) int { return a + b })
 }
 
-// Empty reports whether no units were committed.
-func (f AttackForce) Empty() bool { return f.Units() == 0 }
+// Empty reports whether no units were committed. Each count is tested on its
+// own: their sum can wrap on a 32-bit build.
+func (f AttackForce) Empty() bool {
+	return f.Troopers <= 0 && f.Jets <= 0 && f.Tanks <= 0 && f.Bombers <= 0
+}
 
 // Units counts the fighting detachment, whatever the type; the carriers lifting
 // it are not counted.

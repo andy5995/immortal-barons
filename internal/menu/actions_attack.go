@@ -201,7 +201,7 @@ func regularAttack(s session.Session, w *ctx) Result {
 		Tanks:    promptSuggestedTight(s, "Send how many Tanks?", p.Tanks, p.Tanks),
 		Bombers:  promptSuggestedTight(s, "Send how many Bombers?", p.Bombers, p.Bombers),
 	}
-	if force.Troopers+force.Jets+force.Tanks+force.Bombers <= 0 {
+	if force.Empty() {
 		ok(s, "You committed no forces; the attack is called off.")
 		return Stay
 	}
