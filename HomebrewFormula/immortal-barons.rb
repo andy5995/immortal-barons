@@ -11,8 +11,8 @@ class ImmortalBarons < Formula
   # This is the vendored-source tarball the release workflow publishes, not the
   # auto-generated tag archive: the repo does not commit vendor/, so only this
   # asset lets the build skip a module download.
-  url "https://github.com/andy5995/immortal-barons/releases/download/v0.2.9/immortal-barons-v0.2.9-vendored-source.tar.gz"
-  sha256 "97dffca3df757e6c282a4900a8be23aa5d06ec3e1e523be56d242450e5578e8d"
+  url "https://github.com/andy5995/immortal-barons/releases/download/v0.3.0/immortal-barons-v0.3.0-vendored-source.tar.gz"
+  sha256 "67c095b3e03f84240dc7e406516992444f9c5c764a2e487b413ba21f407647b7"
   license "MIT"
   head "https://github.com/andy5995/immortal-barons.git", branch: "trunk"
 
@@ -53,7 +53,7 @@ class ImmortalBarons < Formula
                 "docs/charset.md", "docs/translating.md",
                 "docs/inter-bbs.md", "docs/inter-bbs-troubleshooting.md",
                 "docs/ftn-transport.md", "docs/bulletins.md", "docs/bbs-cfg.md",
-                "docs/sysop-panel.md"
+                "docs/sysop-panel.md", "docs/mods.md", "docs/mod-reference.md"
   end
 
   def caveats
