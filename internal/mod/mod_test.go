@@ -1,6 +1,7 @@
 package mod
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -402,5 +403,36 @@ func TestAReadmeIsIgnored(t *testing.T) {
 	}
 	if HashFiles(plain.Files) != HashFiles(withReadme.Files) {
 		t.Error("the README changed the mod's hash")
+	}
+}
+
+// A mod folder that is a link to one kept elsewhere is listed for the editor.
+func TestAvailableListsALinkedMod(t *testing.T) {
+	real := writeMod(t, t.TempDir(), "kept", map[string]string{ManifestFile: manifest("linked")})
+	data := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(data, Dir), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(real, filepath.Join(data, Dir, "linked")); err != nil {
+		t.Skipf("cannot make a link here: %v", err)
+	}
+	got, err := Available(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].Name != "linked" || got[0].Err != nil {
+		t.Fatalf("Available = %+v, want the linked mod listed and read", got)
+	}
+
+	// A link that leads nowhere is listed with its error, not left out.
+	if err := os.Symlink(filepath.Join(data, "missing"), filepath.Join(data, Dir, "broken")); err != nil {
+		t.Fatal(err)
+	}
+	got, err = Available(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].Name != "broken" || !errors.Is(got[0].Err, ErrBrokenLink) {
+		t.Fatalf("Available = %+v, want the broken link listed with an error", got)
 	}
 }

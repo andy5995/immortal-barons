@@ -1,6 +1,7 @@
 package menu
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -58,14 +59,16 @@ func modRows(dataDir string, enabled []string) ([]modRow, error) {
 		switch {
 		case !found:
 			r.err = fmt.Errorf("there is no folder %s", filepath.Join(dataDir, mod.Dir, name))
+			r.label += " (no folder)"
+		case errors.Is(e.Err, mod.ErrBrokenLink):
+			r.err = e.Err
+			r.label += " (broken link)"
 		case e.Err != nil:
 			r.err = e.Err
+			r.label += " (has errors)"
 		default:
 			r.label = e.Mod.Ref().DisplayName() + " " + e.Mod.Version
 			r.description = e.Mod.Description
-		}
-		if r.err != nil {
-			r.label += " (cannot be loaded)"
 		}
 		rows = append(rows, r)
 	}

@@ -214,6 +214,10 @@ type Entry struct {
 	Err  error
 }
 
+// ErrBrokenLink is an Entry's error when its name in the mods folder is a link
+// that leads to nothing.
+var ErrBrokenLink = errors.New("a link to a folder that is not there")
+
 // Available lists the folders in dataDir's mods directory, by name, for the
 // settings editor. A missing mods directory is an empty list, not an error.
 func Available(dataDir string) ([]Entry, error) {
@@ -227,7 +231,18 @@ func Available(dataDir string) ([]Entry, error) {
 	}
 	var out []Entry
 	for _, de := range des {
-		if !de.IsDir() {
+		// os.Stat follows a link, so a mod kept elsewhere and linked here is
+		// listed; Read follows it the same way. A link that leads nowhere is
+		// listed with its error rather than left out, so the sysop sees why.
+		fi, err := os.Stat(filepath.Join(dir, de.Name()))
+		if err != nil {
+			if de.Type()&fs.ModeSymlink != 0 {
+				err = fmt.Errorf("%w: %w", ErrBrokenLink, err)
+			}
+			out = append(out, Entry{Name: de.Name(), Err: err})
+			continue
+		}
+		if !fi.IsDir() {
 			continue
 		}
 		m, err := Read(filepath.Join(dir, de.Name()))
