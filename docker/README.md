@@ -6,7 +6,8 @@ harness (`internal/leaguetest`). Each run generates its boards in a temporary
 directory inside the container; the image holds no keys or game data.
 
 The image holds only the tools ([binkd](https://github.com/pgul/binkd),
-[Synchronet](https://www.synchro.net/), built from source for its BinkIT mailer,
+[Synchronet](https://www.synchro.net/) for its BinkIT mailer, taken prebuilt
+from a pinned [image](https://github.com/dgcosenza/synchronet-docker),
 [nova-hub](https://github.com/lime-red/nova-hub) and
 [nova-client](https://github.com/lime-red/nova-client)). The rig scripts, the
 game is NOT in it: they are mounted from `docker/rig` and
@@ -121,6 +122,25 @@ CI runs the rigs in `.github/workflows/rig.yml`, which builds the binaries on
 every relevant change and mounts them into the image. The image is published
 only by `.github/workflows/rig-image.yml`, on a trunk push that changes the
 `Dockerfile` or `rig/image-tag.sh`; `rig/image-tag.sh` names the tag both workflows use.
+
+### Bumping the pins
+
+The Dockerfile pins nova-hub and nova-client to commits and Synchronet to an
+image digest. Move a pin on purpose, in its own commit, then run the rig it
+serves:
+
+- **nova:** take both projects' upstream `main`, update `NOVA_HUB_SHA`,
+  `NOVA_CLIENT_SHA` and the date beside them, and run the nova rig. `nova.sh`
+  seeds the hub from its own models, so a hub change can need a `nova.sh`
+  change too.
+- **Synchronet:** take a new digest from `ghcr.io/dgcosenza/synchronet`, and
+  check that GitHub built it from that project's repository:
+
+      gh attestation verify oci://ghcr.io/dgcosenza/synchronet@sha256:DIGEST --owner dgcosenza
+
+  Read the Synchronet commit from the image's `org.synchronet.commit` label,
+  check it is on [gitlab.synchro.net](https://gitlab.synchro.net/main/sbbs),
+  update the version, commit and date beside the pin, and run `rig sbbs`.
 
 The hub's `requirements.txt` pins `sr-harness` from a private git server, so the
 Dockerfile removes that line. The hub imports it only for DOS games.

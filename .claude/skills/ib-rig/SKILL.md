@@ -21,8 +21,7 @@ cd docker && docker run --rm --init -v "$PWD/bin:/ib/bin:ro" -v "$PWD/rig:/ib/ri
 
 - The scripts and the game are mounted, not baked in, so a script edit needs
   no rebuild. The image changes only with `docker/Dockerfile`, and its tag is a
-  hash of that file: even a comment edit makes CI rebuild it, Synchronet compile
-  included (several minutes).
+  hash of that file: even a comment edit makes CI rebuild it.
 - Mount a host directory at `/tmp` to keep a run's files. Without it a failed
   run's evidence dies with the container.
 - `rig all` runs everything in ONE container; CI runs each in its own. A

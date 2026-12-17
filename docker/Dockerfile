@@ -2,8 +2,8 @@
 #
 #   docker build -f docker/Dockerfile -t immortal-barons-rig .
 #
-# It holds only the tools: binkd, Synchronet (built from source, for BinkIT
-# and SBBSecho), and nova-hub + nova-client from upstream at pinned commits.
+# It holds only the tools: binkd, Synchronet (prebuilt, for BinkIT and
+# SBBSecho), and nova-hub + nova-client from upstream at pinned commits.
 # Nothing from the repository is copied in: the rig scripts are mounted at
 # /ib/rig and the game at /ib/bin when the rig runs
 # (docker/rig/build-bins.sh makes them), so the rig always runs the checkout's
@@ -39,41 +39,31 @@ RUN fetch() { mkdir -p "$1" && cd "$1" && git init -q \
     && /opt/venv-client/bin/python -m pip uninstall -q -y pip \
     && rm -rf /opt/nova-hub/.git /opt/nova-client/.git
 
-# Synchronet, for its mailer (BinkIT) and tosser (SBBSecho). Its makefile is
-# not safe to run in parallel from clean: the git headers and the vendored
-# JavaScript engine and cryptlib are built first, each in its own step. Only what a
-# services-only board needs reaches the final stage: the binaries and their
-# libraries in one exec/ (they find each other through $ORIGIN), exec/'s
-# scripts, and the stock ctrl/, text/ and node.ini each rig board copies.
-FROM debian:trixie-slim AS sbbs
-# Upstream master of gitlab.synchro.net/main/sbbs, taken 2026-12-04. Bump deliberately.
-ARG SBBS_SHA=f90dc580273435e9412b198b69c8a1338b1cc978
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        ca-certificates git g++ make pkgconf patch perl python3 unzip zip \
-        libarchive-dev libncurses-dev libnspr4-dev libsqlite3-dev libcap-dev \
-    && rm -rf /var/lib/apt/lists/*
-RUN mkdir /src && cd /src && git init -q \
-    && git fetch -q --depth 1 https://gitlab.synchro.net/main/sbbs.git "$SBBS_SHA" \
-    && git checkout -q FETCH_HEAD \
-    && make -C src/sbbs3 RELEASE=1 gitinfo \
-    && make -C src/sbbs3 RELEASE=1 -j"$(nproc)" js \
-    && make -C src/sbbs3 RELEASE=1 -j"$(nproc)" cl \
-    && make -C src/sbbs3 RELEASE=1 -j"$(nproc)" \
-    && mkdir -p /opt/sbbs/node1 \
-    && cp -r exec ctrl text /opt/sbbs/ \
-    && cp node1/node.ini /opt/sbbs/node1/ \
-    && find src/sbbs3 -path '*gcc.linux.*.release/*' -type f \
-        \( -name '*.so' -o -perm -u+x \) -exec cp -f {} /opt/sbbs/exec/ \;
+# Synchronet, for its mailer (BinkIT) and tosser (SBBSecho), taken prebuilt
+# from github.com/dgcosenza/synchronet-docker: an unpatched source build of
+# upstream master on Debian 13. Only what a services-only board needs is
+# copied out: exec/ (binaries, their libraries and the scripts), and the stock
+# ctrl/, text/ and node.ini each rig board copies, which that image keeps in
+# /sbbs/dist. Synchronet 3.22a, commit 49c5226, built 2026-12-17. Bump
+# deliberately: docker/README.md, "Bumping the pins".
+FROM ghcr.io/dgcosenza/synchronet@sha256:6ebffdea42c40176e67a57501ffe290942a355c51128cc564ab9ecf2501a8c3d AS sbbs
 
 FROM debian:trixie-slim
 RUN apt-get update \
     && apt-get install -y --no-install-recommends binkd python3 \
-        libarchive13t64 libncursesw6 libnspr4 libsqlite3-0 libcap2 \
+        libarchive13t64 libncursesw6 libnspr4 libssl3t64 libstdc++6 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd -m rig
 COPY --from=build --chown=rig /opt/ /opt/
-COPY --from=sbbs --chown=rig /opt/sbbs/ /opt/sbbs/
+COPY --from=sbbs --chown=rig /sbbs/exec/ /opt/sbbs/exec/
+COPY --from=sbbs --chown=rig /sbbs/dist/ctrl/ /opt/sbbs/ctrl/
+COPY --from=sbbs --chown=rig /sbbs/dist/text/ /opt/sbbs/text/
+COPY --from=sbbs --chown=rig /sbbs/dist/node1/node.ini /opt/sbbs/node1/
+# That image gives sbbs cap_net_bind_service. A binary with a capability runs
+# in secure mode, where the loader ignores $ORIGIN, so it cannot find
+# libsbbs.so outside /sbbs/exec. A plain copy drops the capability; the rig
+# binds no low ports.
+RUN cp /opt/sbbs/exec/sbbs /tmp/sbbs && mv -f /tmp/sbbs /opt/sbbs/exec/sbbs
 USER rig
 WORKDIR /home/rig
 # docker/rig, mounted read-only. Run through bash so the exec bit is not needed.
