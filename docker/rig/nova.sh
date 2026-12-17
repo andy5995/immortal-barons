@@ -2,7 +2,8 @@
 # Sourced by `rig`; expects lib.sh. Adapted from the reference script that
 # drove the same thing on a developer machine.
 #
-#   node 1  Nova Hub     the hub's own game, <games root>/I777; League Coordinator
+#   node 1  Nova Hub     the hub's own game, <games root>/I777; League
+#                        Coordinator and a relay: no realms, as nova makes it
 #   node 2  Bravo BBS    member, nova-client "bravo"
 #   node 3  Charlie BBS  member, nova-client "charlie"
 #
@@ -79,6 +80,9 @@ nova_seed_hub() { # W HUBDIR HUBKEY
 
 	engine = create_engine(f"sqlite:///{config['database']['path']}")
 	Base.metadata.create_all(bind=engine)
+	# Built from the models, so it is at head; the hub refuses an unstamped database.
+	from backend.core.schema_check import stamp_head
+	stamp_head(engine)
 	db = sessionmaker(bind=engine)()
 	league = League(league_id="777", game_type="I", name="Rig IB", is_active=True)
 	db.add(league); db.commit(); db.refresh(league)
@@ -183,7 +187,6 @@ nova_rig() {
 	nova_client_config "$W" b2 bravo "Bravo BBS" 2 "${BOARD_DATA[1]}"
 	nova_client_config "$W" b3 charlie "Charlie BBS" 3 "${BOARD_DATA[2]}"
 
-	IB_RIG_REALM=alice:Alethia:rich "$IB" -data "${BOARD_DATA[0]}" >/dev/null || die "founding Alethia failed"
 	IB_RIG_REALM=bob:Brigantia:rich "$IB" -data "${BOARD_DATA[1]}" >/dev/null || die "founding Brigantia failed"
 	IB_RIG_REALM=carol:Carthage "$IB" -data "${BOARD_DATA[2]}" >/dev/null || die "founding Carthage failed"
 
@@ -200,6 +203,8 @@ nova_rig() {
 	nova_sync "$W" b3
 	for i in 1 2; do
 		[ -s "${BOARD_DATA[i]}/ibnodes.dat" ] || die "member $((i + 1)) got no ibnodes.dat from the hub"
+		[ "$(head -1 "${BOARD_DATA[i]}/ibnodes.dat" | tr -d '\r')" = "1 RELAY" ] ||
+			die "member $((i + 1))'s roster does not make the hub a relay: $(head -1 "${BOARD_DATA[i]}/ibnodes.dat")"
 	done
 
 	# Two rounds first: the members' first packets predate the Coordinator's
@@ -209,19 +214,17 @@ nova_rig() {
 		nova_round "$W"
 	done
 
-	log "launching strikes: Brigantia (node 2) -> Carthage (node 3); Alethia (hub) -> Carthage"
+	log "launching a strike: Brigantia (node 2) -> Carthage (node 3), through the hub"
 	IB_RIG_ATTACK="bob:Charlie BBS:Carthage" "$IB" -data "${BOARD_DATA[1]}" >/dev/null ||
 		die "could not launch the strike on board 2"
-	IB_RIG_ATTACK="alice:Charlie BBS:Carthage" "$IB" -data "${BOARD_DATA[0]}" >/dev/null ||
-		die "could not launch the strike on the hub"
 
 	local done_=0
 	for ((i = 3; i <= NOVA_ROUNDS; i++)); do
 		log "round $i"
 		nova_round "$W"
-		if strikes_home "${BOARD_DATA[1]}" bob "${BOARD_DATA[0]}" alice; then done_=1; break; fi
+		if strikes_home "${BOARD_DATA[1]}" bob; then done_=1; break; fi
 	done
-	((done_)) || die "strikes still in flight after $NOVA_ROUNDS rounds; logs in $W"
+	((done_)) || die "the strike is still in flight after $NOVA_ROUNDS rounds; logs in $W"
 
 	log "checking"
 	for i in 0 1 2; do
@@ -238,6 +241,5 @@ nova_rig() {
 		die "the hub has not processed a packet from both members"
 	echo "  the hub heard from both members and each member heard from the hub"
 	expect_returned "${BOARD_DATA[1]}" bob "Charlie BBS" "Brigantia's strike on Carthage (node 2 -> 3, through the hub)"
-	expect_returned "${BOARD_DATA[0]}" alice "Charlie BBS" "Alethia's strike on Carthage (hub -> node 3)"
 	log "nova rig passed"
 }

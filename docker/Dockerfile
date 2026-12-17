@@ -14,9 +14,9 @@
 # so they stay in the build stage. The final stage is the same base with
 # python3 and binkd, and the venvs copied across still find their python.
 FROM debian:trixie-slim AS build
-# Upstream main of github.com/lime-red, taken 2026-12-03. Bump deliberately.
-ARG NOVA_HUB_SHA=cac3989897f97f5985bd94360df5f82daa6e2a99
-ARG NOVA_CLIENT_SHA=d47f07fb2d84f3cebeb14878dd0852b545ef6cd4
+# Upstream main of github.com/lime-red, taken 2026-12-17. Bump deliberately.
+ARG NOVA_HUB_SHA=195512046451ce6b3575741f2d57d7f6d6083598
+ARG NOVA_CLIENT_SHA=9ac8273d9dab6903359d5af146847aa1013a2a00
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates curl git python3 python3-venv unzip \

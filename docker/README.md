@@ -99,8 +99,10 @@ a call BinkIT placed itself.
 
 **nova**. The same three-board league run by nova-hub and nova-client, pinned to
 upstream commits in the Dockerfile. The hub holds node 1; the clients upload and
-download over HTTP. It passes on the same checks as binkd, plus a strike from a
-member and one from the hub.
+download over HTTP. The hub's game is a relay, as nova makes it for every IB
+league: it carries the league's packets and holds no realms. It passes on the
+same checks as binkd, plus the hub's roster line reading `1 RELAY` and a
+strike from one member to another, through the hub.
 
 ## Working on it
 

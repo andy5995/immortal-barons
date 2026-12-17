@@ -68,7 +68,7 @@ Andy where it goes, as for any finding.
 **The rig, for a pass/fail answer:** `nova` mode
 (`RIG_TRANSPORT=nova docker compose run --rm rig`, or `rig nova` in the image).
 `docker/rig/nova.sh` sets up the hub, seeds the league from Python against the
-hub's own models, and runs rounds until both strikes come home by result. Its
+hub's own models, and runs rounds until the strike comes home by result. Its
 nova commits are pinned in `docker/Dockerfile` (`NOVA_HUB_SHA`,
 `NOVA_CLIENT_SHA`). Bumping them changes the image tag, so CI rebuilds the image,
 and since the seeding uses the hub's models, `nova.sh` may need updating too.
@@ -84,9 +84,9 @@ cd docker && docker run --rm --init -v "$PWD/bin:/ib/bin:ro" -v "$PWD/rig:/ib/ri
 For `<rig image>`, use the image built in `ib-rig`'s "Running it from a checkout",
 or `docker pull $(docker/rig/image-tag.sh)`.
 
-This passed on 2026-12-08 with hub `ae46d0e` and client `d47f07f`, both newer
-than the pins. It runs in the image's venvs, so a branch that needs a Python
-package they lack would fail.
+Pins moved to upstream `main` on 2026-12-17, and the nova rig passes there.
+It runs in the image's venvs, so a branch that needs a Python package they lack
+would fail.
 
 Reading a failed run and writing a new check are in the `ib-rig` guide.
 
