@@ -1,0 +1,40 @@
+# What this mod changes from the base game. List only what changes.
+# immortal-barons -print-base-mod prints every value a mod can set.
+
+
+# Same-planet nuke. Base: waste = [7, 3, 3], morale untouched.
+[attacks.nuclear.target]
+waste = [5, 3, 3]
+destroy = [2, 3, 3]
+capture_regions = [1, 4, 4]
+people = [2, 3, 3]
+morale = [24, 25]
+kill_jet = [2, 3, 3]
+kill_tank = [2, 3, 3]
+kill_carrier = [2, 3, 3]
+
+# Base: defense = 0, upkeep = 1.2.
+[units.jet]
+defense = 2
+upkeep = 1.5
+
+# Base: defense = 2.
+[units.turret]
+defense = 4
+
+# Base: capture_high = 25. Low (5) and medium (10) are whole percents and
+# round back to themselves at 5% less.
+[combat]
+capture_high = 24
+
+# Extra effects on the loser when a same-planet attack wins. Base: nothing.
+[attacks.conventional.won.target]
+capture_random = [2, 3, 3]
+morale = [9, 10]
+
+# Extra effects on the attacker when a same-planet attack is repelled.
+# Base: nothing.
+[attacks.conventional.lost.attacker]
+capture_random = [2, 3, 3]
+morale = [9, 10]
+support = [9, 10]
