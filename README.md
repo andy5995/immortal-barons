@@ -53,7 +53,7 @@ We strongly recommend reading the [FAQ](docs/faq.md) first.
 ## Where to play
 
 You do not need to download or install the game to play it. It runs on the board
-or the server you connect to. You can play on a BBS, or over SSH.
+or the server you connect to.
 
 ### On a BBS
 
@@ -69,62 +69,8 @@ and is where you can list your own board.
 
 ### Over SSH
 
-A public server runs the game over SSH. It signs you in with an SSH key, not a
-password. Your existing key works. If you do not have one, make one first:
-
-```
-ssh-keygen -t ed25519
-```
-
-Press Enter when it asks where to save the key. ssh looks for the key under that
-default name. If you save it somewhere else, name it when you connect, with
-`-i ~/.ssh/yourkey`.
-
-Then connect:
-
-```
-ssh -p 2222 yourname@85.119.83.118
-```
-
-Use any name you like. That name is your account on the server. The first time
-you play, the game asks you to name your realm, and that is the name other
-barons see.
-
-The first time you connect, the server saves the key you used and links it to
-the name you chose. After that, only that key can log in under that name.
-
-To avoid typing the address, port, name and key each time, put them in your SSH
-config file:
-
-| File | System |
-| --- | --- |
-| `~/.ssh/config` | Linux, macOS and the BSDs |
-| `C:\Users\<you>\.ssh\config` | Windows |
-
-Add this to it:
-
-```
-Host barons
-    HostName 85.119.83.118
-    Port 2222
-    User yourname
-    IdentityFile ~/.ssh/id_ed25519
-```
-
-Change the `IdentityFile` line if your key has another name. Then connect with
-`ssh barons`.
-
-If you prefer a graphical client, set the host to `85.119.83.118`, the port to
-`2222`, and the user name to the name you want.
-[PuTTY](https://putty.software/) lets you point it at a key file.
-[SyncTERM](https://syncterm.bbsdev.net/) keeps a key of its own and uses it for
-you, so there is no file to choose.
-
-Keep your key. The server ties your name to the first key it sees, so a new key
-means a new name and a new realm.
-
-The server runs [DeuceGate](https://deucegate.bbsdev.net/), which starts the game
-as soon as you log in.
+[DeuceGate](https://deucegate.bbsdev.net/) can run the game over SSH without a
+BBS, starting it as soon as a caller logs in.
 
 ## Running
 
