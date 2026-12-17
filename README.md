@@ -65,6 +65,7 @@ and is where you can list your own board.
 #### InterPlanetary news and scores from live-testing
 
 * [ConstructiveChaos BBS](https://conchaos.synchro.net/doors.html?id=imbarons)
+* [Tentacle BBS](https://tentaclebbs.com/doors/ibarons)
 
 ### Over SSH
 
