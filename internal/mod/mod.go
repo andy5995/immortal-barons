@@ -275,6 +275,9 @@ func readFilesIn(dir, root, prefix string, files map[string]string) error {
 		return fmt.Errorf("%s: more than %d files", dir, MaxModFiles)
 	}
 	for _, e := range entries {
+		if prefix == "" && isReadme(e.Name()) {
+			continue
+		}
 		full := filepath.Join(dir, e.Name())
 		real, err := filepath.EvalSymlinks(full)
 		if err != nil {
@@ -382,7 +385,7 @@ func parseWithOptions(path string, files map[string]string, given map[string]int
 			if strings.HasPrefix(name, RegionsDir+"/") {
 				return nil, fmt.Errorf("%s: %s is not a region script; %s holds a <type>.star for each region type the mod changes (%s)", path, name, RegionsDir, strings.Join(regionIDs(), ", "))
 			}
-			return nil, fmt.Errorf("%s: %s is not a file this version of the game uses in a mod; a mod holds %s and, optionally, %s, %s, a %s folder and a license file (%s)", path, name, ManifestFile, ValuesFile, PiratesFile, RegionsDir, strings.Join(LicenseFiles, ", "))
+			return nil, fmt.Errorf("%s: %s is not a file this version of the game uses in a mod; a mod holds %s and, optionally, %s, %s, a %s folder, a license file (%s) and a README (%s, in any case)", path, name, ManifestFile, ValuesFile, PiratesFile, RegionsDir, strings.Join(LicenseFiles, ", "), strings.Join(ReadmeFiles, ", "))
 		}
 		file := filepath.Join(path, name)
 		switch name {
@@ -474,6 +477,17 @@ func HashFiles(files map[string]string) string {
 // hashed and carried with the rest of the mod, so it goes wherever the mod
 // does, a league's boards included.
 var LicenseFiles = []string{"LICENSE", "LICENSE.txt", "LICENSE.md", "COPYING"}
+
+// ReadmeFiles are the names of a mod's notes for people. The game does not
+// read one, so it is neither hashed nor carried with the mod, and editing it
+// does not change the mod.
+var ReadmeFiles = []string{"README", "README.md", "README.txt"}
+
+// isReadme reports whether name is one of ReadmeFiles, in any case: a readme
+// is as often written readme.md as README.md.
+func isReadme(name string) bool {
+	return slices.ContainsFunc(ReadmeFiles, func(r string) bool { return strings.EqualFold(r, name) })
+}
 
 // The starting files -init-mod copies. {{MOD_NAME}} and {{MOD_API}} in
 // template/mod.toml are filled when a mod is created.

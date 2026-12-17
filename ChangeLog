@@ -1,6 +1,7 @@
 Immortal Barons ChangeLog
 
 (in-progress:)
+  * A mod folder may hold a README, which the game ignores
   * News posted by daily maintenance (Gooie Kablooie damage, investment rate
     changes, abandoned realms) is listed under the new day, not the one ending
 

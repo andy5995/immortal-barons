@@ -377,7 +377,9 @@ Both files are [TOML](https://toml.io/). Lines starting with `#` are comments.
 
 The game reads a mod strictly. A key it does not know, a unit it does not know,
 or any file in the folder other than `mod.toml`, `values.toml`, `pirates.star`,
-the region scripts in a `regions` folder and a license file is an error.
+the region scripts in a `regions` folder, a license file and a `README`,
+`README.md` or `README.txt` (in any case) is an error. The game does not read a
+README, so it is not sent to a league and changing it does not change the mod.
 
 ## Options
 

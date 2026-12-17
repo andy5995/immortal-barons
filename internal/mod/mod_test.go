@@ -383,3 +383,24 @@ func TestAModMayCarryALicenseFile(t *testing.T) {
 		t.Error("a file that is not a license was accepted")
 	}
 }
+
+// A README is allowed and left out of the mod, so editing it does not change
+// the mod's hash or travel to a league.
+func TestAReadmeIsIgnored(t *testing.T) {
+	base := map[string]string{ManifestFile: manifest("m")}
+	plain, _, err := Check(writeMod(t, t.TempDir(), "m", base))
+	if err != nil {
+		t.Fatal(err)
+	}
+	base["readme.md"] = "# Notes\n"
+	withReadme, _, err := Check(writeMod(t, t.TempDir(), "m", base))
+	if err != nil {
+		t.Fatalf("a README was refused: %v", err)
+	}
+	if _, ok := withReadme.Files["readme.md"]; ok {
+		t.Error("the README is part of the mod")
+	}
+	if HashFiles(plain.Files) != HashFiles(withReadme.Files) {
+		t.Error("the README changed the mod's hash")
+	}
+}
