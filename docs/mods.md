@@ -298,8 +298,9 @@ keeps three quarters, and `[1, 1]` keeps all of it. `hq` is points of
 HeadQuarters completion, not percent. The limits are under
 [Attacks](mod-reference.md#attacks).
 
-A strike's report names what it took. If a mod sets any effect the usual
-report is built around to zero, the report lists what was taken instead.
+A strike's report names what the target lost. If a mod sets any effect the
+usual report is built around to zero, the report lists what the target lost
+instead.
 
 For example, a nuclear strike that also destroys a fifth of the turrets and
 leaves a little fallout on the realm that fired it:
