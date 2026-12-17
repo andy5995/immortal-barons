@@ -54,8 +54,12 @@ func TestRollNewsRotatesBulletinAndNews(t *testing.T) {
 	if w.BulletinToday.Change != day1Totals {
 		t.Errorf("first-ever day Change should equal Totals: got %+v, want %+v", w.BulletinToday.Change, day1Totals)
 	}
-	if w.NewsToday != nil {
-		t.Errorf("NewsToday should be cleared after maintenance, got %v", w.NewsToday)
+	// The rollover's own news (the bank's new rate) opens the new day, so
+	// Today is not empty; only the ending day's lines must have left it.
+	for _, line := range w.NewsToday {
+		if line.Text == "day one news" {
+			t.Errorf("day one's news is still in NewsToday after maintenance: %v", w.NewsToday)
+		}
 	}
 
 	// Grow the empire so day 2's totals differ, then post more news before
@@ -67,10 +71,8 @@ func TestRollNewsRotatesBulletinAndNews(t *testing.T) {
 	prevTotals := w.BulletinToday.Totals
 	w.DailyMaintenance("2026-07-03")
 
-	// Maintenance also posts its own economic/political news (invest-rate
-	// moves, Planetary Master standing) alongside the manually-posted line,
-	// so check "day two news" made it through rather than asserting an
-	// exact line count.
+	// Check "day two news" made it through rather than asserting an exact
+	// line count.
 	found := false
 	for _, line := range w.NewsYesterday {
 		if line.Text == "day two news" {
@@ -80,8 +82,10 @@ func TestRollNewsRotatesBulletinAndNews(t *testing.T) {
 	if !found {
 		t.Errorf("NewsYesterday = %v, want to contain %q", w.NewsYesterday, "day two news")
 	}
-	if w.NewsToday != nil {
-		t.Errorf("NewsToday should be cleared after second maintenance, got %v", w.NewsToday)
+	for _, line := range w.NewsToday {
+		if line.Text == "day two news" {
+			t.Errorf("day two's news is still in NewsToday after maintenance: %v", w.NewsToday)
+		}
 	}
 
 	wantBulletinYesterday := DailyBulletin{Totals: day1Totals, Change: day1Totals}

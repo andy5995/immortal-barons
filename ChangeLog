@@ -1,5 +1,9 @@
 Immortal Barons ChangeLog
 
+(in-progress:)
+  * News posted by daily maintenance (Gooie Kablooie damage, investment rate
+    changes, abandoned realms) is listed under the new day, not the one ending
+
 2026-12-12 (v0.3.0)
   * BREAKING: packet protocol 8
   * Updating from v0.1.0 or later needs no game reset

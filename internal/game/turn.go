@@ -233,6 +233,12 @@ func (w *World) advanceOneDay(today string, rep *MaintReport) {
 			}
 		}
 		rep.step("Checking for fallen realms")
+		// The AI turns above are played under the ending date, so their news
+		// stays on that day. What follows (the Gooie's siege, a realm fading
+		// away, the bank's new rate) happens at the rollover, so it is held back
+		// and posted on the new day's page below.
+		ending := w.NewsToday
+		w.NewsToday = nil
 		// The planet's own weapon goes off to war by itself once construction has
 		// run (#114), and any weapon squatting here takes its daily bite (#112).
 		if w.Annihilator != nil || len(w.Incoming) > 0 {
@@ -275,9 +281,12 @@ func (w *World) advanceOneDay(today string, rep *MaintReport) {
 		// are the first items under the Daily Bulletin box. Posting them before
 		// the roll put them straight into YESTERDAY and left Today's News empty
 		// every single day — which is what "No planetary bulletins." was.
+		rollover := w.NewsToday
+		w.NewsToday = ending
 		w.rollNews()
 		w.postMasterNews()
 		w.postProclamationNews()
+		w.NewsToday = append(w.NewsToday, rollover...)
 		rep.step("Writing the daily news bulletin")
 		if w.Config.GameLength > 0 && w.GameDay >= w.Config.GameLength {
 			rep.step("Crowning the Planetary Master")
@@ -293,8 +302,8 @@ func (w *World) advanceOneDay(today string, rep *MaintReport) {
 
 // rollNews snapshots the day's planet totals into BulletinToday (rolling the
 // previous snapshot into BulletinYesterday, with Change the per-field delta)
-// and rolls NewsToday into NewsYesterday. News/event generation for the day
-// happens elsewhere during maintenance, before this runs.
+// and rolls NewsToday into NewsYesterday. advanceOneDay holds back the news its
+// own run posts, so what rolls here is only what was posted before that run.
 func (w *World) rollNews() {
 	newTotals := planetTotals(w)
 	prev := w.BulletinToday
