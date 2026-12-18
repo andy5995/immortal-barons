@@ -82,3 +82,25 @@ func runAddAI(cfg game.Config, n int) error {
 	}
 	return nil
 }
+
+// AITraceVar names a file that receives one line per computer-baron decision,
+// appended to, for debugging a test run (internal/game/ai_trace.go). Unlike
+// IB_ADD_AI it changes nothing in the world, so it may sit beside any mode.
+const AITraceVar = "IB_AI_TRACE"
+
+// applyAITrace opens IB_AI_TRACE's file when it is set. The file stays open
+// for the life of the process. A path that cannot be opened exits rather than
+// running untraced: someone who asked for the trace is debugging, and a run
+// that silently records nothing wastes it.
+func applyAITrace() {
+	path := os.Getenv(AITraceVar)
+	if path == "" {
+		return
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "immortal-barons: %s: %v\n", AITraceVar, err)
+		os.Exit(2)
+	}
+	game.AITrace = f
+}

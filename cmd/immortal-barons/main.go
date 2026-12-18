@@ -145,6 +145,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "immortal-barons: Dupe Checking forced %s for this run only; the saved setting is unchanged.\n", word)
 	}
 	applyTestClock()
+	applyAITrace()
 	today := game.Today()
 
 	// Before every mode: seeding barons is a development hook that writes to the

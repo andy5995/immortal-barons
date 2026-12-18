@@ -17,29 +17,29 @@ func (w *World) aiPlay(today string) {
 			// unrest before the attack step make it fight at the morale this turn
 			// left, as a player does.
 			w.aiSetProduction(e) // point industry at units this profile uses, not BRE's even split
-			w.StartTurn(e)
+			w.aiStep(e, "turn start", func() { w.StartTurn(e) })
 			// Borrow BEFORE paying: a loan taken after the shortfall has already
 			// cost desertion and revolts is worth nothing.
-			w.aiManageDebt(e) // cover a shortfall, or repay from surplus (#69)
-			w.aiPayMaintenance(e)
-			w.aiDecontaminate(e) // clean up what a strike ruined, in the maintenance slot
-			w.aiBuyFood(e)
-			w.aiFeed(e)
-			w.ResolveCivilUnrest(e)
-			w.aiSetTax(e)           // reactive tax policy (#73)
-			w.aiRebalanceRegions(e) // sell surplus land to fund farmland when starving (#69)
+			w.aiStep(e, "debt", func() { w.aiManageDebt(e) }) // cover a shortfall, or repay from surplus (#69)
+			w.aiStep(e, "maintenance", func() { w.aiPayMaintenance(e) })
+			w.aiStep(e, "decontaminate", func() { w.aiDecontaminate(e) }) // clean up what a strike ruined, in the maintenance slot
+			w.aiStep(e, "buy food", func() { w.aiBuyFood(e) })
+			w.aiStep(e, "feed", func() { w.aiFeed(e) })
+			w.aiStep(e, "civil unrest", func() { w.ResolveCivilUnrest(e) })
+			w.aiStep(e, "tax", func() { w.aiSetTax(e) })                 // reactive tax policy (#73)
+			w.aiStep(e, "rebalance", func() { w.aiRebalanceRegions(e) }) // sell surplus land to fund farmland when starving (#69)
 			// The market steps sit HERE, not inside aiManageEconomy: that function
 			// returns early on its food-emergency branch, which fires on most turns,
 			// so anything placed after it effectively never runs. Shop the market
 			// before paying shop prices, and list the surplus once the turn's buying
 			// has settled so the surplus is the real one.
-			w.aiShopMarket(e)    // prefer a listing that undercuts the shop (#69)
-			w.aiManageEconomy(e) // discretionary spending: food, military, land
-			w.aiListSurplus(e)   // offer what it cannot use instead of paying upkeep on it (#69)
-			w.aiProposeTreaty(e) // open diplomacy, not just answer it (#73)
-			w.aiCovertOps(e)     // spy/agitate/shield, not just one pre-war demoralize (#57)
-			w.aiWageWar(e)       // strike a weak neighbor when clearly favored (#36, #71)
-			w.PlayTurn(e, today)
+			w.aiStep(e, "market buy", func() { w.aiShopMarket(e) })   // prefer a listing that undercuts the shop (#69)
+			w.aiStep(e, "spending", func() { w.aiManageEconomy(e) })  // discretionary spending: food, military, land
+			w.aiStep(e, "market list", func() { w.aiListSurplus(e) }) // offer what it cannot use instead of paying upkeep on it (#69)
+			w.aiProposeTreaty(e)                                      // open diplomacy, not just answer it (#73)
+			w.aiStep(e, "covert", func() { w.aiCovertOps(e) })        // spy/agitate/shield, not just one pre-war demoralize (#57)
+			w.aiStep(e, "attack", func() { w.aiWageWar(e) })          // strike a weak neighbor when clearly favored (#36, #71)
+			w.aiStep(e, "end of turn", func() { w.PlayTurn(e, today) })
 		}
 	}
 }

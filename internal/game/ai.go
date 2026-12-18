@@ -152,6 +152,7 @@ func (w *World) aiWageWar(e *Empire) {
 		// hold. Attack placed the land as Coastal; it moves to whichever type this
 		// realm is furthest short of, judged without it.
 		e.LocalAttacksToday++
+		w.aiLog(e, "attacks %s (offense %d, its defense %d)", target.Name, w.Offense(e), w.effectiveDefense(target))
 		if _, captured := w.Attack(e, target, FullForce(e)); captured > 0 {
 			e.Regions.Coastal -= captured
 			w.GrantRegions(e, e.aiNextRegionType(), captured)
@@ -170,8 +171,10 @@ func (w *World) aiHandleDiplomacy(e *Empire) {
 	profile := e.aiProfile()
 	for _, o := range append([]TreatyOffer(nil), e.TreatyOffers...) {
 		if aiAcceptsTreaty(profile, o.Type) {
+			w.aiLog(e, "accepts %s from %s", o.Type, o.From)
 			w.AcceptTreaty(e, o.From, o.Type) // matches, consumes the offer, forms the treaty
 		} else {
+			w.aiLog(e, "declines %s from %s", o.Type, o.From)
 			// Through DeclineTreaty, not a bare discard: that is what notifies the
 			// proposer of the rejection.
 			w.DeclineTreaty(e, o.From, o.Type)
@@ -247,6 +250,7 @@ func (w *World) aiProposeTreaty(e *Empire) {
 		}
 	}
 	if to != nil {
+		w.aiLog(e, "proposes %s to %s", ttype, to.Name)
 		w.ProposeTreaty(e, to, ttype)
 	}
 }
@@ -287,14 +291,14 @@ func (w *World) aiCovertOps(e *Empire) {
 		shieldable := w.BribedRealms(e)
 		if len(shieldable) == 0 {
 			if target := w.aiCovertTarget(e); target != nil && spare >= CostBribery {
-				w.Bribery(e, target)
+				w.aiCovert(e, "Bribery", target)(w.Bribery(e, target))
 			}
 			return
 		}
 		if spare >= CostExposeEnemyOps {
 			d := shieldable[0]
 			if until, ok := e.ExposedFrom[d.Name]; !ok || until < w.GameDay {
-				w.ExposeEnemyOps(e, d)
+				w.aiCovert(e, "Expose Enemy Ops", d)(w.ExposeEnemyOps(e, d))
 			}
 		}
 		return
@@ -308,11 +312,11 @@ func (w *World) aiCovertOps(e *Empire) {
 	// demoralizing is the pre-battle one and is reserved for a realm this AI
 	// could actually follow up against.
 	if spare >= CostDemoralizeForces && int64(w.Offense(e)) > w.effectiveDefense(target) {
-		w.DemoralizeForces(e, target)
+		w.aiCovert(e, "Demoralize Forces", target)(w.DemoralizeForces(e, target))
 		return
 	}
 	if spare >= CostStirRevolts {
-		w.StirRevolts(e, target)
+		w.aiCovert(e, "Stir Revolts", target)(w.StirRevolts(e, target))
 	}
 }
 

@@ -162,6 +162,13 @@ has done so, which is why a baron seeded here survives the next load
 (`internal/game/retire_ai.go`, deleted a few releases on). A rig carried over
 from an older build loses the barons it had; seed them again here.
 
+**`IB_AI_TRACE=<file>` logs what each baron decided**, one line per step that
+changed something (`day 3  Salt Coven  turn 7: spending: gold -22686, River
++12`), plus a line for each attack, covert op and treaty answer naming the
+other realm. It appends, changes nothing in the world, and works with any
+mode — pair it with `-spectate N` to read why a realm starved or stalled
+instead of guessing from the world it ended in.
+
 **The offset only ever goes forward, and the game enforces it.** A board writes
 its shifted instants into `world.json` and into the packets it sends, and those
 outlive the run: from a smaller shift they are in the future, so a weapon never
