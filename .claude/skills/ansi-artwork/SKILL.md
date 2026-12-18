@@ -7,7 +7,9 @@ description: >-
   art, a terminal splash or banner, a text-mode logo or wordmark, block/shade
   art, a colored menu header or box border, or asks to make terminal / CLI /
   BBS output look good — even phrased loosely as "make a cool banner", "add
-  art to the splash screen", or "the header looks plain." Covers the
+  art to the splash screen", "the lines are plain", or "use CP437 chars."
+  It applies when the work is an edit to the code that draws a menu's rules,
+  borders or dividers, not only to an art file. Covers the
   CP437/Unicode block glyphs, the 16-color ANSI palette, half-block sub-pixel
   shading, 3D depth and lighting, the UTF-8-vs-CP437 encoding trap, and
   embedding finished art into source code. ALSO use this when existing art
@@ -227,6 +229,12 @@ interchangeable at the byte level.**
 
 `references/glyphs.md` has the full CP437-hex ↔ Unicode ↔ glyph table for every
 block, shade, and box-drawing character.
+
+**Immortal Barons has a third charset, 7-bit ASCII**, and a glyph with no entry
+in `asciiLookAlikes` (`internal/session/ascii.go`) reaches that caller as `?`.
+The Entry menu's fading rule was first written with a `≡` that did this. Give a
+new glyph a one-character look-alike there so the art keeps its width;
+`TestASCIICoversSourceGlyphs` fails on any Go string literal that lacks one.
 
 ## Antialiasing and banding in 256 colors
 

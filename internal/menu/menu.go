@@ -867,6 +867,10 @@ var dimAccent = map[string]string{
 	ansi.FgBrightWhite:   ansi.FgWhite,
 }
 
+// The rule helpers below (closingRule, titleRule, the fade* functions) are
+// text-mode art: before changing their glyphs or colors, read
+// .claude/skills/ansi-artwork.
+
 // closingRule is the rule that closes a menu box: the accent in its dim form,
 // at the box's width. BRE closes every menu box this way whether or not a
 // status line follows (live capture), so a screen that draws its own box calls
