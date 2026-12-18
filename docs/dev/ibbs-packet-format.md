@@ -568,7 +568,7 @@ RemoteListing { "Realm": "Redlands", "Good": "Tank", "Qty": 100, "Price": 500 }
 RemoteScore   { "Empire": "Asgard", "NetWorth": 1281, "Land": 100, "Score": 940,
                 "Protected": true, "OwnerHash": "3f6a1c09b2d84e57",
                 "FormerName": "Vanaheim", "PriorNames": [ "Midgard" ],
-                "Founded": "10/01/2026 18:04:11 UTC" }
+                "Founded": "10/01/2026 18:04:11 UTC", "Letter": "C" }
                 // Protected = still under New Realm Protection, so the boards
                 // that read this leave it off their target lists. Absent in a
                 // packet written before the field existed, which reads as
@@ -610,6 +610,12 @@ RemoteScore   { "Empire": "Asgard", "NetWorth": 1281, "Land": 100, "Score": 940,
                 // missing ones, lock both. The stamps are wall-clock UTC,
                 // so boards whose clocks disagree can pick the wrong realm.
                 // Introducing it moved Protocol to 6.
+                //
+                // Letter is the realm's slot letter on its own planet, which
+                // orders InterBBS Scores' Players by Planet view (#421). It is
+                // zeroed in the signed bytes, so a board that predates it
+                // still verifies the packet and no Protocol bump was needed.
+                // Absent from such a board.
 
 RemoteAttack  { "ID": 1, "FromBoard": "AlphaBBS", "TargetEmpire": "Victim",
                 "Offense": 150000, "Contributors": [ Contribution ] }

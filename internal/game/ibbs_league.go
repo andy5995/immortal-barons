@@ -587,6 +587,9 @@ func (w *World) ExportScores() {
 				Empire: e.Name, NetWorth: w.NetWorth(e), Land: e.Land, Score: e.Score,
 				Protected: e.Protection > 0, FormerName: e.FormerName, PriorNames: sentPriorNames(e.PriorNames),
 			}
+			if l := e.Letter(); l != "?" {
+				s.Letter = l
+			}
 			if w.dupeCheckingOn() {
 				s.OwnerHash, s.Founded = dupeHash(e.Owner), e.Founded
 			}

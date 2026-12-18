@@ -41,7 +41,7 @@ described below; the editor only shows them:
   ignores the other's packets, and marks its own files `L042-`.
 - **Bulletin Dir** — where the game writes its own bulletin files for your BBS
   and your website to show: the scoreboard, the news, a World Report of every
-  battle fought anywhere in the league, and the league's eight rankings. Three
+  battle fought anywhere in the league, and the league's rankings. Three
   more settings go with it — **BBS Name**, **Board URL** and **Bulletin URL** —
   and [Bulletin Files](bulletins.md) covers all four.
 - **GameInbound** — the game's own directory of packets from other boards,

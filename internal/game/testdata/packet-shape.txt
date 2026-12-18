@@ -55,6 +55,7 @@ RemoteScore:
   FormerName `json:",omitempty"`
   PriorNames `json:",omitempty"`
   Founded `json:",omitempty"`
+  Letter `json:",omitempty"`
 RemoteAttack:
   ID
   FromBoard

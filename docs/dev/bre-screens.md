@@ -1844,8 +1844,8 @@ shape but never present itself as the original. IB printed the original's name
 here until 2026-08-23, which is the one place in the whole game it ever did.
 Colors and geometry are unchanged.
 
-Gray accent. A menu of eight ranking views + Quit; each opens a `»Planetary
-Post«` table.
+Gray accent. A menu of eight ranking views (IB adds a ninth, below) + Quit;
+each opens a `»Planetary Post«` table.
 
 ```
 ──────────[InterBBS Scores]───────────
@@ -1857,6 +1857,7 @@ Post«` table.
 (6) Top Players by Net Worth
 (7) Top Players by Land
 (8) Top Players by Net Worth Density
+(9) Players by Planet
 (0) Quit
 ──────────────────────────────────────
 ```
@@ -1915,6 +1916,14 @@ must not be "corrected".
 unranked, after `Terraforming not yet complete:`. Whether BRE lists such a
 planet at all is not established. A planet on the roster that has sent no
 scores yet is named there too, and a relay is never listed.
+
+**IB adds `(9) Players by Planet` (#421)**, which the original does not have:
+every realm grouped under its planet, planets in alphabetical order and each
+headed by its name and realm count, a blank line between groups, and within a
+planet the realms in the order of their home letters, shown in the `(C)` /
+`[C]` form the score table uses. A realm from a board that sends no letter
+shows `(?)` and follows in name order. It uses the same title, banner, 72-column
+rule and footer, with `Score` right-aligned to column 46.
 
 ### Attack Menu (InterBBS, local attacks OFF)
 

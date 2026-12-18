@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/andy5995/immortal-barons/internal/ansi"
+	"github.com/andy5995/immortal-barons/internal/game"
 	"github.com/andy5995/immortal-barons/internal/session"
 )
 
@@ -23,11 +24,13 @@ const (
 	ipRankPlayerNW
 	ipRankPlayerLand
 	ipRankPlayerDensity
+	ipRankByPlanet // every realm, grouped by planet (#421)
 )
 
 type ipScoreRow struct {
 	name            string // empty for a planet that has no realms (#403)
 	planet          string // empty for planet views
+	letter          string // the realm's letter at home; empty from a board that does not send it
 	score, nw, land int
 	protected       bool // under New Realm Protection: its rank wears brackets, as scoreID's letter does
 }
@@ -65,6 +68,7 @@ func ipScoreRowsLocked(w *ctx) []ipScoreRow {
 				nw:        sc.NetWorth,
 				land:      sc.Land,
 				protected: sc.Protected,
+				letter:    slotLetter(sc.Letter),
 			})
 		}
 	}
@@ -77,6 +81,7 @@ func ipScoreRowsLocked(w *ctx) []ipScoreRow {
 				nw:        w.NetWorth(e),
 				land:      e.Land,
 				protected: e.Protection > 0,
+				letter:    slotLetter(e.Letter()),
 			})
 		}
 	}
@@ -92,6 +97,17 @@ func ipScoreRowsLocked(w *ctx) []ipScoreRow {
 	return rows
 }
 
+// slotLetter is a realm's letter if it is one a planet can assign, and
+// otherwise empty, so an unslotted realm sorts last. A remote score's Letter is
+// unsigned, so anything a hop put there would reach the caller's terminal
+// unchecked.
+func slotLetter(l string) string {
+	if len(l) != 1 || l[0] < 'A' || l[0] >= 'A'+game.PlanetSlots {
+		return ""
+	}
+	return l
+}
+
 // noScores reports whether rows hold nothing but this board's own empty row:
 // no realm anywhere, and no other planet known.
 func noScores(rows []ipScoreRow, own string) bool {
@@ -104,8 +120,9 @@ func noScores(rows []ipScoreRow, own string) bool {
 }
 
 // interbbsScores opens BRE's IP Scores submenu: eight ranking views (four
-// planet-level, four player-level) each showing a ranked table. Captured from
-// BRE (docs/dev/bre-screens.md, "InterBBS Scores").
+// planet-level, four player-level) each showing a ranked table, and IB's own
+// ninth, every realm grouped by planet. Captured from BRE
+// (docs/dev/bre-screens.md, "InterBBS Scores").
 func interbbsScores(s session.Session, w *ctx) Result {
 	rows := ipScoreRows(w)
 	if noScores(rows, w.Config.BoardID) {
@@ -133,6 +150,7 @@ func interbbsScores(s session.Session, w *ctx) Result {
 			{'6', "Top Players by Net Worth"},
 			{'7', "Top Players by Land"},
 			{'8', "Top Players by Net Worth Density"},
+			{'9', "Players by Planet"},
 		} {
 			fmt.Fprintf(s, "%s(%s%d%s) %s%s%s\n",
 				ansi.FgBrightBlack, ansi.FgBrightWhite, i+1,
@@ -155,7 +173,7 @@ func interbbsScores(s session.Session, w *ctx) Result {
 			return Stay
 		}
 		n := int(r - '0')
-		if r < '1' || r > '8' {
+		if r < '1' || r > '9' {
 			fmt.Fprintln(s)
 			continue
 		}
@@ -183,6 +201,8 @@ func ipScoreViewName(s session.Session, kind ipRankKind) string {
 		return tr(s, "Top Players by Land")
 	case ipRankPlayerDensity:
 		return tr(s, "Top Players by Net Worth Density")
+	case ipRankByPlanet:
+		return tr(s, "Players by Planet")
 	}
 	return ""
 }
@@ -205,6 +225,10 @@ func ipScoreRank(s session.Session, w *ctx, rows []ipScoreRow, kind ipRankKind) 
 // this same screen written to a file rather than a terminal, so they must not
 // be given a keypress to wait for.
 func renderIPScoreRank(s session.Session, term Term, rows []ipScoreRow, kind ipRankKind) {
+	if kind == ipRankByPlanet {
+		renderPlayersByPlanet(s, term, rows)
+		return
+	}
 	metric := tr(s, "Score")
 	switch kind {
 	case ipRankPlanetScore, ipRankPlayerScore:
@@ -332,23 +356,7 @@ func renderIPScoreRank(s session.Session, term Term, rows []ipScoreRow, kind ipR
 			}{r.name, r.planet, val, r.protected})
 		}
 	}
-	viewName := ipScoreViewName(s, kind)
-	rule := strings.Repeat("─", 72)
-	// Title: "<game name>: <view name>" (bright-white + gray ": " + bright-red name).
-	//
-	// DELIBERATE DIVERGENCE, and one that must never be "corrected" back: the
-	// original heads this screen with its OWN product name, so copying the layout
-	// faithfully means substituting ours. A title is branding, not a mechanic —
-	// see the license note in the bre-gather skill. IB printed the original's name
-	// here until 2026-08-23.
-	fmt.Fprintf(s, "\n%s%s%s: %s%s%s\n", ansi.FgBrightWhite, tr(s, "Immortal Barons"),
-		ansi.FgBrightBlack, ansi.FgBrightRed, viewName, ansi.Reset)
-	// Planetary Post banner: ──═Planetary Post═── (dim-accent ──, bright-red ═, bright-white title).
-	fmt.Fprintf(s, "%s                          %s──%s═%s%s%s═%s──%s\n",
-		dim(ansi.FgBrightRed), dim(ansi.FgBrightRed), ansi.FgBrightRed,
-		ansi.FgBrightWhite, tr(s, "Planetary Post"), ansi.FgBrightRed,
-		dim(ansi.FgBrightRed), ansi.Reset)
-	fmt.Fprintf(s, "\n")
+	ipScoreHeader(s, ipScoreViewName(s, kind))
 	// Column header. Both table shapes end their metric on column 46; the player
 	// views then put Planet LAST, beginning on column 52 (docs/dev/bre-screens.md).
 	// The name field is 22 wide so the widest metric heading, "Net Worth / Region",
@@ -358,7 +366,7 @@ func renderIPScoreRank(s session.Session, term Term, rows []ipScoreRow, kind ipR
 	} else {
 		fmt.Fprintf(s, "%s      %-22s%18s     %s%s\n", ansi.FgBrightWhite, tr(s, "Name"), metric, tr(s, "Planet"), ansi.Reset)
 	}
-	fmt.Fprintf(s, "%s%s%s\n", ansi.FgBrightBlack, rule, ansi.Reset)
+	fmt.Fprintf(s, "%s%s%s\n", ansi.FgBrightBlack, ipScoreRule, ansi.Reset)
 	for i, r := range viewRows {
 		// A protected realm's rank is bracketed, the mark every other score list
 		// gives it (scoreID); a planet's is when every realm on it is protected.
@@ -380,11 +388,105 @@ func renderIPScoreRank(s session.Session, term Term, rows []ipScoreRow, kind ipR
 				ansi.FgWhite, fitColumn(term, r.planet, 21), ansi.Reset)
 		}
 	}
-	fmt.Fprintf(s, "%s%s%s\n", ansi.FgBrightBlack, rule, ansi.Reset)
+	ipScoreFooter(s, empty)
+}
+
+// ipScoreRule is the 72-column rule under every ranking's heading and table.
+var ipScoreRule = strings.Repeat("─", 72)
+
+// ipScoreHeader draws a ranking's title and banner. Title: "<game name>: <view
+// name>" (bright-white + gray ": " + bright-red name).
+//
+// DELIBERATE DIVERGENCE, and one that must never be "corrected" back: the
+// original heads this screen with its OWN product name, so copying the layout
+// faithfully means substituting ours. A title is branding, not a mechanic —
+// see the license note in the bre-gather skill. IB printed the original's name
+// here until 2026-08-23.
+func ipScoreHeader(s session.Session, viewName string) {
+	fmt.Fprintf(s, "\n%s%s%s: %s%s%s\n", ansi.FgBrightWhite, tr(s, "Immortal Barons"),
+		ansi.FgBrightBlack, ansi.FgBrightRed, viewName, ansi.Reset)
+	// Planetary Post banner: ──═Planetary Post═── (dim-accent ──, bright-red ═, bright-white title).
+	fmt.Fprintf(s, "%s                          %s──%s═%s%s%s═%s──%s\n",
+		dim(ansi.FgBrightRed), dim(ansi.FgBrightRed), ansi.FgBrightRed,
+		ansi.FgBrightWhite, tr(s, "Planetary Post"), ansi.FgBrightRed,
+		dim(ansi.FgBrightRed), ansi.Reset)
+	fmt.Fprintf(s, "\n")
+}
+
+// ipScoreFooter closes a ranking's table and names, unranked, the planets that
+// hold no realm yet (#403).
+func ipScoreFooter(s session.Session, empty []string) {
+	fmt.Fprintf(s, "%s%s%s\n", ansi.FgBrightBlack, ipScoreRule, ansi.Reset)
 	if len(empty) > 0 {
 		fmt.Fprintf(s, "%s%s%s\n%s%s%s\n", ansi.FgWhite, tr(s, "Terraforming not yet complete:"), ansi.Reset,
 			ansi.FgBrightWhite, WrapIndented(strings.Join(empty, ", "), "  "), ansi.Reset)
 	}
+}
+
+// renderPlayersByPlanet lists every realm under its planet: planets in
+// alphabetical order, each headed by its name and how many realms it holds,
+// and within one the realms in the order of their letters at home (#421). It
+// is IB's own view; the original has only the eight rankings.
+//
+// A board that predates RemoteScore.Letter sends no letters, so its realms show
+// "?" and follow in name order.
+func renderPlayersByPlanet(s session.Session, term Term, rows []ipScoreRow) {
+	groups := map[string][]ipScoreRow{}
+	var planets []string
+	for _, r := range rows {
+		if r.name == "" {
+			continue
+		}
+		if _, ok := groups[r.planet]; !ok {
+			planets = append(planets, r.planet)
+		}
+		groups[r.planet] = append(groups[r.planet], r)
+	}
+	sort.Slice(planets, func(i, j int) bool {
+		a, b := strings.ToLower(planets[i]), strings.ToLower(planets[j])
+		if a != b {
+			return a < b
+		}
+		return planets[i] < planets[j]
+	})
+	ipScoreHeader(s, ipScoreViewName(s, ipRankByPlanet))
+	fmt.Fprintf(s, "%s      %-22s%18s%s\n", ansi.FgBrightWhite, tr(s, "Name"), tr(s, "Score"), ansi.Reset)
+	fmt.Fprintf(s, "%s%s%s\n", ansi.FgBrightBlack, ipScoreRule, ansi.Reset)
+	for i, p := range planets {
+		realms := groups[p]
+		sort.Slice(realms, func(i, j int) bool {
+			li, lj := realms[i].letter, realms[j].letter
+			if li != lj {
+				if li == "" || lj == "" {
+					return lj == "" // a lettered realm before an unlettered one
+				}
+				return li < lj
+			}
+			return realms[i].name < realms[j].name
+		})
+		if i > 0 {
+			fmt.Fprintln(s)
+		}
+		fmt.Fprintf(s, "%s%s%s (%d)%s\n", ansi.FgBrightWhite, fitColumn(term, p, 64),
+			ansi.FgWhite, len(realms), ansi.Reset)
+		for _, r := range realms {
+			letter := r.letter
+			if letter == "" {
+				letter = "?"
+			}
+			// Brackets mark New Realm Protection, as everywhere else (scoreID).
+			open, shut := "(", ")"
+			if r.protected {
+				open, shut = "[", "]"
+			}
+			fmt.Fprintf(s, "  %s%s%s%s%s%s%s %s%s%s%s%18d%s\n",
+				dim(ansi.FgBrightRed), open, keyHi(ansi.FgBrightRed), letter,
+				dim(ansi.FgBrightRed), shut, ansi.Reset,
+				ansi.FgWhite, padColumn(term, r.name, 22), ansi.Reset,
+				ansi.FgBrightWhite, r.score, ansi.Reset)
+		}
+	}
+	ipScoreFooter(s, planetsWithNoRealms(rows))
 }
 
 // planetsWithNoRealms names, sorted, the planets in rows that hold no realm.

@@ -10,6 +10,7 @@ Immortal Barons ChangeLog
     changes, abandoned realms) is listed under the new day, not the one ending
   * The System Menu and Messages items show how many unread events, terrorist
     op reports and messages wait
+  * InterBBS Scores has a Players by Planet view (#421)
 
 2026-12-12 (v0.3.0)
   * BREAKING: packet protocol 8
