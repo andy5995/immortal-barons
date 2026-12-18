@@ -4262,6 +4262,15 @@ What remains, and where:
   seeded afterwards survives (`internal/game/retire_ai.go` — temporary, deleted
   a few releases on).
 - **A league board never had them** and is unaffected.
+- **A baron plays through the player's own `World` calls**, in the player's
+  turn order (`World.StartTurn`, the four maintenance charges, the Food Market,
+  feeding, civil unrest, then spending and the attack stage), so a rule enforced
+  there binds it too. Its attack stage makes one attack a turn: a regular attack
+  when favored, else (aggressors) an attack on a Full Defense Alliance partner,
+  else a nuclear, chemical or biological strike, else a raid on the pirates
+  (`ai_attack.go`). These exist for test coverage, not for play.
+- **`IB_AI_TRACE=<file>` logs each baron's decisions**, for debugging a test
+  run (`ai_trace.go`).
 
 Every mechanic below that names a baron still describes what the code does. It
 describes a test world now, not a board's game.

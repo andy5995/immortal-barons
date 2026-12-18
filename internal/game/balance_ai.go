@@ -183,6 +183,21 @@ const (
 	// uncapped. A sysop's lower Max Local Attacks/Day still wins.
 	AIMaxLocalAttacksPerDay = 3
 
+	// The rest of the attack stage (ai_attack.go), tried when no regular attack
+	// is favored. IB's own, and there for test coverage: each makes a test run
+	// with barons exercise an attack a player can make. AIBreachPct and
+	// AIStrikePct are per-turn chances; a missile's price is held back from the
+	// turn's spending only when it is at most AIStrikeBudgetPct of the gold in
+	// hand after maintenance (all of it: a missile costs about a turn's income,
+	// and 50 let one through in no turn of a 20-day trace); a pirate raid
+	// needs its offense to beat the faction by AIPirateRaidMargin percent.
+	// Measured with them on: 1.71 eliminations per 60-day 8-realm run across 24
+	// seeds, two at zero, against 1.88 and one without (2026-12-18).
+	AIBreachPct        = 5
+	AIStrikePct        = 10
+	AIStrikeBudgetPct  = 100
+	AIPirateRaidMargin = 150
+
 	// Tax policy (#73). The AI used to sit on its starting rate forever. Popular
 	// support drifts by -(Tax-SupportTaxNeutral)/SupportTaxDivisor each turn, so
 	// anything below the neutral rate GAINS support for free while riot risk is

@@ -479,6 +479,9 @@ func raidLostLine(losses []fieldedLoss) Msg {
 	return say("You lost {l}.", "l", l)
 }
 
+// raidOffense is a raiding force's strength against a faction's Defense.
+func raidOffense(troopers, jets, tanks int) int { return troopers/2 + jets + tanks*2 }
+
 // RaidFaction resolves a player's attack on a pirate faction. The attacker
 // commits troopers/jets/tanks (each clamped to what it owns); its strength is
 // troopers/2 + jets + tanks*2 against the faction's Defense, and it wins on
@@ -502,7 +505,7 @@ func (w *World) RaidFaction(a *Empire, faction, troopers, jets, tanks int) (repo
 	jets = min(max(jets, 0), a.Jets)
 	tanks = min(max(tanks, 0), a.Tanks)
 
-	offense := troopers/2 + jets + tanks*2
+	offense := raidOffense(troopers, jets, tanks)
 	defense := p.Defense()
 
 	// Both sides pay, win or lose: BRE charges the attacker a slice of what it

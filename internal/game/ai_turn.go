@@ -33,12 +33,17 @@ func (w *World) aiPlay(today string) {
 			// so anything placed after it effectively never runs. Shop the market
 			// before paying shop prices, and list the surplus once the turn's buying
 			// has settled so the surplus is the real one.
+			// Gold held back for a missile is out of sight of every step that
+			// spends, covert ops included, and back in hand for the attack stage.
+			fund := w.aiMissileFund(e)
+			e.Gold -= fund
 			w.aiStep(e, "market buy", func() { w.aiShopMarket(e) })   // prefer a listing that undercuts the shop (#69)
 			w.aiStep(e, "spending", func() { w.aiManageEconomy(e) })  // discretionary spending: food, military, land
 			w.aiStep(e, "market list", func() { w.aiListSurplus(e) }) // offer what it cannot use instead of paying upkeep on it (#69)
 			w.aiProposeTreaty(e)                                      // open diplomacy, not just answer it (#73)
 			w.aiStep(e, "covert", func() { w.aiCovertOps(e) })        // spy/agitate/shield, not just one pre-war demoralize (#57)
-			w.aiStep(e, "attack", func() { w.aiWageWar(e) })          // strike a weak neighbor when clearly favored (#36, #71)
+			e.Gold += fund
+			w.aiStep(e, "attack", func() { w.aiWageWar(e) }) // strike a weak neighbor when clearly favored (#36, #71)
 			w.aiStep(e, "end of turn", func() { w.PlayTurn(e, today) })
 		}
 	}

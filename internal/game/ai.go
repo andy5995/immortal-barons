@@ -110,56 +110,6 @@ func (w *World) effectiveDefense(e *Empire) int64 {
 	return int64(w.Defense(e)) + int64(e.Land)*LandDefenseBonus
 }
 
-// aiWageWar lets an AI strike the weakest valid target when it is clearly
-// favored (#36, #71). It reuses World.Targets (which already excludes dead,
-// protected, and allied realms) and only commits when its offense beats the
-// target's effective defense by its profile's margin, so it starts winnable
-// wars rather than suicidal ones. Diplomats and protected AIs never start a war.
-// At most one attack per call (one per turn, BRE-style).
-func (w *World) aiWageWar(e *Empire) {
-	margin := aiWarMargin(e.aiProfile())
-	if e.Protection > 0 || margin == 0 {
-		return
-	}
-	if !w.LocalAttacksAllowed() {
-		return // a league that has turned local fighting off binds the AI too
-	}
-	if !w.CanAttackLocally(e) {
-		return // Max Local Attacks/Day binds a computer baron as it binds a player
-	}
-	if e.LocalAttacksToday >= AIMaxLocalAttacksPerDay {
-		return // the AI's own daily pacing; humans are held to the turn alone
-	}
-	var target *Empire
-	var targetDef int64
-	for _, t := range w.Targets(e) {
-		if d := w.effectiveDefense(t); target == nil || d < targetDef {
-			target, targetDef = t, d
-		}
-	}
-	if target == nil {
-		return
-	}
-	if int64(w.Offense(e)) > w.effectiveDefense(target)*int64(margin)/100 {
-		// No pre-battle covert strike here any more: an agent sent now lands at
-		// the NEXT daily maintenance, so it can no longer soften the target of
-		// the attack being launched in this turn. aiCovertOps already demoralizes
-		// the realm this AI could follow up against, which is the same judgment
-		// a day earlier — where the original puts it.
-		//
-		// The AI ALLOCATES what it takes, the way a human does at the capture
-		// prompt (#58), instead of inheriting whatever mix the loser happened to
-		// hold. Attack placed the land as Coastal; it moves to whichever type this
-		// realm is furthest short of, judged without it.
-		e.LocalAttacksToday++
-		w.aiLog(e, "attacks %s (offense %d, its defense %d)", target.Name, w.Offense(e), w.effectiveDefense(target))
-		if _, captured := w.Attack(e, target, FullForce(e)); captured > 0 {
-			e.Regions.Coastal -= captured
-			w.GrantRegions(e, e.aiNextRegionType(), captured)
-		}
-	}
-}
-
 // aiHandleDiplomacy responds to an AI's pending treaty offers (#36): it accepts
 // the ones its personality favors and drops the rest, so a player (or another
 // AI) proposing a pact to an AI gets a real answer instead of silence. Declined

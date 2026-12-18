@@ -416,3 +416,98 @@ func TestAISysopLocalCapLowerThanAIsWins(t *testing.T) {
 		t.Errorf("counter %d, want 1 under a sysop cap of 1", agg.LocalAttacksToday)
 	}
 }
+
+// aiTurnWhere sets e's turn to the first one on which the AI's draw for salt
+// comes in under pct, so a chance-gated step can be tested deterministically.
+func aiTurnWhere(t *testing.T, w *World, e *Empire, salt, pct int) {
+	t.Helper()
+	for turn := range 1000 {
+		e.TurnsPlayed = turn
+		if w.aiDraw(e, salt, 100) < pct {
+			return
+		}
+	}
+	t.Fatalf("no turn in 1000 draws under %d%% for salt %d", pct, salt)
+}
+
+// An aggressor may attack its own Full Defense Alliance partner, paying the
+// oath-breaker's price, when it has no other realm to fight.
+func TestAIAggressorBreaksAnAllianceToAttack(t *testing.T) {
+	w, agg, vic := warWorld(t)
+	agg.Troopers, agg.Tanks = 5000, 500
+	w.setRelation(agg.Name, vic.Name, fullDefenseAlliance)
+	aiTurnWhere(t, w, agg, 95, AIBreachPct)
+	before := vic.Land
+
+	w.aiWageWar(agg)
+
+	if w.AreAllied(agg, vic) {
+		t.Error("the alliance survived the attack")
+	}
+	if vic.Land >= before {
+		t.Errorf("no land taken: %d -> %d", before, vic.Land)
+	}
+}
+
+// With no regular attack open to it, an aggressor that can spare the gold buys
+// a missile.
+func TestAIAggressorFiresAMissile(t *testing.T) {
+	w, agg, _ := warWorld(t)
+	agg.Troopers, agg.Tanks, agg.Jets, agg.Bombers = 0, 0, 0, 0 // nothing to attack with
+	agg.Gold = 10_000_000_000
+	aiTurnWhere(t, w, agg, 96, AIStrikePct)
+	gold := agg.Gold
+
+	w.aiWageWar(agg)
+
+	if agg.Gold >= gold {
+		t.Fatal("no missile was bought")
+	}
+	if agg.LocalAttacksToday != 1 {
+		t.Errorf("the strike counted as %d attacks, want 1", agg.LocalAttacksToday)
+	}
+}
+
+// A diplomat never attacks a realm, but it raids a pirate faction it can beat.
+func TestAIDiplomatRaidsPirates(t *testing.T) {
+	w, dip, _ := warWorld(t)
+	dip.AIProfile = AIProfileDiplomat
+	dip.Troopers, dip.Tanks = 100_000, 50_000
+	loot := 0
+	for _, p := range w.Pirates {
+		loot += p.LootTroopers + p.LootTanks + p.LootTurrets
+	}
+	if loot == 0 {
+		t.Fatal("the pirates hold nothing to raid")
+	}
+
+	w.aiWageWar(dip)
+
+	after := 0
+	for _, p := range w.Pirates {
+		after += p.LootTroopers + p.LootTanks + p.LootTurrets
+	}
+	if after >= loot || dip.LocalAttacksToday != 1 {
+		t.Errorf("pirate holdings %d -> %d, attacks %d; want a raid", loot, after, dip.LocalAttacksToday)
+	}
+}
+
+// A faction stripped of its defenders still holds gold. Scaling the force to
+// the margin over a Defense of 0 would commit nothing and lose; the raid must
+// send enough to win.
+func TestAIRaidsADefenselessFactionWithEnoughToWin(t *testing.T) {
+	w, dip, _ := warWorld(t)
+	dip.AIProfile = AIProfileDiplomat
+	dip.Troopers, dip.Tanks = 1_000, 100
+	for i := range w.Pirates {
+		p := &w.Pirates[i]
+		p.LootTroopers, p.LootTanks, p.LootTurrets, p.Gold = 0, 0, 0, 900_000
+	}
+	gold := dip.Gold
+
+	w.aiWageWar(dip)
+
+	if dip.Gold <= gold {
+		t.Errorf("gold %d -> %d; want the raid won and the loot taken", gold, dip.Gold)
+	}
+}
