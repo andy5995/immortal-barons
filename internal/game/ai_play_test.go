@@ -754,3 +754,18 @@ func TestAIPaysTheCrownTax(t *testing.T) {
 		t.Errorf("refund pool %d after an AI turn; the crown tax was not paid", w.RefundPool)
 	}
 }
+
+// A per-turn chance varies across one day's turns. The draw was keyed by the
+// day alone, so a roll came out the same on every turn of the day.
+func TestAIDrawVariesByTurn(t *testing.T) {
+	w := NewWorldSeed(DefaultConfig(), 1)
+	e := w.AddHuman("me", "Mine")
+	seen := map[int]bool{}
+	for turn := range 15 {
+		e.TurnsPlayed = turn
+		seen[w.aiDraw(e, 91, 100)] = true
+	}
+	if len(seen) < 2 {
+		t.Error("the draw came out the same on all 15 turns of a day")
+	}
+}

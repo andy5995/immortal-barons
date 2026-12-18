@@ -198,7 +198,13 @@ const (
 	// made one, so a bot-only planet formed zero treaties. Each turn an AI may
 	// propose one pact to one realm, at this percent chance, keeping the planet's
 	// mail volume sane while pacts still accumulate over a game.
-	AIProposeTreatyPct = 20
+	//
+	// It was 20 while the roll was made once a day, which in effect meant one
+	// proposal on one day in five. Rolled per turn, 20 formed so many pacts that
+	// conquest stalled: 0.92 eliminations per 60-day 8-realm run across 24 seeds,
+	// three of them at zero (TestGroundDownRealmsGetFinished). 1 measured 1.88,
+	// one seed at zero, against 1.58 and none under the daily roll.
+	AIProposeTreatyPct = 1
 
 	// Covert (#57). The AI's only covert act was one demoralize immediately
 	// before an attack, so agents piled up unused. Each turn it may run one op,

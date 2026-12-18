@@ -208,6 +208,15 @@ func (w *World) aiSetTax(e *Empire) {
 	w.SetTax(e, want)
 }
 
+// aiDraw is a chance roll for one AI decision: a uniform integer in [0, n),
+// fixed by the game day, the realm, the turn and salt, so a replayed turn
+// decides the same way. regionDraw was used here before and is keyed by the day
+// alone, which turned every per-turn chance into a per-day one: a 20% treaty
+// proposal fired on all fifteen turns of a day or on none.
+func (w *World) aiDraw(e *Empire, salt, n int) int {
+	return newDraw().num(w.GameDay).num(salt).text(e.Name).num(e.TurnsPlayed).roll(n)
+}
+
 // aiProposeTreaty lets an AI open diplomacy instead of only answering it (#73).
 // It offers one pact per call, and only one its own personality would accept —
 // an aggressor does not sue for a defense pact it would refuse if offered, so
@@ -217,7 +226,7 @@ func (w *World) aiSetTax(e *Empire) {
 // one, and keyed to the empire and turn so a replayed turn proposes the same
 // thing (the same determinism the region yields use).
 func (w *World) aiProposeTreaty(e *Empire) {
-	if w.regionDraw(e, 91, 100) >= AIProposeTreatyPct {
+	if w.aiDraw(e, 91, 100) >= AIProposeTreatyPct {
 		return
 	}
 	profile := e.aiProfile()
@@ -230,7 +239,7 @@ func (w *World) aiProposeTreaty(e *Empire) {
 	if len(wanted) == 0 {
 		return
 	}
-	ttype := wanted[w.regionDraw(e, 92, len(wanted))]
+	ttype := wanted[w.aiDraw(e, 92, len(wanted))]
 	// Offer to the realm it is least likely to be fighting: the strongest other
 	// realm, which is the one worth binding by treaty rather than by arms.
 	var to *Empire
@@ -273,7 +282,7 @@ func (w *World) aiProposeTreaty(e *Empire) {
 // keyed to the empire and turn, matching the determinism the rest of AI play
 // uses.
 func (w *World) aiCovertOps(e *Empire) {
-	if e.Agents <= 0 || w.regionDraw(e, 93, 100) >= AICovertOpPct {
+	if e.Agents <= 0 || w.aiDraw(e, 93, 100) >= AICovertOpPct {
 		return
 	}
 	spare := e.Gold - w.aiReserve(e)
@@ -282,7 +291,7 @@ func (w *World) aiCovertOps(e *Empire) {
 	// attacking, and never runs an offensive op — the same personality line that
 	// stops it starting wars.
 	if e.aiProfile() == AIProfileDiplomat {
-		if !w.aiIsLeader(e) || w.regionDraw(e, 94, 100) >= AIExposeOpsPct {
+		if !w.aiIsLeader(e) || w.aiDraw(e, 94, 100) >= AIExposeOpsPct {
 			return
 		}
 		// The shield is per realm and needs a bribed agent already inside the
