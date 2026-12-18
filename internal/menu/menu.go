@@ -1000,7 +1000,8 @@ func (m *Menu) labelWidth(g *ctx, lang string) int {
 		if it.hidden(g) || it.Do == nil {
 			continue
 		}
-		if n := utf8.RuneCountInString(it.displayLabel(g, lang)); n > w {
+		_, cw := it.countSuffix(g)
+		if n := utf8.RuneCountInString(it.displayLabel(g, lang)) + cw; n > w {
 			w = n
 		}
 	}
@@ -1161,15 +1162,18 @@ func draw(s session.Session, g *ctx, m *Menu) {
 				}
 				if cols {
 					price, owned := priceCell[i], ownedCell[i]
+					count, cw := it.countSuffix(g)
+					name := it.displayLabel(g, lang)
+					label := name + count + strings.Repeat(" ", max(lw-utf8.RuneCountInString(name)-cw, 0))
 					// BRE (live capture): normal-accent parens with a bright-accent key,
 					// white label, bright-white Price, white Owned.
 					if ownedCol {
 						fmt.Fprintf(&body, "  %s(%s%c%s)%s%s %s%s%s %s%*s%s %s%*s%s\n",
-							dim(col), keyHi(col), it.Key, dim(col), ansi.Reset, keyPad, ansi.FgWhite, padLabel(it.displayLabel(g, lang), lw), ansi.Reset,
+							dim(col), keyHi(col), it.Key, dim(col), ansi.Reset, keyPad, ansi.FgWhite, label, ansi.Reset,
 							ansi.FgBrightWhite, pw, price, ansi.Reset, ansi.FgWhite, ow, owned, ansi.Reset)
 					} else {
 						fmt.Fprintf(&body, "  %s(%s%c%s)%s%s %s%s%s %s%*s%s\n",
-							dim(col), keyHi(col), it.Key, dim(col), ansi.Reset, keyPad, ansi.FgWhite, padLabel(it.displayLabel(g, lang), lw), ansi.Reset,
+							dim(col), keyHi(col), it.Key, dim(col), ansi.Reset, keyPad, ansi.FgWhite, label, ansi.Reset,
 							ansi.FgBrightWhite, pw, price, ansi.Reset)
 					}
 					continue

@@ -8,6 +8,8 @@ Immortal Barons ChangeLog
   * The Mods page and the sysop panel list a mod folder that is a link
   * News posted by daily maintenance (Gooie Kablooie damage, investment rate
     changes, abandoned realms) is listed under the new day, not the one ending
+  * The System Menu and Messages items show how many unread events, terrorist
+    op reports and messages wait
 
 2026-12-12 (v0.3.0)
   * BREAKING: packet protocol 8

@@ -193,6 +193,24 @@ func (w *ctx) ignoreMail(m game.Message) {
 	w.ignoredMail[m] = true
 }
 
+// mailCount is Read Messages' count: the received mail the stop at the head of
+// a turn would still show, less what this session has passed over. Mail stays
+// until it is deleted, so an ignored message counts again next session, as it
+// is offered again. Must run under the world lock.
+func mailCount(w *ctx) int {
+	p := w.Player()
+	if p == nil {
+		return 0
+	}
+	n := 0
+	for _, m := range p.Mail {
+		if !m.Sent && !w.ignoredMail[m] {
+			n++
+		}
+	}
+	return n
+}
+
 // unreadMail copies the player's received mail, or with sent their own sent
 // copies, less what this session has ignored when the caller asked to skip
 // those.

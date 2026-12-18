@@ -198,7 +198,7 @@ func BuildMenus() *Menus {
 	// BRE's own key order for this menu, which is not the table's: each item
 	// names the row it buys and takes its label, price and count from it.
 	buy.Items = []Item{
-		{Key: '*', Label: "System Menu", Do: gotoMenu(system)},
+		{Key: '*', Label: "System Menu", Do: gotoMenu(system), Count: systemMenuCount},
 		{Key: '1', Label: "Troopers", Price: price(game.Trooper), Owned: ownedGood(game.Trooper),
 			Do: buyGood(game.Trooper)},
 		{Key: '2', Label: "Jets", Price: price(game.Jet), Owned: ownedGood(game.Jet),
@@ -494,7 +494,7 @@ func BuildMenus() *Menus {
 	diplomacy.DefaultOnEnter = quitOnEnter(diplomacy)
 
 	messages.Items = []Item{
-		{Key: 'R', Label: "Read Messages", Do: readMessages},
+		{Key: 'R', Label: "Read Messages", Do: readMessages, Count: mailCount},
 		{Key: 'S', Label: "Send Message", Do: sendMessage},
 		// IB's own: the player's copies of what they sent.
 		{Key: 'V', Label: "View Sent Messages", Do: viewSentMessages},
@@ -610,7 +610,7 @@ func BuildMenus() *Menus {
 		// BRE reserves 'I' on the System Menu for InterBBS Scores; About (an IB
 		// addition) now lives in the Help browser, so the two don't collide (#17).
 		{Key: 'I', Label: "InterBBS Scores", Do: interbbsScores, Hidden: ibbsHidden},
-		{Key: 'M', Label: "Messages", Do: gotoMenu(messages)},
+		{Key: 'M', Label: "Messages", Do: gotoMenu(messages), Count: messagesCount},
 		// IB's own: the terror ops the rest of the planet ran or suffered (#384).
 		{Key: 'O', Label: "Terrorist Ops", Do: terrorReports, Count: terrorReportCount, Hidden: ibbsHidden},
 		{Key: 'P', Label: "Preferences", Do: gotoMenu(prefs)},
@@ -655,7 +655,7 @@ func BuildMenus() *Menus {
 		{Key: '3', Label: "See Scores", Do: seeScores},
 		{Key: '4', Label: "Today's News", Do: showBulletinToday},
 		{Key: '5', Label: "Yesterday's News", Do: showBulletinYesterday},
-		{Key: '6', Label: "Messages", Do: gotoMenu(messages)},
+		{Key: '6', Label: "Messages", Do: gotoMenu(messages), Count: messagesCount},
 		{Key: '7', Label: "World Report", Do: showWorldReport, Hidden: ibbsHidden},
 		{Key: '8', Label: "Game Bulletins", Do: gameBulletins},
 		{Key: '9', Label: "InterPlanetary Ops", Do: gotoMenu(interplanetary), Hidden: ibbsHidden, Color: interplanetary.Color},

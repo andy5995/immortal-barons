@@ -4587,6 +4587,12 @@ realm keeps at most 100 unread (`MaxTerrorReports`), dropping the oldest.
 A neighbor learns no more than the target: nothing of a spy that got in or of an
 op stopped by New Realm Protection, and the sender only when agents were caught.
 
+The Spending menu's System Menu item (`*`) carries the two counts added
+together as `(n)`, Terrorist Ops' only in an inter-BBS game. Messages, on
+both the System and Entry menus, carries the Event Log's count plus the received
+mail still waiting (mail this session has not ignored), and Read Messages the
+mail alone.
+
 ### The game clock, and days nobody played
 
 The world keeps two dates. `LastMaintDate` is the **game clock** — the day the

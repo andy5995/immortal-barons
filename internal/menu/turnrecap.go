@@ -214,6 +214,22 @@ func terrorReportCount(w *ctx) int {
 	return len(countRepeats(p.TerrorReports))
 }
 
+// messagesCount is the Messages item's count: the mail and the Event Log
+// entries waiting behind it. Must run under the world lock.
+func messagesCount(w *ctx) int { return mailCount(w) + eventCount(w) }
+
+// systemMenuCount is the Spending menu's System Menu item's count: the Event
+// Log entries and terror-op reports waiting, not mail. Terrorist Ops is hidden
+// outside an inter-BBS game, so its reports count only where they can be read.
+// Must run under the world lock.
+func systemMenuCount(w *ctx) int {
+	n := eventCount(w)
+	if !ibbsHidden(w) {
+		n += terrorReportCount(w)
+	}
+	return n
+}
+
 // terrorReports shows the interplanetary terror ops this realm was not part of,
 // on its planet's side or against it, and then clears them (#384).
 func terrorReports(s session.Session, w *ctx) Result {
