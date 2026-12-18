@@ -232,6 +232,11 @@ const (
 	// needs a bribed agent inside the realm it guards against, so at this chance
 	// the AI either buys that bribe or spends the shield it already has.
 	AIExposeOpsPct = 10
+	// AISpyPct is the per-turn chance the AI sends a spy (Send Spy or Spy on
+	// Relations, an even split). IB's own, for test coverage of the info ops.
+	// With the wider covert repertoire: 1.62 eliminations per 60-day 8-realm
+	// run across 24 seeds, one at zero (2026-12-18).
+	AISpyPct = 10
 )
 
 // ProclamationChancePct is how often the Queen Royale's daily proclamation

@@ -214,28 +214,33 @@ func (w *World) aiProposeTreaty(e *Empire) {
 	}
 }
 
-// aiCovertOps gives the AI a covert repertoire beyond the single pre-war
-// demoralize it used to run (#57). Once a turn it may spend agents and gold on
-// one operation, chosen by personality:
+// aiCovertOps is the AI's Covert Operations visit. Once a turn it may run one
+// operation, chosen by personality, and separately send a spy:
 //
-//   - an aggressor softens the realm it is most likely to hit next, stirring
-//     revolts to cut the target's popular support (which cuts its income) or
-//     demoralizing its forces to make them defend worse
-//   - a balanced realm agitates whoever is ahead of it on net worth, which is
-//     the cheapest way to slow a leader it cannot yet fight
+//   - an aggressor works against the realm it is most likely to hit next, with
+//     any of the five effect operations that bite on it
+//   - a balanced realm agitates whoever is ahead of it on net worth, with the
+//     three that slow a realm without arming a war
 //   - a diplomat plays defense only, shielding itself when it is the realm worth
 //     attacking — which means buying a bribed agent inside a rival first, since
 //     that agent is what Expose Enemy Ops turns
 //
-// Everything is gated on affordability against the AI's working reserve, so
-// covert spending never eats the food and maintenance budget. Chance-gated and
-// keyed to the empire and turn, matching the determinism the rest of AI play
-// uses.
+// Every operation a player can run is on one list or another, so a test run
+// with barons in it exercises the whole covert menu. Each goes through the
+// World call the menu uses, which refuses the effect ops under New Realm
+// Protection; the AI does not try them there. Spending is gated against the
+// AI's working reserve, so covert never eats the food and maintenance budget.
+// Chance-gated and keyed to the empire and turn.
 func (w *World) aiCovertOps(e *Empire) {
-	if e.Agents <= 0 || w.aiDraw(e, 93, 100) >= AICovertOpPct {
+	if e.Agents <= 0 {
 		return
 	}
 	spare := e.Gold - w.aiReserve(e)
+	w.aiSpy(e, spare)
+	if e.Protection > 0 || w.aiDraw(e, 93, 100) >= AICovertOpPct {
+		return
+	}
+	spare = e.Gold - w.aiReserve(e)
 
 	// A diplomat plays defense only. It shields itself when it is the realm worth
 	// attacking, and never runs an offensive op — the same personality line that
@@ -267,26 +272,68 @@ func (w *World) aiCovertOps(e *Empire) {
 	if target == nil {
 		return
 	}
-	// Revolts are the cheaper op and hit income through popular support;
-	// demoralizing is the pre-battle one and is reserved for a realm this AI
-	// could actually follow up against.
-	if spare >= CostDemoralizeForces && int64(w.Offense(e)) > w.effectiveDefense(target) {
-		w.aiCovert(e, "Demoralize Forces", target)(w.DemoralizeForces(e, target))
+	type op struct {
+		name string
+		cost int64
+		run  func(a, d *Empire) (Msg, error)
+	}
+	// Revolts and dissension slow any realm; Set Up only bites on a realm with a
+	// Full Defense Alliance to void. The aggressor adds the two that soften a
+	// realm it means to attack: demoralizing, reserved for a realm it could
+	// actually follow up against, and bombing.
+	ops := []op{
+		{"Stir Revolts", CostStirRevolts, w.StirRevolts},
+		{"Support Dissensions", CostSupportDissensions, w.SupportDissensions},
+	}
+	if len(w.alliesOf(target, fullDefenseAlliance)) > 0 {
+		ops = append(ops, op{"Set Up", CostSetUp, w.SetUp})
+	}
+	if e.aiProfile() == AIProfileAggressor {
+		ops = append(ops, op{"Bomb Enemy Targets", CostBombEnemyTargets, w.BombEnemyTargets})
+		if int64(w.Offense(e)) > w.effectiveDefense(target) {
+			ops = append(ops, op{"Demoralize Forces", CostDemoralizeForces, w.DemoralizeForces})
+		}
+	}
+	o := ops[w.aiDraw(e, 98, len(ops))]
+	if spare >= o.cost {
+		w.aiCovert(e, o.name, target)(o.run(e, target))
+	}
+}
+
+// aiSpy sends a spy now and then (AISpyPct), against the realm aiCovertTarget
+// picks: Send Spy for its forces, or Spy on Relations for its pacts. Both are
+// info operations, open under New Realm Protection and uncapped, as they are
+// for a player.
+func (w *World) aiSpy(e *Empire, spare int64) {
+	if w.aiDraw(e, 99, 100) >= AISpyPct {
 		return
 	}
-	if spare >= CostStirRevolts {
-		w.aiCovert(e, "Stir Revolts", target)(w.StirRevolts(e, target))
+	target := w.aiCovertTarget(e)
+	if target == nil {
+		return
+	}
+	if w.aiDraw(e, 100, 100) < 50 {
+		if spare >= CostSendSpy {
+			w.aiCovert(e, "Send Spy", target)(w.SendSpy(e, target))
+		}
+		return
+	}
+	if spare >= CostSpyOnRelations {
+		w.aiCovert(e, "Spy on Relations", target)(w.SpyOnRelations(e, target))
 	}
 }
 
 // aiCovertTarget picks who an AI works against: the realm it would attack if it
-// could, else the strongest rival it is not bound to by treaty. Allies are never
-// targeted — an AI that knifes its own treaty partners makes diplomacy
-// meaningless.
+// could, else the strongest rival. A realm it holds any pact with is left
+// alone — an AI that knifes its own treaty partners makes diplomacy
+// meaningless, and an agent sent at one breaks the pact.
 func (w *World) aiCovertTarget(e *Empire) *Empire {
 	var weakest, strongest *Empire
 	var weakestDef int64
 	for _, t := range w.Targets(e) {
+		if rel := w.Relation(e, t); rel != "" && rel != RelationEnemy {
+			continue
+		}
 		if d := w.effectiveDefense(t); weakest == nil || d < weakestDef {
 			weakest, weakestDef = t, d
 		}

@@ -1,7 +1,9 @@
 package game
 
 import (
+	"bytes"
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -767,5 +769,33 @@ func TestAIDrawVariesByTurn(t *testing.T) {
 	}
 	if len(seen) < 2 {
 		t.Error("the draw came out the same on all 15 turns of a day")
+	}
+}
+
+// Over enough turns an aggressor runs every covert operation a player can,
+// spies included, so a test run with barons covers the whole covert menu.
+func TestAIRunsEveryCovertOp(t *testing.T) {
+	var buf bytes.Buffer
+	AITrace = &buf
+	defer func() { AITrace = nil }()
+	w := NewWorldSeed(DefaultConfig(), 1)
+	a := w.AddHuman("a", "Aggressor")
+	a.AIProfile, a.Protection = AIProfileAggressor, 0
+	a.Troopers, a.Tanks = 100_000, 50_000 // strong enough to demoralize
+	v := w.AddHuman("v", "Victim")
+	v.Protection = 0
+	p := w.AddHuman("p", "Partner")
+	w.setRelation(v.Name, p.Name, fullDefenseAlliance) // something for Set Up to void
+
+	for turn := range 400 {
+		a.TurnsPlayed, w.GameDay = turn, turn/15
+		a.Agents, a.Gold, a.CovertOpsToday = 1000, 1_000_000_000, nil
+		w.aiCovertOps(a)
+	}
+	for _, op := range []string{"Send Spy", "Spy on Relations", "Stir Revolts", "Support Dissensions",
+		"Set Up", "Bomb Enemy Targets", "Demoralize Forces"} {
+		if !strings.Contains(buf.String(), op+" against") {
+			t.Errorf("%s never ran in 400 turns", op)
+		}
 	}
 }
