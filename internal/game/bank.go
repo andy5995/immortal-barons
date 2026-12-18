@@ -313,6 +313,21 @@ func (w *World) TurnStartOverflowAhead(e *Empire) int64 {
 	return max(0, next.Gold+in-w.MoneyCap())
 }
 
+// StartTurn is the turn-start block every turn runs before anything is paid or
+// spent: industry production, income, the bank's per-turn payments and the
+// turn's food, then the per-turn penalties and region-buy count are cleared.
+// The player's turn and the computer barons' turn both call it, so the two
+// cannot drift apart.
+func (w *World) StartTurn(e *Empire) {
+	e.TurnStartGoldLost = 0 // the credits below add what the cap cuts off
+	w.Manufacture(e)
+	w.CollectIncome(e)
+	w.CollectBankPayments(e)
+	w.GrowFood(e)
+	e.ClearTurnPenalties()
+	e.RegionsBoughtThisTurn = 0
+}
+
 // CollectBankPayments settles the bank's per-turn business at the start of a
 // turn, after the turn's income is in hand, which is where BRE does it
 // (process_economic_production, after the income lines): a share of the day's

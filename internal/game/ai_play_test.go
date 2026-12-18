@@ -709,7 +709,7 @@ func TestAIFoodBuyDrawsTheDailySupply(t *testing.T) {
 	e.Food, e.Gold = 0, 100_000_000
 	w.FoodMarketSupply = 10
 
-	w.aiManageEconomy(e)
+	w.aiBuyFood(e)
 
 	if e.Food != 10 || w.FoodMarketSupply != 0 {
 		t.Errorf("food %d, supply left %d; want 10 bought and 0 left", e.Food, w.FoodMarketSupply)
@@ -729,5 +729,28 @@ func TestAIProductionBuildsCarriersWhenTheShopIsClosed(t *testing.T) {
 
 	if e.ProdJets != 25 || e.ProdCarriers != 4 {
 		t.Errorf("jets %d%%, carriers %d%%; want 25%% and 4%%", e.ProdJets, e.ProdCarriers)
+	}
+}
+
+// The AI pays the crown tax with its maintenance, as a player's Auto-Pay does.
+// It skipped it entirely while its turn kept a copy of the player's sequence.
+func TestAIPaysTheCrownTax(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.PlanetaryTaxRate = 5
+	w := NewWorldSeed(cfg, 1)
+	if w.AddAIEmpires(1) != 1 {
+		t.Fatal("no AI baron seeded")
+	}
+	e := w.AIEmpires()[0]
+	e.TurnsLeft = 1
+	played := e.TurnsPlayed
+
+	w.aiPlay("2026-12-18")
+
+	if e.TurnsPlayed != played+1 {
+		t.Fatalf("turns played %d -> %d: the AI's turn did not run", played, e.TurnsPlayed)
+	}
+	if w.RefundPool <= 0 {
+		t.Errorf("refund pool %d after an AI turn; the crown tax was not paid", w.RefundPool)
 	}
 }

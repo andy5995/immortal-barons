@@ -10,23 +10,22 @@ func (w *World) aiPlay(today string) {
 		// e.Alive is re-checked because an earlier aggressor in this pass may have
 		// conquered this realm before its own turn came up (#36).
 		for e.Alive && e.TurnsLeft > 0 {
-			// Mirror the human turn: produce and collect income, pay maintenance from
-			// that income, THEN spend what's left. Spending before paying maintenance
-			// (the old order) let the AI blow its treasury on expansion and new
-			// military it then couldn't maintain, so its forces deserted and its
-			// regions revolted every turn — a self-inflicted boom-bust.
+			// The player's turn order (menu/gameflow.go), through the same World
+			// calls: turn start, maintenance, the Food Market and feeding, civil
+			// unrest, then the spending. Paying before spending is what stops the AI
+			// blowing its treasury on things it then cannot maintain, and feeding and
+			// unrest before the attack step make it fight at the morale this turn
+			// left, as a player does.
 			w.aiSetProduction(e) // point industry at units this profile uses, not BRE's even split
-			e.TurnStartGoldLost = 0
-			w.Manufacture(e)   // industry production at turn start (#71)
-			w.CollectIncome(e) // income in hand before anything is spent
-			w.CollectBankPayments(e)
-			w.GrowFood(e) // food credited at turn start too, so aiManageEconomy sees it (matches the human flow)
+			w.StartTurn(e)
 			// Borrow BEFORE paying: a loan taken after the shortfall has already
 			// cost desertion and revolts is worth nothing.
 			w.aiManageDebt(e) // cover a shortfall, or repay from surplus (#69)
-			w.PayForces(e, w.ForcesDue(e))
-			w.PayRegions(e, w.RegionsDue(e))
-			w.aiDecontaminate(e)    // clean up what a strike ruined, in the maintenance slot
+			w.aiPayMaintenance(e)
+			w.aiDecontaminate(e) // clean up what a strike ruined, in the maintenance slot
+			w.aiBuyFood(e)
+			w.aiFeed(e)
+			w.ResolveCivilUnrest(e)
 			w.aiSetTax(e)           // reactive tax policy (#73)
 			w.aiRebalanceRegions(e) // sell surplus land to fund farmland when starving (#69)
 			// The market steps sit HERE, not inside aiManageEconomy: that function
@@ -46,37 +45,22 @@ func (w *World) aiPlay(today string) {
 }
 
 // aiManageEconomy spends an AI empire's gold for the turn like a human would:
-// it keeps a few turns of food in reserve, and when its food production can't
-// cover its army it grows Agriculture rather than buying more troops it can't
-// feed. Only when the realm is food-healthy does it convert spare gold into
-// troopers. This keeps AI realms from starving themselves to death.
+// when its food production can't cover its consumption it grows Agriculture
+// rather than buying more troops it can't feed, and only when the realm is
+// food-healthy does it spend on land, forces and investments. This keeps AI
+// realms from starving themselves to death. The food buffer is bought earlier,
+// at the Food Market step (aiBuyFood).
 func (w *World) aiManageEconomy(e *Empire) {
 	produced := w.FoodGrown(e)
 	upkeep := w.FoodDue(e)
 
-	// 1. Keep a food buffer, spending at most half the treasury on it so expansion
-	//    gold survives. AIFoodBufferTurns is sized to ride out a day of consumption
-	//    plus the 5% per-turn spoilage; too small a buffer let the correct BRE
-	//    spoilage drain the food mid-day and starve the realm's people.
-	if target := upkeep * AIFoodBufferTurns; e.Food < target {
-		if price := w.FoodBuyPrice(); price > 0 {
-			buy := target - e.Food
-			if afford := UnitsAffordable(e.Gold/2, price); buy > afford {
-				buy = afford
-			}
-			// Through BuyFoodMarket, so the AI draws on the planet's daily supply
-			// like a player and goes without when it runs dry.
-			w.BuyFoodMarket(e, buy)
-		}
-	}
-
-	// 2. If food production can't cover this turn's consumption, expand Agriculture
+	// 1. If food production can't cover this turn's consumption, expand Agriculture
 	//    to close the whole gap before buying anything else — buying enough regions
 	//    (up to AIAgriBuyMax) to actually cover the shortfall, not a token few. A
 	//    fast-growing realm's consumption climbs several regions' worth of food per
 	//    turn, so the old 5-region trickle never caught up and the population
-	//    outran its food into starvation; the food buffer in step 1 rides out the
-	//    turn while this closes the gap.
+	//    outran its food into starvation; the food buffer (aiBuyFood) rides out
+	//    the turn while this closes the gap.
 	//
 	//    It buys through BuyRegions, the same door aiExpandLand and a human use,
 	//    so the rising holdings-based price and the per-turn cap apply. This
@@ -99,7 +83,7 @@ func (w *World) aiManageEconomy(e *Empire) {
 		}
 	}
 
-	// 3. Food-healthy: expand land FIRST, every turn, protected or not (community
+	// 2. Food-healthy: expand land FIRST, every turn, protected or not (community
 	//    strategy guides: plow every coin into money-making regions, compounding
 	//    land -> income -> land). Expansion running before military is what keeps a
 	//    realm growing after New Realm Protection lapses — funding a defensive force
@@ -114,13 +98,51 @@ func (w *World) aiManageEconomy(e *Empire) {
 	w.aiInvestIdle(e)
 }
 
+// aiPayMaintenance settles the turn's four charges in full, as the player's
+// Auto-Pay does: forces, regions, SDI upkeep and the crown tax. Each is figured
+// before any is paid, the same gather-then-pay the payment stage runs. What
+// gold cannot cover is underpaid, and the penalties follow as they would for a
+// player.
+func (w *World) aiPayMaintenance(e *Empire) {
+	forces, regions, sdi, crown := w.ForcesDue(e), w.RegionsDue(e), w.SDIMaintenance(e), w.CrownTax(e)
+	w.PayForces(e, forces)
+	w.PayRegions(e, regions)
+	w.PaySDI(e, sdi)
+	w.PayCrownTax(e, crown)
+}
+
+// aiBuyFood is the AI's Food Market visit: it keeps AIFoodBufferTurns turns of
+// consumption on hand, spending at most half the treasury on it so expansion
+// gold survives. The buffer is sized to ride out a day of consumption plus the
+// 5% per-turn spoilage; too small a buffer let spoilage drain the food mid-day
+// and starve the realm's people.
+func (w *World) aiBuyFood(e *Empire) {
+	target := w.FoodDue(e) * AIFoodBufferTurns
+	price := w.FoodBuyPrice()
+	if e.Food >= target || price <= 0 {
+		return
+	}
+	// Through BuyFoodMarket, so the AI draws on the planet's daily supply like a
+	// player and goes without when it runs dry.
+	w.BuyFoodMarket(e, min(target-e.Food, UnitsAffordable(e.Gold/2, price)))
+}
+
+// aiFeed answers the two food prompts the way a player feeding everything they
+// can would: the people first, then the armed forces, each given what the
+// granary still holds up to what it needs.
+func (w *World) aiFeed(e *Empire) {
+	toPeople := min(e.Food, e.PeopleFoodUpkeep())
+	toArmy := min(e.Food-toPeople, w.ForcesFoodDue(e))
+	w.FeedGiven(e, toPeople, toArmy)
+}
+
 // aiReserve is the gold an AI keeps back for food and maintenance before it
 // will expand or invest: AIReserveTurns turns of its actual upkeep, floored so a
 // tiny realm still holds something (#70). A flat figure did not track realm size
 // — a grown realm earned it back in a fraction of a turn, so the same threshold
 // gated both land buying and investing however large the economy became.
 func (w *World) aiReserve(e *Empire) int64 {
-	return max(AIGoldReserveMin, (w.ForcesDue(e)+w.RegionsDue(e))*AIReserveTurns)
+	return max(AIGoldReserveMin, w.MaintenanceDue(e)*AIReserveTurns)
 }
 
 // aiExpandLand plows the AI's surplus gold into land — the compounding land rush
@@ -278,7 +300,7 @@ func (w *World) aiShopMarket(e *Empire) {
 // aiShopMarket more than decoration.
 //
 // Food only qualifies when production has outrun consumption, which the food
-// buffer in aiManageEconomy usually prevents — it is handled anyway so a
+// buffer (aiBuyFood) usually prevents — it is handled anyway so a
 // farming-heavy realm does not sit on food that only spoils.
 func (w *World) aiListSurplus(e *Empire) {
 	list := func(good string, surplus, shop int) {
@@ -324,7 +346,7 @@ func (w *World) shopPrice(e *Empire, good string) int {
 // ONLY for the shortfall — funding expansion on credit compounds debt it cannot
 // service — and only what the ceiling allows.
 func (w *World) aiManageDebt(e *Empire) {
-	due := w.ForcesDue(e) + w.RegionsDue(e)
+	due := w.MaintenanceDue(e)
 	if short := due - e.Gold; short > 0 {
 		want := short * AILoanHeadroomPct / 100
 		if ceiling := w.LoanCeiling(e, AILoanDays); want > ceiling {
