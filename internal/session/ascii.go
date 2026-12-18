@@ -68,7 +68,7 @@ func IsASCII(s Session) bool {
 var asciiLookAlikes = strings.NewReplacer(
 	// Single and double box drawing: rules keep their direction, junctions and
 	// corners all become "+", which is how a plain-ASCII table has always looked.
-	"─", "-", "━", "-", "═", "=",
+	"─", "-", "━", "-", "═", "=", "≡", "=",
 	"│", "|", "┃", "|", "║", "|",
 	"┌", "+", "┐", "+", "└", "+", "┘", "+",
 	"├", "+", "┤", "+", "┬", "+", "┴", "+", "┼", "+",

@@ -497,6 +497,10 @@ type Menu struct {
 	// (the Spending Menu is 44) so its rules hug the content instead of running
 	// past it.
 	Width int
+	// Fade draws the title and closing rules with fadeTitleRule and
+	// fadeClosingRule instead of BRE's plain rules. Only the opening menu sets it
+	// (docs/dev/bre-screens.md).
+	Fade bool
 }
 
 // ruleWidth is the menu's declared decoration-rule width: its Width override, or
@@ -913,6 +917,56 @@ func titleRule(color, title string, width int) string {
 		dim(color) + strings.Repeat("─", right) + ansi.Reset
 }
 
+// fadeSides builds the two halves of a fading rule, each written from the outer
+// edge in: a square, then the stroke thinning from ≡ through ═ and ─, then tail.
+// Both halves get the same ≡ and ═ runs and any odd column goes to the right
+// half's ─, so the fade stays symmetric. All of it is CP437. Returns ok=false
+// when a half is too short to hold the fade.
+func fadeSides(left, right int, tail string) (l, r string, ok bool) {
+	base := min(left, right) - 1 - len([]rune(tail))
+	if base < 3 {
+		return "", "", false
+	}
+	tri, dbl := base*3/8, base*2/8
+	half := func(n int) string {
+		return "■" + strings.Repeat("≡", tri) + strings.Repeat("═", dbl) +
+			strings.Repeat("─", n-1-len([]rune(tail))-tri-dbl) + tail
+	}
+	return half(left), half(right), true
+}
+
+func reverseRunes(s string) string {
+	r := []rune(s)
+	for i, j := 0, len(r)-1; i < j; i, j = i+1, j-1 {
+		r[i], r[j] = r[j], r[i]
+	}
+	return string(r)
+}
+
+// fadeTitleRule is titleRule with the fill fading toward the title from both
+// edges. It falls back to titleRule when the box is too narrow for the fade.
+func fadeTitleRule(color, title string, width int) string {
+	fill := width - len([]rune(title)) - 2
+	l, r, ok := fadeSides(fill/2, fill-fill/2, " ─ ─ · ")
+	if !ok {
+		return titleRule(color, title, width)
+	}
+	return dim(color) + l +
+		color + "[" + ansi.FgBrightWhite + title + color + "]" +
+		dim(color) + reverseRunes(r) + ansi.Reset
+}
+
+// fadeClosingRule closes a box opened by fadeTitleRule: the same fade, meeting
+// at a dot in the center rather than leaving a gap.
+func fadeClosingRule(color string, width int) string {
+	fill := width - 1
+	l, r, ok := fadeSides(fill/2, fill-fill/2, " ─ ─ ")
+	if !ok {
+		return closingRule(color, width)
+	}
+	return dim(color) + l + "·" + reverseRunes(r) + ansi.Reset
+}
+
 // hasColumns reports whether any visible item carries a Price/Owned column, so
 // the menu draws the BRE-style "Price / # Owned" table (Spending, Sell).
 func (m *Menu) hasColumns(g *ctx) bool {
@@ -1126,12 +1180,22 @@ func draw(s session.Session, g *ctx, m *Menu) {
 			}
 		}
 		width := m.fitWidth(&body)
-		fmt.Fprintf(&b, "%s\n", titleRule(col, i18n.T(lang, m.Title), width))
+		title := i18n.T(lang, m.Title)
+		if m.Fade {
+			fmt.Fprintf(&b, "%s\n", fadeTitleRule(col, title, width))
+		} else {
+			fmt.Fprintf(&b, "%s\n", titleRule(col, title, width))
+		}
 		b.WriteString(body.String())
 		// BRE closes every menu box with a normal-accent rule, whether or not the
 		// menu carries a status line under it (live capture: the Attack Menu has
-		// the rule and no status, the InterPlanetary menu has both).
-		fmt.Fprintf(&b, "%s\n", closingRule(col, width))
+		// the rule and no status, the InterPlanetary menu has both). A Fade menu
+		// closes with its own fading rule instead.
+		if m.Fade {
+			fmt.Fprintf(&b, "%s\n", fadeClosingRule(col, width))
+		} else {
+			fmt.Fprintf(&b, "%s\n", closingRule(col, width))
+		}
 		if m.Chart != nil {
 			b.WriteString(m.Chart(g, width))
 		}
