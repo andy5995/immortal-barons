@@ -4268,7 +4268,9 @@ What remains, and where:
   there binds it too. Its attack stage makes one attack a turn: a regular attack
   when favored, else (aggressors) an attack on a Full Defense Alliance partner,
   else a nuclear, chemical or biological strike, else a raid on the pirates
-  (`ai_attack.go`). These exist for test coverage, not for play.
+  (`ai_attack.go`). It also runs every covert operation, collects the Queen's
+  refund, plays the lottery, specializes, funds SDI and sells surplus agents
+  (`ai_extras.go`). These exist for test coverage, not for play.
 - **`IB_AI_TRACE=<file>` logs each baron's decisions**, for debugging a test
   run (`ai_trace.go`).
 

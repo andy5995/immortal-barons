@@ -386,13 +386,7 @@ func askFoodGift(s session.Session, label string, need int, stock *int) (give in
 // on screen either way and a pause here only costs a second key.
 func showQueenRefund(s session.Session, w *ctx) {
 	var paid int64
-	withPlayer(w, func(p *game.Empire) {
-		if p.RefundTaken {
-			return
-		}
-		p.RefundTaken = true
-		paid = w.World.QueenRefund(p)
-	})
+	withPlayer(w, func(p *game.Empire) { paid = w.World.TakeDailyRefund(p) })
 	if paid <= 0 {
 		return
 	}
@@ -474,13 +468,7 @@ func showCoordinatorNotice(s session.Session, w *ctx) {
 // after spending down. The price is documented in the Taxes help topic.
 func showLottery(s session.Session, w *ctx) {
 	offered := false
-	withPlayer(w, func(p *game.Empire) {
-		offered = w.World.LotteryOffered(p)
-		// Spent for the day either way. The original runs this as part of one
-		// first-play block, so a realm too poor to be offered a ticket does not
-		// get another chance after selling something.
-		p.LotteryTaken = true
-	})
+	withPlayer(w, func(p *game.Empire) { offered = w.World.OpenLottery(p) })
 	if !offered {
 		return
 	}

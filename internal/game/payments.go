@@ -214,6 +214,18 @@ func (w *World) PayCrownTax(e *Empire, given int64) {
 	e.PendingSupportPenalty += shortfallPenalty(req, given, CrownTaxSupportPenalty)
 }
 
+// TakeDailyRefund pays e the Queen's refund once a game day, as the first
+// sitting of the day does, and returns what it paid: 0 when e has already been
+// paid today or the purse is empty. The player's recap and the computer barons
+// both take it here.
+func (w *World) TakeDailyRefund(e *Empire) int64 {
+	if e.RefundTaken {
+		return 0
+	}
+	e.RefundTaken = true
+	return w.QueenRefund(e)
+}
+
 // QueenRefund pays e its share of the Queen's purse and returns the amount, or
 // 0 when there is nothing to give. The caller decides WHEN this happens: BRE
 // calls it once per realm per game day, from the "since your last play" recap of

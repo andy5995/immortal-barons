@@ -14,6 +14,16 @@ func (w *World) LotteryOffered(e *Empire) bool {
 	return w.Config.Lottery && !e.LotteryTaken && e.Gold >= LotteryTicketPrice
 }
 
+// OpenLottery reports whether e is offered a ticket and spends the day's offer
+// either way. The original runs it as part of one first-play block, so a realm
+// too poor to be offered a ticket gets no second chance after selling
+// something. The player's recap and the computer barons both open it here.
+func (w *World) OpenLottery(e *Empire) bool {
+	offered := w.LotteryOffered(e)
+	e.LotteryTaken = true
+	return offered
+}
+
 // BuyLotteryTicket takes the ticket price out of e's gold in hand. It reports
 // false, and charges nothing, when the gold is not there.
 func (w *World) BuyLotteryTicket(e *Empire) bool {

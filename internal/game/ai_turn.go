@@ -7,6 +7,9 @@ package game
 func (w *World) aiPlay(today string) {
 	for _, e := range w.AIEmpires() {
 		w.aiHandleDiplomacy(e) // answer pending treaty offers before playing (#36)
+		if e.Alive && e.TurnsLeft > 0 {
+			w.aiStep(e, "opening", func() { w.aiOpenDay(e) })
+		}
 		// e.Alive is re-checked because an earlier aggressor in this pass may have
 		// conquered this realm before its own turn came up (#36).
 		for e.Alive && e.TurnsLeft > 0 {
@@ -37,8 +40,11 @@ func (w *World) aiPlay(today string) {
 			// spends, covert ops included, and back in hand for the attack stage.
 			fund := w.aiMissileFund(e)
 			e.Gold -= fund
-			w.aiStep(e, "market buy", func() { w.aiShopMarket(e) })   // prefer a listing that undercuts the shop (#69)
-			w.aiStep(e, "spending", func() { w.aiManageEconomy(e) })  // discretionary spending: food, military, land
+			w.aiStep(e, "market buy", func() { w.aiShopMarket(e) })  // prefer a listing that undercuts the shop (#69)
+			w.aiStep(e, "spending", func() { w.aiManageEconomy(e) }) // discretionary spending: food, military, land
+			w.aiStep(e, "specialize", func() { w.aiSpecialize(e) })
+			w.aiStep(e, "SDI", func() { w.aiFundSDI(e) })
+			w.aiStep(e, "sell agents", func() { w.aiSellAgents(e) })
 			w.aiStep(e, "market list", func() { w.aiListSurplus(e) }) // offer what it cannot use instead of paying upkeep on it (#69)
 			w.aiProposeTreaty(e)                                      // open diplomacy, not just answer it (#73)
 			w.aiStep(e, "covert", func() { w.aiCovertOps(e) })        // spy/agitate/shield, not just one pre-war demoralize (#57)
@@ -235,7 +241,7 @@ func (w *World) aiBuildForces(e *Empire) {
 	buy(mix.jet, Jet)
 	if want := e.Land * AIAgentsPerRegion; e.Agents < want {
 		if price := w.AgentPrice(e); price > 0 {
-			w.RecruitAgents(e, min(UnitsAffordable(pctOf(budget, mix.agent), price), MaxUnits-e.Agents))
+			w.RecruitAgents(e, min(UnitsAffordable(pctOf(budget, mix.agent), price), want-e.Agents))
 		}
 	}
 }

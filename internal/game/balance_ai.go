@@ -237,6 +237,20 @@ const (
 	// With the wider covert repertoire: 1.62 eliminations per 60-day 8-realm
 	// run across 24 seeds, one at zero (2026-12-18).
 	AISpyPct = 10
+
+	// The rest of a player's turn (ai_extras.go), IB's own and for test
+	// coverage: the chance the AI plays the day's lottery when it is offered,
+	// and the chance a diplomat puts AISDIBudgetPct of the gold above its
+	// reserve into SDI on a turn.
+	//
+	// Collecting the Queen's refund, which the barons skipped until 2026-12-18,
+	// cut conquest to 0.92 eliminations per 60-day 8-realm run across 24 seeds,
+	// five at zero, from 1.79 and one without it: the refund is a flat share of
+	// the purse, so it keeps a ground-down realm going. It is the original's
+	// rule, so the AI takes it as a player does.
+	AILotteryPct   = 50
+	AISDIPct       = 5
+	AISDIBudgetPct = 10
 )
 
 // ProclamationChancePct is how often the Queen Royale's daily proclamation
