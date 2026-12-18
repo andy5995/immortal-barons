@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
@@ -72,14 +71,12 @@ func WriteBulletins(w *game.World, dir string) []error {
 		{"tdynews", titled("Today's News"), func(s session.Session, c *ctx) { writeNewsBulletin(s, c, true) }},
 		{"yesnews", titled("Yesterday's News"), func(s session.Session, c *ctx) { writeNewsBulletin(s, c, false) }},
 	}
-	// The World Report, the planets list and the eight league rankings are the
-	// LEAGUE's. A board that plays alone has no world to report on, and a page
-	// headed "World Report" listing one planet's skirmishes would promise
-	// something the board does not have; a "Top Planets" table of one planet
-	// says as little.
+	// The World Report and the InterBBS Scores views are the LEAGUE's. A board
+	// that plays alone has no world to report on, and a page headed "World
+	// Report" listing one planet's skirmishes would promise something the board
+	// does not have; a "Top Planets" table of one planet says as little.
 	if w.Config.InterBBSEnabled() {
 		bulletins = append(bulletins, bulletinRender{"world", titled("World Report"), writeWorldReport})
-		bulletins = append(bulletins, bulletinRender{"planets", titled("Planets and Players"), writePlanetsBulletin})
 		bulletins = append(bulletins, rankBulletins()...)
 	}
 	// The web pages are drawn from a UTF-8 pass rather than from the CP437 bytes:
@@ -298,62 +295,6 @@ func leagueHeading(s session.Session, date, title, rule string) {
 	fmt.Fprintf(s, "%s\n%s\n\n", ansi.Reset, rule)
 }
 
-// writePlanetsBulletin lists every planet in the league with the players on it,
-// including a planet nobody plays on yet. The rankings cannot show that: they
-// are built from realms, so a planet with none never gets a row.
-//
-// Human realms only, as the score packets carry them. A planet on the roster
-// that has not yet sent scores is not shown as empty -- it may have players this
-// board has not heard about -- so it says so instead.
-func writePlanetsBulletin(s session.Session, w *ctx) {
-	type planet struct {
-		node    game.LeagueNode
-		heard   bool
-		players []string
-	}
-	var planets []planet
-	w.Read(func() {
-		players := map[string][]string{}
-		for _, r := range ipScoreRowsLocked(w) {
-			if r.name != "" {
-				players[r.planet] = append(players[r.planet], r.name)
-			}
-		}
-		heard := map[string]bool{w.Config.BoardID: true}
-		for _, b := range w.RemoteBoards {
-			heard[b.BoardID] = true
-		}
-		for _, n := range w.AllPlanets() {
-			if n.Relay {
-				continue
-			}
-			p := planet{node: n, heard: heard[n.Name], players: players[n.Name]}
-			sort.Slice(p.players, func(i, j int) bool {
-				return strings.ToLower(p.players[i]) < strings.ToLower(p.players[j])
-			})
-			planets = append(planets, p)
-		}
-	})
-	leagueHeading(s, w.day, "Planets and Players", rule75(ansi.FgBrightRed))
-	for _, p := range planets {
-		fmt.Fprintf(s, "%s%2d %s%s%s\n",
-			ansi.FgBrightRed, p.node.Number,
-			ansi.FgBrightWhite, p.node.Name, ansi.Reset)
-		// Words, not a blank, so an empty planet reads as one and not as a
-		// gap in the file.
-		switch {
-		case !p.heard:
-			fmt.Fprintf(s, "      %s%s%s\n", ansi.FgBrightYellow, tr(s, "(no report yet)"), ansi.Reset)
-		case len(p.players) == 0:
-			fmt.Fprintf(s, "      %s%s%s\n", ansi.FgWhite, tr(s, "(no players)"), ansi.Reset)
-		}
-		for _, name := range p.players {
-			fmt.Fprintf(s, "      %s%s%s\n", ansi.FgBrightCyan, name, ansi.Reset)
-		}
-	}
-	fmt.Fprintf(s, "%s\n", rule75(dim(ansi.FgBrightRed)))
-}
-
 // worldReportOutcome words one battle. Color never carries the meaning on its
 // own -- the words differ too, so the report reads the same on a monochrome
 // terminal and in the plain-text file.
@@ -375,15 +316,17 @@ func worldReportOutcome(s session.Session, b game.BattleLogEntry) (string, strin
 	return tr(s, "held"), ansi.FgBrightCyan
 }
 
-// rankBulletinFiles pairs each league ranking with the file it is written to.
-// The original wrote these eight as BBSSCORE / PLYWLAND and the rest; IB keeps
-// its own lower-case names, matching the three it already writes, but the
-// ordering and the meanings are the original's. WLAND is net-worth DENSITY --
-// net worth per region -- not world land, which the name does not give away.
+// rankBulletinFiles pairs each InterBBS Scores view with the file it is written
+// to. The original wrote the eight rankings as BBSSCORE / PLYWLAND and the rest;
+// IB keeps its own lower-case names, matching the three it already writes, but
+// the ordering and the meanings are the original's. WLAND is net-worth DENSITY
+// -- net worth per region -- not world land, which the name does not give away.
+// "planets" is IB's own, the Players by Planet view (#421).
 var rankBulletinFiles = []struct {
 	base string
 	kind ipRankKind
 }{
+	{"planets", ipRankByPlanet},
 	{"bbsscore", ipRankPlanetScore},
 	{"bbsworth", ipRankPlanetNW},
 	{"bbsland", ipRankPlanetLand},
@@ -394,8 +337,8 @@ var rankBulletinFiles = []struct {
 	{"plywland", ipRankPlayerDensity},
 }
 
-// rankBulletins is the eight league rankings as bulletin files: the same tables
-// the InterBBS Scores menu draws, written out instead of paged.
+// rankBulletins is the InterBBS Scores views as bulletin files: the same tables
+// the menu draws, written out instead of paged.
 //
 // Each gathers its own rows rather than sharing one slice, because the renderer
 // sorts what it is given in place and these run one after another.

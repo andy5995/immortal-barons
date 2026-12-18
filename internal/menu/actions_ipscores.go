@@ -462,6 +462,10 @@ func renderPlayersByPlanet(s session.Session, term Term, rows []ipScoreRow) {
 				}
 				return li < lj
 			}
+			a, b := strings.ToLower(realms[i].name), strings.ToLower(realms[j].name)
+			if a != b {
+				return a < b
+			}
 			return realms[i].name < realms[j].name
 		})
 		if i > 0 {

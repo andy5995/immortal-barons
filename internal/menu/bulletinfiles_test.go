@@ -253,20 +253,21 @@ func TestBulletinsAreCP437NotUTF8(t *testing.T) {
 	}
 }
 
-// The planets bulletin names every planet in the league with its players, and
-// shows a planet nobody plays on rather than leaving it out as the rankings do.
+// The planets bulletin is the Players by Planet view: every realm under its
+// planet, and a planet with none named under the table.
 func TestPlanetsBulletinListsEveryPlanet(t *testing.T) {
 	cfg := game.DefaultConfig()
 	cfg.BoardID = "Alpha BBS"
 	cfg.IBBS = true
 	w := game.NewWorldSeed(cfg, 1)
-	w.Empires = append(w.Empires, &game.Empire{Name: "Zebra Realm", Owner: "zed", Alive: true})
+	w.Empires = append(w.Empires, &game.Empire{Name: "Zebra Realm", Owner: "zed", Alive: true, Slot: 2})
 	w.LeagueNodes = []game.LeagueNode{
 		{Number: 1, Name: "Alpha BBS"}, {Number: 2, Name: "Beta BBS"},
 		{Number: 3, Name: "Gamma BBS"}, {Number: 4, Name: "Delta BBS"},
 	}
 	w.RemoteBoards = []game.RemoteBoard{
-		{BoardID: "Beta BBS", Scores: []game.RemoteScore{{Empire: "Plums"}, {Empire: "apricots"}}},
+		{BoardID: "Beta BBS", Scores: []game.RemoteScore{{Empire: "Plums", Letter: "C"}, {Empire: "apricots", Letter: "A"}}},
+		{BoardID: "Epsilon BBS", Scores: []game.RemoteScore{{Empire: "Plums"}, {Empire: "apricots"}}}, // no letters: by name, ignoring case
 		{BoardID: "Gamma BBS"}, // reported no realms
 	}
 	w.LastMaintDate = "2026-11-06"
@@ -280,44 +281,15 @@ func TestPlanetsBulletinListsEveryPlanet(t *testing.T) {
 	}
 	text := string(body)
 	for _, want := range []string{
-		"Planets and Players",
-		" 1 Alpha BBS\n      Zebra Realm\n",
-		" 2 Beta BBS\n      apricots\n      Plums\n", // sorted ignoring case
-		" 3 Gamma BBS\n      (no players)\n",
-		" 4 Delta BBS\n      (no report yet)\n",
+		"Players by Planet",
+		"Alpha BBS (1)\n  (B) Zebra Realm",
+		"Beta BBS (2)\n  (A) apricots", // home-letter order, not packet order
+		"Epsilon BBS (2)\n  (?) apricots ",
+		"Terraforming not yet complete:\n  Delta BBS, Gamma BBS",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("planets.txt lacks %q:\n%s", want, text)
 		}
-	}
-}
-
-// Before the roster names this board, it still heads no list as planet 0: it
-// goes after the rest with the next free number.
-func TestPlanetsBulletinNumbersThisBoardOffRoster(t *testing.T) {
-	cfg := game.DefaultConfig()
-	cfg.BoardID = "Alpha BBS"
-	cfg.IBBS = true
-	w := game.NewWorldSeed(cfg, 1)
-	w.LeagueNodes = []game.LeagueNode{{Number: 1, Name: "Beta BBS"}}
-	w.RemoteBoards = []game.RemoteBoard{{BoardID: "Gamma BBS"}} // heard from, not on the roster
-	w.LastMaintDate = "2026-11-06"
-	dir := t.TempDir()
-	if errs := WriteBulletins(w, dir); len(errs) != 0 {
-		t.Fatal(errs)
-	}
-	body, err := os.ReadFile(filepath.Join(dir, "planets.txt"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	text := string(body)
-	for _, want := range []string{" 1 Beta BBS\n", " 2 Gamma BBS\n", " 3 Alpha BBS\n      (no players)\n"} {
-		if !strings.Contains(text, want) {
-			t.Errorf("planets.txt lacks %q:\n%s", want, text)
-		}
-	}
-	if strings.Contains(text, " 0 ") {
-		t.Errorf("a planet is numbered 0:\n%s", text)
 	}
 }
 
