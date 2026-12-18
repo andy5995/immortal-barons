@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -388,8 +389,11 @@ func TestAModMayCarryALicenseFile(t *testing.T) {
 			t.Errorf("%s was refused: %v", name, err)
 		}
 	}
-	if _, _, err := Check(writeMod(t, t.TempDir(), "m", map[string]string{ManifestFile: manifest("m"), "LICENSE": "x", "license": "x"})); err == nil {
-		t.Error("two license names differing only in case were accepted")
+	// Windows and macOS fold case, so the two names would be one file.
+	if runtime.GOOS != "windows" && runtime.GOOS != "darwin" {
+		if _, _, err := Check(writeMod(t, t.TempDir(), "m", map[string]string{ManifestFile: manifest("m"), "LICENSE": "x", "license": "x"})); err == nil {
+			t.Error("two license names differing only in case were accepted")
+		}
 	}
 }
 
