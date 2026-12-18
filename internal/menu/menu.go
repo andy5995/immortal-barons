@@ -814,6 +814,10 @@ func flushSessionNews(s session.Session, g *ctx) {
 	}
 }
 
+// The rule helpers from here on (rule, insetRule, rule75, InsetRule,
+// closingRule, titleRule and the fade* functions) are text-mode art: before
+// changing their glyphs or colors, read .claude/skills/ansi-artwork.
+
 // 62 columns wide, matching BRE's main menu rules (from a live capture).
 const rule = "──────────────────────────────────────────────────────────────"
 
@@ -866,10 +870,6 @@ var dimAccent = map[string]string{
 	ansi.FgBrightCyan:    ansi.FgCyan,
 	ansi.FgBrightWhite:   ansi.FgWhite,
 }
-
-// The rule helpers below (closingRule, titleRule, the fade* functions) are
-// text-mode art: before changing their glyphs or colors, read
-// .claude/skills/ansi-artwork.
 
 // closingRule is the rule that closes a menu box: the accent in its dim form,
 // at the box's width. BRE closes every menu box this way whether or not a

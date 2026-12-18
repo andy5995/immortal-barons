@@ -234,7 +234,9 @@ block, shade, and box-drawing character.
 in `asciiLookAlikes` (`internal/session/ascii.go`) reaches that caller as `?`.
 The Entry menu's fading rule was first written with a `≡` that did this. Give a
 new glyph a one-character look-alike there so the art keeps its width;
-`TestASCIICoversSourceGlyphs` fails on any Go string literal that lacks one.
+`TestASCIICoversSourceGlyphs` fails on any string literal in the game's Go
+sources that lacks one (`languages.go`, which holds each language's own name,
+is exempt).
 
 ## Antialiasing and banding in 256 colors
 
