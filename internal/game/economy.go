@@ -397,7 +397,13 @@ func (w *World) stepPrices(e *Empire) {
 // table where there were twelve one-line methods, one per unit per direction
 // (#209): the row carries the stock and the price, so a unit added to the table
 // is buyable and sellable without a method of its own.
+//
+// A fighting unit is refused while the sysop's Buy Military is No. The rule sits
+// here rather than only at the menu so the computer barons are held to it too.
 func (w *World) Buy(e *Empire, g *Good, n int) error {
+	if g.Military && w.Config.BuyMilitary == BuyNo {
+		return ErrMilitaryNotForSale
+	}
 	return buyUnit(g.Count(e), n, w.UnitPrice(e, g), e)
 }
 

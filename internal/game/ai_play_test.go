@@ -322,10 +322,10 @@ func TestAIBuysTheTypeItIsShortOf(t *testing.T) {
 	}
 }
 
-// Industry must not manufacture carriers: aiBuyCarriers buys exactly the lift
+// While the shop sells carriers, industry must not build them: aiBuyCarriers buys exactly the lift
 // the jets need. BRE's even 15% default built roughly one carrier per twelve
 // jets when one per hundred is needed.
-func TestAIProductionNeverBuildsCarriers(t *testing.T) {
+func TestAIProductionBuildsNoCarriersWhileTheShopSells(t *testing.T) {
 	w := NewWorldSeed(DefaultConfig(), 1)
 	for _, p := range []string{AIProfileDiplomat, AIProfileBalanced, AIProfileAggressor} {
 		e := w.AddHuman("h"+p, "Realm "+p)
@@ -672,5 +672,62 @@ func TestGroundDownRealmsGetFinished(t *testing.T) {
 	if mean := float64(total) / seeds; mean < 1 {
 		t.Errorf("mean eliminations %.1f per 60-day run across %d seeds — too few; conquest is stalling (#87)",
 			mean, seeds)
+	}
+}
+
+// With Buy Military at No the AI buys no fighting units, as a player cannot.
+// Agents are not one, so it still recruits them: that is the marker that the
+// purchase step ran at all.
+func TestAIBuysNoMilitaryWhenTheShopIsClosed(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.BuyMilitary = BuyNo
+	w := NewWorldSeed(cfg, 1)
+	e := w.AddHuman("me", "Mine")
+	e.Protection, e.Gold, e.Agents = 0, 100_000_000, 0
+	e.Jets, e.Carriers = 450, 0
+	before := *e
+
+	w.aiBuildForces(e)
+
+	if e.Agents == 0 {
+		t.Fatal("no agents recruited: the purchase step did not run")
+	}
+	for _, g := range MilitaryGoods {
+		if got, was := *g.Count(e), *g.Count(&before); got != was {
+			t.Errorf("%s: %d -> %d with Buy Military at No", g.Plural, was, got)
+		}
+	}
+}
+
+// The AI's food comes out of the planet's daily supply, so it can empty the
+// shop for everyone and cannot buy past it.
+func TestAIFoodBuyDrawsTheDailySupply(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.FoodUnlimited = false
+	w := NewWorldSeed(cfg, 1)
+	e := w.AddHuman("me", "Mine")
+	e.Food, e.Gold = 0, 100_000_000
+	w.FoodMarketSupply = 10
+
+	w.aiManageEconomy(e)
+
+	if e.Food != 10 || w.FoodMarketSupply != 0 {
+		t.Errorf("food %d, supply left %d; want 10 bought and 0 left", e.Food, w.FoodMarketSupply)
+	}
+}
+
+// With the shop closed the AI cannot buy lift, so it builds it: an aggressor's
+// 25% jet share needs ceil(25 x 1750 / (100 x 140)) = 4% on carriers.
+func TestAIProductionBuildsCarriersWhenTheShopIsClosed(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.BuyMilitary = BuyNo
+	w := NewWorldSeed(cfg, 1)
+	e := w.AddHuman("me", "Mine")
+	e.AIProfile = AIProfileAggressor
+
+	w.aiSetProduction(e)
+
+	if e.ProdJets != 25 || e.ProdCarriers != 4 {
+		t.Errorf("jets %d%%, carriers %d%%; want 25%% and 4%%", e.ProdJets, e.ProdCarriers)
 	}
 }

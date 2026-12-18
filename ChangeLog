@@ -1,6 +1,7 @@
 Immortal Barons ChangeLog
 
 (in-progress:)
+  * Expanded test coverage of the game's mechanics
   * A mod folder may hold a README, which the game ignores
   * A mod's license file may be LICENSE, LICENCE, COPYING or UNLICENSE, with
     .txt, .md or no extension, in any case

@@ -64,10 +64,9 @@ func (w *World) aiManageEconomy(e *Empire) {
 			if afford := UnitsAffordable(e.Gold/2, price); buy > afford {
 				buy = afford
 			}
-			if buy > 0 {
-				e.Food += buy
-				e.Gold -= goldCost(buy, price)
-			}
+			// Through BuyFoodMarket, so the AI draws on the planet's daily supply
+			// like a player and goes without when it runs dry.
+			w.BuyFoodMarket(e, buy)
 		}
 	}
 
@@ -187,13 +186,11 @@ func (w *World) aiBuildForces(e *Empire) {
 	// Two of four AI realms froze this way within thirty days.
 	spendable := max(int64(0), e.Gold-w.aiReserve(e))
 	budget := pctOf(spendable, AIMilitaryBudgetPct)
-	buy := func(share, price int, count *int) {
-		if price <= 0 {
-			return
-		}
-		if n := UnitsAffordable(pctOf(budget, share), price); n > 0 {
-			*count += n
-			e.Gold -= goldCost(n, price)
+	// Through World.Buy, so Buy Military and the unit cap bind the AI as they
+	// bind a player.
+	buy := func(share int, g *Good) {
+		if price := w.UnitPrice(e, g); price > 0 {
+			w.Buy(e, g, min(UnitsAffordable(pctOf(budget, share), price), MaxUnits-*g.Count(e)))
 		}
 	}
 	mix := aiForceShares(e.aiProfile())
@@ -205,12 +202,14 @@ func (w *World) aiBuildForces(e *Empire) {
 	}
 	w.aiSellIdleCarriers(e)
 	w.aiBuyCarriers(e)
-	buy(mix.trooper, w.UnitPrice(e, Trooper), &e.Troopers)
-	buy(mix.turret, w.UnitPrice(e, Turret), &e.Turrets)
-	buy(mix.tank, w.UnitPrice(e, Tank), &e.Tanks)
-	buy(mix.jet, w.UnitPrice(e, Jet), &e.Jets)
+	buy(mix.trooper, Trooper)
+	buy(mix.turret, Turret)
+	buy(mix.tank, Tank)
+	buy(mix.jet, Jet)
 	if want := e.Land * AIAgentsPerRegion; e.Agents < want {
-		buy(mix.agent, w.AgentPrice(e), &e.Agents)
+		if price := w.AgentPrice(e); price > 0 {
+			w.RecruitAgents(e, min(UnitsAffordable(pctOf(budget, mix.agent), price), MaxUnits-e.Agents))
+		}
 	}
 }
 
@@ -231,10 +230,7 @@ func (w *World) aiBuyCarriers(e *Empire) {
 	if afford := UnitsAffordable(e.Gold, price); short > afford {
 		short = afford
 	}
-	if short > 0 {
-		e.Carriers += short
-		e.Gold -= goldCost(short, price)
-	}
+	w.Buy(e, Carrier, min(short, MaxUnits-e.Carriers))
 }
 
 // aiShopMarket buys from the general Trading Market before paying shop prices

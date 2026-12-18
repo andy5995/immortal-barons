@@ -437,7 +437,25 @@ func (w *World) aiSetProduction(e *Empire) {
 		e.ProdBombers, e.ProdTanks = AIProdBomberPct, AIProdTankPct
 	}
 	e.ProdCarriers = 0
+	if w.Config.BuyMilitary == BuyNo {
+		e.ProdCarriers = w.aiCarrierShare(e)
+	}
 	e.ProdInitialized = true
+}
+
+// aiCarrierShare is the production share that builds one carrier per
+// JetsPerCarrier jets the jet share builds. It is used only while the shop is
+// closed, when aiBuyCarriers cannot supply the lift and jets would otherwise
+// sit unusable. Held to what the other shares leave, so the split never passes
+// 100.
+func (w *World) aiCarrierShare(e *Empire) int {
+	num := e.ProdJets * w.unit(Carrier).Cost
+	den := JetsPerCarrier * w.unit(Jet).Cost
+	if num <= 0 || den <= 0 {
+		return 0
+	}
+	used := e.ProdTroopers + e.ProdJets + e.ProdTurrets + e.ProdBombers + e.ProdTanks
+	return min((num+den-1)/den, max(0, 100-used))
 }
 
 // aiUnderThreat reports whether some rival can currently beat this realm's
