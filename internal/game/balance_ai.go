@@ -99,10 +99,6 @@ const (
 	AIDebtRepayPct      = 50  // % of the surplus above the reserve put toward debt
 	AIMinSurplusToRepay = 10_000
 
-	// Region rebalancing (#69). A realm that cannot feed itself and cannot
-	// afford farmland is stuck; selling regions it has in surplus funds the
-	// farmland instead of starving. Only fires when genuinely food-short.
-	AIRebalanceSellMax = 50 // most regions sold in one rebalancing turn
 	// AIDullLandBuyPct is the share of the affordable land-buy budget a dull-skill
 	// AI spends each turn (a sharp AI spends it all). Because expansion compounds,
 	// this is tuned empirically so a dull baron reaches ~700 regions over a day's

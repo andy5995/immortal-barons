@@ -29,8 +29,7 @@ func (w *World) aiPlay(today string) {
 			w.aiStep(e, "buy food", func() { w.aiBuyFood(e) })
 			w.aiStep(e, "feed", func() { w.aiFeed(e) })
 			w.aiStep(e, "civil unrest", func() { w.ResolveCivilUnrest(e) })
-			w.aiStep(e, "tax", func() { w.aiSetTax(e) })                 // reactive tax policy (#73)
-			w.aiStep(e, "rebalance", func() { w.aiRebalanceRegions(e) }) // sell surplus land to fund farmland when starving (#69)
+			w.aiStep(e, "tax", func() { w.aiSetTax(e) }) // reactive tax policy (#73)
 			// The market steps sit HERE, not inside aiManageEconomy: that function
 			// returns early on its food-emergency branch, which fires on most turns,
 			// so anything placed after it effectively never runs. Shop the market
@@ -394,38 +393,6 @@ func (w *World) aiDecontaminate(e *Empire) {
 		return
 	}
 	w.Decontaminate(e, min(spare, w.DecontaminateCost(e)))
-}
-
-// aiRebalanceRegions sells regions the AI holds in surplus to fund the farmland
-// it is short of (#69). It never sold regions at all, so a realm whose
-// population outgrew its agriculture could starve while sitting on plenty of
-// land it could have converted. Only fires when food production genuinely falls
-// short AND it cannot pay for the farmland outright.
-func (w *World) aiRebalanceRegions(e *Empire) {
-	if w.FoodGrown(e) >= w.FoodDue(e) {
-		return
-	}
-	if e.Gold >= int64(w.LandPrice(e)) || e.LandAvailable <= 0 {
-		return // it can already afford land, or there is none to buy
-	}
-	// Sell from whichever non-food type it holds most of, so the mix evens out
-	// rather than gutting one specialty.
-	biggest, field := 0, (*int)(nil)
-	for _, c := range []struct {
-		n int
-		f *int
-	}{
-		{e.Regions.Coastal, &e.Regions.Coastal}, {e.Regions.Desert, &e.Regions.Desert},
-		{e.Regions.Mountain, &e.Regions.Mountain}, {e.Regions.Urban, &e.Regions.Urban},
-	} {
-		if c.n > biggest {
-			biggest, field = c.n, c.f
-		}
-	}
-	if field == nil || biggest <= 0 {
-		return
-	}
-	w.SellRegions(e, field, min(biggest/2, AIRebalanceSellMax))
 }
 
 // aiInvestIdle parks the AI's gold above a working reserve into investments so

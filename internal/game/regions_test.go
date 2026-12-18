@@ -111,10 +111,10 @@ func TestRegionInvariantAfterBuySellAttackNuke(t *testing.T) {
 	}
 	assertRegionInvariant(t, "after BuyRegions", a)
 
-	if err := w.SellRegions(a, &a.Regions.Mountain, 3); err != nil {
-		t.Fatalf("SellRegions: %v", err)
+	if err := w.DropRegions(a, &a.Regions.Mountain, 3); err != nil {
+		t.Fatalf("DropRegions: %v", err)
 	}
-	assertRegionInvariant(t, "after SellRegions", a)
+	assertRegionInvariant(t, "after DropRegions", a)
 
 	w.Attack(a, d, FullForce(a))
 	assertRegionInvariant(t, "after Attack (attacker)", a)

@@ -193,33 +193,6 @@ func TestBuyLandRejectsWhenBroke(t *testing.T) {
 	}
 }
 
-func TestSellLandRefundsHalf(t *testing.T) {
-	w := NewWorldSeed(DefaultConfig(), 1)
-	e := w.AddHuman("tester", "Testland")
-
-	e.Regions = RegionMix{}
-	e.Land = 0
-	e.Gold = 1_000_000
-	startGold := e.Gold
-
-	if err := w.BuyLand(e, 5); err != nil {
-		t.Fatalf("BuyLand: %v", err)
-	}
-	if e.Land != 5 {
-		t.Fatalf("Land: want 5, got %d", e.Land)
-	}
-
-	if err := w.SellLand(e, 5); err != nil {
-		t.Fatalf("SellLand: %v", err)
-	}
-	if e.Land != 0 {
-		t.Errorf("Land: want 0, got %d", e.Land)
-	}
-	if e.Gold >= startGold {
-		t.Errorf("buy-then-sell should lose money: start=%d end=%d", startGold, e.Gold)
-	}
-}
-
 func TestBuyFoodMarket(t *testing.T) {
 	w := NewWorldSeed(DefaultConfig(), 1)
 	e := w.AddHuman("tester", "Testland")

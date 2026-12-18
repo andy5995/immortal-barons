@@ -516,29 +516,6 @@ func (w *World) SellAgents(e *Empire, n int) error {
 	return nil
 }
 
-// SellRegions returns regions of the type pointed to by field for half
-// their current market price per region. n is clamped to *field.
-func (w *World) SellRegions(e *Empire, field *int, n int) error {
-	if n <= 0 {
-		return nil
-	}
-	if n > *field {
-		n = *field
-	}
-	for i := 0; i < n; i++ {
-		*field--
-		e.syncLand()
-		w.creditGold(e, int64(w.LandPrice(e)/2), say("a region sale"))
-	}
-	return nil
-}
-
-// SellLand is a thin wrapper over SellRegions that sells Coastal regions,
-// kept for callers that don't care about region type.
-func (w *World) SellLand(e *Empire, n int) error {
-	return w.SellRegions(e, &e.Regions.Coastal, n)
-}
-
 // DropRegions abandons n regions of the type pointed to by field. Unlike a
 // sale, no gold is returned — BRE lets you drop regions, not sell them. n is
 // clamped to *field.

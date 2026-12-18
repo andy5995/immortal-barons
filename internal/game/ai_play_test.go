@@ -470,7 +470,7 @@ func TestAIAllocatesCapturedLand(t *testing.T) {
 	}
 }
 
-// --- AI economic levers (#69): market, loans, region rebalancing ---
+// --- AI economic levers (#69): market and loans ---
 
 // TestAIBuysBelowShopPrice: the AI ignored the general market entirely, so a
 // human's listings never sold and it paid shop price for stock it could get
@@ -565,52 +565,6 @@ func TestAISolventDoesNotBorrow(t *testing.T) {
 
 	if len(bot.Loans) != 0 {
 		t.Error("a solvent AI should not take a loan")
-	}
-}
-
-// TestAISellsRegionsWhenStarving: an AI whose population outgrew its farmland
-// and which cannot afford more should convert surplus land into gold rather
-// than starve holding it.
-func TestAISellsRegionsWhenStarving(t *testing.T) {
-	cfg := DefaultConfig()
-	w := NewWorldSeed(cfg, 1)
-	w.AddAIEmpires(1)
-	bot := w.Empires[0]
-	bot.Regions = RegionMix{Coastal: 400, Agricultural: 1}
-	bot.syncLand()
-	bot.People = 5_000_000
-	bot.Gold = 0
-	bot.LandAvailable = 100
-	coastalBefore := bot.Regions.Coastal
-
-	if w.FoodGrown(bot) >= bot.FoodUpkeep() {
-		t.Fatal("test setup: the realm is not actually food-short")
-	}
-	w.aiRebalanceRegions(bot)
-
-	if bot.Regions.Coastal >= coastalBefore {
-		t.Errorf("a starving, broke AI should sell surplus regions (coastal %d -> %d)", coastalBefore, bot.Regions.Coastal)
-	}
-	if bot.Gold <= 0 {
-		t.Errorf("selling regions should raise gold, got %d", bot.Gold)
-	}
-}
-
-// A well-fed AI must not sell land — that would dismantle a healthy realm.
-func TestAIWellFedKeepsItsRegions(t *testing.T) {
-	cfg := DefaultConfig()
-	w := NewWorldSeed(cfg, 1)
-	w.AddAIEmpires(1)
-	bot := w.Empires[0]
-	bot.Regions = RegionMix{Coastal: 100, Agricultural: 200}
-	bot.syncLand()
-	bot.People = 1000
-	before := bot.Regions.Coastal
-
-	w.aiRebalanceRegions(bot)
-
-	if bot.Regions.Coastal != before {
-		t.Errorf("a well-fed AI must keep its regions (%d -> %d)", before, bot.Regions.Coastal)
 	}
 }
 
