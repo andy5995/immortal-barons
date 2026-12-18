@@ -383,6 +383,14 @@ func TestAModMayCarryALicenseFile(t *testing.T) {
 	if _, _, err := Check(writeMod(t, t.TempDir(), "n", map[string]string{ManifestFile: manifest("n"), "NOTES.txt": "x"})); err == nil {
 		t.Error("a file that is not a license was accepted")
 	}
+	for _, name := range []string{"licence.md", "Copying.txt", "UNLICENSE"} {
+		if _, _, err := Check(writeMod(t, t.TempDir(), "m", map[string]string{ManifestFile: manifest("m"), name: "x"})); err != nil {
+			t.Errorf("%s was refused: %v", name, err)
+		}
+	}
+	if _, _, err := Check(writeMod(t, t.TempDir(), "m", map[string]string{ManifestFile: manifest("m"), "LICENSE": "x", "license": "x"})); err == nil {
+		t.Error("two license names differing only in case were accepted")
+	}
 }
 
 // A README is allowed and left out of the mod, so editing it does not change

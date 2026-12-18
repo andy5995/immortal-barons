@@ -393,14 +393,22 @@ func parseWithOptions(path string, files map[string]string, given map[string]int
 	m := &Mod{Path: path, Files: files}
 	names := slices.Sorted(maps.Keys(files))
 	var haveManifest bool
+	licenses := map[string]string{}
 	for _, name := range names {
 		data := []byte(files[name])
-		if name != ManifestFile && name != ValuesFile && name != PiratesFile && regionScriptType(name) == nil && !slices.Contains(LicenseFiles, name) {
+		if isLicense(name) {
+			folded := strings.ToLower(name)
+			if other, ok := licenses[folded]; ok {
+				return nil, fmt.Errorf("%s: %s and %s differ only in case, which some file systems cannot tell apart", path, clean(other), clean(name))
+			}
+			licenses[folded] = name
+		}
+		if name != ManifestFile && name != ValuesFile && name != PiratesFile && regionScriptType(name) == nil && !isLicense(name) {
 			name := clean(name)
 			if strings.HasPrefix(name, RegionsDir+"/") {
 				return nil, fmt.Errorf("%s: %s is not a region script; %s holds a <type>.star for each region type the mod changes (%s)", path, name, RegionsDir, strings.Join(regionIDs(), ", "))
 			}
-			return nil, fmt.Errorf("%s: %s is not a file this version of the game uses in a mod; a mod holds %s and, optionally, %s, %s, a %s folder, a license file (%s) and a README (%s, in any case)", path, name, ManifestFile, ValuesFile, PiratesFile, RegionsDir, strings.Join(LicenseFiles, ", "), strings.Join(ReadmeFiles, ", "))
+			return nil, fmt.Errorf("%s: %s is not a file this version of the game uses in a mod; a mod holds %s and, optionally, %s, %s, a %s folder, a license file (%s, with .txt, .md or no extension) and a README (%s), each in any case", path, name, ManifestFile, ValuesFile, PiratesFile, RegionsDir, strings.Join(LicenseNames, ", "), strings.Join(ReadmeFiles, ", "))
 		}
 		file := filepath.Join(path, name)
 		switch name {
@@ -488,10 +496,27 @@ func HashFiles(files map[string]string) string {
 	return hex.EncodeToString(hash.Sum(nil)[:8])
 }
 
-// LicenseFiles are the names a mod's license text may have. A license file is
-// hashed and carried with the rest of the mod, so it goes wherever the mod
-// does, a league's boards included.
-var LicenseFiles = []string{"LICENSE", "LICENSE.txt", "LICENSE.md", "COPYING"}
+// LicenseNames are the names a mod's license text may have, each with
+// LicenseExts. A license file is hashed and carried with the rest of the mod,
+// so it goes wherever the mod does, a league's boards included.
+var (
+	LicenseNames = []string{"LICENSE", "LICENCE", "COPYING", "UNLICENSE"}
+	LicenseExts  = []string{"", ".txt", ".md"}
+)
+
+// isLicense reports whether name is one of LicenseNames with one of
+// LicenseExts, in any case. Two license names differing only in case are
+// refused, since a board whose file system cannot tell them apart would lose one.
+func isLicense(name string) bool {
+	for _, n := range LicenseNames {
+		for _, ext := range LicenseExts {
+			if strings.EqualFold(n+ext, name) {
+				return true
+			}
+		}
+	}
+	return false
+}
 
 // ReadmeFiles are the names of a mod's notes for people. The game does not
 // read one, so it is neither hashed nor carried with the mod, and editing it

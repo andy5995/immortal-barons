@@ -353,8 +353,9 @@ description = "Tanks cost less to buy, build and keep."
 `version` is the mod's own version, for its author to change as they like.
 `license` says how others may use and share the mod; [`-check-mod`](#checking-a-mod) prints it.
 
-Put the license's full text in the mod folder too, as `LICENSE`, `LICENSE.txt`,
-`LICENSE.md` or `COPYING`. Immortal Barons is under the MIT license, so choose
+Put the license's full text in the mod folder too, in one file named `LICENSE`,
+`LICENCE`, `COPYING` or `UNLICENSE`, with `.txt`, `.md` or no extension, in any
+case. Immortal Barons is under the MIT license, so choose
 a license that is compatible with it. It must also let others copy and share
 the mod: a league's Coordinator sends the mod, license file included, to every
 board in the league.

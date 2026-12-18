@@ -2,6 +2,8 @@ Immortal Barons ChangeLog
 
 (in-progress:)
   * A mod folder may hold a README, which the game ignores
+  * A mod's license file may be LICENSE, LICENCE, COPYING or UNLICENSE, with
+    .txt, .md or no extension, in any case
   * The Mods page and the sysop panel list a mod folder that is a link
   * News posted by daily maintenance (Gooie Kablooie damage, investment rate
     changes, abandoned realms) is listed under the new day, not the one ending
