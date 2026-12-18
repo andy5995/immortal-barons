@@ -166,6 +166,11 @@ func (w *World) dissensionsPct() int {
 // than one per visit to the menu. See Empire.CovertOpsToday.
 var ErrCovertCapReached = errors.New("You have run that covert operation as often as you may today.")
 
+// ErrCovertInProtection refuses an EFFECT covert op, or Expose Enemy Ops, while
+// the caller is under New Realm Protection. The two info ops stay open, as they
+// do in the original.
+var ErrCovertInProtection = errors.New("Our empire is in protection, my lord.")
+
 // CovertOpsAllowed is the number of times one EFFECT covert operation may be run
 // per day: one for each turn of the day, which is what BRE's per-turn gate came
 // to. A TurnsPerDay of zero or less means no cap, the underDailyCap convention.
@@ -200,7 +205,17 @@ func (w *World) CovertOpsLeft(a *Empire, op CovertOp) int {
 //
 // The agent check comes first so a broke-but-agentless caller still sees
 // ErrNoAgents. No state changes when it returns an error.
-func (w *World) covertCost(a *Empire, op CovertOp, cost int64, capped bool) error {
+//
+// A capped op is also refused under the caller's own New Realm Protection, and
+// once paid for it breaks any pact with d at the oath-breaker's price: "a pact
+// is no shelter from an agent". Both rules lived only in the covert menu until
+// 2026-12-18, so the computer barons ran effect ops from turn one and paid
+// nothing to send them at a treaty partner. The menu still asks before the
+// breach; by the time this runs the answer was yes.
+func (w *World) covertCost(a, d *Empire, op CovertOp, cost int64, capped bool) error {
+	if capped && a.Protection > 0 {
+		return ErrCovertInProtection
+	}
 	if a.Agents < 1 {
 		return ErrNoAgents
 	}
@@ -217,6 +232,7 @@ func (w *World) covertCost(a *Empire, op CovertOp, cost int64, capped bool) erro
 		}
 		a.CovertOpsToday[op]++
 		a.Agents--
+		w.BreachTreaty(a, d)
 	}
 	return nil
 }
@@ -224,7 +240,7 @@ func (w *World) covertCost(a *Empire, op CovertOp, cost int64, capped bool) erro
 // SendSpy gathers military intel on d. Needs at least one agent. On failure
 // the agent is caught (lost) and the victim is alerted.
 func (w *World) SendSpy(a, d *Empire) (Msg, error) {
-	if err := w.covertCost(a, OpSendSpy, CostSendSpy, false); err != nil {
+	if err := w.covertCost(a, d, OpSendSpy, CostSendSpy, false); err != nil {
 		return Msg{}, err
 	}
 	if w.covertRoll(a, d, OpSendSpy) {
@@ -240,7 +256,7 @@ func (w *World) SendSpy(a, d *Empire) (Msg, error) {
 // SupportDissensions agitates d's own troopers into fleeing. Queued; see
 // resolveSupportDissensions for what happens when the agent gets there.
 func (w *World) SupportDissensions(a, d *Empire) (Msg, error) {
-	if err := w.covertCost(a, OpSupportDissensions, CostSupportDissensions, true); err != nil {
+	if err := w.covertCost(a, d, OpSupportDissensions, CostSupportDissensions, true); err != nil {
 		return Msg{}, err
 	}
 	w.queueCovertOp(a, d, OpSupportDissensions, "")
@@ -270,7 +286,7 @@ func (w *World) resolveSupportDissensions(a, d *Empire) covertEffect {
 // what stops it being a pre-battle move: the agent lands at maintenance, so the
 // attack it softens is the one you make the day after.
 func (w *World) DemoralizeForces(a, d *Empire) (Msg, error) {
-	if err := w.covertCost(a, OpDemoralizeForces, CostDemoralizeForces, true); err != nil {
+	if err := w.covertCost(a, d, OpDemoralizeForces, CostDemoralizeForces, true); err != nil {
 		return Msg{}, err
 	}
 	w.queueCovertOp(a, d, OpDemoralizeForces, "")
@@ -299,7 +315,7 @@ func (w *World) resolveDemoralizeForces(a, d *Empire) covertEffect {
 // the record over (the digit-'3' branch at BRE.OVR 0x0175C2 fills that byte
 // beside the target's).
 func (w *World) SetUp(a, d *Empire) (Msg, error) {
-	if err := w.covertCost(a, OpSetUp, CostSetUp, true); err != nil {
+	if err := w.covertCost(a, d, OpSetUp, CostSetUp, true); err != nil {
 		return Msg{}, err
 	}
 	partner := ""
@@ -395,6 +411,9 @@ var ErrNoBribedAgents = errors.New("You hold no bribed agents to work through.")
 // half of the routine, since nothing else writes ExposedFrom. The reasoning is
 // laid out in docs/mechanics-reference.md; IB shields the realm you picked.
 func (w *World) ExposeEnemyOps(a, d *Empire) (Msg, error) {
+	if a.Protection > 0 {
+		return Msg{}, ErrCovertInProtection
+	}
 	if !a.hasBribed(d.Name) {
 		return Msg{}, ErrNoBribedAgent
 	}
@@ -441,7 +460,7 @@ func (w *World) BribedRealms(e *Empire) []*Empire {
 // whichever one called it (BRE.OVR 0x016E73). IB charges the advertised price on
 // purpose; do not "correct" this to the Send Spy fee.
 func (w *World) SpyOnRelations(a, d *Empire) (Msg, error) {
-	if err := w.covertCost(a, OpSpyOnRelations, CostSpyOnRelations, false); err != nil {
+	if err := w.covertCost(a, d, OpSpyOnRelations, CostSpyOnRelations, false); err != nil {
 		return Msg{}, err
 	}
 	if w.covertRoll(a, d, OpSpyOnRelations) {
@@ -479,7 +498,7 @@ func (w *World) Bribery(a, d *Empire) (Msg, error) {
 	if a.hasBribed(d.Name) {
 		return Msg{}, fmt.Errorf("You already hold a bribed agent inside %s.", d.Name)
 	}
-	if err := w.covertCost(a, OpBribery, CostBribery, true); err != nil {
+	if err := w.covertCost(a, d, OpBribery, CostBribery, true); err != nil {
 		return Msg{}, err
 	}
 	w.queueCovertOp(a, d, OpBribery, "")
@@ -509,7 +528,7 @@ func (w *World) resolveBribery(a, d *Empire) covertEffect {
 // StirRevolts spreads propaganda that lowers d's popular support (rioting and
 // revolt), weakening its economy and its troopers. Queued.
 func (w *World) StirRevolts(a, d *Empire) (Msg, error) {
-	if err := w.covertCost(a, OpStirRevolts, CostStirRevolts, true); err != nil {
+	if err := w.covertCost(a, d, OpStirRevolts, CostStirRevolts, true); err != nil {
 		return Msg{}, err
 	}
 	w.queueCovertOp(a, d, OpStirRevolts, "")
@@ -588,7 +607,7 @@ func bombTargets() []bombTarget {
 // chooses the target, which is what the original's "randomly bomb targets"
 // means. Queued.
 func (w *World) BombEnemyTargets(a, d *Empire) (Msg, error) {
-	if err := w.covertCost(a, OpBombEnemyTargets, CostBombEnemyTargets, true); err != nil {
+	if err := w.covertCost(a, d, OpBombEnemyTargets, CostBombEnemyTargets, true); err != nil {
 		return Msg{}, err
 	}
 	w.queueCovertOp(a, d, OpBombEnemyTargets, "")

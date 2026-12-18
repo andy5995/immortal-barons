@@ -470,6 +470,7 @@ func TestSetUpVoidsAlliance(t *testing.T) {
 	a := w.AddHuman("a", "Alpha")
 	a.Gold = 10_000_000 // afford covert op fees
 	a.Agents = 1_000_000
+	a.Protection = 0
 	d := w.AddHuman("d", "Delta")
 	d.Agents = 0
 	partner := w.AddHuman("p", "PartnerLand")
@@ -496,7 +497,7 @@ func TestSetUpVoidsAlliance(t *testing.T) {
 func TestExposeEnemyOpsShieldsAgainstOneRealmOnly(t *testing.T) {
 	w := NewWorldSeed(DefaultConfig(), 1)
 	a := w.AddHuman("a", "Alpha")
-	a.Gold, a.Agents = 100_000_000, 1_000_000
+	a.Gold, a.Agents, a.Protection = 100_000_000, 1_000_000, 0
 	exposed := w.AddHuman("d", "Delta")
 	other := w.AddHuman("o", "Omega")
 	exposed.Agents, other.Agents = 1_000_000, 1_000_000
@@ -1005,5 +1006,38 @@ func TestLateScorePacketKeepsSpyReports(t *testing.T) {
 	w.ApplyPacket(Packet{FromBoard: "Bravo", Seq: 8, Date: "2026-10-01", Scores: []RemoteScore{{Empire: "Hotel"}}})
 	if len(w.SpyDatabase) != 1 {
 		t.Errorf("a late packet left %d reports, want the 1 on Golf", len(w.SpyDatabase))
+	}
+}
+
+// An effect op is refused under the caller's New Realm Protection and an info
+// op is not, whoever calls: the rule was the covert menu's alone, so the
+// computer barons ran effect ops from turn one.
+func TestEffectOpsRefusedInProtection(t *testing.T) {
+	w := NewWorldSeed(DefaultConfig(), 1)
+	a := w.AddHuman("a", "Alpha")
+	a.Gold, a.Agents, a.Protection = 10_000_000, 10, 5
+	d := w.AddHuman("d", "Delta")
+	if _, err := w.StirRevolts(a, d); !errors.Is(err, ErrCovertInProtection) {
+		t.Errorf("Stir Revolts in protection: err %v, want ErrCovertInProtection", err)
+	}
+	if _, err := w.SendSpy(a, d); err != nil {
+		t.Errorf("Send Spy in protection: %v, want it allowed", err)
+	}
+}
+
+// Sending an agent at a pact partner breaks the pact at the oath-breaker's
+// price, whoever sends it.
+func TestEffectOpBreaksAPact(t *testing.T) {
+	w := NewWorldSeed(DefaultConfig(), 1)
+	a := w.AddHuman("a", "Alpha")
+	a.Gold, a.Agents, a.Protection, a.Support = 10_000_000, 10, 0, 100
+	d := w.AddHuman("d", "Delta")
+	w.setRelation(a.Name, d.Name, tariffTradeAgreement)
+
+	if _, err := w.StirRevolts(a, d); err != nil {
+		t.Fatal(err)
+	}
+	if w.Relation(a, d) == tariffTradeAgreement || a.Support != 75 {
+		t.Errorf("relation %q, support %d; want the pact broken and support 75", w.Relation(a, d), a.Support)
 	}
 }

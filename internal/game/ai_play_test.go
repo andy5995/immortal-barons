@@ -150,7 +150,7 @@ func TestDailyLandCreationTopsUpAllowance(t *testing.T) {
 func TestAIAggressorRunsCovertOps(t *testing.T) {
 	w := NewWorldSeed(DefaultConfig(), 1)
 	a := w.AddHuman("a", "Aggressor")
-	a.AIProfile, a.Agents, a.Gold = AIProfileAggressor, 50, 1_000_000_000
+	a.AIProfile, a.Agents, a.Gold, a.Protection = AIProfileAggressor, 50, 1_000_000_000, 0
 	a.Regions = RegionMix{Coastal: 500}
 	a.syncLand()
 	victim := w.AddHuman("v", "Victim")

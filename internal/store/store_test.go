@@ -79,7 +79,7 @@ func TestCovertQueueSurvivesTheSession(t *testing.T) {
 	w := game.NewWorldSeed(cfg, 1)
 	a := w.AddHuman("khan", "Khan's Realm")
 	d := w.AddHuman("rival", "Rivalia")
-	a.Gold, a.Agents = 1_000_000_000, 10
+	a.Gold, a.Agents, a.Protection = 1_000_000_000, 10, 0
 	if _, err := w.Bribery(a, d); err != nil {
 		t.Fatal(err)
 	}
