@@ -12,12 +12,6 @@ to 0 to 100, where `Random(n)` is a whole number from 0 to n - 1.
 | Jet | Upkeep | 1.2 | 1.5 |
 | Turret | Defense | 2 | 4 |
 
-## Combat
-
-| Setting | Base | This mod |
-| --- | --- | --- |
-| Land taken at Attack Rewards High | 25% | 24% |
-
 ## Nuclear strike (same planet)
 
 What a nuke does to the realm it hits.
@@ -44,12 +38,9 @@ When the attack wins, to the defender:
 | Effect | Base | This mod | Range |
 | --- | --- | --- | --- |
 | Surviving units captured by the attacker, at random across types | none | `[2, 3, 3]` | 0-4% |
-| Morale kept | all | 9/10 | 90% |
 
 When the attack is repelled, to the attacker:
 
 | Effect | Base | This mod | Range |
 | --- | --- | --- | --- |
 | Surviving attacking units captured by the defender, at random across types | none | `[2, 3, 3]` | 0-4% |
-| Morale kept | all | 9/10 | 90% |
-| Popular support kept | all | 9/10 | 90% |

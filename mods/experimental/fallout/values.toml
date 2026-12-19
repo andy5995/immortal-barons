@@ -22,19 +22,11 @@ upkeep = 1.5
 [units.turret]
 defense = 4
 
-# Base: capture_high = 25. Low (5) and medium (10) are whole percents and
-# round back to themselves at 5% less.
-[combat]
-capture_high = 24
-
 # Extra effects on the loser when a same-planet attack wins. Base: nothing.
 [attacks.conventional.won.target]
 capture_random = [2, 3, 3]
-morale = [9, 10]
 
 # Extra effects on the attacker when a same-planet attack is repelled.
 # Base: nothing.
 [attacks.conventional.lost.attacker]
 capture_random = [2, 3, 3]
-morale = [9, 10]
-support = [9, 10]
