@@ -257,7 +257,8 @@ func (w *World) advanceOneDay(today string, rep *MaintReport) {
 		// start fresh whenever they next log in.
 		before := len(w.Empires)
 		w.removeUnplayedEmpires(today)
-		w.removeIdleEmpires(today) // abandoned realms fade out (#83)
+		w.removeIdleEmpires(today)   // abandoned realms fade out (#83)
+		w.abandonOrphanAnnihilator() // and a weapon nobody is left to fund goes too
 		if len(w.Empires) < before {
 			rep.step("Clearing away abandoned realms")
 		}

@@ -257,10 +257,7 @@ func (w *World) scrapAnnihilator(orderedBy *Empire) error {
 	if w.Annihilator.Launched {
 		return ErrAnnihilatorFlying
 	}
-	board := w.Annihilator.TargetBoard
-	w.Annihilator = nil
-	w.ExportAnnihilatorGone(board) // let the target stop watching for it (#63)
-	w.postNews("The Gooie Kablooie has been dismantled.")
+	board := w.withdrawAnnihilator("The Gooie Kablooie has been dismantled.", "dismantled")
 	// Every baron on the planet is told directly, not just in the news. The
 	// weapon is funded out of the planet's own pockets and one office holder can
 	// scrap it, so the people who paid for it must not have to notice a news
@@ -273,9 +270,35 @@ func (w *World) scrapAnnihilator(orderedBy *Empire) error {
 		e.addEvent(say("{who}, the BBS Coordinator, dismantled the Gooie Kablooie aimed at {board}. Nothing was refunded.",
 			"who", orderedBy.Name, "board", board))
 	}
-	w.reportToSpy(board, fmt.Sprintf("Our agent on %s reports their Gooie Kablooie has been dismantled.", w.Config.BoardID))
-	w.reportThreatGone(board, ThreatGooie, 0)
 	return nil
+}
+
+// withdrawAnnihilator takes the unlaunched weapon down and tells its target:
+// the status packet that stops the target watching for it (#63), and, to a
+// SpyGuy posted here, a news line and the Incoming record's removal. how is the
+// word that line uses. Returns the planet it was aimed at.
+func (w *World) withdrawAnnihilator(news, how string) string {
+	board := w.Annihilator.TargetBoard
+	w.Annihilator = nil
+	w.ExportAnnihilatorGone(board)
+	w.postNews(news)
+	w.reportToSpy(board, fmt.Sprintf("Our agent on %s reports their Gooie Kablooie has been %s.", w.Config.BoardID, how))
+	w.reportThreatGone(board, ThreatGooie, 0)
+	return board
+}
+
+// abandonOrphanAnnihilator scraps a weapon that has not launched once the
+// planet holds no realm at all. Without this a builder purged for inactivity
+// left it standing until the next reset: unfunded, with no Coordinator to
+// dismantle it, and listed on its target's Incoming view all the while. A paid
+// weapon goes too, since no op leaves a planet with no realm on it. A realm
+// killed today is still a husk here until the next day's sweep, so a planet
+// wiped out in battle keeps its weapon long enough for an owner to rebuild.
+func (w *World) abandonOrphanAnnihilator() {
+	if d := w.Annihilator; d == nil || d.Launched || len(w.Empires) > 0 {
+		return
+	}
+	w.withdrawAnnihilator("With nobody left on the planet, the Gooie Kablooie has been abandoned.", "abandoned")
 }
 
 // AnnihilatorJetsNeeded is how many jets it takes to destroy an arrived weapon

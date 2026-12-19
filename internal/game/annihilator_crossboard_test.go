@@ -4,6 +4,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -381,4 +382,60 @@ func TestALegacyStatusWithNoInstantIsStillJudgedByAge(t *testing.T) {
 	if len(w.Incoming) > 0 {
 		t.Errorf("a month-old legacy status started a fresh siege: %+v", w.Incoming)
 	}
+}
+
+// A weapon that has not launched is scrapped once its planet holds no realm,
+// and its target told. A husk awaiting its owner's rebuild still counts, and a
+// weapon already in the air flies on.
+func TestAnOrphanedGooieIsAbandoned(t *testing.T) {
+	setup := func(t *testing.T) (*World, *Empire) {
+		cfg := DefaultConfig()
+		cfg.IBBS, cfg.BoardID = true, "chaos"
+		w := NewWorldSeed(cfg, 1)
+		e := w.AddHuman("gone", "Gone Realm")
+		w.ImportBoard(RemoteBoard{BoardID: "xbit"})
+		if err := w.StartAnnihilator(e, "xbit"); err != nil {
+			t.Fatalf("StartAnnihilator: %v", err)
+		}
+		return w, e
+	}
+
+	t.Run("builder still here", func(t *testing.T) {
+		w, _ := setup(t)
+		w.abandonOrphanAnnihilator()
+		if w.Annihilator == nil {
+			t.Fatal("scrapped a weapon a living realm can still fund")
+		}
+	})
+	t.Run("killed today", func(t *testing.T) {
+		w, e := setup(t)
+		w.Kill(e)
+		w.abandonOrphanAnnihilator()
+		if w.Annihilator == nil {
+			t.Fatal("scrapped the weapon before the husk was swept, leaving no day to rebuild")
+		}
+	})
+	for _, funded := range []bool{false, true} {
+		t.Run(fmt.Sprintf("nobody left, funded=%v", funded), func(t *testing.T) {
+			w, _ := setup(t)
+			w.Annihilator.Funded = funded
+			w.Empires = nil
+			w.abandonOrphanAnnihilator()
+			if w.Annihilator != nil {
+				t.Fatal("a weapon that has not launched survived its planet emptying")
+			}
+			if st := w.outboxFor("xbit").Annihilator; st == nil || !st.Dismantled {
+				t.Fatalf("the target was not told the weapon is gone: %+v", st)
+			}
+		})
+	}
+	t.Run("already in the air", func(t *testing.T) {
+		w, _ := setup(t)
+		w.Annihilator.Funded, w.Annihilator.Launched = true, true
+		w.Empires = nil
+		w.abandonOrphanAnnihilator()
+		if w.Annihilator == nil {
+			t.Fatal("recalled a weapon already in flight")
+		}
+	})
 }

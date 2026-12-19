@@ -1167,6 +1167,16 @@ construction against a named planet → any baron funds it a million gold at a t
 → a five-day siege. It can be dismantled before it flies and the gold is not
 refunded.
 
+**IB abandons a weapon on a planet with no realm** (`abandonOrphanAnnihilator`,
+daily maintenance). Once the planet holds no realm at all, a weapon that has not
+launched, paid for or not, is scrapped and its target told, as for a
+dismantling. It used to stand until the next reset after its builder was purged
+for inactivity, with no Coordinator to dismantle it, and listed on the target's
+Incoming view throughout. A realm killed in battle stays as a husk until the
+next day's sweep, so its owner has that long to rebuild before the weapon goes.
+One already in the air flies on. BRE's handling of this case has not been
+checked.
+
 **The Queen Royale puts in her share when construction starts — BINARY-VERIFIED**
 (`fund_gooie_kablooie`, BRE.OVR 0x027bc5-0x027c93): the lesser of a fifth of the
 cost and one million for every two million in the planet's refund pool
