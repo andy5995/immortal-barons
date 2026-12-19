@@ -291,6 +291,16 @@ func (m *Mod) resolveValues(v values) (values, error) {
 			out.Combat[key] = got
 		}
 	}
+	if v.Missiles != nil {
+		out.Missiles = map[string]any{}
+		for key, raw := range v.Missiles {
+			got, err := m.optionValue(raw, "missiles."+key)
+			if err != nil {
+				return values{}, err
+			}
+			out.Missiles[key] = got
+		}
+	}
 	if v.Pirates != nil {
 		out.Pirates = map[string]any{}
 		for key, raw := range v.Pirates {
@@ -388,6 +398,9 @@ func (v values) apply(r *game.Rules, m *Mod) []error {
 		errs = append(errs, err)
 	}
 	if err := applyFields("combat", game.CombatFields, v.Combat, &r.Combat); err != nil {
+		errs = append(errs, err)
+	}
+	if err := applyFields("missiles", game.MissileFields, v.Missiles, &r.Missiles); err != nil {
 		errs = append(errs, err)
 	}
 	if err := v.applyPirates(r); err != nil {

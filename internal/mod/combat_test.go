@@ -88,3 +88,20 @@ default = false
 		t.Errorf("on: score_win %d, want 150", r.Combat.ScoreWin)
 	}
 }
+
+func TestMissilesSectionChangesTheRulesAndDiff(t *testing.T) {
+	r, err := hqMod(t, "[missiles]\nnuclear_price_per_region = 2800\nbiological_price_per_trooper = 30\nnuclear_misfire_chance = 1\nnuclear_misfire_out_of = 5\nip_chemical_misfire_chance = 0\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Join(Diff(game.BaseRules(), r), "\n")
+	want := "missiles.nuclear_price_per_region: 3543 -> 2800\nmissiles.biological_price_per_trooper: 23 -> 30\n" +
+		"missiles.nuclear_misfire_out_of: 100 -> 5\nmissiles.nuclear_misfire_chance: 0 -> 1\nmissiles.ip_chemical_misfire_chance: 1 -> 0"
+	if got != want {
+		t.Errorf("diff:\n%s\nwant:\n%s", got, want)
+	}
+	if _, err := hqMod(t, "[missiles]\nnuclear_misfire_chance = 6\nnuclear_misfire_out_of = 5\n"); err == nil ||
+		!strings.Contains(err.Error(), "nuclear_misfire_chance 6 is outside 0 to nuclear_misfire_out_of (5)") {
+		t.Errorf("a chance past the die: err = %v", err)
+	}
+}

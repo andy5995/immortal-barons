@@ -419,6 +419,10 @@ const (
 	// It LOOKS static in play, and that is the cap rather than the formula: every
 	// realm past ~14,000 regions quotes the same 50,000,000.
 	NukeCostPerRegion = 3_543
+	// The local missiles never misfire: none of the three launch routines has
+	// a roll ahead of the damage. A mod may give them one (MissileRules); this
+	// is only the die a mod's chance is read against.
+	LocalMisfireOutOf = 100
 	NukeWastePct      = 7 // center of the band
 	NukeWasteJitter   = 3 // each of the two Random(3) draws
 	// StrikeCostCap is the arms dealer's ceiling on a missile, shared by all
@@ -567,6 +571,8 @@ const (
 	// MissileMisfireOdds is the gate ahead of SDI: one launch in this many is
 	// lost whatever the target does (`+0x467`).
 	MissileMisfireOdds = 10
+	// MissileMisfireChance is how many of those faces misfire.
+	MissileMisfireChance = 1
 	// The last gate, after SDI (`+0x4c7..+0x5b6`): the target's garrison against
 	// the weapon. The resolver divides one unit count by the target's total
 	// regions plus one — turrets (+0x82) against a nuclear strike, tanks (+0x86)

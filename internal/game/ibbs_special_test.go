@@ -61,7 +61,7 @@ func TestSpecialOpCrossesAndReportsBack(t *testing.T) {
 	if err := from.SendSpecialOp(attacker, "Bravo BBS", "", OpBombFood, 0); err != nil {
 		t.Fatalf("SendSpecialOp: %v", err)
 	}
-	cost := SpecialOpGoldCost(OpBombFood, 0) // planet-wide: no target size
+	cost := (&World{}).SpecialOpGoldCost(OpBombFood, 0) // planet-wide: no target size
 	if attacker.Gold != goldBefore-cost {
 		t.Errorf("gold %d, want %d", attacker.Gold, goldBefore-cost)
 	}
@@ -184,7 +184,7 @@ func TestSpecialOpPricesMatchTheOriginal(t *testing.T) {
 		{OpNuclear, 390_778, 1_000_000_000}, // just over it, held there
 		{OpSabre, 10_000_000, 1_000_000_000},
 	} {
-		if got := SpecialOpGoldCost(c.op, c.land); got != c.want {
+		if got := (&World{}).SpecialOpGoldCost(c.op, c.land); got != c.want {
 			t.Errorf("%s at %d regions: %d, want %d", c.op, c.land, got, c.want)
 		}
 	}
@@ -192,7 +192,7 @@ func TestSpecialOpPricesMatchTheOriginal(t *testing.T) {
 		OpBombFood: 10_000_000, OpBombMarket: 25_000_000,
 		OpBombRoutes: 25_000_000, OpUndermine: 75_000_000,
 	} {
-		if got := SpecialOpGoldCost(op, 0); got != want {
+		if got := (&World{}).SpecialOpGoldCost(op, 0); got != want {
 			t.Errorf("%s: %d, want %d", op, got, want)
 		}
 	}
@@ -460,13 +460,13 @@ func TestInterplanetaryMissilePricesMatchTheCapture(t *testing.T) {
 		{OpChemical, 21_853_728},
 		{OpSabre, 36_122_736},
 	} {
-		if got := SpecialOpGoldCost(c.op, 8112); got != c.want {
+		if got := (&World{}).SpecialOpGoldCost(c.op, 8112); got != c.want {
 			t.Errorf("%s against 8,112 regions = %d, want %d", c.op, got, c.want)
 		}
 	}
 	// Uncapped: StrikeCostCap is the LOCAL path's ceiling and appears in none of
 	// the three interplanetary branches.
-	if got := SpecialOpGoldCost(OpNuclear, 100_000); got <= StrikeCostCap {
+	if got := (&World{}).SpecialOpGoldCost(OpNuclear, 100_000); got <= StrikeCostCap {
 		t.Errorf("the interplanetary price is capped at %d: got %d", StrikeCostCap, got)
 	}
 }

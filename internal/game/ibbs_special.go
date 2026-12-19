@@ -157,7 +157,7 @@ func (w *World) RemoteLand(board, empire string) int {
 // either binary writes that table, so the Terror Costs level the terrorist
 // ops answer to never reaches it. IB scaled the bombing ops by it until
 // 2026-10-01.
-func SpecialOpGoldCost(op SpecialOp, targetLand int) int64 {
+func (w *World) SpecialOpGoldCost(op SpecialOp, targetLand int) int64 {
 	var rate int64
 	switch op {
 	case OpBombFood:
@@ -169,9 +169,9 @@ func SpecialOpGoldCost(op SpecialOp, targetLand int) int64 {
 	case OpUndermine:
 		return IPUndermineCost
 	case OpNuclear:
-		rate = IPNukeGoldPerRegion
+		rate = w.rules().Missiles.IPNuclearPerRegion
 	case OpChemical:
-		rate = IPChemGoldPerRegion
+		rate = w.rules().Missiles.IPChemicalPerRegion
 	case OpSabre:
 		rate = IPSabreGoldPerRegion
 	}
@@ -202,8 +202,8 @@ func (w *World) BuyBomberShortfall(e *Empire, runs, need int, cost int64) error 
 // BombingRunsCost is what runs of one bombing op cost together: each run pays
 // the op's flat price. The menu quotes it and SendBombingRuns checks it, so the
 // two cannot disagree.
-func BombingRunsCost(op SpecialOp, runs int) int64 {
-	return int64(runs) * SpecialOpGoldCost(op, 0)
+func (w *World) BombingRunsCost(op SpecialOp, runs int) int64 {
+	return int64(runs) * w.SpecialOpGoldCost(op, 0)
 }
 
 // MsgError is a refusal whose words are a Msg, so the menu can put it in the
@@ -243,7 +243,7 @@ func (w *World) SendBombingRuns(e *Empire, targetBoard string, op SpecialOp, run
 	if e.Bombers < runs*BombingBombersRequired {
 		return NeedBombersError(runs)
 	}
-	if e.Gold < BombingRunsCost(op, runs) {
+	if e.Gold < w.BombingRunsCost(op, runs) {
 		return ErrCantAfford
 	}
 	for range runs {
@@ -295,7 +295,7 @@ func (w *World) SendSpecialOp(e *Empire, targetBoard, targetEmpire string, op Sp
 		// call the menu would not have made.
 		return ErrNoTargetSize
 	}
-	cost := SpecialOpGoldCost(op, targetLand)
+	cost := w.SpecialOpGoldCost(op, targetLand)
 	if e.Gold < cost {
 		return ErrCantAfford
 	}
@@ -662,7 +662,9 @@ func (w *World) applySpecialOp(op SpecialOp, d *Empire, from string, dial int) (
 // checked: the misfire, then SDI, then the target's garrison. BINARY-VERIFIED —
 // the original resolves all three missiles in one routine (`BRE.OVR ovr_0450a9
 // +0x3c5`) and all three rolls sit ahead of the damage switch, so a nuclear
-// strike is stopped by the same shield an S3-Sabre is.
+// strike is stopped by the same shield an S3-Sabre is. A mod may set the
+// nuclear and chemical missiles' misfire odds (MissileRules); the S3-Sabre
+// keeps the base.
 //
 // guard is the target's count of the unit that stands against this missile —
 // turrets for a nuclear strike, tanks for a chemical one, troopers for an
@@ -677,8 +679,8 @@ func (w *World) applySpecialOp(op SpecialOp, d *Empire, from string, dial int) (
 // The reasons are separate lines to the reader in the original, and stay
 // separate here: a shield that worked and a weapon that failed are different
 // news.
-func (w *World) arrivingMissileStopped(d *Empire, guard int) specialOutcome {
-	if w.rng.Intn(MissileMisfireOdds) == 0 {
+func (w *World) arrivingMissileStopped(d *Empire, op SpecialOp, guard int) specialOutcome {
+	if w.misfires(w.rules().Missiles.arriving(op)) {
 		return specialMisfire
 	}
 	if w.rng.Intn(100)*100 <= d.SDI*SDIMissileInterceptPct {
@@ -718,7 +720,7 @@ func (w *World) stopArrivingMissile(d *Empire, op SpecialOp, from string) (Msg, 
 		theirs = msgid("Your tanks brought down a {missile} from {from}.")
 		yours = msgid("{who}'s tanks on {board} brought down your {missile}.")
 	}
-	why := w.arrivingMissileStopped(d, guard)
+	why := w.arrivingMissileStopped(d, op, guard)
 	missile := say(missileNoun(op))
 	board := w.Config.BoardID
 	switch why {

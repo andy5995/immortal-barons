@@ -498,24 +498,28 @@ func pickAndStrike(s session.Session, w *ctx, label string, price costOf, endsTu
 	return Stay
 }
 
-// The three missile prices, each reading only the target fields its own routine
-// reads in the original.
-func nukePrice(t targetRow) int64 { return game.NukeCostForLand(t.land) }
-func chemPrice(t targetRow) int64 { return game.ChemCostForTarget(t.people, t.land) }
-func bioPrice(t targetRow) int64 {
-	return game.BioCostForTarget(t.troopers, t.people, t.land)
+// The missile prices, each reading only the target fields its own routine
+// reads in the original. A mod may set the rates (game.MissileRules).
+func nukePrice(w *ctx) costOf {
+	return func(t targetRow) int64 { return w.World.NukeCostForLand(t.land) }
+}
+func chemPrice(w *ctx) costOf {
+	return func(t targetRow) int64 { return w.World.ChemCostForTarget(t.people, t.land) }
+}
+func bioPrice(w *ctx) costOf {
+	return func(t targetRow) int64 { return w.World.BioCostForTarget(t.troopers, t.people, t.land) }
 }
 
 func nuclearAttack(s session.Session, w *ctx) Result {
-	return localAttack(s, w, "Nuclear Attack", nukePrice, true, func(a, d *game.Empire) (string, error) { return w.NuclearStrike(a, d) })
+	return localAttack(s, w, "Nuclear Attack", nukePrice(w), true, func(a, d *game.Empire) (string, error) { return w.NuclearStrike(a, d) })
 }
 
 func chemicalAttack(s session.Session, w *ctx) Result {
-	return localAttack(s, w, "Chemical Attack", chemPrice, true, func(a, d *game.Empire) (string, error) { return w.ChemicalStrike(a, d) })
+	return localAttack(s, w, "Chemical Attack", chemPrice(w), true, func(a, d *game.Empire) (string, error) { return w.ChemicalStrike(a, d) })
 }
 
 func biologicalAttack(s session.Session, w *ctx) Result {
-	return localAttack(s, w, "Biological Attack", bioPrice, true, func(a, d *game.Empire) (string, error) { return w.BiologicalStrike(a, d) })
+	return localAttack(s, w, "Biological Attack", bioPrice(w), true, func(a, d *game.Empire) (string, error) { return w.BiologicalStrike(a, d) })
 }
 
 // pirateColors are the per-faction name colors, in game.PirateFactions order.

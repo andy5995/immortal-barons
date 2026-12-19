@@ -158,3 +158,34 @@ func TestMissileGuardedIsTheOriginalsRoll(t *testing.T) {
 		}
 	}
 }
+
+// A mod's interplanetary figures reach each missile's price and the receiving
+// board's misfire roll, and leave the S3-Sabre's roll alone.
+func TestModdedArrivingMissiles(t *testing.T) {
+	w, d := specialNewsBoard(1)
+	d.SDI, d.Turrets, d.Tanks, d.Troopers = 0, 0, 0, 0
+	w.Rules = BaseRules()
+	m := &w.Rules.Missiles
+	m.IPNuclearPerRegion, m.IPChemicalPerRegion = 20_000, 30_000
+	m.IPNuclear, m.IPChemical = Misfire{1, 1}, Misfire{1, 1}
+	if got := w.SpecialOpGoldCost(OpNuclear, 1_000); got != 20_000_000 {
+		t.Errorf("nuclear price = %d, want 20,000,000", got)
+	}
+	if got := w.SpecialOpGoldCost(OpChemical, 1_000); got != 30_000_000 {
+		t.Errorf("chemical price = %d, want 30,000,000", got)
+	}
+	sabreFailed := 0
+	for i := 0; i < 100; i++ {
+		for _, op := range []SpecialOp{OpNuclear, OpChemical} {
+			if _, why := w.stopArrivingMissile(d, op, "Selby of Home"); why != specialMisfire {
+				t.Fatalf("%s: a sure misfire came out %v", op, why)
+			}
+		}
+		if _, why := w.stopArrivingMissile(d, OpSabre, "Selby of Home"); why == specialMisfire {
+			sabreFailed++
+		}
+	}
+	if sabreFailed == 100 {
+		t.Error("the S3-Sabre took the missiles' misfire odds")
+	}
+}

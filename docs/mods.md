@@ -39,7 +39,7 @@ do, with comments in each file.
   See [Testing how a mod plays](#testing-how-a-mod-plays).
 - `-print-base-mod`: print every value a mod can change, as the game sets it
   without mods, in the form of a `values.toml`, then exit. The `[hq]`,
-  `[combat]`, `[pirates]`, `[regions.<id>]` and `[attacks.<kind>.<side>]` sections are included. Copy
+  `[combat]`, `[missiles]`, `[pirates]`, `[regions.<id>]` and `[attacks.<kind>.<side>]` sections are included. Copy
   the sections you want into your mod and change them.
 - `-reset`: start a new game after the settings editor. The editor starts from
   the default settings, which turn no mods on, so pick them again on its Mods
@@ -135,6 +135,33 @@ score_win = 100
 What an interplanetary battle loses stays the attack type's own rate, rescaled
 by the Attack Damage level, and an interplanetary attack's minimum capture
 stays 10 regions. A mod does not change either.
+
+### Missiles
+
+The `[missiles]` section sets what each missile costs and how often it fails.
+The `nuclear_*`, `chemical_*` and `biological_*` keys are for missiles fired on
+the same planet. The `ip_nuclear_*` and `ip_chemical_*` keys are for missiles
+sent to another planet. What a missile does when it lands is set in
+`[attacks]`. See [Missiles](mod-reference.md#missiles) for the keys and limits.
+
+- The `*_price_per_*` keys are the gold a missile costs for each region,
+  million people or trooper the target holds. A missile priced by more than one
+  count costs the sum.
+- A missile fails `*_misfire_chance` times in `*_misfire_out_of`. The gold is
+  spent, the target is untouched, and both realms are told.
+
+In the base game a same-planet missile never fails, and a missile sent to
+another planet fails 1 time in 10. This example makes the same-planet nuclear
+missile fail 1 time in 5 and cost a fifth less:
+
+```toml
+[missiles]
+nuclear_price_per_region = 2834
+nuclear_misfire_chance = 1
+nuclear_misfire_out_of = 5
+```
+
+The S3-Sabre is not changed by these keys.
 
 ### Pirates
 
@@ -362,7 +389,7 @@ board in the league.
 `mod_api` is the version of the mod format the game reads; see
 [Mod format versions](#mod-format-versions).
 
-`values.toml` holds the changes, one section per unit, plus `[hq]`, `[combat]`, `[pirates]`, one
+`values.toml` holds the changes, one section per unit, plus `[hq]`, `[combat]`, `[missiles]`, `[pirates]`, one
 section per region type and the `[attacks.<kind>.<side>]` sections. List only
 what changes:
 

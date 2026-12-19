@@ -132,24 +132,26 @@ func (e *Empire) EnsureSDIFunding() {
 
 // NukeCostForLand is what a nuclear missile aimed at a realm of `land` regions
 // costs — a bigger realm needs a bigger missile, up to the shared cap.
-func NukeCostForLand(land int) int64 {
-	return min(int64(land)*NukeCostPerRegion, StrikeCostCap)
+func (w *World) NukeCostForLand(land int) int64 {
+	return min(int64(land)*w.rules().Missiles.NuclearPerRegion, StrikeCostCap)
 }
 
 // ChemCostForTarget is what a chemical missile aimed at a realm of `people`
 // people holding `land` regions costs. The population term is what makes a
 // crowded realm expensive to gas.
-func ChemCostForTarget(people, land int) int64 {
-	return min(brePop(people)*ChemCostPerPop+int64(land)*ChemCostPerRegion, StrikeCostCap)
+func (w *World) ChemCostForTarget(people, land int) int64 {
+	m := w.rules().Missiles
+	return min(brePop(people)*m.ChemicalPerPop+int64(land)*m.ChemicalPerRegion, StrikeCostCap)
 }
 
 // BioCostForTarget is what a biological missile aimed at a realm of `troopers`
 // troopers and `people` people holding `land` regions costs. All three of the
 // figures it hurts are in its price.
-func BioCostForTarget(troopers, people, land int) int64 {
-	return min(int64(troopers)*BioCostPerTrooper+
-		brePop(people)*BioCostPerPop+
-		int64(land)*BioCostPerRegion, StrikeCostCap)
+func (w *World) BioCostForTarget(troopers, people, land int) int64 {
+	m := w.rules().Missiles
+	return min(int64(troopers)*m.BiologicalPerTrooper+
+		brePop(people)*m.BiologicalPerPop+
+		int64(land)*m.BiologicalPerRegion, StrikeCostCap)
 }
 
 // brePop converts IB's head count into the original's unit, which is one
@@ -159,14 +161,14 @@ func BioCostForTarget(troopers, people, land int) int64 {
 func brePop(people int) int64 { return int64(people) / PopBREUnitScale }
 
 // NukeCost is what a nuclear missile aimed at d costs.
-func (w *World) NukeCost(d *Empire) int64 { return NukeCostForLand(d.Land) }
+func (w *World) NukeCost(d *Empire) int64 { return w.NukeCostForLand(d.Land) }
 
 // ChemCost is what a chemical missile aimed at d costs.
-func (w *World) ChemCost(d *Empire) int64 { return ChemCostForTarget(d.People, d.Land) }
+func (w *World) ChemCost(d *Empire) int64 { return w.ChemCostForTarget(d.People, d.Land) }
 
 // BioCost is what a biological missile aimed at d costs.
 func (w *World) BioCost(d *Empire) int64 {
-	return BioCostForTarget(d.Troopers, d.People, d.Land)
+	return w.BioCostForTarget(d.Troopers, d.People, d.Land)
 }
 
 // payArmsDealer settles a missile's price against gold in hand.

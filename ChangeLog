@@ -12,6 +12,7 @@ Immortal Barons ChangeLog
     op reports and messages wait
   * InterBBS Scores has a Players by Planet view (#421)
   * The planets bulletin is now the Players by Planet view
+  * A mod can set each missile's price and its chance to fail
 
 2026-12-12 (v0.3.0)
   * BREAKING: packet protocol 8

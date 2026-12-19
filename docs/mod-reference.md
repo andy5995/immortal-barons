@@ -50,10 +50,11 @@ These are the tables a `values.toml` may hold. Any other table or key is an erro
 | `units` | One `[units.<id>]` table per unit. List only what changes. |
 | `hq` | The one `[hq]` table. |
 | `combat` | The one `[combat]` table. |
+| `missiles` | The one `[missiles]` table. |
 | `pirates` | The one `[pirates]` table. |
 | `regions` | One `[regions.<id>]` table per region type. |
 | `attacks` | One `[attacks.<kind>.target]` and one `[attacks.<kind>.attacker]` table per kind of attack. |
-| `when` | `[when.<option>.units.<id>]`, `[when.<option>.hq]`, `[when.<option>.combat]`, `[when.<option>.pirates]`, `[when.<option>.regions.<id>]` and `[when.<option>.attacks.<kind>.<side>]`: the same tables, applied only when the bool option `<option>` is true. Read after the plain values, so they override them. |
+| `when` | `[when.<option>.units.<id>]`, `[when.<option>.hq]`, `[when.<option>.combat]`, `[when.<option>.missiles]`, `[when.<option>.pirates]`, `[when.<option>.regions.<id>]` and `[when.<option>.attacks.<kind>.<side>]`: the same tables, applied only when the bool option `<option>` is true. Read after the plain values, so they override them. |
 
 ### Units
 
@@ -108,6 +109,31 @@ The `[combat]` table redefines what the sysop's Attack Rewards and Attack Damage
 | `capture_floor` | The fewest regions a winning same-planet attack takes, up to all the defender holds. | 0 to 1,000,000 |
 | `score_win` | Score the attacker gains for each region an ordinary same-planet win captures. | 0 to 100,000 |
 | `score_crush` | The same when the capture takes every region the defender had. | 0 to 100,000 |
+
+### Missiles
+
+The `[missiles]` table sets what each missile costs and how often it misfires: the nuclear, chemical and biological missiles fired on the same planet, and the nuclear (`ip_nuclear_*`) and chemical (`ip_chemical_*`) missiles sent to another planet. What a missile does when it lands is set in [`[attacks]`](#attacks). Every key is a whole number. A price is in gold, and a missile priced by more than one count costs the sum. A misfire is `*_misfire_chance` faces of a `*_misfire_out_of`-sided die: the gold is spent, the target is untouched and both realms are told. The same-planet missiles never misfire in the base game. An arriving missile misfires 1 time in 10 on the receiving board; the S3-Sabre keeps that roll and its price whatever is set here.
+
+| Key | Meaning | Limits |
+| --- | --- | --- |
+| `nuclear_price_per_region` | Gold a same-planet nuclear missile costs for each region the target holds. The price never passes 50,000,000. | 0 to 1,000,000 |
+| `chemical_price_per_million_people` | Gold a same-planet chemical missile costs for each million people the target holds, added to its region price. | 0 to 1,000,000 |
+| `chemical_price_per_region` | Gold a same-planet chemical missile costs for each region the target holds. The price never passes 50,000,000. | 0 to 1,000,000 |
+| `biological_price_per_trooper` | Gold a same-planet biological missile costs for each trooper the target holds, added to its other two prices. | 0 to 1,000,000 |
+| `biological_price_per_million_people` | Gold a same-planet biological missile costs for each million people the target holds. | 0 to 1,000,000 |
+| `biological_price_per_region` | Gold a same-planet biological missile costs for each region the target holds. The price never passes 50,000,000. | 0 to 1,000,000 |
+| `ip_nuclear_price_per_region` | Gold a nuclear missile sent to another planet costs for each region the target holds. The price stays between 1,000,000 and 1,000,000,000. | 0 to 1,000,000 |
+| `ip_chemical_price_per_region` | Gold a chemical missile sent to another planet costs for each region the target holds. The price stays between 1,000,000 and 1,000,000,000. | 0 to 1,000,000 |
+| `nuclear_misfire_out_of` | Faces of the die rolled for each same-planet nuclear missile. | 1 to 1,000 |
+| `nuclear_misfire_chance` | How many of those faces make it fail. 0 means it never fails. At most `nuclear_misfire_out_of`. | 0 to `nuclear_misfire_out_of` |
+| `chemical_misfire_out_of` | Faces of the die rolled for each same-planet chemical missile. | 1 to 1,000 |
+| `chemical_misfire_chance` | How many of those faces make it fail. 0 means it never fails. At most `chemical_misfire_out_of`. | 0 to `chemical_misfire_out_of` |
+| `biological_misfire_out_of` | Faces of the die rolled for each same-planet biological missile. | 1 to 1,000 |
+| `biological_misfire_chance` | How many of those faces make it fail. 0 means it never fails. At most `biological_misfire_out_of`. | 0 to `biological_misfire_out_of` |
+| `ip_nuclear_misfire_out_of` | Faces of the die rolled for each nuclear missile arriving from another planet, before SDI and the target's turrets. | 1 to 1,000 |
+| `ip_nuclear_misfire_chance` | How many of those faces make it fail. 0 means it never fails. At most `ip_nuclear_misfire_out_of`. | 0 to `ip_nuclear_misfire_out_of` |
+| `ip_chemical_misfire_out_of` | Faces of the die rolled for each chemical missile arriving from another planet, before SDI and the target's tanks. | 1 to 1,000 |
+| `ip_chemical_misfire_chance` | How many of those faces make it fail. 0 means it never fails. At most `ip_chemical_misfire_out_of`. | 0 to `ip_chemical_misfire_out_of` |
 
 ### Pirates
 

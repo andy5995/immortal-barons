@@ -561,6 +561,17 @@ func (w *World) attackNews(row *attackKindRow, from, who string, t, at AttackLos
 	return ev, report
 }
 
+// localMissileNoun names the missile of a local strike kind in a misfire line.
+func localMissileNoun(kind EffectKind) string {
+	switch kind {
+	case EffectChemical:
+		return missileNoun(OpChemical)
+	case EffectBiological:
+		return msgid("biological missile")
+	}
+	return missileNoun(OpNuclear)
+}
+
 // localStrike is one missile fired at d: the arms dealer's price, the pact it
 // breaks, the damage and the Score, in the order the original does them.
 func (w *World) localStrike(kind EffectKind, a, d *Empire, cost int64) (string, error) {
@@ -572,6 +583,13 @@ func (w *World) localStrike(kind EffectKind, a, d *Empire, cost int64) (string, 
 	// morale, exactly as a regular attack does — all four share one target picker
 	// in the original (see BreachTreaty). The menu asks first.
 	w.BreachTreaty(a, d)
+	// A misfire is a mod's: the base missiles have no roll (MissileRules).
+	// The gold and the pact are gone; nothing lands and nothing scores.
+	if w.misfires(w.rules().Missiles.local(kind)) {
+		missile := say(localMissileNoun(kind))
+		d.addEvent(say(misfireTheirs, "missile", missile, "from", a.Name))
+		return say(localMisfireYours, "missile", missile, "target", d.Name).English(), nil
+	}
 	// The Score is a draw, not a share of the damage: a strike that took
 	// nothing still scores. The plague's lands on the sale, before any damage
 	// is rolled; the other two follow the damage.

@@ -92,6 +92,7 @@ func Diff(a, b *game.Rules) []string {
 	}
 	out = append(out, diffFields("hq", game.HQFields, a.HQ, b.HQ)...)
 	out = append(out, diffFields("combat", game.CombatFields, a.Combat, b.Combat)...)
+	out = append(out, diffFields("missiles", game.MissileFields, a.Missiles, b.Missiles)...)
 	out = append(out, diffPirates(a, b)...)
 	out = append(out, diffRegions(a, b)...)
 	out = append(out, diffAttacks(a, b)...)
@@ -137,6 +138,7 @@ func Values(r *game.Rules, header string) string {
 	}
 	writeFields(&b, "hq", game.HQFields, r.HQ)
 	writeFields(&b, "combat", game.CombatFields, r.Combat)
+	writeFields(&b, "missiles", game.MissileFields, r.Missiles)
 	writePirates(&b, r)
 	writeRegions(&b, r)
 	writeAttacks(&b, r)

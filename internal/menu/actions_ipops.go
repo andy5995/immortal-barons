@@ -252,7 +252,7 @@ func ipSpecialOp(op game.SpecialOp) func(session.Session, *ctx) Result {
 		// After the target is chosen, because the three missiles are priced off
 		// what that realm holds — which is also where the original quotes it
 		// ("Cost: N Gold", prepare_bombing_attack).
-		cost := game.SpecialOpGoldCost(op, w.World.RemoteLand(board, baron))
+		cost := w.World.SpecialOpGoldCost(op, w.World.RemoteLand(board, baron))
 		okNoPause(s, "This operation will cost %s gold.", comma(cost))
 		if !askYesNoHere(s, "Send this Operation?", true) {
 			return Stay
@@ -308,7 +308,7 @@ func sendBombingRuns(s session.Session, w *ctx, op game.SpecialOp, board string)
 	// A single run is quoted too, where Terrorist Ops sends a lone agent
 	// unasked: the original confirms every bomb ("Send a bomb to <planet>?").
 	runs, cost := sendHowMany(s, 1, most, func(n int) int64 {
-		return game.BombingRunsCost(op, n)
+		return w.World.BombingRunsCost(op, n)
 	}, true)
 	if runs <= 0 {
 		return Stay
@@ -745,7 +745,7 @@ func globalReconRequest(s session.Session, w *ctx) Result {
 // why the original leaves those three cells of its price column blank and quotes
 // the figure after target selection instead.
 func opPrice(op game.SpecialOp) func(*ctx) int {
-	return func(*ctx) int { return int(game.SpecialOpGoldCost(op, 0)) }
+	return func(w *ctx) int { return int(w.World.SpecialOpGoldCost(op, 0)) }
 }
 
 // agentWord is "agent" or "agents", which the original picks the same way: the

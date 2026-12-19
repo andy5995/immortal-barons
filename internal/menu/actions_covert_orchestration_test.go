@@ -140,9 +140,9 @@ func TestSpecialAttackPricesOffTarget(t *testing.T) {
 	var a, d *game.Empire
 	f := &fakeSession{keys: []rune("An")}
 
-	localAttack(f, w, "Nuclear Assault", nukePrice, false, recordingStrike(&called, &a, &d))
+	localAttack(f, w, "Nuclear Assault", nukePrice(w), false, recordingStrike(&called, &a, &d))
 
-	want := comma(game.NukeCostForLand(target.Land))
+	want := comma(w.World.NukeCostForLand(target.Land))
 	if !strings.Contains(f.out.String(), want) {
 		t.Errorf("expected the target-sized price %s; got:\n%s", want, f.out.String())
 	}

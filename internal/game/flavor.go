@@ -18,6 +18,9 @@ import "strings"
 var (
 	misfireYours  = msgid("Your {missile} failed and never reached {target} of {board}.")
 	misfireTheirs = msgid("A {missile} from {from} failed before it reached you.")
+	// The firer's line for a missile fired on this planet, which has no board
+	// to name. The target reads misfireTheirs.
+	localMisfireYours = msgid("Your {missile} failed and never reached {target}.")
 )
 
 // bomberDrivenOff is the target planet's news line for a bombing run that never

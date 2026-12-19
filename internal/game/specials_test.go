@@ -126,10 +126,10 @@ func TestChemicalStrike(t *testing.T) {
 // are golden literals read out of the original.
 func TestChemCostReadsPeopleAndLand(t *testing.T) {
 	// 200 BRE population units (20 IB people to each) and 500 regions.
-	if got, want := ChemCostForTarget(200*PopBREUnitScale, 500), int64(200*94+500*2037); got != want {
+	if got, want := (&World{}).ChemCostForTarget(200*PopBREUnitScale, 500), int64(200*94+500*2037); got != want {
 		t.Errorf("chemical price = %d, want %d", got, want)
 	}
-	if got := ChemCostForTarget(1_000_000*PopBREUnitScale, 1_000_000); got != 50_000_000 {
+	if got := (&World{}).ChemCostForTarget(1_000_000*PopBREUnitScale, 1_000_000); got != 50_000_000 {
 		t.Errorf("price against a huge realm = %d, want the 50,000,000 cap", got)
 	}
 }
@@ -176,11 +176,11 @@ func TestBiologicalStrike(t *testing.T) {
 
 // The biological missile is priced off all three of the figures it hurts.
 func TestBioCostReadsTroopersPeopleAndLand(t *testing.T) {
-	got := BioCostForTarget(1_000, 200*PopBREUnitScale, 500)
+	got := (&World{}).BioCostForTarget(1_000, 200*PopBREUnitScale, 500)
 	if want := int64(1000*23 + 200*434 + 500*1237); got != want {
 		t.Errorf("biological price = %d, want %d", got, want)
 	}
-	if got := BioCostForTarget(1, 1_000_000*PopBREUnitScale, 1_000_000); got != 50_000_000 {
+	if got := (&World{}).BioCostForTarget(1, 1_000_000*PopBREUnitScale, 1_000_000); got != 50_000_000 {
 		t.Errorf("price against a huge realm = %d, want the 50,000,000 cap", got)
 	}
 }
@@ -369,10 +369,10 @@ func TestDecontaminateWithoutWaste(t *testing.T) {
 
 // The missile is priced off the target, and the price stops climbing at the cap.
 func TestNukeCostScalesWithTarget(t *testing.T) {
-	if got, want := NukeCostForLand(1000), int64(1000*3543); got != want {
+	if got, want := (&World{}).NukeCostForLand(1000), int64(1000*3543); got != want {
 		t.Errorf("price for 1000 regions = %d, want %d", got, want)
 	}
-	if got := NukeCostForLand(1_000_000); got != 50_000_000 {
+	if got := (&World{}).NukeCostForLand(1_000_000); got != 50_000_000 {
 		t.Errorf("price for a huge realm = %d, want the 50,000,000 cap", got)
 	}
 }
@@ -562,5 +562,51 @@ func TestCaptureFromARuinedRealmTakesWasteAsCleanLand(t *testing.T) {
 	}
 	if a.Land != a.Regions.Total() {
 		t.Errorf("Land/Regions invariant broken: Land=%d total=%d", a.Land, a.Regions.Total())
+	}
+}
+
+// A mod's [missiles] figures reach each local missile's price and misfire
+// roll. A sure misfire still costs the gold, leaves the target untouched and
+// tells both sides.
+func TestModdedLocalMissiles(t *testing.T) {
+	sure := Misfire{1, 1}
+	for _, c := range []struct {
+		kind   EffectKind
+		noun   string
+		set    func(m *MissileRules)
+		strike func(w *World, a, d *Empire) (string, error)
+		price  int64
+	}{
+		{EffectNuclear, "nuclear missile", func(m *MissileRules) { m.NuclearPerRegion, m.Nuclear = 1_000, sure },
+			(*World).NuclearStrike, 500_000},
+		{EffectChemical, "chemical missile", func(m *MissileRules) { m.ChemicalPerPop, m.ChemicalPerRegion, m.Chemical = 0, 1_000, sure },
+			(*World).ChemicalStrike, 500_000},
+		{EffectBiological, "biological missile", func(m *MissileRules) {
+			m.BiologicalPerTrooper, m.BiologicalPerPop, m.BiologicalPerRegion, m.Biological = 0, 0, 1_000, sure
+		}, (*World).BiologicalStrike, 500_000},
+	} {
+		w, a, d := newAttackerAndTarget(t)
+		w.Rules = BaseRules()
+		c.set(&w.Rules.Missiles)
+		d.Regions = defaultRegionMix(500)
+		d.syncLand()
+		people, troopers := d.People, d.Troopers
+
+		report, err := c.strike(w, a, d)
+		if err != nil {
+			t.Fatalf("%s: %v", c.kind, err)
+		}
+		if a.Gold != 10_000_000-c.price {
+			t.Errorf("%s: gold = %d, want %d spent", c.kind, a.Gold, c.price)
+		}
+		if d.Regions.Waste != 0 || d.People != people || d.Troopers != troopers {
+			t.Errorf("%s: a misfire touched the target", c.kind)
+		}
+		if want := fill(localMisfireYours, "missile", c.noun, "target", d.Name); report != want {
+			t.Errorf("%s: firer read %q, want %q", c.kind, report, want)
+		}
+		if want := fill(misfireTheirs, "missile", c.noun, "from", a.Name); d.Events[len(d.Events)-1].Text != want {
+			t.Errorf("%s: target read %q, want %q", c.kind, d.Events[len(d.Events)-1].Text, want)
+		}
 	}
 }

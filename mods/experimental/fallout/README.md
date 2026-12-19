@@ -27,6 +27,11 @@ What a nuke does to the realm it hits.
 | Carriers killed | none | `[2, 3, 3]` | 0-4% |
 | Morale kept | all | 24/25 | 96% |
 
+| Setting | Base | This mod |
+| --- | --- | --- |
+| Price per region of the target | 3,543 gold | 2,834 gold |
+| Chance it fails (gold spent, nothing happens) | never | 1 in 5 |
+
 The interplanetary nuke is unchanged.
 
 ## Conventional attack (same planet)

@@ -37,6 +37,9 @@ type Rules struct {
 	// (pirate_rules.go). Pirates above is who decides the raids; these are what
 	// a raid does.
 	PirateFigures PirateRules
+	// Missiles are the nuclear missiles' prices and misfire odds
+	// (missile_rules.go).
+	Missiles MissileRules
 }
 
 // HQRules are the HeadQuarters figures. The strength it adds to each unit is a
@@ -112,6 +115,7 @@ var baseRules = &Rules{Units: map[*Good]UnitRules{
 	Attacks:       baseAttackEffects(),
 	Combat:        baseCombatRules(),
 	PirateFigures: basePirateRules(),
+	Missiles:      baseMissileRules(),
 	HQ: HQRules{
 		BuildStart: HQBuildStart, BuildPerTurn: HQBuildPerTurn,
 		BattleLossMin: HQBattleLossMin, BattleLossJitter: HQBattleLossJitter,
@@ -319,6 +323,9 @@ func (r *Rules) Validate() error {
 	})
 	r.validatePirates(func(format string, a ...any) {
 		errs = append(errs, fmt.Errorf("pirates: %s", fmt.Sprintf(format, a...)))
+	})
+	r.validateMissiles(func(format string, a ...any) {
+		errs = append(errs, fmt.Errorf("missiles: %s", fmt.Sprintf(format, a...)))
 	})
 	r.validateAttacks(func(format string, a ...any) {
 		errs = append(errs, fmt.Errorf(format, a...))

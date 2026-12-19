@@ -53,10 +53,11 @@ var valuesSections = []docKey{
 	{"units", "One `[units.<id>]` table per unit. List only what changes.", ""},
 	{"hq", "The one `[hq]` table.", ""},
 	{"combat", "The one `[combat]` table.", ""},
+	{"missiles", "The one `[missiles]` table.", ""},
 	{"pirates", "The one `[pirates]` table.", ""},
 	{"regions", "One `[regions.<id>]` table per region type.", ""},
 	{"attacks", "One `[attacks.<kind>.target]` and one `[attacks.<kind>.attacker]` table per kind of attack.", ""},
-	{"when", "`[when.<option>.units.<id>]`, `[when.<option>.hq]`, `[when.<option>.combat]`, `[when.<option>.pirates]`, `[when.<option>.regions.<id>]` and `[when.<option>.attacks.<kind>.<side>]`: the same tables, applied only when the bool option `<option>` is true. Read after the plain values, so they override them.", ""},
+	{"when", "`[when.<option>.units.<id>]`, `[when.<option>.hq]`, `[when.<option>.combat]`, `[when.<option>.missiles]`, `[when.<option>.pirates]`, `[when.<option>.regions.<id>]` and `[when.<option>.attacks.<kind>.<side>]`: the same tables, applied only when the bool option `<option>` is true. Read after the plain values, so they override them.", ""},
 }
 
 func kindNames() []string {
@@ -147,6 +148,17 @@ lists what it may say.
 	rows = nil
 	for _, f := range game.CombatFields {
 		rows = append(rows, docKey{f.Key, f.Desc, numfmt.Comma(int(f.Min)) + " to " + numfmt.Comma(int(f.Max))})
+	}
+	writeKeyTable(&b, "Key", "Limits", rows)
+
+	fmt.Fprintf(&b, "### Missiles\n\nThe `[missiles]` table sets what each missile costs and how often it misfires: the nuclear, chemical and biological missiles fired on the same planet, and the nuclear (`ip_nuclear_*`) and chemical (`ip_chemical_*`) missiles sent to another planet. What a missile does when it lands is set in [`[attacks]`](#attacks). Every key is a whole number. A price is in gold, and a missile priced by more than one count costs the sum. A misfire is `*_misfire_chance` faces of a `*_misfire_out_of`-sided die: the gold is spent, the target is untouched and both realms are told. The same-planet missiles never misfire in the base game. An arriving missile misfires %d time in %d on the receiving board; the S3-Sabre keeps that roll and its price whatever is set here.\n\n", game.MissileMisfireChance, game.MissileMisfireOdds)
+	rows = nil
+	for _, f := range game.MissileFields {
+		limits := numfmt.Comma(int(f.Min)) + " to " + numfmt.Comma(int(f.Max))
+		if f.Paired {
+			limits = "0 to `" + strings.TrimSuffix(f.Key, "chance") + "out_of`"
+		}
+		rows = append(rows, docKey{f.Key, f.Desc, limits})
 	}
 	writeKeyTable(&b, "Key", "Limits", rows)
 

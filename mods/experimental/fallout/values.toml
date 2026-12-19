@@ -13,6 +13,14 @@ kill_jet = [2, 3, 3]
 kill_tank = [2, 3, 3]
 kill_carrier = [2, 3, 3]
 
+# Same-planet nuke: 1 in 5 fails, the gold still spent. The price is cut by
+# the same fifth, so a nuke that lands costs what it does in the base game.
+# Base: 3543 gold per region, never fails.
+[missiles]
+nuclear_price_per_region = 2834
+nuclear_misfire_chance = 1
+nuclear_misfire_out_of = 5
+
 # Base: defense = 0, upkeep = 1.2.
 [units.jet]
 defense = 2
