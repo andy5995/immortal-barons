@@ -5491,6 +5491,10 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   - **IB refuses a planet it cannot route to** (`ErrSpyGuyNoRoute`), before
     charging, and does not offer one at the target prompt. It used to charge
     the full stay and discard the dispatch on the way out.
+  - **IB offers only a planet that has realms** (`ScoredBoards`), as every
+    other interplanetary op's picker does, so a planet whose first scores have
+    not arrived is not offered either. No op leaves a planet with no realm on
+    it. BRE has not been checked on this.
 
   **IB adds an Incoming view, keyed `I` on the InterPlanetary menu (#268).** The
   original's reports are news lines and nothing else, and a news line is frozen:

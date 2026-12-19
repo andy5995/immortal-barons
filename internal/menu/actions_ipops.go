@@ -69,7 +69,8 @@ func sendSpyGuy(s session.Session, w *ctx) Result {
 	var perDay int64
 	var out []game.SpyGuyPosted
 	w.Read(func() {
-		planets = w.PlayerBoards()
+		// Only a planet with realms on it: no op leaves an empty one.
+		planets = w.ScoredBoards()
 		perDay = w.SpyGuyCostPerDay()
 		out = w.SpyGuysOut()
 	})

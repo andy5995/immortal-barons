@@ -15,7 +15,7 @@ func spyGuyWorld(t *testing.T, gold, bank int64) *ctx {
 	w.With(func() {
 		w.World.Config.IBBS = true
 		w.World.Config.BoardID = "Alpha"
-		w.World.ImportBoard(game.RemoteBoard{BoardID: "Mars"})
+		w.World.ImportBoard(game.RemoteBoard{BoardID: "Mars", Scores: []game.RemoteScore{{Empire: "Red Reach"}}})
 		p := w.Player()
 		p.Protection = 0
 		p.Gold, p.Bank = gold, bank

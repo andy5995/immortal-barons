@@ -115,6 +115,7 @@ func TestOnlyTheCoordinatorDismantlesTheAnnihilator(t *testing.T) {
 // shape is BRE's (see internal/game/spyguy.go).
 func TestSendSpyGuyChargesGoldForDays(t *testing.T) {
 	w := leagueCtx(t)
+	w.ImportBoard(game.RemoteBoard{BoardID: "Nova Hub", Scores: []game.RemoteScore{{Empire: "Hub Realm"}}})
 	w.Player().Protection = 0
 	w.Player().Gold = 1_000_000_000
 	agents, gold := w.Player().Agents, w.Player().Gold
