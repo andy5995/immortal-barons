@@ -428,6 +428,24 @@ which was missed on v0.0.5.
 Give a new mod key a description in its table row, and a new script field a row
 in `reference_scripts.go`.
 
+**Mark every addition to the mod API with the release that adds it**: a
+`values.toml` table or key, a manifest key, a script field or built-in, and a
+wider limit or a new accepted form on an existing one. Folder rules (license
+and README names) are left to the ChangeLog. The docs site is built from trunk,
+and an older board refuses what it does not know, so an author whose league has
+boards on mixed releases needs to see what each part requires. A change that
+makes a mod which worked before fail or play differently raises `mod_api`
+instead (`docs/dev/mods-design.md`).
+
+In the reference, add an entry to `since` in `internal/mod/reference.go`: an
+addition, a change with a note, or `wording` for a rewording that changes
+nothing. `TestReferenceMarksWhatIsNew` compares the page with the last released
+one (`internal/mod/testdata/mod-reference-last-release.md`, frozen at each
+release by `docs/dev/releasing.md`) and fails on a new or changed row with no
+entry for the version in development, and on a new heading. It does not read
+section prose. Nothing checks `docs/mods.md`, so mark it by hand with a `*Since
+vX.Y.Z.*` line under a new section, or a "Since vX.Y.Z, …" sentence.
+
 `docs/dev/` holds deeper reference material: `bre-screens.md` (BRE's literal
 on-screen output, layout, and ANSI colors, captured live — the source of truth
 for UI fidelity), `bre-save-format.md` (its binary `game.dat` layout, mapped by

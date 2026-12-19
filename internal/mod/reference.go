@@ -2,6 +2,7 @@ package mod
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/andy5995/immortal-barons/internal/game"
@@ -102,8 +103,137 @@ func hqLimits(f game.HQField) string {
 	return numfmt.Comma(int(f.Min)) + " to " + numfmt.Comma(int(f.Max))
 }
 
+// sinceNote is one release's change to a part of the mod API.
+type sinceNote struct {
+	version string
+	// note says what changed on a part that was already there, as the end of
+	// a sentence starting "Since vX.Y.Z, ". Empty marks the part as added.
+	note string
+	// wording marks a rewording that changes nothing a mod may do. It prints
+	// nothing and is removed at the next release.
+	wording bool
+}
+
+// since records the release that added or widened each part of the mod API, so
+// an author whose league has boards on an older release can see what those
+// boards will refuse. A key is "<heading>|<first cell>" for one table row, or
+// "<heading>" for a whole section; a heading's second and later tables are
+// "<heading>#2|<first cell>" and so on, since their first cells can repeat the
+// first table's. TestReferenceMarksWhatIsNew fails when a row
+// that is new or reworded since the last release
+// (testdata/mod-reference-last-release.md) has no entry for the release in
+// development. A change that makes a mod which worked before fail or play
+// differently raises ModAPI instead.
+var since = map[string][]sinceNote{
+	"values.toml|`missiles`": {{version: "0.3.1"}},
+	"values.toml|`when`":     {{version: "0.3.1", note: "it may hold `[when.<option>.missiles]`."}},
+	"Missiles":               {{version: "0.3.1"}},
+}
+
 // Reference is the text of docs/mod-reference.md.
-func Reference() string {
+func Reference() string { return markSince(referenceBody()) }
+
+// pageHeading is the text of a Markdown heading line.
+func pageHeading(line string) (string, bool) {
+	if !strings.HasPrefix(line, "#") {
+		return "", false
+	}
+	return strings.TrimSpace(strings.TrimLeft(line, "#")), true
+}
+
+// isTableHead reports whether line i is a table's header row: the one above
+// its "| ---" line.
+func isTableHead(lines []string, i int) bool {
+	return strings.HasPrefix(lines[i], "| ") && i+1 < len(lines) && strings.HasPrefix(lines[i+1], "| ---")
+}
+
+// tableCells splits a table row into its trimmed cells.
+func tableCells(line string) []string {
+	parts := strings.Split(strings.TrimSpace(line), "|")
+	cells := parts[1 : len(parts)-1]
+	for i := range cells {
+		cells[i] = strings.TrimSpace(cells[i])
+	}
+	return cells
+}
+
+// rowKey is the first cell of a table body row.
+func rowKey(lines []string, i int) (string, bool) {
+	l := lines[i]
+	if !strings.HasPrefix(l, "| ") || strings.HasPrefix(l, "| ---") || isTableHead(lines, i) {
+		return "", false
+	}
+	return tableCells(l)[0], true
+}
+
+// walkPage calls fn for each heading and each table row of a reference page,
+// with the id a since entry names it by and whether it is a row. A table's
+// header row comes first, with id "".
+func walkPage(lines []string, fn func(i int, id string, row bool)) {
+	heading, table := "", 0
+	for i, l := range lines {
+		if h, ok := pageHeading(l); ok {
+			heading, table = h, 0
+			fn(i, h, false)
+			continue
+		}
+		if isTableHead(lines, i) {
+			table++
+			fn(i, "", false)
+			continue
+		}
+		if k, ok := rowKey(lines, i); ok {
+			id := heading
+			if table > 1 {
+				id += fmt.Sprintf("#%d", table)
+			}
+			fn(i, id+"|"+k, true)
+		}
+	}
+}
+
+// markSince writes each since entry into the page: an addition after a row's
+// key or under a heading, a change at the end of a row's Meaning cell or under
+// a heading.
+func markSince(page string) string {
+	lines := strings.Split(page, "\n")
+	extra := map[int][]string{}
+	meaning := 1
+	walkPage(lines, func(i int, id string, row bool) {
+		if id == "" {
+			meaning = max(slices.Index(tableCells(lines[i]), "Meaning"), 1)
+			return
+		}
+		var cells []string
+		if row {
+			cells = tableCells(lines[i])
+		}
+		for _, n := range since[id] {
+			switch {
+			case n.wording:
+			case !row && n.note == "":
+				extra[i] = append(extra[i], "", "*Since v"+n.version+".*")
+			case !row:
+				extra[i] = append(extra[i], "", "*Since v"+n.version+", "+n.note+"*")
+			case n.note == "":
+				cells[0] += " *(since v" + n.version + ")*"
+			default:
+				cells[meaning] += " *Since v" + n.version + ", " + n.note + "*"
+			}
+		}
+		if row && len(since[id]) > 0 {
+			lines[i] = "| " + strings.Join(cells, " | ") + " |"
+		}
+	})
+	out := make([]string, 0, len(lines))
+	for i, l := range lines {
+		out = append(out, l)
+		out = append(out, extra[i]...)
+	}
+	return strings.Join(out, "\n")
+}
+
+func referenceBody() string {
 	var b strings.Builder
 	b.WriteString(`# Mod Reference
 

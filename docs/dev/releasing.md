@@ -77,7 +77,16 @@ League Coordinator's minimum-version gate.
    failure worth catching here, since nothing else reports it.
 
 7. **Remove the `-dev` suffix** from `Version` in `internal/game/version.go`,
-   so the release calls itself `X.Y.Z`, then **commit** as `release: vX.Y.Z`.
+   so the release calls itself `X.Y.Z`. **Freeze the mod reference** as the
+   released page, which the next cycle's `since` check compares against:
+
+   ```
+   go test ./internal/mod -run TestReferenceMarksWhatIsNew -update-released
+   go test ./internal/mod
+   ```
+
+   The second run names any `wording` entry in `internal/mod/reference.go`
+   that is now spent; remove those. Then **commit** as `release: vX.Y.Z`.
    The Release workflow refuses a tag that does not match `Version`.
 
 ## Tagging

@@ -5,6 +5,7 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/andy5995/immortal-barons/internal/game"
@@ -100,6 +101,79 @@ func TestReferenceKeysMatchTheStructsTheReaderDecodes(t *testing.T) {
 		slices.Sort(want)
 		if !slices.Equal(got, want) {
 			t.Errorf("%s: reference lists %v, the reader decodes %v", c.name, got, want)
+		}
+	}
+}
+
+var updateReleased = flag.Bool("update-released", false, "at a release, freeze the reference page as the last released one")
+
+const releasedPath = "testdata/mod-reference-last-release.md"
+
+// pageRows maps every heading of a reference page to "" and every table row,
+// by its since id, to the row's text. Two rows with one id would hide each
+// other from the check, so that is an error.
+func pageRows(t *testing.T, page string) map[string]string {
+	out := map[string]string{}
+	lines := strings.Split(page, "\n")
+	walkPage(lines, func(i int, id string, row bool) {
+		switch {
+		case id == "":
+		case !row:
+			out[id] = ""
+		default:
+			if _, dup := out[id]; dup {
+				t.Errorf("two rows share the since id %q", id)
+			}
+			out[id] = lines[i]
+		}
+	})
+	return out
+}
+
+// A key, or a limit, that the last release did not have is refused there, so
+// the page must say which release added it.
+func TestReferenceMarksWhatIsNew(t *testing.T) {
+	body := referenceBody()
+	if *updateReleased {
+		if err := os.WriteFile(releasedPath, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	released, err := os.ReadFile(releasedPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dev := strings.TrimSuffix(game.Version, "-dev")
+	has := func(id string, ok func(sinceNote) bool) bool {
+		return slices.ContainsFunc(since[id], func(n sinceNote) bool { return n.version == dev && ok(n) })
+	}
+	added := func(n sinceNote) bool { return n.note == "" && !n.wording }
+	any := func(sinceNote) bool { return true }
+	old, cur := pageRows(t, string(released)), pageRows(t, body)
+	for id, line := range cur {
+		heading, _, isRow := strings.Cut(id, "|")
+		was, existed := old[id]
+		switch {
+		case !isRow && !existed && !has(id, added):
+			t.Errorf("section %q is new since the last release: give it a since entry for %s in reference.go", id, dev)
+		case !isRow || has(heading, added):
+		case !existed && !has(id, added):
+			t.Errorf("%s is new since the last release: give it a since entry for %s in reference.go", id, dev)
+		case existed && was != line && !has(id, any):
+			t.Errorf("%s has changed since the last release: give it a since entry for %s in reference.go, with a note or as wording", id, dev)
+		}
+	}
+	for id, notes := range since {
+		if _, ok := cur[id]; !ok {
+			t.Errorf("since entry %q matches nothing on the page", id)
+		}
+		for _, n := range notes {
+			if n.wording && !strings.Contains(id, "|") {
+				t.Errorf("since entry %q: a wording entry on a heading does nothing; section prose is not checked", id)
+			} else if n.wording && (n.version != dev || old[id] == cur[id]) {
+				t.Errorf("since entry %q: the wording entry for %s is spent; remove it", id, n.version)
+			}
 		}
 	}
 }

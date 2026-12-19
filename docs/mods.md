@@ -138,6 +138,8 @@ stays 10 regions. A mod does not change either.
 
 ### Missiles
 
+*Since v0.3.1.*
+
 The `[missiles]` section sets what each missile costs and how often it fails.
 The `nuclear_*`, `chemical_*` and `biological_*` keys are for missiles fired on
 the same planet. The `ip_nuclear_*` and `ip_chemical_*` keys are for missiles
