@@ -195,6 +195,14 @@ func TestModAPIMinorFollowsSince(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// On the release commit the frozen page is this release's own, so its
+	// since entries are spent and the page must read what the game reads.
+	if !strings.HasSuffix(game.Version, "-dev") {
+		if was != ModAPI {
+			t.Errorf("the frozen reference reads mod_api %s; this game reads %s", was, ModAPI)
+		}
+		return
+	}
 	dev := strings.TrimSuffix(game.Version, "-dev")
 	var adds []string
 	for id, notes := range since {
