@@ -228,14 +228,20 @@ func (w *World) NuclearStrike(a, d *Empire) (string, error) {
 	return w.localStrike(EffectNuclear, a, d, w.NukeCost(d))
 }
 
-// DecontaminateAllowance is the most waste regions e may clean this turn: a
-// share of the pile, floored so a small mess is never left to trickle, and
-// never more waste than it actually holds.
+// DecontaminateAllowance is the most waste regions e may still clean this turn:
+// a share of the pile, floored so a small mess is never left to trickle, never
+// more waste than it actually holds, less what has been cleaned since the turn
+// began. The share is of the pile before this turn's cleaning, so the
+// maintenance prompt and the Spending menu draw on one allowance and cleaning in
+// steps cannot clean more than cleaning at once.
 func (w *World) DecontaminateAllowance(e *Empire) int {
 	if e.Regions.Waste <= 0 {
 		return 0
 	}
-	return min(max(e.Regions.Waste/WasteDecontamDivisor, WasteDecontamFloor), e.Regions.Waste)
+	done := e.TurnProgress.Decontaminated
+	pile := e.Regions.Waste + done
+	allowed := min(max(pile/WasteDecontamDivisor, WasteDecontamFloor), pile)
+	return max(0, min(allowed-done, e.Regions.Waste))
 }
 
 // DecontaminatePrice is the gold each cleaned region costs — the going region
@@ -254,7 +260,8 @@ func (w *World) DecontaminatePrice(e *Empire) int64 {
 		(WasteDecontamPriceDiv * int64(e.TechFoodFactor()))
 }
 
-// DecontaminateCost is the bill for cleaning this turn's whole allowance.
+// DecontaminateCost is the bill for cleaning what is left of this turn's
+// allowance.
 func (w *World) DecontaminateCost(e *Empire) int64 {
 	return int64(w.DecontaminateAllowance(e)) * w.DecontaminatePrice(e)
 }
@@ -281,6 +288,7 @@ func (w *World) Decontaminate(e *Empire, gold int64) int {
 	e.Gold -= int64(n) * price
 	e.Regions.Waste -= n
 	e.Regions.Coastal += n
+	e.TurnProgress.Decontaminated += n
 	e.syncLand()
 	return n
 }

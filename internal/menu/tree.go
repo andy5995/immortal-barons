@@ -215,6 +215,11 @@ func BuildMenus() *Menus {
 			Do: buyGood(game.Tank)},
 		{Key: '9', Label: "Carriers", Price: price(game.Carrier), Owned: ownedGood(game.Carrier),
 			Do: buyCarriers},
+		// IB's own: BRE cleans waste only at the maintenance prompt. Grayed with
+		// no waste to clean; choosing it then says so.
+		{Key: 'D', Label: "Decontaminate Waste", Price: func(w *ctx) int { return int(w.DecontaminatePrice(w.Player())) },
+			Owned: owned(func(p *game.Empire) int { return p.Regions.Waste }), Do: decontaminateWaste,
+			Dimmed: func(w *ctx) bool { return w.Player().Regions.Waste <= 0 }},
 		{Key: 'S', Label: "Sell", Do: gotoMenu(sell)},
 		{Key: 'V', Label: "Visit Bank", Do: gotoMenu(bank)},
 		{Key: '?', Label: "Help", Do: helpBrowse},

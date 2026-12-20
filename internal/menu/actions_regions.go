@@ -289,6 +289,48 @@ func allocateSpoils(s session.Session, w *ctx, n int) {
 	}
 }
 
+// decontaminateWaste is the Spending menu's decontamination item, IB's own. It
+// asks the maintenance prompt's question and draws on the same per-turn
+// allowance (game.DecontaminateAllowance), so a turn cleans no more waste here
+// than it could have there, however much gold is in hand.
+func decontaminateWaste(s session.Session, w *ctx) Result {
+	var waste, allowance int
+	var gold int64
+	if !withPlayer(w, func(p *game.Empire) {
+		waste, allowance, gold = p.Regions.Waste, w.World.DecontaminateAllowance(p), p.Gold
+	}) {
+		return Stay
+	}
+	switch {
+	case waste <= 0:
+		okNoPause(s, "You have no waste regions.")
+		return Stay
+	case allowance <= 0:
+		okNoPause(s, "You cannot decontaminate any more regions this turn.")
+		return Stay
+	case gold <= 0:
+		okNoPause(s, game.ErrCantAfford.Error())
+		return Stay
+	}
+	give, _ := promptDecontaminate(s, w, gold)
+	if give <= 0 {
+		return Stay
+	}
+	var cleaned int
+	if !withPlayer(w, func(p *game.Empire) {
+		cleaned = w.World.Decontaminate(p, give)
+		w.World.ParkUntyped(p, cleaned)
+	}) {
+		return Stay
+	}
+	if cleaned == 0 {
+		okNoPause(s, "That is not enough gold to decontaminate a region.")
+		return Stay
+	}
+	allocateDecontaminated(s, w, cleaned)
+	return Stay
+}
+
 // allocateDecontaminated types land just cleaned of waste. The original pools
 // cleaned land with conquered land and asks the same question about both,
 // because neither has a type of its own until the owner gives it one; the save

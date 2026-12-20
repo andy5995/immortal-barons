@@ -1,5 +1,8 @@
 Immortal Barons ChangeLog
 
+(in-progress:)
+  * The Spending menu can decontaminate waste, within the turn's allowance
+
 2026-12-20 (v0.3.1)
   * Updating from v0.1.0 or later needs no game reset
   * mod_api has a minor version; a mod for a newer game is refused by name

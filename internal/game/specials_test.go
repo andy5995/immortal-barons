@@ -336,6 +336,35 @@ func TestDecontaminateRestoresLand(t *testing.T) {
 	}
 }
 
+// Cleaning in steps within a turn draws on one allowance: the share is of the
+// pile the turn began with, so a second visit cannot clean a fresh fifth of
+// what is left.
+func TestDecontaminateAllowanceIsPerTurn(t *testing.T) {
+	w := NewWorldSeed(DefaultConfig(), 1)
+	e := w.AddHuman("a", "Ashfields")
+	e.Regions = RegionMix{Coastal: 1000, Waste: 500}
+	e.syncLand()
+	e.Gold = 1_000_000_000
+
+	price := w.DecontaminatePrice(e)
+	if got := w.Decontaminate(e, price*30); got != 30 {
+		t.Fatalf("first cleaning = %d, want 30", got)
+	}
+	if got := w.DecontaminateAllowance(e); got != 70 {
+		t.Errorf("allowance after 30 of 100 = %d, want 70", got)
+	}
+	if got := w.Decontaminate(e, e.Gold); got != 70 {
+		t.Errorf("second cleaning = %d, want the remaining 70", got)
+	}
+	if got := w.DecontaminateAllowance(e); got != 0 {
+		t.Errorf("allowance once spent = %d, want 0", got)
+	}
+	e.TurnProgress = TurnProgress{}
+	if got := w.DecontaminateAllowance(e); got != 80 {
+		t.Errorf("next turn's allowance on 400 waste = %d, want 80", got)
+	}
+}
+
 // Paying part of the bill cleans proportionally less rather than nothing.
 func TestDecontaminatePartialPayment(t *testing.T) {
 	w := NewWorldSeed(DefaultConfig(), 1)

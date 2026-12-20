@@ -391,6 +391,38 @@ func TestPaymentStageDecontaminatesAndAllocates(t *testing.T) {
 	}
 }
 
+// The Spending menu's Decontaminate Waste item cleans what is left of the
+// turn's allowance, sends it through the type picker, and then refuses until
+// the next turn however much gold remains.
+func TestSpendingDecontaminateSharesTheAllowance(t *testing.T) {
+	w := newWorld()
+	p := w.Player()
+	p.Regions = game.RegionMix{Coastal: 1000, Waste: 200}
+	p.Land = p.Regions.Total()
+	p.Gold = 1_000_000_000
+	p.TurnProgress.Decontaminated = 10 // as if maintenance had cleaned 10 of 40
+	p.Regions.Waste = 190
+	// Accept the offer, put the 30 cleaned regions in Industrial, then try again.
+	f := &fakeSession{keys: []rune("I30")}
+
+	decontaminateWaste(f, w)
+	decontaminateWaste(f, w)
+
+	out := stripANSI(f.out.String())
+	if !strings.Contains(out, "decontaminate 30 of your 190 waste regions") ||
+		!strings.Contains(out, "30 regions decontaminated") {
+		t.Fatalf("expected the offer for the remaining 30 and the type picker; got:\n%s", out)
+	}
+	if !strings.Contains(out, "cannot decontaminate any more regions this turn") {
+		t.Errorf("expected the second visit refused; got:\n%s", out)
+	}
+	p = w.Player()
+	if p.Regions.Waste != 160 || p.Regions.Industrial != 30 || p.PendingRegions != 0 {
+		t.Errorf("waste = %d, Industrial = %d, pending = %d; want 160, 30, 0",
+			p.Regions.Waste, p.Regions.Industrial, p.PendingRegions)
+	}
+}
+
 // With Show Waste Decon Prompt off, the pay-by-hand path does not make the
 // offer either: the waste line takes its place.
 func TestPaymentStageHiddenDeconPromptOnManualPath(t *testing.T) {

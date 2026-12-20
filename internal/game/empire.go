@@ -381,6 +381,7 @@ type TurnProgress struct {
 	IncomeCollected    bool  // turn-start Manufacture + CollectIncome + regions-cap reset done
 	MaintPaid          bool  // paymentStage done (set with the forces/regions charge)
 	SDIFunded          int64 // gold put into the SDI program this turn, against its allowance
+	Decontaminated     int   // waste regions cleaned this turn, against the decontamination allowance
 	Fed                bool  // feedStage done
 	UnrestResolved     bool  // ResolveCivilUnrest done: morale penalty, desertion, civil war
 	CovertDone         bool

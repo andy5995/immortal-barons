@@ -2613,6 +2613,13 @@ The original's `whatsnew.doc` records the per-turn share being raised from 10% t
 too, not IB's: it divides the gold given by the full bill and scales the count by
 the result, so part of the bill cleans part of the pile.
 
+**IB also offers decontamination on the Spending menu** (`D) Decontaminate
+Waste`, grayed with no waste). BRE has no such item. It asks the same question
+and draws on the same allowance: the share is of the pile the turn began with,
+less what has been cleaned since (`TurnProgress.Decontaminated`), so cleaning at
+both places, or in several visits, cleans no more in a turn than one full
+payment at maintenance would.
+
 **Cleaned land has no type of its own.** The original moves it to a pool of
 unallocated regions (empire field +0xba, an int32 that sits just past the nine
 region counts) and asks the owner to name the types, through the same

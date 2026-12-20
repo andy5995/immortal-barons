@@ -15,8 +15,9 @@ Waste stays on your books. It counts toward your territory, it costs the same
 upkeep as any other region, and it earns you nothing. A realm that takes several
 strikes and ignores them ends up paying for regions that do no work.
 
-Cleaning it up is called decontamination, and it is offered during maintenance
-whenever you hold any. Two limits apply:
+Cleaning it up is called decontamination. It is offered during maintenance
+whenever you hold any, and you can also choose Decontaminate Waste on the
+Spending menu. The two share the same limits:
 
 - You can clean a **fifth of your waste each turn**, but never fewer than **10
   regions** and never more than you actually hold. A big mess takes several turns
@@ -28,8 +29,9 @@ Paying part of the bill cleans part of the waste.
 
 With Auto-Pay Maintenance on, holding waste means you answer every maintenance
 prompt by hand. To avoid that, turn off Show Waste Decon Prompt in
-Preferences: you are then never offered decontamination, maintenance is paid
-without asking, and your waste stays until you turn the prompt back on.
+Preferences: you are then never offered decontamination during maintenance,
+maintenance is paid without asking, and you clean your waste from the Spending
+menu instead.
 
 Cleaned regions have no type until you give them one. You are asked to share
 them out across region types, the same way you share out regions you have
