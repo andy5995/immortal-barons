@@ -11,8 +11,8 @@ class ImmortalBarons < Formula
   # This is the vendored-source tarball the release workflow publishes, not the
   # auto-generated tag archive: the repo does not commit vendor/, so only this
   # asset lets the build skip a module download.
-  url "https://github.com/andy5995/immortal-barons/releases/download/v0.3.0/immortal-barons-v0.3.0-vendored-source.tar.gz"
-  sha256 "67c095b3e03f84240dc7e406516992444f9c5c764a2e487b413ba21f407647b7"
+  url "https://github.com/andy5995/immortal-barons/releases/download/v0.3.1/immortal-barons-v0.3.1-vendored-source.tar.gz"
+  sha256 "038d5bf3484b1060e0262f02e7c538873c0086daa506d3e01cf6f22d86bec343"
   license "MIT"
   head "https://github.com/andy5995/immortal-barons.git", branch: "trunk"
 
