@@ -428,11 +428,11 @@ func incomeReport(s session.Session, w *ctx) {
 	// Each region type's lines come from its row (game.Region's GoldText and
 	// FoodText), in game.GoldReportOrder: the original's five gold lines in its
 	// order, then any type a mod has made pay.
-	golds := []line{{int64(b.Taxes), "gold was earned in taxes."}}
+	golds := []line{{int64(b.Taxes), game.TaxGoldText}}
 	for _, g := range game.GoldReportOrder {
 		golds = append(golds, line{b.GoldFrom(g), g.GoldText})
 	}
-	golds = append(golds, line{int64(b.Trade), "gold was earned from Trade."})
+	golds = append(golds, line{int64(b.Trade), game.TradeGoldText})
 	var foods []line
 	for _, g := range game.FoodReportOrder {
 		foods = append(foods, line{int64(b.FoodFrom(g)), g.FoodText})

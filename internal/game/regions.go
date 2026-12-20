@@ -218,6 +218,12 @@ var (
 	FoodReportOrder = []*Region{Agricultural, River, Coastal, Mountain, Desert, Urban, Industrial, Technology}
 )
 
+// The gold lines that come from no region, which open and close the report.
+var (
+	TaxGoldText   = msgid("gold was earned in taxes.")
+	TradeGoldText = msgid("gold was earned from Trade.")
+)
+
 func init() {
 	if len(mixOrder) != regionKinds {
 		panic("regionKinds does not match mixOrder")
