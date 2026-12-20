@@ -366,9 +366,10 @@ type Item struct {
 	Hidden  func(*ctx) bool   // nil => always shown
 	Color   string            // overrides the menu color for this item's key+label; e.g. to tint an entry the color of the submenu it opens
 	// Dimmed grays an item that is listed but cannot be used yet: its key is
-	// drawn in the menu's dim accent instead of the bright one. The label keeps
-	// its normal white, because a menu's dim accent is not guaranteed legible
-	// (dim blue on black is not). The gray is a hint and nothing more — choosing
+	// drawn in dark gray instead of the accent. A menu's dim accent will not do:
+	// red and blue have none, so the key came out no different. The label keeps
+	// its normal white, since dark gray on black measures about 2.8:1 on a VGA
+	// palette. The gray is a hint and nothing more — choosing
 	// such an item says plainly why it is refused, so a caller who cannot see
 	// the difference loses nothing.
 	Dimmed func(*ctx) bool
@@ -402,14 +403,14 @@ func (m *Menu) itemsFor(g *ctx) []Item {
 	return append(out, m.Items[at:]...)
 }
 
-// keyColor is the accent this item's key is drawn in: its own Color override, a
-// dimmed item's normal-intensity accent, or the menu's own color.
+// keyColor is the color this item's key is drawn in: its own Color override,
+// dark gray for a dimmed item, or the menu's own key color.
 func (it *Item) keyColor(g *ctx, menuColor string) string {
 	if it.Color != "" {
 		return it.Color
 	}
 	if it.Dimmed != nil && it.Dimmed(g) {
-		return dim(menuColor)
+		return ansi.FgBrightBlack
 	}
 	return keyHi(menuColor)
 }
@@ -1169,11 +1170,11 @@ func draw(s session.Session, g *ctx, m *Menu) {
 					// white label, bright-white Price, white Owned.
 					if ownedCol {
 						fmt.Fprintf(&body, "  %s(%s%c%s)%s%s %s%s%s %s%*s%s %s%*s%s\n",
-							dim(col), keyHi(col), it.Key, dim(col), ansi.Reset, keyPad, ansi.FgWhite, label, ansi.Reset,
+							it.parenColor(col), it.keyColor(g, col), it.Key, it.parenColor(col), ansi.Reset, keyPad, ansi.FgWhite, label, ansi.Reset,
 							ansi.FgBrightWhite, pw, price, ansi.Reset, ansi.FgWhite, ow, owned, ansi.Reset)
 					} else {
 						fmt.Fprintf(&body, "  %s(%s%c%s)%s%s %s%s%s %s%*s%s\n",
-							dim(col), keyHi(col), it.Key, dim(col), ansi.Reset, keyPad, ansi.FgWhite, label, ansi.Reset,
+							it.parenColor(col), it.keyColor(g, col), it.Key, it.parenColor(col), ansi.Reset, keyPad, ansi.FgWhite, label, ansi.Reset,
 							ansi.FgBrightWhite, pw, price, ansi.Reset)
 					}
 					continue
