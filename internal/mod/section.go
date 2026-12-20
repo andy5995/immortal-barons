@@ -29,7 +29,7 @@ func applyFields[T any](section string, fields []game.Field[T], in map[string]an
 	for _, key := range slices.Sorted(maps.Keys(in)) {
 		f := game.FieldByKey(fields, key)
 		if f == nil {
-			errs = append(errs, fmt.Errorf("%s.%s: unknown key", section, key))
+			errs = append(errs, fmt.Errorf("%s.%s: %w", section, key, errUnknownKey))
 			continue
 		}
 		var n int64

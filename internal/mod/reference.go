@@ -24,7 +24,7 @@ type docKey struct{ key, desc, limits string }
 var manifestKeys = []docKey{
 	{"name", "The mod's name. It must match the folder's name, which may use lowercase letters, digits, `-` and `_`, and must start with a letter or digit. `config.json` lists a mod by it.", "required"},
 	{"version", "The mod's own version, for its author to change as they like.", "required"},
-	{"mod_api", fmt.Sprintf("The version of the mod format the mod was written for. This game reads `mod_api = %d`; see [Mod format versions](mods.md#mod-format-versions).", ModAPI), "required"},
+	{"mod_api", fmt.Sprintf("The version of the mod format the mod was written for. It is a string, `\"major.minor\"`, and this game reads `mod_api = \"%s\"`. See [Mod format versions](mods.md#mod-format-versions).", ModAPI), "required"},
 	{"license", "How others may use and share the mod, as an [SPDX identifier](https://spdx.org/licenses/). `-check-mod` prints it.", "required"},
 	{"label", "The name the Game Setup screen shows. Blank shows `name`.", "optional"},
 	{"description", "A line saying what the mod does.", "optional"},
@@ -122,12 +122,14 @@ type sinceNote struct {
 // first table's. TestReferenceMarksWhatIsNew fails when a row
 // that is new or reworded since the last release
 // (testdata/mod-reference-last-release.md) has no entry for the release in
-// development. A change that makes a mod which worked before fail or play
-// differently raises ModAPI instead.
+// development, and TestModAPIMinorFollowsSince fails when such a release has
+// not raised ModAPI's minor. A change that makes a mod which worked before
+// fail or play differently raises its major instead.
 var since = map[string][]sinceNote{
 	"values.toml|`missiles`": {{version: "0.3.1"}},
 	"values.toml|`when`":     {{version: "0.3.1", note: "it may hold `[when.<option>.missiles]`."}},
 	"Missiles":               {{version: "0.3.1"}},
+	"mod.toml|`mod_api`":     {{version: "0.3.1", note: "it has a minor version, written `mod_api = \"1.1\"`; a whole number is the major alone."}},
 }
 
 // Reference is the text of docs/mod-reference.md.

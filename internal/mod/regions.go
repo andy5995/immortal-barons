@@ -40,7 +40,7 @@ func (v values) applyRegions(r *game.Rules) error {
 				for _, f := range game.RegionFields {
 					known = append(known, f.Key)
 				}
-				errs = append(errs, fmt.Errorf("regions.%s.%s: unknown key (%s)", id, key, strings.Join(known, ", ")))
+				errs = append(errs, fmt.Errorf("regions.%s.%s: %w (%s)", id, key, errUnknownKey, strings.Join(known, ", ")))
 				continue
 			}
 			n, err := whole(v.Regions[id][key])

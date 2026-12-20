@@ -373,7 +373,7 @@ required:
 ```toml
 name = "cheap-tanks"
 version = "1.0"
-mod_api = 1                 # the mod format this mod was written for
+mod_api = "1.1"             # the mod format this mod was written for
 license = "CC-BY-4.0"       # an SPDX identifier, https://spdx.org/licenses/
 label = "Cheap Tanks"       # shown on the Game Setup screen; blank shows the name
 description = "Tanks cost less to buy, build and keep."
@@ -716,19 +716,25 @@ the game. Watch the error output once the game has played some turns.
 ## Mod format versions
 
 `mod_api` in `mod.toml` says which version of the mod format a mod was written
-for. The mod format is the folder's layout, the keys `values.toml` may set and
-what each one means, and what a script is given and may return. This version
-of the game reads `mod_api = 1`.
+for, as `"major.minor"`. The mod format is the folder's layout, the keys
+`values.toml` may set and what each one means, and what a script is given and
+may return. This version of the game reads `mod_api = "1.1"`, and
+[`-init-mod`](#making-a-mod) writes it into a new mod. A whole number, such as
+`mod_api = 1`, is the major alone, read as `"1.0"`.
 
-When a later version of the game changes the format in a way that could make a
-mod that worked before fail to load, or load and play differently, the number
-goes up and the ChangeLog says what changed. The game then refuses a mod
-written for another version before the game starts, and names the mod. A mod
-written for a newer version than the game reads is refused the same way.
+The minor goes up in a release that adds something to the format, such as a
+key `values.toml` may set or a field a script may read. The reference marks
+each addition with the release that added it. A game refuses a mod written for
+a later minor than it reads, and says it needs a newer version of the game. A
+mod written for an earlier minor still loads.
 
-Adding something new, a key `values.toml` may set or a field a script may
-read, does not raise the number, so a mod keeps working until a change
-actually affects it.
+The major goes up when a later version of the game changes the format in a way
+that could make a mod that worked before fail to load, or load and play
+differently, and the ChangeLog says what changed. The game then refuses a mod
+written for another major before the game starts, and names the mod.
+
+These numbers are the mod format's, not the game's: a patch release of the
+game can raise the minor.
 
 ## Checking a mod
 

@@ -237,13 +237,57 @@ func TestRestoreRebuildsTheRegionScripts(t *testing.T) {
 	}
 }
 
+// An older format version still loads, whether written as a bare major or as
+// a string; the minor only refuses what is later than this game.
+func TestOlderModAPILoads(t *testing.T) {
+	for _, api := range []string{"1", "\"1\"", "\"1.0\"", "\"1.1\""} {
+		dir := writeMod(t, t.TempDir(), "m", map[string]string{
+			ManifestFile: "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\nmod_api = " + api + "\n",
+			ValuesFile:   "[units.tank]\nbuild_cost = 250\n",
+		})
+		if _, _, err := Check(dir); err != nil {
+			t.Errorf("mod_api = %s: %v", api, err)
+		}
+	}
+}
+
+// A mod for a later minor is refused as too new before its unknown key is
+// reached; one that claims this game's version and still has one is told it
+// may need a later version.
+func TestUnknownKeyNamesTheFormatVersion(t *testing.T) {
+	for _, c := range []struct{ api, values, want, not string }{
+		{"\"1.2\"", "[units.tank]\nbogus = 1\n", "needs a newer version of the game", "unknown key"},
+		{"\"1.1\"", "[units.tank]\nbogus = 1\n", "needs a later mod_api than 1.1", ""},
+		{"\"1.1\"", "bogus = 1\n", "needs a later mod_api than 1.1", ""},
+	} {
+		dir := writeMod(t, t.TempDir(), "m", map[string]string{
+			ManifestFile: "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\nmod_api = " + c.api + "\n",
+			ValuesFile:   c.values,
+		})
+		_, _, err := Check(dir)
+		if err == nil || !strings.Contains(err.Error(), c.want) || c.not != "" && strings.Contains(err.Error(), c.not) {
+			t.Errorf("mod_api %s, %q: err %v, want %q", c.api, c.values, err, c.want)
+		}
+	}
+}
+
 // Every mod says which mod format it was written for, so a change that breaks
 // mods is told apart from a mistake, before any value is applied.
 func TestAModNeedsAModAPI(t *testing.T) {
 	for _, c := range []struct{ name, manifest, want string }{
-		{"missing", "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\n", "mod_api is required; this version of the game reads mod_api = 1"},
-		{"newer", "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\nmod_api = 2\n", "written for mod_api 2, but this version of the game reads mod_api 1; it needs a newer version of the game"},
+		{"missing", "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\n", "mod_api is required; this version of the game reads mod_api = \"1.1\""},
+		{"newer major", "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\nmod_api = 2\n", "written for mod_api 2.0, but this version of the game reads mod_api 1.1; it needs a newer version of the game"},
+		{"newer minor", "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\nmod_api = \"1.2\"\n", "written for mod_api 1.2, but this version of the game reads mod_api 1.1; it needs a newer version of the game"},
+		{"minor compared as a number", "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\nmod_api = \"1.10\"\n", "written for mod_api 1.10, but"},
 		{"not a version", "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\nmod_api = -1\n", "mod_api -1 is not a version"},
+		{"float", "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\nmod_api = 1.1\n", "mod_api 1.1 is not a version; write it as a string, mod_api = \"1.1\""},
+		{"bad string 1.", "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\nmod_api = \"1.\"\n", "mod_api \"1.\" is not a version"},
+		{"bad string 1.1.1", "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\nmod_api = \"1.1.1\"\n", "mod_api \"1.1.1\" is not a version"},
+		{"bad string abc", "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\nmod_api = \"abc\"\n", "mod_api \"abc\" is not a version"},
+		{"bad string -1.0", "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\nmod_api = \"-1.0\"\n", "mod_api \"-1.0\" is not a version"},
+		{"bad string 1.x", "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\nmod_api = \"1.x\"\n", "mod_api \"1.x\" is not a version"},
+		{"bad string .1", "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\nmod_api = \".1\"\n", "mod_api \".1\" is not a version"},
+		{"bad string 0.5", "name = \"m\"\nversion = \"1\"\nlicense = \"CC0-1.0\"\nmod_api = \"0.5\"\n", "mod_api \"0.5\" is not a version"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			// With a script, and without one: the format covers values.toml too.

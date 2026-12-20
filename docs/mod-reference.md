@@ -11,7 +11,7 @@ lists what it may say.
 | --- | --- | --- |
 | `name` | The mod's name. It must match the folder's name, which may use lowercase letters, digits, `-` and `_`, and must start with a letter or digit. `config.json` lists a mod by it. | required |
 | `version` | The mod's own version, for its author to change as they like. | required |
-| `mod_api` | The version of the mod format the mod was written for. This game reads `mod_api = 1`; see [Mod format versions](mods.md#mod-format-versions). | required |
+| `mod_api` | The version of the mod format the mod was written for. It is a string, `"major.minor"`, and this game reads `mod_api = "1.1"`. See [Mod format versions](mods.md#mod-format-versions). *Since v0.3.1, it has a minor version, written `mod_api = "1.1"`; a whole number is the major alone.* | required |
 | `license` | How others may use and share the mod, as an [SPDX identifier](https://spdx.org/licenses/). `-check-mod` prints it. | required |
 | `label` | The name the Game Setup screen shows. Blank shows `name`. | optional |
 | `description` | A line saying what the mod does. | optional |

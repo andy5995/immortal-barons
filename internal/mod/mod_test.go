@@ -347,7 +347,7 @@ func TestInitWritesAModCheckAccepts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Check of a new mod: %v", err)
 	}
-	if m.Name != "fresh" || m.ModAPI != ModAPI || m.License != DefaultLicense {
+	if m.Name != "fresh" || m.ModAPI != ModAPI.String() || m.License != DefaultLicense {
 		t.Errorf("new mod %+v", m.Manifest)
 	}
 	for _, name := range []string{ManifestFile, ValuesFile} {

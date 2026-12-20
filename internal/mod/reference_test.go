@@ -4,6 +4,7 @@ import (
 	"flag"
 	"os"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -175,5 +176,40 @@ func TestReferenceMarksWhatIsNew(t *testing.T) {
 				t.Errorf("since entry %q: the wording entry for %s is spent; remove it", id, n.version)
 			}
 		}
+	}
+}
+
+// The minor version of the mod format counts releases that added to it: one
+// with a since entry beyond rewording must read a later minor than the last
+// release did, so an older game refuses a mod that may use the addition.
+func TestModAPIMinorFollowsSince(t *testing.T) {
+	released, err := os.ReadFile(releasedPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile("(?i)this game reads `mod_api = \"?([0-9.]+)\"?`").FindSubmatch(released)
+	if m == nil {
+		t.Fatal("the last released reference does not say which mod_api it read")
+	}
+	was, err := parseModAPI(string(m[1]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dev := strings.TrimSuffix(game.Version, "-dev")
+	var adds []string
+	for id, notes := range since {
+		for _, n := range notes {
+			if n.version == dev && !n.wording && id != "mod.toml|`mod_api`" {
+				adds = append(adds, id)
+			}
+		}
+	}
+	slices.Sort(adds)
+	switch {
+	case was.Major != ModAPI.Major:
+	case len(adds) > 0 && ModAPI.Minor != was.Minor+1:
+		t.Errorf("%s adds to the mod format (%s); ModAPI should be %d.%d, not %s", dev, strings.Join(adds, ", "), was.Major, was.Minor+1, ModAPI)
+	case len(adds) == 0 && ModAPI.Minor != was.Minor:
+		t.Errorf("%s adds nothing to the mod format; ModAPI should stay %s, not %s", dev, was, ModAPI)
 	}
 }

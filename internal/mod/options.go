@@ -385,7 +385,7 @@ func (v values) apply(r *game.Rules, m *Mod) []error {
 		for _, key := range slices.Sorted(maps.Keys(v.Units[id])) {
 			f := unitField(key)
 			if f == nil {
-				errs = append(errs, fmt.Errorf("units.%s.%s: unknown key", id, key))
+				errs = append(errs, fmt.Errorf("units.%s.%s: %w", id, key, errUnknownKey))
 				continue
 			}
 			if err := f.set(&u, v.Units[id][key]); err != nil {

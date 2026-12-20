@@ -66,9 +66,10 @@ type Manifest struct {
 	// CC-BY-4.0). It is required, so a sysop can tell whether they may share a
 	// mod before passing it on.
 	License string `toml:"license"`
-	// ModAPI is the version of the mod format the mod was written for. Every
-	// mod must give it: see ModAPI.
-	ModAPI int `toml:"mod_api"`
+	// ModAPI is the version of the mod format the mod was written for, as
+	// written: an integer major or a "major.minor" string. Every mod must give
+	// it: see ModAPI and parseModAPI.
+	ModAPI any `toml:"mod_api"`
 	// Options are the [options.<id>] tables a sysop may set at a reset. A mod
 	// without options leaves this empty.
 	Options map[string]*Option `toml:"options"`
@@ -77,14 +78,22 @@ type Manifest struct {
 	Prefs map[string]*Pref `toml:"prefs"`
 }
 
+// APIVersion is a version of the mod format, major.minor.
+type APIVersion struct{ Major, Minor int }
+
+func (v APIVersion) String() string { return fmt.Sprintf("%d.%d", v.Major, v.Minor) }
+
 // ModAPI is the version of the mod format this game reads: the folder's
 // layout, the keys values.toml may set and what each one means, and what a
 // script is given and may return. A change that could make a mod that worked
-// before fail to load, or load and play differently, raises the number, so
-// the game refuses an out-of-date mod by name before the game starts. Adding
-// a key or a field does not raise it. A mod gives the version it was written
+// before fail to load, or load and play differently, raises the major, and the
+// game refuses a mod written for another major. A release that adds to the
+// format (a key, a script field, a wider limit) raises the minor once, and the
+// game refuses a mod written for a later minor, so an older game says it is
+// too old instead of calling a new key unknown. TestModAPIMinorFollowsSince
+// holds the minor to the since table. A mod gives the version it was written
 // for as mod_api in mod.toml.
-const ModAPI = 1
+var ModAPI = APIVersion{Major: 1, Minor: 1}
 
 // Mod is one mod folder, read and hashed.
 type Mod struct {
@@ -393,6 +402,19 @@ func parseWithOptions(path string, files map[string]string, given map[string]int
 	if err := checkFileSet(path, files); err != nil {
 		return nil, err
 	}
+	// The format version comes before anything else in the folder, so a mod
+	// for a newer game is refused as that, not for a file or key this game
+	// does not know.
+	if data, ok := files[ManifestFile]; ok {
+		var head struct {
+			ModAPI any `toml:"mod_api"`
+		}
+		if _, err := toml.Decode(data, &head); err == nil {
+			if err := checkModAPI(path, head.ModAPI); err != nil {
+				return nil, err
+			}
+		}
+	}
 	m := &Mod{Path: path, Files: files}
 	names := slices.Sorted(maps.Keys(files))
 	var haveManifest bool
@@ -418,11 +440,11 @@ func parseWithOptions(path string, files map[string]string, given map[string]int
 		case ManifestFile:
 			haveManifest = true
 			if err := decodeStrict(data, &m.Manifest); err != nil {
-				return nil, fmt.Errorf("%s: %w", file, err)
+				return nil, withKeyHint(fmt.Errorf("%s: %w", file, err))
 			}
 		case ValuesFile:
 			if err := decodeValues(data, &m.values); err != nil {
-				return nil, fmt.Errorf("%s: %w", file, err)
+				return nil, withKeyHint(fmt.Errorf("%s: %w", file, err))
 			}
 		}
 	}
@@ -449,9 +471,6 @@ func parseWithOptions(path string, files map[string]string, given map[string]int
 		}
 	}
 	m.Hash = HashFiles(files)
-	if err := checkModAPI(path, m.ModAPI); err != nil {
-		return nil, err
-	}
 	if err := checkOptions(m.Manifest.Options, filepath.Join(path, ManifestFile)); err != nil {
 		return nil, err
 	}
@@ -557,7 +576,7 @@ func Init(dir string) error {
 	if _, err := os.Stat(dir); err == nil {
 		return fmt.Errorf("%s already exists", dir)
 	}
-	manifest := strings.NewReplacer("{{MOD_NAME}}", name, "{{MOD_API}}", strconv.Itoa(ModAPI)).
+	manifest := strings.NewReplacer("{{MOD_NAME}}", name, "{{MOD_API}}", strconv.Quote(ModAPI.String())).
 		Replace(string(templateManifest))
 	if strings.Contains(manifest, "{{") {
 		return fmt.Errorf("the mod template has a placeholder Init does not fill")
@@ -572,20 +591,74 @@ func Init(dir string) error {
 }
 
 // checkModAPI holds a mod to the mod format it says it was written for,
-// before any of its values are applied or its scripts compiled.
-func checkModAPI(path string, api int) error {
+// before any of its files are read further.
+func checkModAPI(path string, v any) error {
 	file := filepath.Join(path, ManifestFile)
+	if v == nil {
+		return fmt.Errorf("%s: mod_api is required; this version of the game reads mod_api = %q", file, ModAPI.String())
+	}
+	api, err := parseModAPI(v)
+	if err != nil {
+		return fmt.Errorf("%s: %w", file, err)
+	}
 	switch {
-	case api == 0:
-		return fmt.Errorf("%s: mod_api is required; this version of the game reads mod_api = %d", file, ModAPI)
-	case api < 0:
-		return fmt.Errorf("%s: mod_api %d is not a version", file, api)
-	case api > ModAPI:
-		return fmt.Errorf("%s: written for mod_api %d, but this version of the game reads mod_api %d; it needs a newer version of the game", file, api, ModAPI)
-	case api < ModAPI:
-		return fmt.Errorf("%s: written for mod_api %d, but this version of the game reads mod_api %d; the mod needs updating (the ChangeLog says what changed)", file, api, ModAPI)
+	case api.Major > ModAPI.Major || api.Major == ModAPI.Major && api.Minor > ModAPI.Minor:
+		return fmt.Errorf("%s: written for mod_api %s, but this version of the game reads mod_api %s; it needs a newer version of the game", file, api, ModAPI)
+	case api.Major < ModAPI.Major:
+		return fmt.Errorf("%s: written for mod_api %s, but this version of the game reads mod_api %s; the mod needs updating (the ChangeLog says what changed)", file, api, ModAPI)
 	}
 	return nil
+}
+
+// parseModAPI reads mod_api as TOML gives it: an integer is a major alone,
+// read as major.0, and a string is "major" or "major.minor". The parts are
+// compared as numbers, so 1.10 is later than 1.9. A float is refused, since
+// 1.10 and 1.1 are the same float.
+func parseModAPI(v any) (APIVersion, error) {
+	switch v := v.(type) {
+	case int64:
+		if v < 1 {
+			return APIVersion{}, fmt.Errorf("mod_api %d is not a version", v)
+		}
+		return APIVersion{Major: int(v)}, nil
+	case float64:
+		return APIVersion{}, fmt.Errorf("mod_api %v is not a version; write it as a string, mod_api = %q", v, strconv.FormatFloat(v, 'f', -1, 64))
+	case string:
+		bad := fmt.Errorf("mod_api %q is not a version; write it as major.minor, such as %q", v, ModAPI.String())
+		parts := strings.Split(v, ".")
+		if len(parts) > 2 {
+			return APIVersion{}, bad
+		}
+		var n [2]int
+		for i, p := range parts {
+			// Atoi alone would take a sign.
+			if p == "" || strings.Trim(p, "0123456789") != "" {
+				return APIVersion{}, bad
+			}
+			var err error
+			if n[i], err = strconv.Atoi(p); err != nil {
+				return APIVersion{}, bad
+			}
+		}
+		if n[0] < 1 {
+			return APIVersion{}, bad
+		}
+		return APIVersion{Major: n[0], Minor: n[1]}, nil
+	}
+	return APIVersion{}, fmt.Errorf("mod_api is not a version; write it as major.minor, such as %q", ModAPI.String())
+}
+
+// errUnknownKey marks an error about a key this game does not read, which
+// withKeyHint explains once however many there are.
+var errUnknownKey = errors.New("unknown key")
+
+// withKeyHint adds to an error naming an unknown key that it may be a key a
+// newer version of the game reads.
+func withKeyHint(err error) error {
+	if !errors.Is(err, errUnknownKey) {
+		return err
+	}
+	return fmt.Errorf("%w\na key this version of the game does not know is misspelled, or needs a later mod_api than %s, which mod.toml should then give", err, ModAPI)
 }
 
 // decodeStrict decodes TOML into v and fails on any key v has no field for.
@@ -616,7 +689,7 @@ func decodeTOML(data []byte, v any, allowOption bool) error {
 		keys = append(keys, name)
 	}
 	if len(keys) > 0 {
-		return fmt.Errorf("unknown key %s", strings.Join(keys, ", "))
+		return fmt.Errorf("%w %s", errUnknownKey, strings.Join(keys, ", "))
 	}
 	return nil
 }
@@ -679,7 +752,7 @@ func (m *Mod) Apply(r *game.Rules) error {
 		r.RegionBrains[g] = s
 	}
 	if err := errors.Join(errs...); err != nil {
-		return fmt.Errorf("%s: %w", filepath.Join(m.Path, ValuesFile), err)
+		return withKeyHint(fmt.Errorf("%s: %w", filepath.Join(m.Path, ValuesFile), err))
 	}
 	return nil
 }

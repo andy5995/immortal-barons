@@ -2,7 +2,7 @@
 name = "example"
 version = "1.0"
 # The mod format this mod was written for.
-mod_api = 1
+mod_api = "1.0"
 # An SPDX identifier. The text is in the LICENSE file beside this one.
 license = "MIT"
 # Shown on the Game Setup screen. Blank shows the name.

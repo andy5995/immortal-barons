@@ -70,14 +70,14 @@ mods are read, applied, checked or sent.
   to the world.
 - **Chosen values are part of the ruleset fingerprint.** Two boards with
   different options hold each other's packets, as they do with different mod
-  hashes. Adding a new option does not raise `mod_api`; changing what an
+  hashes. Adding a new option does not raise `mod_api`'s major; changing what an
   existing ID means does.
 
 ## Player preferences
 
 - **A preference is read by scripts only.** Rules are world-wide, so a
   player's choice cannot select a `values.toml` section; `realm.pref(id)` in
-  `raid` and `region` is the whole surface. Adding it did not raise `mod_api`:
+  `raid` and `region` is the whole surface. Adding it did not raise `mod_api`'s major:
   it is a new manifest table and a new field of `realm`.
 - **Stored per realm, as an explicit choice only.** `Empire.ModPrefs` is keyed
   `<mod>/<id>` and `omitempty`. A missing key means the manifest's default,
@@ -106,12 +106,20 @@ mods are read, applied, checked or sent.
 ## Versions
 
 - **`version` is the author's**, for them to change as they like.
-- **`mod_api` is the mod format's**, and every mod must give it. It covers the
-  folder layout, the `values.toml` keys and what each one means, and what a
-  script is given and returns. Raise `mod.ModAPI` for any change that could make
-  a mod that worked before fail to load, or load and play differently, and say
-  in the ChangeLog what changed. Adding a key or a script field does not raise
-  it. The game refuses an older or newer mod by name before play.
+- **`mod_api` is the mod format's**, and every mod must give it, as
+  `"major.minor"` or a whole number for the major alone. It covers the folder
+  layout, the `values.toml` keys and what each one means, and what a script is
+  given and returns. Raise the major (`mod.ModAPI`) for any change that could
+  make a mod that worked before fail to load, or load and play differently,
+  and say in the ChangeLog what changed. Raise the minor once in a release that
+  adds anything: a key, a script field, a wider limit, a file name the folder
+  may hold. `TestModAPIMinorFollowsSince` enforces this for what the `since`
+  table records; a folder rule is not in that table, so raise the minor for one
+  by hand. The game refuses a mod for another major, or a later minor, by name
+  before play. It checks `mod_api` before any file name is checked or any file
+  decoded, so a mod for a newer game is never refused as an unknown key or
+  file. The minor is the mod format's, not the game's: a patch release can
+  raise it.
 
 ## Scripts
 

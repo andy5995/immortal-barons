@@ -114,7 +114,7 @@ func (v values) applyAttacks(r *game.Rules) error {
 				if key == "capture" {
 					hint = " (did you mean capture_regions?)"
 				}
-				errs = append(errs, fmt.Errorf("%s: unknown key%s (%s)", where, hint, strings.Join(known, ", ")))
+				errs = append(errs, fmt.Errorf("%s: %w%s (%s)", where, errUnknownKey, hint, strings.Join(known, ", ")))
 				continue
 			}
 			var err error
