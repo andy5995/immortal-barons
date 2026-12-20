@@ -63,7 +63,7 @@ func rigHookRequested() (name, value string, ok bool) {
 
 func runRigHook(cfg game.Config, name, value string) error {
 	f := strings.Split(value, ":")
-	lock, err := store.Lock(cfg, true)
+	lock, err := store.LockGame(cfg, true)
 	if err != nil {
 		return err
 	}

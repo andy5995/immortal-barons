@@ -192,7 +192,7 @@ func editPlayer(cfg game.Config, r *bufio.Reader, out io.Writer, row playerRow) 
 // listing safe to act on — nothing is written against a world that has moved on
 // since it was printed.
 func withPlayer(cfg game.Config, handle string, fn func(*game.World, *game.Empire) error) error {
-	lock, err := store.Lock(cfg, true)
+	lock, err := store.LockGame(cfg, true)
 	if err != nil {
 		return err
 	}

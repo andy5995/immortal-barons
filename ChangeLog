@@ -2,6 +2,7 @@ Immortal Barons ChangeLog
 
 (in-progress:)
   * The Spending menu can decontaminate waste, within the turn's allowance
+  * A sysop command run on a folder with no game leaves no game.lock (#431)
 
 2026-12-20 (v0.3.1)
   * Updating from v0.1.0 or later needs no game reset

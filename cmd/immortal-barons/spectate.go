@@ -30,7 +30,7 @@ func runSpectate(cfg game.Config, days int) error {
 		return nil
 	}
 
-	lock, err := store.Lock(cfg, true)
+	lock, err := store.LockGame(cfg, true)
 	if err != nil {
 		return err
 	}

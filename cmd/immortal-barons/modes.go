@@ -49,7 +49,7 @@ func runMaint(cfg game.Config, today string, verbose bool) error {
 		}
 		transportIn(cfg, true, os.Stdout)
 	}
-	lock, err := store.Lock(cfg, true)
+	lock, err := store.LockGame(cfg, true)
 	if err != nil {
 		return err
 	}
@@ -129,7 +129,7 @@ func runPlanetary(cfg game.Config, verbose bool) error {
 		}
 		transportIn(cfg, true, os.Stdout)
 	}
-	lock, err := store.Lock(cfg, true)
+	lock, err := store.LockGame(cfg, true)
 	if err != nil {
 		return err
 	}
@@ -395,7 +395,7 @@ func fullInbound(cfg game.Config, verbose bool) error {
 	if cfg.InterBBSEnabled() {
 		transportIn(cfg, false, os.Stderr)
 	}
-	lock, err := store.Lock(cfg, true)
+	lock, err := store.LockGame(cfg, true)
 	if err != nil {
 		return err
 	}
@@ -423,7 +423,7 @@ func fullInbound(cfg game.Config, verbose bool) error {
 // mailer. A failed handoff raises the hook and nothing else, for the reason
 // fullInbound gives.
 func fullOutbound(cfg game.Config, verbose bool) error {
-	lock, err := store.Lock(cfg, true)
+	lock, err := store.LockGame(cfg, true)
 	if err != nil {
 		return err
 	}

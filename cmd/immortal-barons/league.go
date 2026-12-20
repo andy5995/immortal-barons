@@ -63,7 +63,7 @@ func runCoordinatorOrder(cfg game.Config, name string, order func(*game.World) e
 			return err
 		}
 	}
-	lock, err := store.Lock(cfg, true)
+	lock, err := store.LockGame(cfg, true)
 	if err != nil {
 		return err
 	}
@@ -364,7 +364,7 @@ func runLeagueConfig(cfg game.Config) error {
 	if err := checkTransportSettings(cfg); err != nil {
 		return err
 	}
-	lock, err := store.Lock(cfg, true)
+	lock, err := store.LockGame(cfg, true)
 	if err != nil {
 		return err
 	}

@@ -83,7 +83,7 @@ func runCheckMod(arg, dataDir string) error {
 // runReloadMods is -reload-mods: the game in dataDir plays the mods config.json
 // lists, as their folders stand now, without a new game (store.ReloadMods).
 func runReloadMods(cfg game.Config) error {
-	lock, err := store.Lock(cfg, true)
+	lock, err := store.LockGame(cfg, true)
 	if err != nil {
 		return err
 	}

@@ -291,7 +291,7 @@ func renameWorldFile(from, to string) error {
 	return retryShared(func() error { return os.Rename(from, to) })
 }
 
-// Load reads the saved world, or returns a fresh one if none exists.
+// Load reads the saved world. It returns ErrNoWorld if none exists.
 func Load(cfg game.Config) (*game.World, error) {
 	data, err := readWorldFile(worldPath(cfg))
 	if os.IsNotExist(err) {

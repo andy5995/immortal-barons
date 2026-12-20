@@ -60,7 +60,7 @@ func runAddAI(cfg game.Config, n int) error {
 			"development hook, not a game feature: they hold realm slots and take a turn "+
 			"every day until the game is reset.\n",
 		AddAIVar, n, cfg.DataDir)
-	lock, err := store.Lock(cfg, true)
+	lock, err := store.LockGame(cfg, true)
 	if err != nil {
 		return err
 	}

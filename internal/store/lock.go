@@ -40,6 +40,21 @@ func Lock(cfg game.Config, block bool) (*FileLock, error) {
 	return LockPath(filepath.Join(cfg.DataDir, "game.lock"), block)
 }
 
+// LockGame is Lock for a command that works on an existing game. It returns
+// ErrNoWorld, creating nothing, when DataDir holds no world.json: Lock creates
+// the directory and game.lock, and a mistyped -data (a mod folder, say) would
+// otherwise be left holding both after the load failed (#431). -reset, which
+// creates the game, the door, which locks only after a load found it, and the
+// FTN transport, which never loads it, take Lock directly.
+func LockGame(cfg game.Config, block bool) (*FileLock, error) {
+	// Any other Stat error is left to Load, which retries the sharing
+	// violations a Windows node's save can cause (retryShared).
+	if _, err := os.Stat(worldPath(cfg)); os.IsNotExist(err) {
+		return nil, ErrNoWorld
+	}
+	return Lock(cfg, block)
+}
+
 // LockPath takes an exclusive lock through the named local lock file. It uses
 // the same platform-specific primitives and has the same local-filesystem scope
 // as Lock, but lets a subsystem serialize itself without blocking the game.

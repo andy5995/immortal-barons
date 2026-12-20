@@ -161,7 +161,7 @@ func Read(dir string, now time.Time) (Snapshot, error) {
 	if err != nil {
 		return Snapshot{}, fmt.Errorf("config: %w", err)
 	}
-	lock, err := store.Lock(cfg, true)
+	lock, err := store.LockGame(cfg, true)
 	if err != nil {
 		return Snapshot{}, err
 	}
