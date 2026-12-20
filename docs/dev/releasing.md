@@ -65,7 +65,11 @@ League Coordinator's minimum-version gate.
    go test ./...
    GOARCH=386 go test ./internal/game/    # money math on the 32-bit door builds
    go test ./internal/play/ -race
+   docker/rig/build-bins.sh && cd docker && RIG_TRANSPORT=all docker compose run --rm rig
    ```
+
+   The rig is the only check that runs real transports (binkd, BinkIT, nova)
+   between boards; see `docker/README.md`.
 
 6. **Check the Windows 7 toolchain pin.** `scripts/fetch-win7-go.sh` pins a
    [go-legacy-win7](https://github.com/thongtech/go-legacy-win7) release, which

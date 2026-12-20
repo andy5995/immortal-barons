@@ -16,7 +16,7 @@ msgstr ""
 msgid "  Include carriers?"
 msgstr "  Incluir porta-aviões?"
 
-#: internal/game/covert.go:454
+#: internal/game/covert.go:473
 msgid "  {who} with {other}: {treaty}"
 msgstr "  {who} com {other}: {treaty}"
 
@@ -32,11 +32,11 @@ msgstr " (fixa)"
 msgid " — choose a topic:"
 msgstr " — escolha um tópico:"
 
-#: internal/menu/actions_attack.go:946
+#: internal/menu/actions_attack.go:950
 msgid "#"
 msgstr "#"
 
-#: internal/menu/menu.go:1085
+#: internal/menu/menu.go:1144
 msgid "# Owned"
 msgstr "Qtd."
 
@@ -44,7 +44,7 @@ msgstr "Qtd."
 msgid "##"
 msgstr "##"
 
-#: internal/menu/actions_ipops.go:135
+#: internal/menu/actions_ipops.go:136
 #, fuzzy
 msgid "%.0f Bomber"
 msgid_plural "%.0f Bombers"
@@ -75,7 +75,7 @@ msgid_plural "%.0f minutes"
 msgstr[0] "%.0f minuto"
 msgstr[1] "%.0f minutos"
 
-#: internal/menu/actions_ipops.go:335
+#: internal/menu/actions_ipops.go:336
 #, fuzzy
 msgid "%.0f run"
 msgid_plural "%.0f runs"
@@ -116,7 +116,7 @@ msgstr "%d de ouro são pedidos para elevar o apoio popular."
 msgid "%d gold is requested to improve military morale."
 msgstr "%d de ouro são pedidos para melhorar a moral militar."
 
-#: internal/menu/turnstages.go:524
+#: internal/menu/turnstages.go:512
 msgid "%d matched! You win %s gold, paid straight into your bank."
 msgstr "%d acertos! Você ganha %s de ouro, depositados direto no seu banco."
 
@@ -141,7 +141,7 @@ msgstr "%d regiões estão limpas de novo — escolha em que tipos mantê-las."
 msgid "%d units deserted for lack of pay."
 msgstr "%d unidades desertaram por falta de pagamento."
 
-#: internal/menu/actions_attack.go:997
+#: internal/menu/actions_attack.go:1001
 msgid "%d%% of the Gooie Kablooie destroyed!"
 msgstr "%d%% do Gooie Kablooie destruído!"
 
@@ -149,7 +149,7 @@ msgstr "%d%% do Gooie Kablooie destruído!"
 msgid "%d%% over 10 days"
 msgstr "%d%% em 10 dias"
 
-#: internal/menu/config_editor_mods.go:224
+#: internal/menu/config_editor_mods.go:227
 msgid "%s"
 msgstr ""
 
@@ -162,15 +162,15 @@ msgstr "%s %s comprados."
 msgid "%s %s regions purchased."
 msgstr "%d regiões %s compradas. Ouro: %d"
 
-#: internal/menu/actions_ipops.go:713
+#: internal/menu/actions_ipops.go:714
 msgid "%s %s sent out."
 msgstr "%s %s enviados."
 
-#: internal/menu/config_editor_mods.go:297
+#: internal/menu/config_editor_mods.go:300
 msgid "%s (now %s; from %d to %d)?"
 msgstr ""
 
-#: internal/menu/actions_attack.go:741
+#: internal/menu/actions_attack.go:745
 msgid "%s Gold added."
 msgstr "%s de ouro adicionados."
 
@@ -182,11 +182,11 @@ msgstr "%s caças e %s porta-aviões comprados."
 msgid "%s Trading Market"
 msgstr "Mercado de Trocas de %s"
 
-#: internal/menu/actions_ipops.go:244
+#: internal/menu/actions_ipops.go:245
 msgid "%s against which baron?"
 msgstr "%s contra qual barão?"
 
-#: internal/menu/actions_ipops.go:236
+#: internal/menu/actions_ipops.go:237
 msgid "%s against which planet?"
 msgstr "%s contra qual planeta?"
 
@@ -210,7 +210,7 @@ msgstr "%s de ouro são necessários para manter suas regiões."
 msgid "%s gold will decontaminate %s of your %s waste regions."
 msgstr "%s de ouro vão descontaminar %s das suas %s regiões devastadas."
 
-#: internal/menu/turnrecap.go:536
+#: internal/menu/turnrecap.go:552
 msgid "%s have captured %s %s"
 msgstr "%s capturaram %s %s"
 
@@ -229,7 +229,7 @@ msgid ""
 msgstr ""
 "%s está definido em %s, que o jogo lê mas nunca escreve. Edite esse arquivo."
 
-#: internal/menu/actions_attack.go:992
+#: internal/menu/actions_attack.go:996
 msgid "%s jets were destroyed in the attack!"
 msgstr "%s caças foram destruídos no ataque!"
 
@@ -237,7 +237,7 @@ msgstr "%s caças foram destruídos no ataque!"
 msgid "%s of %s"
 msgstr "%s em %s"
 
-#: internal/menu/actions_ipops.go:334
+#: internal/menu/actions_ipops.go:335
 #, fuzzy
 msgid "%s of %s are away against %s. Word will come back with the next packet."
 msgstr "Seu %s partiu contra %s. A notícia volta com o próximo pacote."
@@ -250,7 +250,7 @@ msgstr "%s oferece a você um %s."
 msgid "%s offers you a trade deal."
 msgstr "%s oferece a você um acordo comercial."
 
-#: internal/menu/mailreader.go:387
+#: internal/menu/mailreader.go:405
 msgid "%s on %s"
 msgstr "%s em %s"
 
@@ -258,7 +258,7 @@ msgstr "%s em %s"
 msgid "%s proposes a %s."
 msgstr "%s propõe um %s."
 
-#: internal/menu/actions_ipops.go:157
+#: internal/menu/actions_ipops.go:158
 #, fuzzy
 msgid "%s purchased."
 msgstr "%s %s comprados."
@@ -292,7 +292,7 @@ msgstr "%s — um traficante de armas quer %s de ouro pelo míssil."
 msgid "%s — see planetary.log"
 msgstr "%s — veja planetary.log"
 
-#: internal/menu/config_editor_mods.go:233
+#: internal/menu/config_editor_mods.go:236
 msgid "%s's %s replaces %s's, which does not run."
 msgstr ""
 
@@ -301,7 +301,7 @@ msgid "%s's allies send %s troopers and %s tanks to aid the defense."
 msgstr ""
 "Os aliados de %s enviam %s soldados e %s tanques para ajudar na defesa."
 
-#: internal/menu/actions_ipops.go:172
+#: internal/menu/actions_ipops.go:173
 msgid "%s: %s left, sent by %s"
 msgstr "%s: faltam %s, enviado por %s"
 
@@ -316,14 +316,6 @@ msgstr "(%s atrás)"
 #: internal/menu/actions_industry.go:79
 msgid "(%s per year)"
 msgstr "(%s por ano)"
-
-#: internal/menu/bulletinfiles.go:348
-msgid "(no players)"
-msgstr ""
-
-#: internal/menu/bulletinfiles.go:346
-msgid "(no report yet)"
-msgstr ""
 
 #: internal/menu/actions_trade.go:143
 msgid "(not enough carriers)"
@@ -366,10 +358,6 @@ msgstr ": Boletim de Notícias"
 msgid "; trades %d days"
 msgstr "um acordo comercial"
 
-#: internal/menu/actions_ipscores.go:337
-msgid "<game name>: <view name>"
-msgstr "<nome do jogo>: <nome da tela>"
-
 #: cmd/ib-sysop/main.go:422
 msgid "="
 msgstr "="
@@ -390,11 +378,11 @@ msgstr "=Lista"
 msgid ">"
 msgstr ">"
 
-#: internal/game/annihilator.go:444
+#: internal/game/annihilator.go:467
 msgid "A Gooie Kablooie landed on the planet — you lost {n} regions."
 msgstr "Um Gooie Kablooie caiu no planeta — você perdeu {n} regiões."
 
-#: internal/menu/actions_ipops.go:85
+#: internal/menu/actions_ipops.go:86
 msgid "A SpyGuy costs %s%s%s gold per day."
 msgstr "Um SpyGuy custa %s%s%s de ouro por dia."
 
@@ -533,7 +521,7 @@ msgstr "Aceita?"
 msgid "Accept? [Y]es, [N]o, [I]gnore for now"
 msgstr "Aceita? [Y] Sim, [N] Não, [I] Ignorar por ora"
 
-#: internal/menu/actions_attack.go:717
+#: internal/menu/actions_attack.go:721
 msgid "Add how much gold for funding?"
 msgstr "Acrescentar quanto ouro ao financiamento?"
 
@@ -549,14 +537,14 @@ msgstr "Agente"
 msgid "Agents"
 msgstr "Agentes"
 
-#: internal/game/covert.go:292
+#: internal/game/covert.go:308
 #, fuzzy
 msgid "Agents demoralized your forces {times} time."
 msgid_plural "Agents demoralized your forces {times} times."
 msgstr[0] "Terroristas desmoralizaram suas forças."
 msgstr[1] "Terroristas desmoralizaram suas forças {n} vezes."
 
-#: internal/game/covert.go:264
+#: internal/game/covert.go:280
 #, fuzzy
 msgid ""
 "Agitators stirred dissent in your army {times} time, and {n} troopers "
@@ -569,7 +557,7 @@ msgstr[0] ""
 msgstr[1] ""
 "Agitadores semearam discórdia no seu exército, e {n} soldados desertaram."
 
-#: internal/game/covert.go:529
+#: internal/game/covert.go:548
 #, fuzzy
 msgid "Agitators stirred revolts in your realm {times} time."
 msgid_plural "Agitators stirred revolts in your realm {times} times."
@@ -682,7 +670,7 @@ msgstr "Acrescentar, ou"
 msgid "Are you POSITIVE you wish to erase your empire?"
 msgstr "Você tem CERTEZA de que quer apagar o seu império?"
 
-#: internal/menu/actions_ipops.go:552
+#: internal/menu/actions_ipops.go:553
 msgid "Arrived"
 msgstr "Chegada"
 
@@ -706,7 +694,7 @@ msgstr "Anexar uma mensagem?"
 msgid "Attack"
 msgstr "Ataque"
 
-#: internal/menu/actions_attack.go:632
+#: internal/menu/actions_attack.go:636
 msgid "Attack Pirates"
 msgstr "Atacar Piratas"
 
@@ -722,7 +710,7 @@ msgstr "Ataque cancelado."
 msgid "Attack which realm? (letter, RETURN to abort)"
 msgstr "Atacar qual reino? (letra, ENTER para cancelar)"
 
-#: internal/menu/bulletinfiles.go:249
+#: internal/menu/bulletinfiles.go:246
 msgid "Attacker"
 msgstr "Atacante"
 
@@ -755,7 +743,7 @@ msgstr "Tempo Médio de Ida e Volta para Todos os BBSes"
 msgid "Awaiting a reply:"
 msgstr "Aguardando resposta:"
 
-#: internal/menu/turnstages.go:448
+#: internal/menu/turnstages.go:442
 msgid "BBS Coordinator"
 msgstr "Coordenador do BBS"
 
@@ -835,7 +823,7 @@ msgstr "Bombardeiro"
 msgid "Bombers"
 msgstr "Bombardeiros"
 
-#: internal/menu/actions_ipops.go:146
+#: internal/menu/actions_ipops.go:147
 #, fuzzy
 msgid "Bombers Needed"
 msgstr "Bombardeiros"
@@ -877,7 +865,7 @@ msgstr ""
 msgid "Buy"
 msgstr "Comprar"
 
-#: internal/menu/actions_ipops.go:147
+#: internal/menu/actions_ipops.go:148
 #, fuzzy
 msgid "Buy %s for %s gold"
 msgstr "%s  Você tem %s de ouro."
@@ -911,7 +899,7 @@ msgstr "A compra de unidades militares está desligada nesta liga."
 msgid "By"
 msgstr "Comprar"
 
-#: internal/menu/bulletinfiles.go:369
+#: internal/menu/bulletinfiles.go:310
 msgid "CRUSHED"
 msgstr "ESMAGADO"
 
@@ -919,7 +907,7 @@ msgstr "ESMAGADO"
 msgid "Canceled — no changes were saved."
 msgstr "Cancelado — nenhuma alteração foi salva."
 
-#: internal/menu/turnstages.go:487
+#: internal/menu/turnstages.go:475
 msgid "Care to try your luck on the Queen's lottery?"
 msgstr "Quer tentar a sorte na loteria da Rainha?"
 
@@ -943,7 +931,7 @@ msgstr "Auxílio / Empréstimos"
 msgid "Cause Dissensions"
 msgstr "Provocar Dissidências"
 
-#: internal/menu/actions_ipops.go:538
+#: internal/menu/actions_ipops.go:539
 msgid "Change"
 msgstr "Alterar"
 
@@ -959,7 +947,7 @@ msgstr "Mudar o Nome do Reino"
 msgid "Change status to"
 msgstr "Mudar a situação para"
 
-#: internal/menu/config_editor_mods.go:331
+#: internal/menu/config_editor_mods.go:334
 msgid "Change which option (0 = quit)?"
 msgstr ""
 
@@ -999,31 +987,31 @@ msgstr "Escolha um fuso…"
 msgid "Chopper's Fair Market"
 msgstr "Feira do Chopper"
 
-#: internal/menu/turnrecap.go:647
+#: internal/menu/turnrecap.go:663
 msgid "Civil war! Rebellion costs you %d%% of your realm and its forces."
 msgstr "Guerra civil! A rebelião lhe custa %d%% do seu reino e de suas forças."
 
-#: internal/menu/turnrecap.go:643
+#: internal/menu/turnrecap.go:659
 msgid ""
 "Civil war! Scattered revolts cost you %d%% of your realm and its forces."
 msgstr ""
 "Guerra civil! Revoltas esparsas lhe custam %d%% do seu reino e de suas "
 "forças."
 
-#: internal/menu/turnrecap.go:645
+#: internal/menu/turnrecap.go:661
 msgid ""
 "Civil war! The revolt spreads, taking %d%% of your realm and its forces."
 msgstr ""
 "Guerra civil! A revolta se espalha e leva %d%% do seu reino e de suas forças."
 
-#: internal/menu/turnrecap.go:649
+#: internal/menu/turnrecap.go:665
 msgid ""
 "Civil war! Whole provinces revolt, taking %d%% of your realm and its forces."
 msgstr ""
 "Guerra civil! Províncias inteiras se revoltam e levam %d%% do seu reino e de "
 "suas forças."
 
-#: internal/menu/turnrecap.go:651
+#: internal/menu/turnrecap.go:667
 msgid "Civil war! Your realm all but falls apart — %d%% of it is gone."
 msgstr "Guerra civil! Seu reino quase se desfaz — %d%% dele se foi."
 
@@ -1035,15 +1023,15 @@ msgstr "Limpar"
 msgid "Coastal"
 msgstr "Litorânea"
 
-#: internal/menu/actions_attack.go:648
+#: internal/menu/actions_attack.go:652
 msgid "Commit how many Jets?"
 msgstr "Empenhar quantos caças?"
 
-#: internal/menu/actions_attack.go:649
+#: internal/menu/actions_attack.go:653
 msgid "Commit how many Tanks?"
 msgstr "Empenhar quantos tanques?"
 
-#: internal/menu/actions_attack.go:647
+#: internal/menu/actions_attack.go:651
 msgid "Commit how many Troopers?"
 msgstr "Empenhar quantos soldados?"
 
@@ -1059,7 +1047,7 @@ msgstr "Configuração salva."
 msgid "Confirm?"
 msgstr "Confirma?"
 
-#: internal/menu/gameflow.go:428
+#: internal/menu/gameflow.go:422
 msgid "Continue to your next turn?"
 msgstr "Seguir para o próximo turno?"
 
@@ -1095,7 +1083,7 @@ msgstr "Criar Ataque em Grupo"
 msgid "Create Realm"
 msgstr "Criar Reino"
 
-#: internal/menu/actions_attack.go:742
+#: internal/menu/actions_attack.go:746
 msgid "Current SDI Strength: %s%%"
 msgstr "Força atual do SDI: %s%%"
 
@@ -1123,7 +1111,7 @@ msgstr "Data: "
 msgid "Date: {when}    Result: {result}"
 msgstr "Data: {when}    Resultado: {result}"
 
-#: internal/menu/actions_attack.go:947
+#: internal/menu/actions_attack.go:951
 msgid "Days Until Self-Destruct"
 msgstr "Dias até a Autodestruição"
 
@@ -1151,19 +1139,19 @@ msgstr ""
 msgid "Defeat! Your forces were beaten off the field."
 msgstr "Derrota! Suas forças foram expulsas do campo."
 
-#: internal/menu/bulletinfiles.go:250
+#: internal/menu/bulletinfiles.go:247
 msgid "Defender"
 msgstr "Defensor"
 
-#: internal/menu/mailreader.go:324
+#: internal/menu/mailreader.go:342
 msgid "Delete"
 msgstr "Apagar"
 
-#: internal/menu/mailreader.go:343
+#: internal/menu/mailreader.go:361
 msgid "Delete or"
 msgstr "Apagar ou"
 
-#: internal/menu/mailreader.go:324
+#: internal/menu/mailreader.go:342
 msgid "Delete,"
 msgstr "Apagar,"
 
@@ -1241,7 +1229,7 @@ msgstr "Alteração Diplomática"
 msgid "Directives from CO"
 msgstr "Diretivas do CO"
 
-#: internal/menu/turnrecap.go:555
+#: internal/menu/turnrecap.go:571
 msgid "Discontent runs deep — your people grumble at every order."
 msgstr "O descontentamento é profundo — o seu povo resmunga a cada ordem."
 
@@ -1253,7 +1241,7 @@ msgstr "Desmontar o Gooie"
 msgid "Dismantling it refunds nothing — the gold is spent."
 msgstr "Desmontá-lo não devolve nada — o ouro já foi gasto."
 
-#: internal/menu/actions_attack.go:933
+#: internal/menu/actions_attack.go:937
 msgid "Do you wish to attack a Gooie Kablooie?"
 msgstr "Você quer atacar um Gooie Kablooie?"
 
@@ -1261,7 +1249,7 @@ msgstr "Você quer atacar um Gooie Kablooie?"
 msgid "Do you wish to send another message?"
 msgstr "Você quer enviar outra mensagem?"
 
-#: internal/menu/actions_ipscores.go:434
+#: internal/menu/actions_ipscores.go:542
 msgid "Do you wish to target (O)ne Dominion or (A)ll?"
 msgstr "Você quer mirar (O) um domínio ou (A) todos?"
 
@@ -1273,7 +1261,7 @@ msgstr "Você quer passar no banco?"
 msgid "Done"
 msgstr "Pronto"
 
-#: internal/menu/turnstages.go:506
+#: internal/menu/turnstages.go:494
 msgid "Drawn:"
 msgstr "Sorteados:"
 
@@ -1323,11 +1311,11 @@ msgstr "Situação do Império"
 msgid "End Protection"
 msgstr "Encerrar a Proteção"
 
-#: internal/menu/turnrecap.go:584
+#: internal/menu/turnrecap.go:600
 msgid "End of Turn Statistics:"
 msgstr "Estatísticas do Fim do Turno:"
 
-#: internal/menu/actions_attack.go:963
+#: internal/menu/actions_attack.go:967
 msgid "Enter Gooie Number (0 to cancel)?"
 msgstr "Informe o número do Gooie (0 para cancelar)?"
 
@@ -1339,7 +1327,7 @@ msgstr "Informe o nome ou o número do planeta"
 msgid "Enter Topic"
 msgstr "Informe o tópico"
 
-#: internal/menu/config_editor_mods.go:306
+#: internal/menu/config_editor_mods.go:309
 msgid "Enter a whole number from %d to %d."
 msgstr ""
 
@@ -1347,7 +1335,7 @@ msgstr ""
 msgid "Enter how many units to bid for."
 msgstr "Informe por quantas unidades dar lance."
 
-#: internal/menu/actions_ipscores.go:443
+#: internal/menu/actions_ipscores.go:551
 msgid "Entire Planet"
 msgstr "Planeta Inteiro"
 
@@ -1387,7 +1375,7 @@ msgstr "FRACASSO"
 msgid "FTN spool"
 msgstr "fila FTN"
 
-#: internal/menu/mailreader.go:265
+#: internal/menu/mailreader.go:283
 msgid "First Line to Quote"
 msgstr "Primeira linha a citar"
 
@@ -1441,7 +1429,7 @@ msgstr "À Venda"
 msgid "Foreign agents were seen taking an interest in your realm."
 msgstr "Agentes estrangeiros foram vistos se interessando pelo seu reino."
 
-#: internal/game/covert.go:331
+#: internal/game/covert.go:347
 msgid ""
 "Forged papers convinced you and {who} that war had been declared; every "
 "treaty between you is void."
@@ -1457,7 +1445,7 @@ msgstr "Acordo de Livre Comércio"
 msgid "Free software under the MIT License."
 msgstr "Software livre sob a Licença MIT."
 
-#: internal/menu/actions_attack.go:947
+#: internal/menu/actions_attack.go:951
 msgid "From"
 msgstr "De"
 
@@ -1533,7 +1521,7 @@ msgstr "Gooie Kablooie"
 msgid "Gooie Kablooie Ops"
 msgstr "Operações do Gooie Kablooie"
 
-#: internal/menu/actions_attack.go:766
+#: internal/menu/actions_attack.go:770
 msgid "Gooie Kablooie operations are switched off in this game."
 msgstr "As operações do Gooie Kablooie estão desligadas neste jogo."
 
@@ -1565,11 +1553,11 @@ msgstr "Ajuda — escolha uma categoria:"
 msgid "How many %s?"
 msgstr "Quantos %s?"
 
-#: internal/menu/actions_attack.go:807
+#: internal/menu/actions_attack.go:811
 msgid "How many Million Gold do you wish to put in?"
 msgstr "Quantos milhões de ouro você quer aplicar?"
 
-#: internal/menu/actions_ipops.go:95
+#: internal/menu/actions_ipops.go:96
 msgid "How many days would you like him to remain?"
 msgstr "Por quantos dias você quer que ele fique?"
 
@@ -1621,15 +1609,15 @@ msgstr "Tempo ocioso até desconectar, em segundos (0 = nunca)"
 msgid "Idle warnings before boot"
 msgstr "Avisos de ociosidade antes de desconectar"
 
-#: internal/menu/mailreader.go:325
+#: internal/menu/mailreader.go:343
 msgid "Ignore"
 msgstr "Ignorar"
 
-#: internal/menu/mailreader.go:325
+#: internal/menu/mailreader.go:343
 msgid "Ignore, or"
 msgstr "Ignorar, ou"
 
-#: internal/menu/actions_ipscores.go:344
+#: internal/menu/actions_ipscores.go:406
 msgid "Immortal Barons"
 msgstr "Immortal Barons"
 
@@ -1670,7 +1658,7 @@ msgstr "Industrial"
 msgid "Industrial Production"
 msgstr "Produção Industrial"
 
-#: internal/game/covert.go:232
+#: internal/game/covert.go:248
 msgid ""
 "Intel on {who} — Land {land}, Troops {troops}, Turrets {turrets}, Tanks "
 "{tanks}, Offense {offense}, Defense {defense}, Gold {gold}, Agents {agents}"
@@ -1687,7 +1675,7 @@ msgstr "Aliança de Inteligência"
 msgid "Inter-BBS"
 msgstr "Inter-BBS"
 
-#: internal/menu/actions_ipscores.go:122
+#: internal/menu/actions_ipscores.go:139
 msgid "InterBBS Scores"
 msgstr "Placar entre BBSes"
 
@@ -1763,11 +1751,11 @@ msgstr "Chega a eles no turno %d do dia deles, não antes."
 msgid "It struck the whole planet."
 msgstr "o planeta inteiro"
 
-#: internal/menu/actions_attack.go:853
+#: internal/menu/actions_attack.go:857
 msgid "It will cost your planet %s Million Gold to fund.  Accept?"
 msgstr "Vai custar %s milhões de ouro ao seu planeta para financiar.  Aceita?"
 
-#: internal/menu/menu.go:1084
+#: internal/menu/menu.go:1143
 msgid "Item"
 msgstr "Item"
 
@@ -1791,7 +1779,7 @@ msgstr "Entrar em Ataque em Grupo"
 msgid "Join which group?"
 msgstr "Entrar em qual grupo?"
 
-#: internal/menu/mailreader.go:344
+#: internal/menu/mailreader.go:362
 msgid "Keep"
 msgstr "Manter"
 
@@ -1799,7 +1787,7 @@ msgstr "Manter"
 msgid "Keep current"
 msgstr "Manter o atual"
 
-#: internal/menu/mailreader.go:344
+#: internal/menu/mailreader.go:362
 msgid "Keep original message?"
 msgstr "Manter a mensagem original?"
 
@@ -1813,7 +1801,7 @@ msgstr ""
 "Krane, seu conselheiro de guerra, Majestade. Serei breve; o inimigo "
 "raramente é."
 
-#: internal/menu/actions_ipscores.go:226
+#: internal/menu/actions_ipscores.go:250
 msgid "Land"
 msgstr "Terra"
 
@@ -1829,7 +1817,7 @@ msgstr "Idioma definido como %s."
 msgid "Language:"
 msgstr "Idioma:"
 
-#: internal/menu/mailreader.go:266
+#: internal/menu/mailreader.go:284
 msgid "Last Line to Quote"
 msgstr "Última linha a citar"
 
@@ -1932,15 +1920,15 @@ msgstr "Máx. de ataques locais por dia (0 = sem limite)"
 msgid "Max Terrorist Ops/Day (0 = unlimited)"
 msgstr "Máx. de operações terroristas por dia (0 = sem limite)"
 
-#: internal/menu/actions_attack.go:712
+#: internal/menu/actions_attack.go:716
 msgid "Maximum productive spending this year is: %s Gold."
 msgstr "O gasto produtivo máximo deste ano é: %s de ouro."
 
-#: internal/menu/mailreader.go:390
+#: internal/menu/mailreader.go:408
 msgid "Message From: "
 msgstr "Mensagem de: "
 
-#: internal/menu/mailreader.go:393
+#: internal/menu/mailreader.go:411
 msgid "Message To  : "
 msgstr "Mensagem para: "
 
@@ -1996,7 +1984,7 @@ msgstr "NÃO ENCONTRADO"
 msgid "NOTE: Regions may not be sold, only dropped..."
 msgstr "NOTA: regiões não podem ser vendidas, apenas abandonadas..."
 
-#: internal/menu/actions_ipscores.go:357
+#: internal/menu/actions_ipscores.go:365
 msgid "Name"
 msgstr "Nome"
 
@@ -2008,11 +1996,11 @@ msgstr "Informe o planeta a observar."
 msgid "Name your Realm:"
 msgstr "Dê um nome ao seu reino:"
 
-#: internal/menu/actions_ipscores.go:218
+#: internal/menu/actions_ipscores.go:242
 msgid "Net Worth"
 msgstr "Patrimônio"
 
-#: internal/menu/actions_ipscores.go:234
+#: internal/menu/actions_ipscores.go:258
 msgid "Net Worth / Region"
 msgstr "Patrimônio / Região"
 
@@ -2028,7 +2016,7 @@ msgstr "Nova quantidade de %s à venda"
 msgid "New tax rate?"
 msgstr "Novo imposto?"
 
-#: internal/menu/menu.go:1342
+#: internal/menu/menu.go:1414
 msgid "No"
 msgstr "Não"
 
@@ -2045,7 +2033,7 @@ msgstr "Nenhum ataque em grupo está se formando agora."
 msgid "No barons are known on that planet yet."
 msgstr "Ainda não conhecemos nenhum barão naquele planeta."
 
-#: internal/menu/bulletinfiles.go:243
+#: internal/menu/bulletinfiles.go:240
 msgid "No battles have been fought yet."
 msgstr "Nenhuma batalha foi travada ainda."
 
@@ -2053,7 +2041,7 @@ msgstr "Nenhuma batalha foi travada ainda."
 msgid "No group attacks are forming right now."
 msgstr "Nenhum ataque em grupo está se formando agora."
 
-#: internal/menu/actions_ipscores.go:112
+#: internal/menu/actions_ipscores.go:129
 msgid "No inter-BBS scores have been imported yet."
 msgstr "Nenhum placar entre BBSes foi importado ainda."
 
@@ -2067,15 +2055,15 @@ msgstr "Nada está mirando este planeta."
 msgid "No land is available at this time."
 msgstr "Nada está mirando este planeta."
 
-#: internal/menu/turnstages.go:522
+#: internal/menu/turnstages.go:510
 msgid "No matches. The Queen thanks you for your contribution."
 msgstr "Nenhum acerto. A Rainha agradece a sua contribuição."
 
-#: internal/menu/bulletinfiles.go:192
+#: internal/menu/bulletinfiles.go:189
 msgid "No news."
 msgstr "Sem notícias."
 
-#: internal/menu/actions_ipops.go:733
+#: internal/menu/actions_ipops.go:734
 msgid "No other planets are known yet, so there is nobody to scout."
 msgstr "Nenhum outro planeta é conhecido ainda, então não há quem espionar."
 
@@ -2112,7 +2100,7 @@ msgstr ""
 "Nenhuma pontuação desse reino chegou até nós, então o comerciante de armas "
 "não consegue dar preço a um míssil contra ele."
 
-#: internal/menu/turnrecap.go:227
+#: internal/menu/turnrecap.go:243
 msgid "No terrorist operations have been reported since you last looked."
 msgstr ""
 
@@ -2170,7 +2158,7 @@ msgstr "Ninguém está vendendo %s agora."
 msgid "None"
 msgstr "Nenhum"
 
-#: internal/menu/config_editor_mods.go:273
+#: internal/menu/config_editor_mods.go:276
 msgid "None of the mods in play has options."
 msgstr ""
 
@@ -2206,11 +2194,11 @@ msgstr ""
 "Nota: o preço das regiões sobe conforme você cresce, então o preço mostrado "
 "é só\\n      o custo da primeira região que você comprar."
 
-#: internal/menu/actions_attack.go:716
+#: internal/menu/actions_attack.go:720
 msgid "Note: You should only fund the SDI in increments of %d Gold."
 msgstr "Nota: financie o SDI apenas em múltiplos de %d de ouro."
 
-#: internal/menu/actions_attack.go:738
+#: internal/menu/actions_attack.go:742
 msgid "Nothing added: the SDI is funded in whole thousands of Gold."
 msgstr "Nada adicionado: o SDI só é financiado em milhares inteiros de Ouro."
 
@@ -2256,11 +2244,11 @@ msgstr "Destas, %s unidades estão fora, em ataques."
 msgid "Offer — goods you send:"
 msgstr "Oferta — mercadorias que você envia:"
 
-#: internal/menu/actions_ipscores.go:446
+#: internal/menu/actions_ipscores.go:554
 msgid "One Dominion"
 msgstr "Um Domínio"
 
-#: internal/menu/actions_attack.go:937
+#: internal/menu/actions_attack.go:941
 msgid "Only jets can attack a Gooie Kablooie, and you have none."
 msgstr "Só caças podem atacar um Gooie Kablooie, e você não tem nenhum."
 
@@ -2272,7 +2260,7 @@ msgstr "Só o Coordenador do BBS pode desativar a arma."
 msgid "Only the elected BBS Coordinator may do that."
 msgstr "Só o Coordenador do BBS eleito pode fazer isso."
 
-#: internal/menu/config_editor_mods.go:244
+#: internal/menu/config_editor_mods.go:247
 msgid "Options for the mods in play"
 msgstr ""
 
@@ -2422,7 +2410,7 @@ msgstr "Nossas {forças militares} operam com %d%% da força."
 msgid "Outbound waiting"
 msgstr "Saída aguardando"
 
-#: internal/menu/bulletinfiles.go:250
+#: internal/menu/bulletinfiles.go:247
 msgid "Outcome"
 msgstr "Resultado"
 
@@ -2434,11 +2422,11 @@ msgstr "Possuídos"
 msgid "PROTECTED"
 msgstr "PROTEGIDO"
 
-#: internal/menu/turnstages.go:546
+#: internal/menu/turnstages.go:534
 msgid "Pick your six letters:"
 msgstr "Escolha suas seis letras:"
 
-#: internal/menu/actions_ipscores.go:359
+#: internal/menu/actions_ipscores.go:367
 msgid "Planet"
 msgstr "Planeta"
 
@@ -2450,7 +2438,7 @@ msgstr "Coordenador do Planeta"
 msgid "Planet Name"
 msgstr "Nome do Planeta"
 
-#: internal/menu/actions_ipscores.go:349
+#: internal/menu/actions_ipscores.go:411
 msgid "Planetary Post"
 msgstr "Correio Planetário"
 
@@ -2465,11 +2453,6 @@ msgstr "Tratados Planetários"
 #: internal/menu/tree.go:857
 msgid "Planetary time: %s   New day in %s"
 msgstr "Hora planetária: %s   Novo dia em %s"
-
-#: internal/menu/bulletinfiles.go:82
-#, fuzzy
-msgid "Planets and Players"
-msgstr "Escolher Planetas"
 
 #: internal/menu/tree.go:651
 msgid "Play"
@@ -2490,6 +2473,11 @@ msgstr "Nome do jogador: "
 #: internal/menu/actions_ipmessages.go:484
 msgid "Players at %s"
 msgstr "Jogadores em %s"
+
+#: internal/menu/actions_ipscores.go:205
+#, fuzzy
+msgid "Players by Planet"
+msgstr "Melhores Jogadores por Terra"
 
 #: internal/menu/empire_status_screen.go:133
 msgid "Popular Support"
@@ -2530,11 +2518,11 @@ msgstr "Pressione a letra de um tipo de região para colocar as %d restantes."
 msgid "Price"
 msgstr "Preço"
 
-#: internal/menu/actions_ipops.go:138
+#: internal/menu/actions_ipops.go:139
 msgid "Price of %s: %s gold, %s with the operation."
 msgstr ""
 
-#: internal/menu/actions_ipops.go:140
+#: internal/menu/actions_ipops.go:141
 msgid "Price of %s: %s gold, %s with the operations."
 msgstr ""
 
@@ -2568,7 +2556,7 @@ msgstr "Ataque Rápido"
 msgid "Quiet report"
 msgstr "Relatório de silêncio"
 
-#: internal/menu/actions_ipscores.go:143
+#: internal/menu/actions_ipscores.go:161
 msgid "Quit"
 msgstr "Sair"
 
@@ -2576,7 +2564,7 @@ msgstr "Sair"
 msgid "Quit?"
 msgstr "Sair?"
 
-#: internal/menu/mailreader.go:253
+#: internal/menu/mailreader.go:271
 msgid "Quote Message?"
 msgstr "Citar a mensagem?"
 
@@ -2592,7 +2580,7 @@ msgstr "Ler Mensagens"
 msgid "Read,"
 msgstr "Ler,"
 
-#: internal/menu/actions_ipops.go:736
+#: internal/menu/actions_ipops.go:737
 msgid ""
 "Recon requests created to all %d planets. The reports will reach the Spy "
 "Database."
@@ -2636,7 +2624,7 @@ msgstr "Remover um reino sem jogar por quantos dias (0 = nunca)"
 msgid "Repay some now?"
 msgstr "Pagar um pouco agora?"
 
-#: internal/menu/mailreader.go:323
+#: internal/menu/mailreader.go:341
 msgid "Reply,"
 msgstr "Responder,"
 
@@ -2681,11 +2669,11 @@ msgid_plural "Returns within: %.0f days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: internal/menu/turnrecap.go:551
+#: internal/menu/turnrecap.go:567
 msgid "Riots flare through the streets almost daily."
 msgstr "Tumultos explodem nas ruas quase todos os dias."
 
-#: internal/menu/turnrecap.go:600
+#: internal/menu/turnrecap.go:616
 msgid "Riots have broken out due to high tax rates!"
 msgstr "Estouraram tumultos por causa dos impostos altos!"
 
@@ -2737,11 +2725,11 @@ msgstr "Salvando..."
 msgid "Savings Interest Rate:"
 msgstr "Juros da poupança:"
 
-#: internal/menu/actions_ipscores.go:208
+#: internal/menu/actions_ipscores.go:232
 msgid "Score"
 msgstr "Pontos"
 
-#: internal/menu/bulletinfiles.go:71
+#: internal/menu/bulletinfiles.go:70
 msgid "Scoreboard"
 msgstr "Placar"
 
@@ -2772,7 +2760,7 @@ msgstr ""
 msgid "Select Empires"
 msgstr "Escolher Planetas"
 
-#: internal/menu/actions_ipops.go:387
+#: internal/menu/actions_ipops.go:388
 #, fuzzy
 msgid "Select Planet to view players:"
 msgstr "Escolher Planetas"
@@ -2781,7 +2769,7 @@ msgstr "Escolher Planetas"
 msgid "Select Planets"
 msgstr "Escolher Planetas"
 
-#: internal/menu/actions_ipops.go:441
+#: internal/menu/actions_ipops.go:442
 #, fuzzy
 msgid "Select a player:"
 msgstr "Escolher Planetas"
@@ -2814,7 +2802,7 @@ msgstr "Enviar Acordo Comercial"
 msgid "Send Trade Deal?"
 msgstr "Enviar Acordo Comercial?"
 
-#: internal/menu/gameflow.go:381
+#: internal/menu/gameflow.go:375
 msgid "Send a message?"
 msgstr "Enviar uma mensagem?"
 
@@ -2834,7 +2822,7 @@ msgstr "Enviar quantos tanques?"
 msgid "Send how many Troopers?"
 msgstr "Enviar quantos soldados?"
 
-#: internal/menu/actions_attack.go:976
+#: internal/menu/actions_attack.go:980
 msgid "Send how many jets?"
 msgstr "Enviar quantos caças?"
 
@@ -2850,7 +2838,7 @@ msgstr "Enviar o lance?"
 msgid "Send this Attack?"
 msgstr "Enviar este ataque?"
 
-#: internal/menu/actions_ipops.go:257
+#: internal/menu/actions_ipops.go:258
 msgid "Send this Operation?"
 msgstr "Enviar esta operação?"
 
@@ -2865,7 +2853,7 @@ msgid ""
 "up."
 msgstr "O envio custa %s de ouro e %d porta-aviões; você tem %d."
 
-#: internal/menu/mailreader.go:314
+#: internal/menu/mailreader.go:332
 #, fuzzy
 msgid "Sent %s."
 msgstr "Definir o preço de %s"
@@ -2886,7 +2874,7 @@ msgstr "Definir o Imposto"
 msgid "Set Up"
 msgstr "Armar"
 
-#: internal/menu/actions_ipops.go:219
+#: internal/menu/actions_ipops.go:220
 msgid "Set the S3-Sabre dial (0-10)"
 msgstr "Ajustar o seletor do S3-Sabre (0-10)"
 
@@ -2932,7 +2920,7 @@ msgid "Sorry, trade deals must be sent for at least %d days."
 msgstr ""
 "Desculpe, acordos comerciais devem ser enviados por pelo menos %d dias."
 
-#: internal/menu/gameflow.go:144
+#: internal/menu/gameflow.go:138
 msgid "Sorry, you have used all of your turns today."
 msgstr "Desculpe, você já usou todos os seus turnos de hoje."
 
@@ -2984,7 +2972,7 @@ msgstr "Incitar a Emigração"
 msgid "Stir Revolts"
 msgstr "Incitar Revoltas"
 
-#: internal/menu/actions_attack.go:947
+#: internal/menu/actions_attack.go:951
 msgid "Strength"
 msgstr "Força"
 
@@ -3026,7 +3014,7 @@ msgstr "Tanques"
 msgid "Target which baron?"
 msgstr "Mirar qual barão?"
 
-#: internal/menu/actions_attack.go:845
+#: internal/menu/actions_attack.go:849
 msgid "Target which planet?"
 msgstr "Mirar qual planeta?"
 
@@ -3060,7 +3048,7 @@ msgstr ""
 "reino maior precisa de tecnologia mais avançada para manter a mesma "
 "eficiência de um menor."
 
-#: internal/menu/actions_ipscores.go:385
+#: internal/menu/actions_ipscores.go:421
 msgid "Terraforming not yet complete:"
 msgstr ""
 
@@ -3076,11 +3064,11 @@ msgstr "Operações Terroristas"
 msgid "Terrorist Prevention"
 msgstr "Prevenção ao Terrorismo"
 
-#: internal/menu/turnrecap.go:230
+#: internal/menu/turnrecap.go:246
 msgid "Terrorist operations since you last looked:"
 msgstr ""
 
-#: internal/game/covert.go:568
+#: internal/game/covert.go:587
 #, fuzzy
 msgid "Terrorists bombed your agents {times} time, destroying {n}."
 msgid_plural "Terrorists bombed your agents {times} times, destroying {n}."
@@ -3101,7 +3089,7 @@ msgid_plural "Terrorists bombed your food stores {n} times."
 msgstr[0] "Terroristas bombardearam seus estoques de comida."
 msgstr[1] "Terroristas bombardearam seus estoques de comida {n} vezes."
 
-#: internal/game/covert.go:580
+#: internal/game/covert.go:599
 #, fuzzy
 msgid "Terrorists bombed your food {times} time, destroying {n}."
 msgid_plural "Terrorists bombed your food {times} times, destroying {n}."
@@ -3115,28 +3103,28 @@ msgid_plural "Terrorists bombed your intelligence agencies {n} times."
 msgstr[0] "Terroristas bombardearam suas agências de inteligência."
 msgstr[1] "Terroristas bombardearam suas agências de inteligência {n} vezes."
 
-#: internal/game/covert.go:576
+#: internal/game/covert.go:595
 #, fuzzy
 msgid "Terrorists bombed your jets {times} time, destroying {n}."
 msgid_plural "Terrorists bombed your jets {times} times, destroying {n}."
 msgstr[0] "Terroristas bombardearam seus caças e destruíram {n} deles."
 msgstr[1] "Terroristas bombardearam seus caças e destruíram {n} deles."
 
-#: internal/game/covert.go:559
+#: internal/game/covert.go:578
 #, fuzzy
 msgid "Terrorists bombed your people {times} time, killing {n}."
 msgid_plural "Terrorists bombed your people {times} times, killing {n}."
 msgstr[0] "Terroristas bombardearam sua população e mataram {n} pessoas."
 msgstr[1] "Terroristas bombardearam sua população e mataram {n} pessoas."
 
-#: internal/game/covert.go:572
+#: internal/game/covert.go:591
 #, fuzzy
 msgid "Terrorists bombed your tanks {times} time, destroying {n}."
 msgid_plural "Terrorists bombed your tanks {times} times, destroying {n}."
 msgstr[0] "Terroristas bombardearam seus tanques e destruíram {n} deles."
 msgstr[1] "Terroristas bombardearam seus tanques e destruíram {n} deles."
 
-#: internal/game/covert.go:564
+#: internal/game/covert.go:583
 #, fuzzy
 msgid "Terrorists bombed your troopers {times} time, destroying {n}."
 msgid_plural "Terrorists bombed your troopers {times} times, destroying {n}."
@@ -3228,7 +3216,7 @@ msgstr "Terroristas foram atrás dos seus segredos e não conseguiram nada."
 msgid "Terrorists went after your streets and got nowhere."
 msgstr "Terroristas foram atrás das suas ruas e não conseguiram nada."
 
-#: internal/menu/actions_ipops.go:642
+#: internal/menu/actions_ipops.go:643
 msgid "Terrorize which baron?"
 msgstr "Aterrorizar qual barão?"
 
@@ -3278,7 +3266,7 @@ msgstr "O preço desse anúncio não é válido."
 msgid "That realm is still in protection."
 msgstr "Esse reino ainda está sob proteção."
 
-#: internal/game/annihilator.go:446
+#: internal/game/annihilator.go:469
 msgid "The Gooie Kablooie destroyed {n} more regions."
 msgstr "O Gooie Kablooie destruiu mais {n} regiões."
 
@@ -3306,28 +3294,28 @@ msgstr "O Gooie Kablooie está mirando %s."
 msgid "The Gooie Kablooie is already paid for."
 msgstr "O Gooie Kablooie já está pago."
 
-#: internal/menu/actions_attack.go:784
+#: internal/menu/actions_attack.go:788
 msgid "The Gooie Kablooie is complete and launches at %s on the next run."
 msgstr ""
 "O Gooie Kablooie está pronto e será lançado contra %s na próxima rodada."
 
-#: internal/menu/actions_attack.go:787
+#: internal/menu/actions_attack.go:791
 msgid "The Gooie Kablooie is complete. It launches at %s in %s."
 msgstr "O Gooie Kablooie está pronto. Ele será lançado contra %s em %s."
 
-#: internal/menu/actions_attack.go:775
+#: internal/menu/actions_attack.go:779
 msgid "The Gooie Kablooie is on its way. Nothing more can be done with it."
 msgstr "O Gooie Kablooie está a caminho. Não há mais nada a fazer com ele."
 
-#: internal/menu/actions_attack.go:994
+#: internal/menu/actions_attack.go:998
 msgid "The Gooie Kablooie was DESTROYED!"
 msgstr "O Gooie Kablooie foi DESTRUÍDO!"
 
-#: internal/menu/turnstages.go:399
+#: internal/menu/turnstages.go:393
 msgid "The Queen Royale opens her coffers and refunds you %s gold!"
 msgstr "A Rainha abre os cofres e devolve a você %s de ouro!"
 
-#: internal/menu/actions_attack.go:872
+#: internal/menu/actions_attack.go:876
 msgid "The Queen Royale puts %d million gold toward the Gooie Kablooie."
 msgstr "A Rainha põe %d milhões de ouro no Gooie Kablooie."
 
@@ -3358,7 +3346,7 @@ msgstr ""
 msgid "The S3-Sabre is not part of this game."
 msgstr "O S3-Sabre não faz parte deste jogo."
 
-#: internal/game/attack_effects.go:725
+#: internal/game/attack_effects.go:743
 #, fuzzy
 msgid "The attackers captured {units} of your forces."
 msgstr "Terroristas destruíram {n} das suas forças!"
@@ -3426,7 +3414,7 @@ msgstr "O mercado de comida ficou sem comida por hoje."
 msgid "The game begins %s."
 msgstr "O jogo começa em %s."
 
-#: internal/menu/gameflow.go:158
+#: internal/menu/gameflow.go:152
 #, fuzzy
 msgid "The game has not started yet; it begins %s."
 msgstr "O jogo começa em %s."
@@ -3454,7 +3442,7 @@ msgid "The loan rate will be %s%% per day, totalling %s%% interest overall."
 msgstr ""
 "A taxa do empréstimo será de %s%% ao dia, somando %s%% de juros no total."
 
-#: internal/menu/turnrecap.go:547
+#: internal/menu/turnrecap.go:563
 msgid ""
 "The mob is at your gates — your people would be rid of you by any means."
 msgstr ""
@@ -3478,7 +3466,7 @@ msgstr "{board} não lista mais o seu apelido; este reino está desbloqueado."
 msgid "The remaining %d%% is turned into gold."
 msgstr "Os %d%% restantes viram ouro."
 
-#: internal/menu/actions_ipops.go:378
+#: internal/menu/actions_ipops.go:379
 #, fuzzy
 msgid "The spy database is empty. Spies that get in file their reports here."
 msgstr ""
@@ -3513,7 +3501,7 @@ msgstr "Não há boletins para ler."
 msgid "There are no directives from the BBS Coordinator."
 msgstr "Não há diretivas do Coordenador do BBS."
 
-#: internal/game/pirates.go:497
+#: internal/game/pirates.go:500
 msgid "There are no pirates by that name."
 msgstr "Não há piratas com esse nome."
 
@@ -3521,7 +3509,7 @@ msgstr "Não há piratas com esse nome."
 msgid "There are no rival empires left to attack."
 msgstr "Não sobrou nenhum império rival para atacar."
 
-#: internal/menu/actions_attack.go:974
+#: internal/menu/actions_attack.go:978
 msgid "There are only %d to choose from."
 msgstr "Só há %d para escolher."
 
@@ -3567,15 +3555,15 @@ msgstr "Este acordo precisa de %d porta-aviões; você tem %d livres."
 msgid "This is year %s of your reign."
 msgstr "Este é o ano %s do seu reinado."
 
-#: internal/menu/actions_ipops.go:256
+#: internal/menu/actions_ipops.go:257
 msgid "This operation will cost %s gold."
 msgstr "Esta operação vai custar %s de ouro."
 
-#: internal/menu/actions_attack.go:836
+#: internal/menu/actions_attack.go:840
 msgid "This planet has no Gooie Kablooie."
 msgstr "Este planeta não tem Gooie Kablooie."
 
-#: internal/menu/actions_ipops.go:167
+#: internal/menu/actions_ipops.go:168
 msgid "This planet has no SpyGuys out."
 msgstr "Este planeta não tem SpyGuys em missão."
 
@@ -3587,7 +3575,7 @@ msgstr "Este planeta já está construindo um Gooie Kablooie."
 msgid "This planet is not building a Gooie Kablooie."
 msgstr "Este planeta não está construindo um Gooie Kablooie."
 
-#: internal/menu/actions_ipops.go:170
+#: internal/menu/actions_ipops.go:171
 msgid "This planet's SpyGuys:"
 msgstr "SpyGuys deste planeta:"
 
@@ -3625,7 +3613,7 @@ msgstr "As horas agora aparecem em %s."
 msgid "To end selection, hit enter at the prompt."
 msgstr "Para encerrar a seleção, pressione Enter."
 
-#: internal/menu/mailreader.go:316
+#: internal/menu/mailreader.go:334
 #, fuzzy
 msgid "To: %s."
 msgstr "%s em %s"
@@ -3634,7 +3622,7 @@ msgstr "%s em %s"
 msgid "Today"
 msgstr "Hoje"
 
-#: internal/menu/bulletinfiles.go:72
+#: internal/menu/bulletinfiles.go:71
 msgid "Today's News"
 msgstr "Notícias de Hoje"
 
@@ -3642,35 +3630,35 @@ msgstr "Notícias de Hoje"
 msgid "Too long: a realm name may be at most %d characters."
 msgstr "Longo demais: o nome do reino pode ter no máximo %d caracteres."
 
-#: internal/menu/actions_ipscores.go:175
+#: internal/menu/actions_ipscores.go:193
 msgid "Top Planets by Land"
 msgstr "Melhores Planetas por Terra"
 
-#: internal/menu/actions_ipscores.go:173
+#: internal/menu/actions_ipscores.go:191
 msgid "Top Planets by Net Worth"
 msgstr "Melhores Planetas por Patrimônio"
 
-#: internal/menu/actions_ipscores.go:177
+#: internal/menu/actions_ipscores.go:195
 msgid "Top Planets by Net Worth Density"
 msgstr "Melhores Planetas por Patrimônio Médio"
 
-#: internal/menu/actions_ipscores.go:171
+#: internal/menu/actions_ipscores.go:189
 msgid "Top Planets by Score"
 msgstr "Melhores Planetas por Pontos"
 
-#: internal/menu/actions_ipscores.go:183
+#: internal/menu/actions_ipscores.go:201
 msgid "Top Players by Land"
 msgstr "Melhores Jogadores por Terra"
 
-#: internal/menu/actions_ipscores.go:181
+#: internal/menu/actions_ipscores.go:199
 msgid "Top Players by Net Worth"
 msgstr "Melhores Jogadores por Patrimônio"
 
-#: internal/menu/actions_ipscores.go:185
+#: internal/menu/actions_ipscores.go:203
 msgid "Top Players by Net Worth Density"
 msgstr "Melhores Jogadores por Patrimônio Médio"
 
-#: internal/menu/actions_ipscores.go:179
+#: internal/menu/actions_ipscores.go:197
 msgid "Top Players by Score"
 msgstr "Melhores Jogadores por Pontos"
 
@@ -3729,7 +3717,7 @@ msgid ""
 "in hand is %s)."
 msgstr ""
 
-#: internal/game/covert.go:448
+#: internal/game/covert.go:467
 msgid "Treaties of {who}:"
 msgstr "Tratados de {who}:"
 
@@ -3755,7 +3743,7 @@ msgstr "Soldado"
 msgid "Troopers"
 msgstr "Soldados"
 
-#: internal/menu/config_editor_mods.go:363
+#: internal/menu/config_editor_mods.go:366
 msgid "Turn which mod on or off (0 = quit)?"
 msgstr ""
 
@@ -3807,7 +3795,7 @@ msgstr "Oferta ilimitada hoje."
 msgid "Unreadable journal"
 msgstr "Registro ilegível"
 
-#: internal/menu/turnrecap.go:553
+#: internal/menu/turnrecap.go:569
 msgid "Unrest simmers; angry crowds gather against your decrees."
 msgstr ""
 "A agitação fervilha; multidões furiosas se reúnem contra os seus decretos."
@@ -3935,7 +3923,7 @@ msgstr ""
 "vai comer cerca de %s de comida por turno, mais do que plantamos. Acrescente "
 "regiões agrícolas antes disso."
 
-#: internal/menu/actions_ipops.go:439
+#: internal/menu/actions_ipops.go:440
 msgid "We have information on the following players:"
 msgstr ""
 
@@ -4017,7 +4005,7 @@ msgstr "Quando"
 msgid "When do you wish to pay your loan back [# of Days]?"
 msgstr "Quando você quer pagar o empréstimo [nº de dias]?"
 
-#: internal/menu/config_editor_mods.go:228
+#: internal/menu/config_editor_mods.go:231
 msgid "Where two mods change the same value, the one turned on later wins."
 msgstr ""
 
@@ -4029,7 +4017,7 @@ msgstr "Qual parte do mundo?"
 msgid "Which regions will you give up?"
 msgstr "Quais regiões você vai abrir mão?"
 
-#: internal/menu/menu.go:766
+#: internal/menu/menu.go:770
 msgid "While you were at the menus, this has happened:"
 msgstr "Enquanto você estava nos menus, aconteceu o seguinte:"
 
@@ -4069,11 +4057,11 @@ msgstr "Sacar quanto ouro?"
 msgid "Word came late from {board}: your trade deal reached {who} after all."
 msgstr "Nenhuma resposta veio de {board}. Seu {n} agente voltou para casa."
 
-#: internal/menu/bulletinfiles.go:81
+#: internal/menu/bulletinfiles.go:79
 msgid "World Report"
 msgstr "Relatório Mundial"
 
-#: internal/menu/actions_attack.go:837
+#: internal/menu/actions_attack.go:841
 msgid "Would you like to begin construction?"
 msgstr "Você quer começar a construção?"
 
@@ -4097,11 +4085,11 @@ msgstr "Escrever,"
 msgid "Writing to:"
 msgstr "Escrevendo para:"
 
-#: internal/menu/menu.go:1341
+#: internal/menu/menu.go:1413
 msgid "Yes"
 msgstr "Sim"
 
-#: internal/menu/bulletinfiles.go:73
+#: internal/menu/bulletinfiles.go:72
 msgid "Yesterday's News"
 msgstr "Notícias de Ontem"
 
@@ -4138,7 +4126,7 @@ msgstr ""
 msgid "You are in protection."
 msgstr "Você está sob proteção."
 
-#: internal/game/covert.go:504
+#: internal/game/covert.go:523
 msgid ""
 "You bribed one of {who}'s agents, so your operations against them now land "
 "more often."
@@ -4150,7 +4138,7 @@ msgstr ""
 msgid "You can afford %s%d%s regions."
 msgstr "Você pode comprar %s%d%s regiões."
 
-#: internal/menu/turnstages.go:464
+#: internal/menu/turnstages.go:458
 msgid "You can change it from the System menu."
 msgstr "Você pode mudar isso pelo menu do Sistema."
 
@@ -4166,7 +4154,7 @@ msgstr "Você não tem como pagar nem uma unidade a esse preço."
 msgid "You cannot buy from your own listing."
 msgstr "Você não pode comprar do seu próprio anúncio."
 
-#: internal/menu/turnstages.go:461
+#: internal/menu/turnstages.go:455
 msgid ""
 "You cannot change it until your new-realm protection ends, %d turns from now."
 msgstr ""
@@ -4193,11 +4181,11 @@ msgstr "Você não pode negociar sob proteção de reino novo."
 msgid "You captured {units} of the attacking force."
 msgstr ""
 
-#: internal/game/attack_effects.go:620
+#: internal/game/attack_effects.go:638
 msgid "You captured {units} of the enemy's forces."
 msgstr ""
 
-#: internal/game/attack_effects.go:619
+#: internal/game/attack_effects.go:637
 msgid "You captured {units} of {who}'s forces."
 msgstr ""
 
@@ -4367,15 +4355,15 @@ msgstr "Você começou a obra do seu Quartel-General."
 msgid "You have used all %d lines."
 msgstr "Você usou todas as %d linhas."
 
-#: internal/game/covert.go:367
+#: internal/game/covert.go:383
 msgid "You hold no bribed agent inside that realm."
 msgstr "Você não tem nenhum agente subornado dentro daquele reino."
 
-#: internal/game/covert.go:371
+#: internal/game/covert.go:387
 msgid "You hold no bribed agents to work through."
 msgstr "Você não tem agentes subornados por quem agir."
 
-#: internal/menu/turnstages.go:449
+#: internal/menu/turnstages.go:443
 msgid "You hold the office of %s."
 msgstr "Você ocupa o cargo de %s."
 
@@ -4479,16 +4467,16 @@ msgstr ""
 msgid "Your %s force is on its way to %s on %s."
 msgstr "Sua força de %s está a caminho de %s em %s."
 
-#: internal/menu/actions_ipops.go:275
+#: internal/menu/actions_ipops.go:276
 msgid ""
 "Your %s is away against %s of %s. Word will come back with the next packet."
 msgstr "Seu %s partiu contra %s de %s. A notícia volta com o próximo pacote."
 
-#: internal/menu/actions_ipops.go:331
+#: internal/menu/actions_ipops.go:332
 msgid "Your %s is away against %s. Word will come back with the next packet."
 msgstr "Seu %s partiu contra %s. A notícia volta com o próximo pacote."
 
-#: internal/menu/turnrecap.go:372
+#: internal/menu/turnrecap.go:388
 #, fuzzy
 msgid "Your %s regions built:"
 msgstr "Suas Zonas Industriais construíram:"
@@ -4505,7 +4493,7 @@ msgstr "Sua escolha?"
 msgid "Your HeadQuarters is already under construction or built."
 msgstr "Seu Quartel-General já está em obras ou pronto."
 
-#: internal/menu/turnrecap.go:370
+#: internal/menu/turnrecap.go:386
 msgid "Your Industrial Zones built:"
 msgstr "Suas Zonas Industriais construíram:"
 
@@ -4551,7 +4539,7 @@ msgstr "Seu S3-Sabre chegou a {who} de {board} e mal arranhou a pintura."
 msgid "Your SDI Program requires %s gold."
 msgstr "Seu Programa SDI precisa de %s de ouro."
 
-#: internal/menu/actions_ipops.go:112
+#: internal/menu/actions_ipops.go:113
 msgid "Your SpyGuy leaves for %s, and will watch it for %d days."
 msgstr "Seu SpyGuy parte para %s, e vai observá-lo por %d dias."
 
@@ -4578,7 +4566,7 @@ msgstr ""
 msgid "Your agent drove {target}'s people into exile on {board} once."
 msgstr "Seu agente levou a população de {target} em {board} ao exílio uma vez."
 
-#: internal/game/covert.go:414
+#: internal/game/covert.go:433
 msgid ""
 "Your agent inside {who} will report on their operations against you for the "
 "next day."
@@ -4731,7 +4719,7 @@ msgstr[1] ""
 "Seus agentes bombardearam as agências de inteligência de {target} em {board} "
 "{n} vezes."
 
-#: internal/game/covert.go:569
+#: internal/game/covert.go:588
 #, fuzzy
 msgid "Your agents bombed {who}'s agents {times} time, destroying {n}."
 msgid_plural "Your agents bombed {who}'s agents {times} times, destroying {n}."
@@ -4740,7 +4728,7 @@ msgstr[0] ""
 msgstr[1] ""
 "Seus agentes bombardearam os agentes de {who}, destruindo {n} deles."
 
-#: internal/game/covert.go:581
+#: internal/game/covert.go:600
 #, fuzzy
 msgid "Your agents bombed {who}'s food {times} time, destroying {n}."
 msgid_plural "Your agents bombed {who}'s food {times} times, destroying {n}."
@@ -4749,14 +4737,14 @@ msgstr[0] ""
 msgstr[1] ""
 "Seus agentes bombardearam a comida de {who}, destruindo {n} unidades."
 
-#: internal/game/covert.go:577
+#: internal/game/covert.go:596
 #, fuzzy
 msgid "Your agents bombed {who}'s jets {times} time, destroying {n}."
 msgid_plural "Your agents bombed {who}'s jets {times} times, destroying {n}."
 msgstr[0] "Seus agentes bombardearam os caças de {who}, destruindo {n} deles."
 msgstr[1] "Seus agentes bombardearam os caças de {who}, destruindo {n} deles."
 
-#: internal/game/covert.go:560
+#: internal/game/covert.go:579
 #, fuzzy
 msgid "Your agents bombed {who}'s people {times} time, killing {n}."
 msgid_plural "Your agents bombed {who}'s people {times} times, killing {n}."
@@ -4765,7 +4753,7 @@ msgstr[0] ""
 msgstr[1] ""
 "Seus agentes bombardearam a população de {who}, matando {n} pessoas."
 
-#: internal/game/covert.go:573
+#: internal/game/covert.go:592
 #, fuzzy
 msgid "Your agents bombed {who}'s tanks {times} time, destroying {n}."
 msgid_plural "Your agents bombed {who}'s tanks {times} times, destroying {n}."
@@ -4774,7 +4762,7 @@ msgstr[0] ""
 msgstr[1] ""
 "Seus agentes bombardearam os tanques de {who}, destruindo {n} deles."
 
-#: internal/game/covert.go:565
+#: internal/game/covert.go:584
 #, fuzzy
 msgid "Your agents bombed {who}'s troopers {times} time, destroying {n}."
 msgid_plural ""
@@ -4784,7 +4772,7 @@ msgstr[0] ""
 msgstr[1] ""
 "Seus agentes bombardearam os soldados de {who}, destruindo {n} deles."
 
-#: internal/game/covert.go:291
+#: internal/game/covert.go:307
 #, fuzzy
 msgid "Your agents demoralized {who}'s forces {times} time."
 msgid_plural "Your agents demoralized {who}'s forces {times} times."
@@ -4803,7 +4791,7 @@ msgstr[0] ""
 msgstr[1] ""
 "Seus agentes levaram a população de {target} em {board} ao exílio {n} vezes."
 
-#: internal/game/covert.go:615
+#: internal/game/covert.go:634
 msgid "Your agents found nothing worth bombing in {who}."
 msgstr "Seus agentes não acharam nada que valesse bombardear em {who}."
 
@@ -4922,7 +4910,7 @@ msgstr[0] ""
 msgstr[1] ""
 "Seus agentes espalharam boatos pelo reino de {target} em {board} {n} vezes."
 
-#: internal/game/covert.go:262
+#: internal/game/covert.go:278
 #, fuzzy
 msgid ""
 "Your agents stirred dissent in {who}'s army {times} time, and {n} troopers "
@@ -4955,7 +4943,7 @@ msgid_plural "Your agents struck {target}'s realm on {board} {n} times."
 msgstr[0] "Seus agentes atacaram o reino de {target} em {board} uma vez."
 msgstr[1] "Seus agentes atacaram o reino de {target} em {board} {n} vezes."
 
-#: internal/game/covert.go:528
+#: internal/game/covert.go:547
 #, fuzzy
 msgid "Your agitators stirred revolts in {who} {times} time."
 msgid_plural "Your agitators stirred revolts in {who} {times} times."
@@ -5008,7 +4996,7 @@ msgstr "Seu ataque químico matou {n} pessoas de {who} em {board}."
 msgid "Your choice?"
 msgstr "Sua escolha?"
 
-#: internal/menu/turnrecap.go:594
+#: internal/menu/turnrecap.go:610
 msgid "Your dominion gained %s%s%s people."
 msgstr "Seu domínio ganhou %s%s%s pessoas."
 
@@ -5016,7 +5004,7 @@ msgstr "Seu domínio ganhou %s%s%s pessoas."
 msgid "Your dominion is still under protection."
 msgstr "Seu domínio ainda está sob proteção."
 
-#: internal/menu/turnrecap.go:596
+#: internal/menu/turnrecap.go:612
 msgid "Your dominion lost %s%s%s people."
 msgstr "Seu domínio perdeu %s%s%s pessoas."
 
@@ -5024,14 +5012,14 @@ msgstr "Seu domínio perdeu %s%s%s pessoas."
 msgid "Your efforts against {who} have brought you success!"
 msgstr "Seus esforços contra {who} lhe trouxeram sucesso!"
 
-#: internal/menu/menu.go:778
+#: internal/menu/menu.go:782
 #, fuzzy
 msgid "Your empire has collapsed — you have been eliminated."
 msgstr ""
 "Seu império ruiu — você foi eliminado. Volte outro dia para construir um "
 "novo reino."
 
-#: internal/menu/menu.go:782
+#: internal/menu/menu.go:786
 msgid ""
 "Your empire has collapsed — you have been eliminated. Return on a later day "
 "to build a new realm."
@@ -5093,7 +5081,7 @@ msgstr "Suas forças foram expulsas do campo."
 msgid "Your forces won the battle!"
 msgstr "Suas forças venceram a batalha!"
 
-#: internal/game/covert.go:333
+#: internal/game/covert.go:349
 #, fuzzy
 msgid ""
 "Your forged declaration of war fooled {who} and {partner} into tearing up "
@@ -5122,7 +5110,7 @@ msgstr ""
 msgid "Your industry is already specialized in %s."
 msgstr "Sua indústria já é especializada em %s."
 
-#: internal/game/turn.go:366
+#: internal/game/turn.go:376
 msgid "Your industry is already specialized."
 msgstr "Sua indústria já é especializada."
 
@@ -5142,21 +5130,21 @@ msgstr "Sua mensagem está a caminho de %d barão(ões) em %s."
 msgid "Your message is on its way to %d planet(s)."
 msgstr "Sua mensagem está a caminho de %d planeta(s)."
 
-#: internal/menu/mailreader.go:312
+#: internal/menu/mailreader.go:330
 msgid "Your message to %s could not be delivered."
 msgstr ""
 
-#: internal/menu/mailreader.go:310
+#: internal/menu/mailreader.go:328
 msgid "Your message to %s could not be delivered. No realm is alive there."
 msgstr ""
 
-#: internal/menu/mailreader.go:306
+#: internal/menu/mailreader.go:324
 msgid ""
 "Your message to %s of %s could not be delivered. There is no such realm "
 "there."
 msgstr ""
 
-#: internal/menu/mailreader.go:308
+#: internal/menu/mailreader.go:326
 msgid ""
 "Your message to the Coordinator of %s could not be delivered. No Coordinator "
 "has been elected there."
@@ -5173,19 +5161,19 @@ msgstr ""
 "Seu ataque nuclear transformou {n} regiões de {who} em {board} em terra "
 "devastada."
 
-#: internal/menu/turnrecap.go:563
+#: internal/menu/turnrecap.go:579
 msgid "Your people admire your leadership and prosper gladly."
 msgstr "O seu povo admira a sua liderança e prospera de bom grado."
 
-#: internal/menu/turnrecap.go:561
+#: internal/menu/turnrecap.go:577
 msgid "Your people are glad to live under your banner."
 msgstr "O seu povo vive feliz sob a sua bandeira."
 
-#: internal/menu/turnrecap.go:557
+#: internal/menu/turnrecap.go:573
 msgid "Your people endure your rule, but take little joy in it."
 msgstr "O seu povo suporta o seu governo, mas sem muita alegria."
 
-#: internal/menu/turnrecap.go:559
+#: internal/menu/turnrecap.go:575
 msgid "Your people go about their business, content enough."
 msgstr "O seu povo cuida da vida, contente o bastante."
 
@@ -5193,15 +5181,15 @@ msgstr "O seu povo cuida da vida, contente o bastante."
 msgid "Your people need %s units of food."
 msgstr "Seu povo precisa de %s unidades de comida."
 
-#: internal/menu/turnrecap.go:565
+#: internal/menu/turnrecap.go:581
 msgid "Your people praise your name in every market square."
 msgstr "O seu povo louva o seu nome em cada praça de mercado."
 
-#: internal/menu/turnrecap.go:567
+#: internal/menu/turnrecap.go:583
 msgid "Your people revere you — faith in your rule has never been higher."
 msgstr "O seu povo o venera — a fé no seu governo nunca foi tão grande."
 
-#: internal/menu/turnrecap.go:549
+#: internal/menu/turnrecap.go:565
 msgid "Your people seethe with open hatred for your rule."
 msgstr "O seu povo ferve de ódio aberto contra o seu governo."
 
@@ -5244,7 +5232,7 @@ msgstr ""
 msgid "Your realm is already being played elsewhere."
 msgstr "Seu reino já está sendo jogado em outro lugar."
 
-#: internal/menu/gameflow.go:167
+#: internal/menu/gameflow.go:161
 msgid "Your realm is no longer active."
 msgstr "Seu reino não está mais ativo."
 
@@ -5260,7 +5248,7 @@ msgstr "Seu reino vai se chamar %s."
 msgid "Your score rose by %d."
 msgstr "Seus pontos subiram %d."
 
-#: internal/game/flavor.go:47
+#: internal/game/flavor.go:50
 msgid "Your security caught {who}."
 msgstr "Sua segurança pegou {who}."
 
@@ -5280,7 +5268,7 @@ msgstr ""
 "Seu espião entrou nos arquivos de {target} em {board} e voltou com um "
 "relatório completo."
 
-#: internal/game/ibbs_special.go:718
+#: internal/game/ibbs_special.go:720
 msgid "Your tanks brought down a {missile} from {from}."
 msgstr "Seus tanques derrubaram um {missile} de {from}."
 
@@ -5313,15 +5301,15 @@ msgstr ""
 msgid "Your trade fleet could not find {who}, and has brought the goods home."
 msgstr "Sua frota comercial não achou {who} e trouxe as mercadorias de volta."
 
-#: internal/game/ibbs_special.go:709
+#: internal/game/ibbs_special.go:711
 msgid "Your troopers brought down a {missile} from {from}."
 msgstr "Seus soldados derrubaram um {missile} de {from}."
 
-#: internal/game/ibbs_special.go:714
+#: internal/game/ibbs_special.go:716
 msgid "Your turrets brought down a {missile} from {from}."
 msgstr "Suas torres derrubaram um {missile} de {from}."
 
-#: internal/menu/turnstages.go:455
+#: internal/menu/turnstages.go:449
 msgid "Your vote for BBS Coordinator is %s."
 msgstr "Seu voto para Coordenador do BBS é %s."
 
@@ -5345,11 +5333,18 @@ msgstr ""
 "A ogiva do seu {missile} não armou, e ele passou por {target} de {board} sem "
 "causar dano."
 
+#: internal/game/flavor.go:23
+#, fuzzy
+msgid "Your {missile} failed and never reached {target}."
+msgstr ""
+"A ogiva do seu {missile} não armou, e ele passou por {target} de {board} sem "
+"causar dano."
+
 #: internal/game/ibbs_return.go:462
 msgid "Your {missile} reached {board} and found no realm called {who}."
 msgstr "Seu {missile} chegou a {board} e não achou nenhum reino chamado {who}."
 
-#: internal/game/ibbs_special.go:729
+#: internal/game/ibbs_special.go:731
 msgid "Your {missile} was shot down over {board} by {who}'s SDI system."
 msgstr ""
 
@@ -5413,15 +5408,11 @@ msgstr "uma venda de comida"
 msgid "a loan"
 msgstr "um empréstimo"
 
-#: internal/game/lottery.go:88
+#: internal/game/lottery.go:98
 msgid "a lottery win"
 msgstr "um prêmio da loteria"
 
-#: internal/game/economy.go:525
-msgid "a region sale"
-msgstr "uma venda de regiões"
-
-#: internal/game/covert.go:237
+#: internal/game/covert.go:253
 msgid "a spying attempt"
 msgstr "uma tentativa de espionagem"
 
@@ -5429,15 +5420,15 @@ msgstr "uma tentativa de espionagem"
 msgid "a trade deal"
 msgstr "um acordo comercial"
 
-#: internal/game/economy.go:491
+#: internal/game/economy.go:497
 msgid "a unit sale"
 msgstr "uma venda de unidades"
 
-#: internal/menu/actions_ipops.go:755
+#: internal/menu/actions_ipops.go:756
 msgid "agent"
 msgstr "agente"
 
-#: internal/menu/actions_ipops.go:757
+#: internal/menu/actions_ipops.go:758
 msgid "agents"
 msgstr "agentes"
 
@@ -5445,11 +5436,11 @@ msgstr "agentes"
 msgid "an agent behind {attempt}, in {who}'s pay"
 msgstr "um agente por trás de {attempt}, a soldo de {who}"
 
-#: internal/game/economy.go:509
+#: internal/game/economy.go:515
 msgid "an agent sale"
 msgstr "uma venda de agentes"
 
-#: internal/game/covert.go:463
+#: internal/game/covert.go:482
 msgid "an attempt to spy on your relations"
 msgstr "uma tentativa de espionar suas relações"
 
@@ -5461,9 +5452,14 @@ msgstr "um lance interplanetário não atendido"
 msgid "away"
 msgstr "fora"
 
-#: internal/game/turn.go:448
+#: internal/game/turn.go:458
 msgid "bank interest"
 msgstr "juros do banco"
+
+#: internal/game/attack_effects.go:570
+#, fuzzy
+msgid "biological missile"
+msgstr "míssil químico"
 
 #: cmd/immortal-barons/flags.go:117
 msgid ""
@@ -5589,6 +5585,11 @@ msgstr ""
 msgid "gold was earned from Technology regions."
 msgstr "Não temos regiões de Tecnologia."
 
+#: internal/game/regions.go:224
+#, fuzzy
+msgid "gold was earned from Trade."
+msgstr "%s de ouro são necessários para manter suas regiões."
+
 #: internal/game/regions.go:179
 #, fuzzy
 msgid "gold was earned from Urban regions."
@@ -5598,6 +5599,11 @@ msgstr "%s de ouro são necessários para manter suas regiões."
 msgid "gold was earned in Tourism."
 msgstr ""
 
+#: internal/game/regions.go:223
+#, fuzzy
+msgid "gold was earned in taxes."
+msgstr "%s de ouro são necessários para manter suas regiões."
+
 #: internal/game/regions.go:163
 msgid "gold was produced from the Ore Mines."
 msgstr ""
@@ -5606,11 +5612,11 @@ msgstr ""
 msgid "group attack"
 msgstr "ataque em grupo"
 
-#: internal/menu/bulletinfiles.go:375
+#: internal/menu/bulletinfiles.go:316
 msgid "held"
 msgstr "retido"
 
-#: internal/menu/bulletinfiles.go:256
+#: internal/menu/bulletinfiles.go:253
 msgid "here"
 msgstr "aqui"
 
@@ -5630,7 +5636,7 @@ msgstr ""
 "lista os jogadores e permite mudar o nome de um usuário, renomear o reino "
 "dele ou removê-lo, depois sai"
 
-#: internal/game/ibbs_auth.go:547
+#: internal/game/ibbs_auth.go:558
 msgid "no board key is loaded"
 msgstr "nenhuma chave de BBS está carregada"
 
@@ -5638,7 +5644,7 @@ msgstr "nenhuma chave de BBS está carregada"
 msgid "no coordinator key is loaded"
 msgstr "nenhuma chave de coordenador está carregada"
 
-#: internal/menu/turnstages.go:453
+#: internal/menu/turnstages.go:447
 msgid "no one"
 msgstr "ninguém"
 
@@ -5747,7 +5753,7 @@ msgstr ""
 "imprime para qual BBS os pacotes de cada planeta são entregues, e em que "
 "diretório são escritos, depois sai"
 
-#: internal/game/pirates.go:555
+#: internal/game/pirates.go:558
 msgid "reclaimed pirate loot"
 msgstr "saque pirata recuperado"
 
@@ -5897,7 +5903,7 @@ msgstr "a parte do Mestre Planetário"
 msgid "the Queen's bounty"
 msgstr "a generosidade da Rainha"
 
-#: internal/game/payments.go:243
+#: internal/game/payments.go:255
 msgid "the Queen's refund"
 msgstr "o reembolso da Rainha"
 
@@ -5959,7 +5965,7 @@ msgstr ""
 "o editor de configurações, para um board membro que recebe as regras do "
 "Coordenador"
 
-#: internal/game/ibbs_league.go:714
+#: internal/game/ibbs_league.go:717
 msgid "this build cannot read mods"
 msgstr ""
 
@@ -5967,19 +5973,19 @@ msgstr ""
 msgid "this planet"
 msgstr "este planeta"
 
-#: internal/menu/bulletinfiles.go:371
+#: internal/menu/bulletinfiles.go:312
 msgid "took %d"
 msgstr "levou %d"
 
-#: internal/menu/turnrecap.go:623
+#: internal/menu/turnrecap.go:639
 msgid "troops deserted due to low morale."
 msgstr "soldados desertaram por causa da moral baixa."
 
-#: internal/menu/gameflow.go:266
+#: internal/menu/gameflow.go:260
 msgid "units of Food consumed."
 msgstr "unidades de comida consumidas."
 
-#: internal/menu/turnrecap.go:598
+#: internal/menu/turnrecap.go:614
 msgid "units of food spoiled."
 msgstr "unidades de comida estragaram."
 
@@ -6010,7 +6016,7 @@ msgstr ""
 msgid "with -sim-mod, start each world with `<n>` computer barons"
 msgstr ""
 
-#: internal/menu/bulletinfiles.go:373
+#: internal/menu/bulletinfiles.go:314
 msgid "won"
 msgstr "venceu"
 
@@ -6391,7 +6397,7 @@ msgstr "Suas forças perderam a batalha!"
 msgid "{target}'s forces won the battle."
 msgstr "Suas forças venceram a batalha!"
 
-#: internal/game/covert.go:506
+#: internal/game/covert.go:525
 #, fuzzy
 msgid "{times} of your agents took a rival's bribe."
 msgid_plural "{times} of your agents took a rival's bribe."
@@ -6438,22 +6444,22 @@ msgstr "{who} atacou você e foi repelido. Você perdeu {lost}."
 msgid "{who} captured {units} of the troops you sent to defend {name}."
 msgstr ""
 
-#: internal/game/attack_effects.go:618
+#: internal/game/attack_effects.go:636
 #, fuzzy
 msgid "{who} captured {units} of your forces."
 msgstr "Terroristas destruíram {n} das suas forças!"
 
-#: internal/game/flavor.go:37
+#: internal/game/flavor.go:40
 msgid "{who} caught and publicly executed your agent."
 msgstr ""
 
-#: internal/game/flavor.go:39
+#: internal/game/flavor.go:42
 msgid "{who} caught and publicly executed {n} of your agents."
 msgid_plural "{who} caught and publicly executed {n} of your agents."
 msgstr[0] ""
 msgstr[1] ""
 
-#: internal/game/flavor.go:43
+#: internal/game/flavor.go:46
 msgid "{who} caught and publicly executed {n} of your other agents."
 msgid_plural "{who} caught and publicly executed {n} of your other agents."
 msgstr[0] ""
@@ -6467,11 +6473,11 @@ msgstr "{who} só tinha {n} sobrando."
 msgid "{who} has repriced its {good} since you were quoted."
 msgstr "{who} mudou o preço de {good} desde a sua cotação."
 
-#: internal/game/covert.go:458
+#: internal/game/covert.go:477
 msgid "{who} holds no treaties."
 msgstr "{who} não tem nenhum tratado."
 
-#: internal/game/covert.go:323
+#: internal/game/covert.go:339
 msgid "{who} holds no treaty for you to unravel."
 msgstr "{who} não tem nenhum tratado para você desfazer."
 
@@ -6505,14 +6511,14 @@ msgstr "{who} de {board}"
 msgid "{who} of {board} bought {n} {good} from your market for {gold} gold."
 msgstr "{who} de {board} comprou {n} {good} do seu mercado por {gold} de ouro."
 
-#: internal/game/flavor.go:41
+#: internal/game/flavor.go:44
 msgid "{who} of {board} caught and publicly executed all {n} of your agents."
 msgid_plural ""
 "{who} of {board} caught and publicly executed all {n} of your agents."
 msgstr[0] ""
 msgstr[1] ""
 
-#: internal/game/flavor.go:38
+#: internal/game/flavor.go:41
 msgid "{who} of {board} caught and publicly executed your agent."
 msgstr ""
 
@@ -6532,23 +6538,23 @@ msgstr "{who} recusou a sua proposta de {treaty}."
 msgid "{who} tore up the {treaty} between your realms to attack you."
 msgstr "{who} rasgou o tratado {treaty} entre seus reinos para atacar você."
 
-#: internal/game/covert.go:500
+#: internal/game/covert.go:519
 msgid "{who}'s agents are already in your pay."
 msgstr ""
 
-#: internal/game/ibbs_special.go:719
+#: internal/game/ibbs_special.go:721
 msgid "{who}'s tanks on {board} brought down your {missile}."
 msgstr "Os tanques de {who} em {board} derrubaram o seu {missile}."
 
-#: internal/game/ibbs_special.go:710
+#: internal/game/ibbs_special.go:712
 msgid "{who}'s troopers on {board} brought down your {missile}."
 msgstr "Os soldados de {who} em {board} derrubaram o seu {missile}."
 
-#: internal/game/ibbs_special.go:715
+#: internal/game/ibbs_special.go:717
 msgid "{who}'s turrets on {board} brought down your {missile}."
 msgstr "As torres de {who} em {board} derrubaram o seu {missile}."
 
-#: internal/game/annihilator.go:273
+#: internal/game/annihilator.go:270
 msgid ""
 "{who}, the BBS Coordinator, dismantled the Gooie Kablooie aimed at {board}. "
 "Nothing was refunded."
@@ -6559,6 +6565,16 @@ msgstr ""
 #: internal/menu/input.go:498
 msgid "─»>Paused<«─"
 msgstr "─»>Pausado<«─"
+
+#~ msgid "<game name>: <view name>"
+#~ msgstr "<nome do jogo>: <nome da tela>"
+
+#, fuzzy
+#~ msgid "Planets and Players"
+#~ msgstr "Escolher Planetas"
+
+#~ msgid "a region sale"
+#~ msgstr "uma venda de regiões"
 
 #~ msgid "%d regions are clean again — choose which types to hold them as."
 #~ msgstr "%d regiões estão limpas de novo — escolha em que tipos mantê-las."
