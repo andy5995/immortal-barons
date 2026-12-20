@@ -418,8 +418,10 @@ func ipScoreHeader(s session.Session, viewName string) {
 func ipScoreFooter(s session.Session, empty []string) {
 	fmt.Fprintf(s, "%s%s%s\n", ansi.FgBrightBlack, ipScoreRule, ansi.Reset)
 	if len(empty) > 0 {
-		fmt.Fprintf(s, "%s%s%s\n%s%s%s\n", ansi.FgWhite, tr(s, "Terraforming not yet complete:"), ansi.Reset,
-			ansi.FgBrightWhite, WrapIndented(strings.Join(empty, ", "), "  "), ansi.Reset)
+		fmt.Fprintf(s, "%s%s%s\n", ansi.FgWhite, tr(s, "Terraforming not yet complete:"), ansi.Reset)
+		for _, name := range empty {
+			fmt.Fprintf(s, "%s  %s%s\n", ansi.FgBrightWhite, name, ansi.Reset)
+		}
 	}
 }
 

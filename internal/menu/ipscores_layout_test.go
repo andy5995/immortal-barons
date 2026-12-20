@@ -202,7 +202,7 @@ func TestIPScoresListPlanetsWithNoRealms(t *testing.T) {
 		t.Errorf("only Busy BBS should be ranked:\n%s", planets)
 	}
 	_, below, _ := strings.Cut(planets, "Terraforming not yet complete:")
-	if !strings.Contains(below, "Empty BBS, Home BBS, Silent BBS") {
+	if !strings.Contains(below, "\n  Empty BBS\n  Home BBS\n  Silent BBS\n") {
 		t.Errorf("the planets with no realms are not named under the table:\n%s", planets)
 	}
 	if strings.Contains(planets, "Hub BBS") {
@@ -213,7 +213,7 @@ func TestIPScoresListPlanetsWithNoRealms(t *testing.T) {
 	if !strings.Contains(table, "Rome") || strings.Contains(table, "Empty BBS") || strings.Contains(table, "Home BBS") {
 		t.Errorf("the player table should hold Rome alone:\n%s", players)
 	}
-	if !strings.Contains(below, "Empty BBS, Home BBS, Silent BBS") || strings.Contains(players, "Hub BBS") {
+	if !strings.Contains(below, "\n  Empty BBS\n  Home BBS\n  Silent BBS\n") || strings.Contains(players, "Hub BBS") {
 		t.Errorf("the player view does not name the planets with no realms:\n%s", players)
 	}
 }

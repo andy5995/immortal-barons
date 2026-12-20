@@ -285,7 +285,7 @@ func TestPlanetsBulletinListsEveryPlanet(t *testing.T) {
 		"Alpha BBS (1)\n  (B) Zebra Realm",
 		"Beta BBS (2)\n  (A) apricots", // home-letter order, not packet order
 		"Epsilon BBS (2)\n  (?) apricots ",
-		"Terraforming not yet complete:\n  Delta BBS, Gamma BBS",
+		"Terraforming not yet complete:\n  Delta BBS\n  Gamma BBS\n",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("planets.txt lacks %q:\n%s", want, text)
