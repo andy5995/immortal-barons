@@ -10,7 +10,7 @@ in_game: true
 Your realm has two moods, each a number from 0 to 100. Popular Support is what
 your people think of you. Military Morale is what your army thinks of you.
 
-Both start at 100 when you found your realm. Military Morale never rises for
+Both start at 100 when you create your realm. Military Morale never rises for
 free. It falls when you go short, and the only way back up is to pay for it at
 the maintenance stage each turn. Popular Support also rises by itself each turn
 while your tax rate is low. See Taxes, Support, and Riots.

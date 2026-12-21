@@ -134,7 +134,7 @@ func (w *World) DupeElsewhere(handle string) string {
 // founding a realm.
 func DupeJoinMessage(board string) Msg {
 	return say("You are already playing on {board}. A baron may hold one realm in the league, "+
-		"so you cannot found one here. If you have given that realm up, this lifts once {board}'s "+
+		"so you cannot create one here. If you have given that realm up, this lifts once {board}'s "+
 		"next scores reach this board. If that realm is not yours, tell your sysop.", "board", board)
 }
 
