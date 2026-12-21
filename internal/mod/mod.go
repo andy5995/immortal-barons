@@ -34,6 +34,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/BurntSushi/toml"
 
@@ -277,7 +278,7 @@ func ReadWithOptions(path string, options map[string]int64) (*Mod, error) {
 	if err := readFiles(path, "", files); err != nil {
 		return nil, err
 	}
-	return parseWithOptions(path, files, options, filepath.Join(path, ValuesFile))
+	return parseFolder(path, files, options, filepath.Join(path, ValuesFile))
 }
 
 // readFiles reads dir's files into files, each keyed prefix + its name. Only
@@ -386,11 +387,19 @@ func checkFileSet(path string, files map[string]string) error {
 	return nil
 }
 
-// parse reads a mod from its files with its options' defaults. It is what
-// -check-mod and the editors use when they only look at a mod; the game calls
-// parseWithOptions with the values the sysop chose at the reset.
-func parse(path string, files map[string]string) (*Mod, error) {
-	return parseWithOptions(path, files, nil, filepath.Join(path, ValuesFile))
+// parseFolder is parseWithOptions for files just read from a mod's folder, and
+// holds them to the limits a copy saved in a world or a league order is not:
+// those were accepted when they were read from a folder, and a later release
+// tightening a limit must not stop a game that plays one.
+func parseFolder(path string, files map[string]string, given map[string]int64, source string) (*Mod, error) {
+	m, err := parseWithOptions(path, files, given, source)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkDescriptions(m, filepath.Join(path, ManifestFile)); err != nil {
+		return nil, err
+	}
+	return m, nil
 }
 
 // parseWithOptions reads a mod from its files, keyed by name. path is the
@@ -866,7 +875,7 @@ func Resolve(dataDir string, names []string, options map[string]map[string]int64
 			if err := readFiles(filepath.Join(dataDir, Dir, name), "", files); err != nil {
 				return nil, err
 			}
-			m, err := parseWithOptions(filepath.Join(dataDir, Dir, name), files, given, "config.json")
+			m, err := parseFolder(filepath.Join(dataDir, Dir, name), files, given, "config.json")
 			if err != nil {
 				return nil, err
 			}
@@ -1090,11 +1099,33 @@ func fromFolder(path string, ref game.ModRef, given map[string]int64) (m *Mod, d
 	if man, err := ManifestFromRef(game.ModRef{Name: ref.Name, Files: disk}); err == nil {
 		given, dropped = keptOptions(man.Options, given)
 	}
-	m, err = parseWithOptions(path, disk, given, "world.json")
+	m, err = parseFolder(path, disk, given, "world.json")
 	if err != nil {
 		return nil, nil, fmt.Errorf("mod %q as its folder stands now: %w", ref.Name, err)
 	}
 	return m, dropped, nil
+}
+
+// MaxModDescription keeps a mod's own description to a few lines on every
+// player's Game Setup screen, and MaxOptionDescription an option's to about one
+// line of the sysop's option list.
+const (
+	MaxModDescription    = 320
+	MaxOptionDescription = 75
+)
+
+// checkDescriptions holds the descriptions of m and of each of its options to
+// their limits; where is the manifest they came from.
+func checkDescriptions(m *Mod, where string) error {
+	if n := utf8.RuneCountInString(m.Description); n > MaxModDescription {
+		return fmt.Errorf("%s: description is %d characters; at most %d are allowed", where, n, MaxModDescription)
+	}
+	for _, id := range slices.Sorted(maps.Keys(m.Manifest.Options)) {
+		if n := utf8.RuneCountInString(m.Manifest.Options[id].Description); n > MaxOptionDescription {
+			return fmt.Errorf("%s: option %q: description is %d characters; at most %d are allowed", where, id, n, MaxOptionDescription)
+		}
+	}
+	return nil
 }
 
 // dirExists reports whether path is a directory, following a link.

@@ -390,7 +390,7 @@ version = "1.0"
 mod_api = "1.2"             # the mod format this mod was written for
 license = "CC-BY-4.0"       # an SPDX identifier, https://spdx.org/licenses/
 label = "Cheap Tanks"       # shown on the Game Setup screen; blank shows the name
-description = "Tanks cost less to buy, build and keep."   # shown under the label
+description = "Tanks cost less to buy, build and keep."  # at most 320 characters
 ```
 
 `version` is the mod's own version, for its author to change as they like.
@@ -444,7 +444,7 @@ For example:
 [options.tank_cost]
 type = "number"
 label = "Tank cost"
-description = "Production points to build one tank"
+description = "Production points to build one tank"  # at most 75 characters
 default = 500
 min = 1
 max = 1000

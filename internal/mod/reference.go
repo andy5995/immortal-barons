@@ -27,7 +27,7 @@ var manifestKeys = []docKey{
 	{"mod_api", fmt.Sprintf("The version of the mod format the mod was written for. It is a string, `\"major.minor\"`, and this game reads `mod_api = \"%s\"`. See [Mod format versions](mods.md#mod-format-versions).", ModAPI), "required"},
 	{"license", "How others may use and share the mod, as an [SPDX identifier](https://spdx.org/licenses/). `-check-mod` prints it.", "required"},
 	{"label", "The name the Game Setup screen shows. Blank shows `name`.", "optional"},
-	{"description", "A line saying what the mod does.", "optional"},
+	{"description", fmt.Sprintf("A line saying what the mod does, shown under its name on the Game Setup screen. At most %d characters.", MaxModDescription), "optional"},
 	{"options", "The [`[options.<id>]`](#options) tables the sysop may set at a reset.", "optional"},
 	{"prefs", fmt.Sprintf("The [`[prefs.<id>]`](#player-preferences) tables, yes/no choices each player makes for their own realm and the mod's scripts read. At most %d per mod and %d across the mods in a game.", MaxPrefs, MaxWorldPrefs), "optional"},
 }
@@ -43,7 +43,7 @@ var prefKeys = []docKey{
 var optionKeys = []docKey{
 	{"type", "`number` or `bool`.", "required"},
 	{"label", "The short name shown in the settings editors, `-check-mod` and Game Setup.", "required"},
-	{"description", "A line saying what the option changes.", "optional"},
+	{"description", fmt.Sprintf("A line saying what the option changes. At most %d characters.", MaxOptionDescription), "optional"},
 	{"default", "The value used when the sysop makes no choice. A number is a whole number. A bool is `true` or `false`; `0` and `1` are refused.", "required"},
 	{"min", "Lowest value a number option may take.", "required for a number, refused for a bool"},
 	{"max", "Highest value a number option may take.", "required for a number, refused for a bool"},
@@ -130,6 +130,8 @@ var since = map[string][]sinceNote{
 	"values.toml|`when`":       {{version: "0.3.1", note: "it may hold `[when.<option>.missiles]`."}},
 	"Missiles":                 {{version: "0.3.1"}},
 	"Regions|`spread`":         {{version: "0.3.2"}},
+	"mod.toml|`description`":   {{version: "0.3.2", note: "it has a length limit."}},
+	"Options|`description`":    {{version: "0.3.2", note: "it has a length limit."}},
 	"Region script#2|`spread`": {{version: "0.3.2"}},
 	"mod.toml|`mod_api`":       {{version: "0.3.1", note: "it has a minor version, written `mod_api = \"1.1\"`; a whole number is the major alone."}, {version: "0.3.2", wording: true}},
 }

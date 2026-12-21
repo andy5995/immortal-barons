@@ -276,15 +276,16 @@ func editModOptions(s session.Session, c *game.Config) {
 		ok(s, "%s", i18n.T(sessionLang(s), "None of the mods in play has options."))
 		return
 	}
+	const descIndent = "      "
 	for {
 		fmt.Fprintf(s, "\n%s%s%s\n", ansi.FgBrightCyan,
 			i18n.T(sessionLang(s), "Options for the mods in play"), ansi.Reset)
 		for i, row := range rows {
 			v := optionChosen(row, c.ModOptions)
 			fmt.Fprintln(s, wrapHanging(fmt.Sprintf("%2d) %s", i+1,
-				fmt.Sprintf("%s: %s", row.modName, mod.OptionValueLine(row.def, v))), "  ", "      "))
+				fmt.Sprintf("%s: %s", row.modName, mod.OptionValueLine(row.def, v))), "  ", descIndent))
 			if row.description != "" {
-				fmt.Fprintln(s, WrapIndented(row.description, "      "))
+				fmt.Fprintln(s, WrapIndented(breakLongWords(row.description, ansi.ScreenCols-1-len(descIndent)), descIndent))
 			}
 		}
 		n := pickOption(s, len(rows))

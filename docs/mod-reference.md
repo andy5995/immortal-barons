@@ -14,7 +14,7 @@ lists what it may say.
 | `mod_api` | The version of the mod format the mod was written for. It is a string, `"major.minor"`, and this game reads `mod_api = "1.2"`. See [Mod format versions](mods.md#mod-format-versions). *Since v0.3.1, it has a minor version, written `mod_api = "1.1"`; a whole number is the major alone.* | required |
 | `license` | How others may use and share the mod, as an [SPDX identifier](https://spdx.org/licenses/). `-check-mod` prints it. | required |
 | `label` | The name the Game Setup screen shows. Blank shows `name`. | optional |
-| `description` | A line saying what the mod does. | optional |
+| `description` | A line saying what the mod does, shown under its name on the Game Setup screen. At most 320 characters. *Since v0.3.2, it has a length limit.* | optional |
 | `options` | The [`[options.<id>]`](#options) tables the sysop may set at a reset. | optional |
 | `prefs` | The [`[prefs.<id>]`](#player-preferences) tables, yes/no choices each player makes for their own realm and the mod's scripts read. At most 8 per mod and 23 across the mods in a game. | optional |
 
@@ -26,7 +26,7 @@ Each `[options.<id>]` table takes these fields. See [Options](mods.md#options).
 | --- | --- | --- |
 | `type` | `number` or `bool`. | required |
 | `label` | The short name shown in the settings editors, `-check-mod` and Game Setup. | required |
-| `description` | A line saying what the option changes. | optional |
+| `description` | A line saying what the option changes. At most 75 characters. *Since v0.3.2, it has a length limit.* | optional |
 | `default` | The value used when the sysop makes no choice. A number is a whole number. A bool is `true` or `false`; `0` and `1` are refused. | required |
 | `min` | Lowest value a number option may take. | required for a number, refused for a bool |
 | `max` | Highest value a number option may take. | required for a number, refused for a bool |

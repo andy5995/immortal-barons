@@ -6,6 +6,7 @@ Immortal Barons ChangeLog
   * A stand-alone game plays each mod as its folder is now, so an edit needs no
     -reload-mods (#434)
   * Game Setup shows each mod's description under its name
+  * A mod's description may be at most 320 characters, an option's 75
   * A sysop command run on a folder with no game leaves no game.lock (#431)
 
 2026-12-20 (v0.3.1)

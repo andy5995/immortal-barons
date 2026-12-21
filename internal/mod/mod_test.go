@@ -507,3 +507,35 @@ func TestRestoreFollowsANewOptionDefault(t *testing.T) {
 		t.Errorf("rate %d, want the new default 5", got[0].Options["rate"])
 	}
 }
+
+// A mod's description and its options' are held to their limits when a
+// folder is read. A copy saved in a world was accepted when
+// it was read, so it still loads: a tightened limit must not stop a game.
+func TestModDescriptionIsCapped(t *testing.T) {
+	long := strings.Repeat("é", MaxModDescription+1)
+	longOpt := strings.Repeat("é", MaxOptionDescription+1)
+	opt := "\n[options.rate]\ntype = \"number\"\nlabel = \"Rate\"\ndescription = \"%s\"\ndefault = 5\nmin = 1\nmax = 10\n"
+	for name, man := range map[string]string{
+		"the mod's":   manifest("m") + "description = \"" + long + "\"\n",
+		"an option's": manifest("m") + fmt.Sprintf(opt, longOpt),
+	} {
+		data := t.TempDir()
+		writeMod(t, data, "m", map[string]string{ManifestFile: man})
+		if _, err := Read(filepath.Join(data, Dir, "m")); err == nil || !strings.Contains(err.Error(), "description is") {
+			t.Errorf("%s description: Read err %v, want it refused", name, err)
+		}
+		ref := game.ModRef{Name: "m", Files: map[string]string{ManifestFile: man}}
+		ref.Hash = HashFiles(ref.Files)
+		if _, err := ManifestFromRef(ref); err != nil {
+			t.Errorf("%s description: a saved copy must still read: %v", name, err)
+		}
+		if _, _, _, err := Restore(t.TempDir(), []game.ModRef{ref}, false); err != nil {
+			t.Errorf("%s description: a saved copy must still load: %v", name, err)
+		}
+	}
+	data := t.TempDir()
+	writeMod(t, data, "m", map[string]string{ManifestFile: manifest("m") + "description = \"" + long[:len(long)-len("é")] + "\"\n"})
+	if _, err := Read(filepath.Join(data, Dir, "m")); err != nil {
+		t.Errorf("a description at the cap: %v", err)
+	}
+}

@@ -120,8 +120,13 @@ mods are read, applied, checked or sent.
   adds anything: a key, a script field, a wider limit, a file name the folder
   may hold. `TestModAPIMinorFollowsSince` enforces this for what the `since`
   table records; a folder rule is not in that table, so raise the minor for one
-  by hand. The game refuses a mod for another major, or a later minor, by name
-  before play. It checks `mod_api` before any file name is checked or any file
+  by hand. One exception: the caps on the descriptions of a mod (320
+  characters) and of its options (75), in v0.3.2, left the major at 1, since
+  no mods existed outside this repository yet. A limit like that is checked
+  where a mod's folder is read, not on a copy saved in a world or a league
+  order, so a game already playing a mod that breaks it still loads. The game
+  refuses a mod for another major, or a later minor, by name before play. It
+  checks `mod_api` before any file name is checked or any file
   decoded, so a mod for a newer game is never refused as an unknown key or
   file. The minor is the mod format's, not the game's: a patch release can
   raise it.
