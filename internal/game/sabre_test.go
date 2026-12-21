@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/andy5995/immortal-barons/internal/numfmt"
 )
 
 // sabre_test.go — the S3-Sabre's own tests, moved out of covert_test.go with the
@@ -106,7 +108,7 @@ func TestSabreIntelligenceHitKillsAgents(t *testing.T) {
 		if d.Agents < 700 || d.Agents > 990 {
 			t.Fatalf("1000 agents became %d, want 700..990", d.Agents)
 		}
-		if want := fmt.Sprintf("%d Agents", 1000-d.Agents); got != want {
+		if want := numfmt.Comma(1000-d.Agents) + " Agents"; got != want {
 			t.Fatalf("report %q, want %q", got, want)
 		}
 		if d.HQ != 100 {
@@ -135,7 +137,7 @@ func sabreKeepBand(t *testing.T, eff SabreEffect, name string, field func(*Empir
 		*field(d) = 1000
 		got := list(w.sabreDamage(d, eff))
 		left := *field(d)
-		if want := fmt.Sprintf("%d %s", 1000-left, name); left < 1000 && !strings.Contains(got, want) {
+		if want := numfmt.Comma(1000-left) + " " + name; left < 1000 && !strings.Contains(got, want) {
 			t.Fatalf("report %q does not name %q", got, want)
 		}
 		lo, hi = min(lo, left), max(hi, left)
@@ -154,7 +156,7 @@ func TestSabreDamageRowsKeepTheOriginalsShare(t *testing.T) {
 		field  func(*Empire) *int
 		lo, hi int
 	}{
-		{SabreHitPeople, "People", func(e *Empire) *int { return &e.People }, 600, 990},
+		{SabreHitPeople, "people", func(e *Empire) *int { return &e.People }, 600, 990},
 		{SabreHitMilitaryBases, "Troopers", func(e *Empire) *int { return &e.Troopers }, 800, 990},
 		{SabreHitMilitaryBases, "Jets", func(e *Empire) *int { return &e.Jets }, 800, 990},
 		{SabreHitMilitaryBases, "Turrets", func(e *Empire) *int { return &e.Turrets }, 800, 990},
@@ -242,7 +244,7 @@ func TestSabreRegionHitDestroysLand(t *testing.T) {
 		if d.Land != d.Regions.Total() {
 			t.Fatalf("Land %d out of step with the mix %d", d.Land, d.Regions.Total())
 		}
-		if want := fmt.Sprintf("%d Regions", lost); got != want {
+		if want := fmt.Sprintf("%d regions", lost); got != want {
 			t.Fatalf("report %q, want %q", got, want)
 		}
 		lo, hi = min(lo, lost), max(hi, lost)

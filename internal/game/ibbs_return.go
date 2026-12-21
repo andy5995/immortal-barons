@@ -89,8 +89,8 @@ func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
 			}
 			seized := survivorFor(res.Seized, c.Owner)
 			report = lines(report, sentences(took,
-				unitsTaken(got, msgid("You also captured {units} from the defenders.")),
-				unitsTaken(seizedOf(c.AttackForce, seized), msgid("The defenders captured {units} of your returning force.")),
+				unitsTaken(got, short[int], msgid("You also captured {units} from the defenders.")),
+				unitsTaken(seizedOf(c.AttackForce, seized), short[int], msgid("The defenders captured {units} of your returning force.")),
 				w.homeAttackEffects(res.Won, e)))
 		}
 		e.addEvent(report)

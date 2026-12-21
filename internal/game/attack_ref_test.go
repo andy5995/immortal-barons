@@ -9,7 +9,8 @@ import (
 )
 
 // refAttack is World.Attack as it was before the conventional effect sets,
-// kept verbatim as the reference the base rules must still reproduce.
+// kept as the reference the base rules must still reproduce. Its logic is
+// verbatim; its report wording follows the live text.
 func refAttack(w *World, a, d *Empire, f AttackForce) (report string, captured int) {
 	// No daily counter here: the local attack is limited by the turn, not by a
 	// per-day allowance (see CanAttack). AttacksToday counts interplanetary
@@ -132,10 +133,7 @@ func refAttack(w *World, a, d *Empire, f AttackForce) (report string, captured i
 		fmt.Fprint(&b, tr(returningForces)+"\n")
 		fmt.Fprintf(&b, tr("Your casualties: %s.")+"\n\n", attackerCas(aloss))
 		fmt.Fprintf(&b, tr("The enemy lost: %s.")+"\n\n", defenderCasIn(dloss))
-		fmt.Fprintf(&b, tr("Victory! You captured %d regions.")+"\n", captured)
-		if gain > 0 {
-			fmt.Fprintf(&b, tr("Your score rose by %d.")+"\n", gain)
-		}
+		fmt.Fprintf(&b, tr("Victory! You captured %s regions.")+"\n", numfmt.Format(captured, a.Language))
 		// Total conquest only when the capture actually reduces the defender to
 		// nothing — the final blow after grinding them down. You take their last
 		// regions and seize the remains of their military (BRE's BRCRUSH.DSP).
@@ -146,7 +144,7 @@ func refAttack(w *World, a, d *Empire, f AttackForce) (report string, captured i
 		}
 		d.addEvent(sentences(
 			say("{who} attacked you and took {n} regions. You lost {lost}.",
-				"who", a.Name, "n", captured, "lost", defenderCas(dheld, dloss)),
+				"who", a.Name, "n", comma(captured), "lost", defenderCas(dheld, dloss)),
 			say("{who} lost {lost}.", "who", a.Name, "lost", attackerCasualties(f, aloss))))
 		w.postCombatNews(a, d, true, !d.Alive, captured)
 	} else {

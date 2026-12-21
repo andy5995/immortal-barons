@@ -164,7 +164,7 @@ func TestModdedIPTargetSetCapturesAndKills(t *testing.T) {
 	if res.Extra == nil || res.Extra.Units[KillIndex(Tank)] != 282 {
 		t.Errorf("figures sent home %+v, want the 282 tanks the set took", res.Extra)
 	}
-	if got := v.Events[len(v.Events)-1].Msg.English(); !strings.HasSuffix(got, "It also took 282 Tanks.") {
+	if got := v.Events[len(v.Events)-1].Msg.English(); !strings.HasSuffix(got, "Your other losses: 282 Tanks.") {
 		t.Errorf("defender's event %q", got)
 	}
 	wA.InFlight = []InFlightStrike{sent}
@@ -179,7 +179,7 @@ func TestModdedIPTargetSetCapturesAndKills(t *testing.T) {
 	// Each contributor is told its own share of the tanks, as with its kills.
 	for _, c := range sent.Contributors {
 		e := wA.FindByOwner(c.Owner)
-		want := sayN("It also took {n} Tank.", "It also took {n} Tanks.", "n", "n",
+		want := sayN("The defenders' other losses: {n} Tank.", "The defenders' other losses: {n} Tanks.", "n", "n",
 			roundShare(282, killShare(sent.Contributors, c))).English()
 		if got := e.Events[len(e.Events)-1].Msg.English(); !strings.HasSuffix(got, want) {
 			t.Errorf("%s's report ends %q, want %q", c.Owner, got[max(0, len(got)-40):], want)
@@ -213,7 +213,7 @@ func TestModdedIPAttackerSetHitsEveryContributor(t *testing.T) {
 			if e.People != c.left {
 				t.Errorf("%s: %s has %d people, want %d", c.name, h, e.People, c.left)
 			}
-			if got := e.Events[len(e.Events)-1].Msg.English(); !strings.HasSuffix(got, "It also cost you 100 People.") {
+			if got := e.Events[len(e.Events)-1].Msg.English(); !strings.HasSuffix(got, "Your own losses: 100 people.") {
 				t.Errorf("%s: %s's report ends %q", c.name, h, got[max(0, len(got)-60):])
 			}
 		}
@@ -311,7 +311,7 @@ func TestModdedIPLostSetCapturesOnARepelledBattle(t *testing.T) {
 		if e.PendingRegions == 0 {
 			continue
 		}
-		want := sayN("It also took {n} Region seized.", "It also took {n} Regions seized.", "n", "n", e.PendingRegions).English()
+		want := regionsTaken(takenDefenders, e.PendingRegions).English()
 		if got := e.Events[len(e.Events)-1].Msg.English(); !strings.HasSuffix(got, want) {
 			t.Errorf("%s's report ends %q, want %q", c.Owner, got[max(0, len(got)-40):], want)
 		}

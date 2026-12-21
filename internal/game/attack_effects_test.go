@@ -5,10 +5,13 @@ import (
 	"reflect"
 	"testing"
 	"time"
+
+	"github.com/andy5995/immortal-barons/internal/numfmt"
 )
 
 // The three functions below are the strike routines as they were before the
-// effect table, kept verbatim as the reference the table must reproduce.
+// effect table, kept as the reference the table must reproduce. Their logic is
+// verbatim; their report wording follows the live text.
 
 func refNuclear(w *World, a, d *Empire) (string, error) {
 	if err := payArmsDealer(a, w.NukeCost(d)); err != nil {
@@ -18,9 +21,9 @@ func refNuclear(w *World, a, d *Empire) (string, error) {
 	pct := NukeWastePct + w.rng.Intn(NukeWasteJitter) - w.rng.Intn(NukeWasteJitter)
 	regions := ruinToWaste(d, pct)
 	addScore(a, w.rng.Intn(NukeScoreRoll))
-	d.addEvent(say("{from}'s nuclear strike turned {n} of your regions into waste.", "from", a.Name, "n", regions))
+	d.addEvent(say("{from}'s nuclear strike turned {n} of your regions into waste.", "from", a.Name, "n", comma(regions)))
 	w.postStrikeNews(a, d, "nuclear")
-	return fmt.Sprintf("Your nuclear strike turned %d of %s's regions into waste.", regions, d.Name), nil
+	return fmt.Sprintf("Nuclear strike landed! %s enemy regions were laid waste.", numfmt.Comma(regions)), nil
 }
 
 func refChemical(w *World, a, d *Empire) (string, error) {
@@ -36,9 +39,9 @@ func refChemical(w *World, a, d *Empire) (string, error) {
 	d.Support = roundDiv(d.Support*StrikeSupportKeepNum, StrikeSupportKeepDen)
 	addScore(a, w.rng.Intn(ChemScoreRoll))
 	d.addEvent(say("{from}'s chemical strike laid waste to {n} of your regions and killed {people} of your people; famine follows.",
-		"from", a.Name, "n", regions, "people", people))
+		"from", a.Name, "n", comma(regions), "people", comma(people)))
 	w.postStrikeNews(a, d, "chemical")
-	return fmt.Sprintf("Your gas laid waste to %d of %s's regions and killed %d of their people; their morale and support are broken.", regions, d.Name, people), nil
+	return fmt.Sprintf("Chemical strike landed! %s enemy regions were laid waste and %s of their people killed; their morale and support are broken.", numfmt.Comma(regions), numfmt.Comma(people)), nil
 }
 
 func refBiological(w *World, a, d *Empire) (string, error) {
@@ -56,9 +59,9 @@ func refBiological(w *World, a, d *Empire) (string, error) {
 	d.Morale /= BioMoraleDivisor
 	d.Support = roundDiv(d.Support*StrikeSupportKeepNum, StrikeSupportKeepDen)
 	d.addEvent(say("{from}'s plague killed {troopers} of your troopers and {people} of your people; famine follows.",
-		"from", a.Name, "troopers", troops, "people", people))
+		"from", a.Name, "troopers", comma(troops), "people", comma(people)))
 	w.postStrikeNews(a, d, "biological")
-	return fmt.Sprintf("Your plague killed %d of %s's troopers and %d civilians, and took half their morale with it.", troops, d.Name, people), nil
+	return fmt.Sprintf("Biological strike landed! The plague killed %s enemy troopers and %s civilians, and took half their morale with it.", numfmt.Comma(troops), numfmt.Comma(people)), nil
 }
 
 // strikeWorld is a seeded world with an attacker and a target of a given size.
@@ -156,7 +159,7 @@ func TestModdedNuclearHitsTurretsAndCapturesLand(t *testing.T) {
 	if d.Regions.Waste != 67 {
 		t.Errorf("waste %d, want 67", d.Regions.Waste)
 	}
-	want := "Your nuclear strike turned 70 of " + d.Name + "'s regions into waste. It also took 50 Regions seized and 60 Turrets."
+	want := "Nuclear strike landed! 70 enemy regions were laid waste.\nTheir other losses: 60 Turrets.\nYou captured 50 of the enemy's regions."
 	if report != want {
 		t.Errorf("report %q, want %q", report, want)
 	}
@@ -183,7 +186,7 @@ func TestModdedBlowbackHitsTheAttacker(t *testing.T) {
 	if a.Troopers != 900 || a.Morale != 40 || a.Land != 90 || d.Regions.Coastal != coastal+10 {
 		t.Errorf("attacker troopers %d morale %d land %d, target coastal %d", a.Troopers, a.Morale, a.Land, d.Regions.Coastal)
 	}
-	want := "Your nuclear strike hit " + d.Name + "'s realm and took nothing from it. It also cost you 10 Regions seized, 100 Troopers, and 40 points of morale."
+	want := "Your nuclear strike hit " + d.Name + "'s realm and took nothing from it.\nYour own losses: 100 Troopers and 40 points of morale.\n" + d.Name + " captured 10 of your regions."
 	if report != want {
 		t.Errorf("report %q, want %q", report, want)
 	}
@@ -201,7 +204,7 @@ func TestHeadlineFallsBackWhenItsEffectsAreZeroed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "Your nuclear strike hit " + d.Name + "'s realm, taking 100000 People."; report != want {
+	if want := "Your nuclear strike hit " + d.Name + "'s realm. Their losses: 100,000 people."; report != want {
 		t.Errorf("report %q, want %q", report, want)
 	}
 }
@@ -246,7 +249,7 @@ func TestHeadlineNeedsEveryEffectItNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "Your chemical strike hit " + d.Name + "'s realm, taking 200000 People, 11 points of morale, and 11 points of support."; report != want {
+	if want := "Your chemical strike hit " + d.Name + "'s realm. Their losses: 200,000 people, 11 points of morale, and 11 points of support."; report != want {
 		t.Errorf("report %q, want %q", report, want)
 	}
 }

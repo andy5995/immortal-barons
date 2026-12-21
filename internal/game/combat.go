@@ -247,10 +247,7 @@ func (w *World) Attack(a, d *Empire, f AttackForce) (report string, captured int
 		fmt.Fprint(&b, tr(returningForces)+"\n")
 		fmt.Fprintf(&b, tr("Your casualties: %s.")+"\n\n", attackerCas(aloss))
 		fmt.Fprintf(&b, tr("The enemy lost: %s.")+"\n\n", defenderCasIn(dloss))
-		fmt.Fprintf(&b, tr("Victory! You captured %d regions.")+"\n", captured)
-		if gain > 0 {
-			fmt.Fprintf(&b, tr("Your score rose by %d.")+"\n", gain)
-		}
+		fmt.Fprintf(&b, tr("Victory! You captured %s regions.")+"\n", numfmt.Format(captured, a.Language))
 		// Total conquest only when the capture actually reduces the defender to
 		// nothing — the final blow after grinding them down. You take their last
 		// regions and seize the remains of their military (BRE's BRCRUSH.DSP).
@@ -264,7 +261,7 @@ func (w *World) Attack(a, d *Empire, f AttackForce) (report string, captured int
 		}
 		d.addEvent(sentences(
 			say("{who} attacked you and took {n} regions. You lost {lost}.",
-				"who", a.Name, "n", captured, "lost", defenderCas(dheld, dloss)),
+				"who", a.Name, "n", comma(captured), "lost", defenderCas(dheld, dloss)),
 			say("{who} lost {lost}.", "who", a.Name, "lost", attackerCasualties(f, aloss)),
 			wonEvent))
 		w.postCombatNews(a, d, true, !d.Alive, captured)

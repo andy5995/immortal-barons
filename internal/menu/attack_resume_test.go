@@ -38,9 +38,9 @@ func TestAttackCannotBeRepeatedByLeavingAfterIt(t *testing.T) {
 		{"regular win", 100_000, "RA\r\r\r\r\r", "You captured", "Regions left] Your choice?",
 			// the land the boot left untyped is offered again, as BRE does
 			"C15\r"},
-		{"nuclear", 0, "NAy", "Your nuclear strike turned", "Paused<«─", ""}, // target A, buy the missile
-		{"chemical", 0, "CAy", "Your gas laid waste", "Paused<«─", ""},
-		{"biological", 0, "BAy", "Your plague killed", "Paused<«─", ""},
+		{"nuclear", 0, "NAy", "Nuclear strike landed!", "Paused<«─", ""}, // target A, buy the missile
+		{"chemical", 0, "CAy", "Chemical strike landed!", "Paused<«─", ""},
+		{"biological", 0, "BAy", "Biological strike landed!", "Paused<«─", ""},
 		// faction 1, 100 troopers, no jets or tanks
 		{"pirates", 0, "P1100\r\r\r", "You lost ", "Paused<«─", ""},
 	}

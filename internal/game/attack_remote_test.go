@@ -17,17 +17,17 @@ func refApplyIP(w *World, op SpecialOp, d *Empire, from string) (report Msg, sco
 		pct := IPNukeWastePctBase + w.rng.Intn(IPNukeWastePctRoll)
 		regions := ruinToWasteCapped(d, pct, IPMissileRegionCap)
 		score = w.rng.Intn(NukeScoreRoll)
-		d.addEvent(say("{from}'s nuclear strike turned {n} of your regions into waste.", "from", from, "n", regions))
+		d.addEvent(say("{from}'s nuclear strike turned {n} of your regions into waste.", "from", from, "n", comma(regions)))
 		return say("Your nuclear strike turned {n} of {who}'s regions on {board} into waste.",
-			"n", regions, "who", d.Name, "board", board), score, specialHit
+			"n", comma(regions), "who", d.Name, "board", board), score, specialHit
 	}
 	pct := IPChemKillPctBase + w.rng.Intn(IPChemKillPctRoll)
 	dead := min(pctOf(d.People, pct), IPMissilePeopleCap)
 	d.People -= dead
 	score = w.rng.Intn(ChemScoreRoll)
-	d.addEvent(say("{from}'s chemical strike killed {n} of your people.", "from", from, "n", dead))
+	d.addEvent(say("{from}'s chemical strike killed {n} of your people.", "from", from, "n", comma(dead)))
 	return say("Your chemical strike killed {n} of {who}'s people on {board}.",
-		"n", dead, "who", d.Name, "board", board), score, specialHit
+		"n", comma(dead), "who", d.Name, "board", board), score, specialHit
 }
 
 // remoteTarget is a seeded world and a realm holding n of everything a missile
@@ -88,7 +88,7 @@ func TestSabreMatchesTheOriginalRoutineOnEveryDialRow(t *testing.T) {
 						t.Fatalf("dial %d land %d n %d seed %d: rng streams diverged", dial, land, n, seed)
 					}
 					if o1 == specialHit {
-						for _, row := range []string{"Agents", "Jets", "Food", "Regions", "People", "Troopers"} {
+						for _, row := range []string{"Agents", "Jets", "Food", "regions", "people", "Troopers"} {
 							if strings.Contains(r1.English(), row) {
 								hits[row]++
 							}
@@ -98,7 +98,7 @@ func TestSabreMatchesTheOriginalRoutineOnEveryDialRow(t *testing.T) {
 			}
 		}
 	}
-	for _, row := range []string{"Agents", "Jets", "Food", "Regions", "People", "Troopers"} {
+	for _, row := range []string{"Agents", "Jets", "Food", "regions", "people", "Troopers"} {
 		if hits[row] < 50 {
 			t.Errorf("only %d landed hits named %s; the comparison missed that row", hits[row], row)
 		}
@@ -185,7 +185,7 @@ func TestModdedArrivingMissileKeepsItsCapAndWordsExtras(t *testing.T) {
 			break
 		}
 	}
-	want := "Your nuclear strike turned 32000 of Defendia's regions on " + w.Config.BoardID + " into waste. It also took 30 Turrets."
+	want := "Your nuclear strike turned 32,000 of Defendia's regions on " + w.Config.BoardID + " into waste. Their other losses: 30 Turrets."
 	if got.English() != want {
 		t.Errorf("report %q, want %q", got.English(), want)
 	}

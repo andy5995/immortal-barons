@@ -232,7 +232,7 @@ func (w *World) takeFrom(fx EffectSet, victim, other *Empire, cx *captureCtx) (o
 		}
 		if s > 0 && !t.isZero() {
 			srcs[s].ally.addEvent(say("{who} captured {units} of the troops you sent to defend {name}.",
-				"who", otherName(other), "units", capturedList(t), "name", victim.Name))
+				"who", otherName(other), "units", capturedList(t, comma[int]), "name", victim.Name))
 		}
 	}
 	if other != nil {
@@ -256,11 +256,13 @@ func (s EffectSet) capturesUnits() bool {
 	return s.CaptureUnits != [numCaptureGoods]Roll{} || !s.CaptureRandom.IsZero()
 }
 
-// capturedList is the units in u as counted phrases, empty when none.
-func capturedList(u unitCounts) []Msg {
+// capturedList is the units in u as counted phrases, empty when none, each
+// figure shaped by count: comma in a local battle, whose other lines group in
+// full, and short in an interplanetary report, whose other lines are short.
+func capturedList(u unitCounts, count func(int) Arg) []Msg {
 	var units []unitCount
 	for i, g := range MilitaryGoods {
 		units = append(units, unitCount{u[i], g})
 	}
-	return unitList(units, short[int])
+	return unitList(units, count)
 }

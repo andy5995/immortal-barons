@@ -1,9 +1,9 @@
 package game
 
 // sabre_ref_test.go — the S3-Sabre's damage rows and target-side resolver as
-// they were before the attack table, kept verbatim as the reference the base
-// rules must still reproduce. The ip.* missiles' reference is in
-// attack_remote_test.go.
+// they were before the attack table, kept as the reference the base rules must
+// still reproduce: the logic verbatim, the wording following the live text.
+// The ip.* missiles' reference is in attack_remote_test.go.
 
 // refSabreDamage applies a landed S3-Sabre hit to e and returns a human-readable
 // list of what was destroyed (empty if the roll removed nothing). The effect
@@ -46,7 +46,7 @@ var refSabreRows = map[SabreEffect]refSabreRow{
 	SabreHitPeople: {msgid("{from}'s S3-Sabre hit your residential zones and did little harm."),
 		msgid("{from}'s S3-Sabre hit your residential zones, destroying {lost}."),
 		func(s *refSabreStrike) {
-			s.keep(msgidN("{n} Person", "{n} People"), &s.e.People, SabrePeopleKeepSpread, func(n, roll int) int {
+			s.keep(msgidN("{n} person", "{n} people"), &s.e.People, SabrePeopleKeepSpread, func(n, roll int) int {
 				return pctOf(n, SabrePeopleKeepBasePct+roll)
 			})
 		}},
@@ -72,7 +72,7 @@ var refSabreRows = map[SabreEffect]refSabreRow{
 			if lost > 0 {
 				lost = e.Regions.remove(lost).Total()
 				e.syncLand()
-				s.parts = append(s.parts, sayN("{n} Region", "{n} Regions", "n", "n", lost))
+				s.parts = append(s.parts, sayN("{n} region", "{n} regions", "n", "n", comma(lost)))
 			}
 		}},
 	SabreHitFood: {msgid("{from}'s S3-Sabre hit your food supply and did little harm."),
@@ -96,7 +96,7 @@ func (s *refSabreStrike) keep(what forms, n *int, spread int, kept func(n, roll 
 	left := kept(*n, s.w.rng.Intn(spread))
 	if lost := *n - left; lost > 0 {
 		*n = left
-		s.parts = append(s.parts, sayIn(what, "n", "n", lost))
+		s.parts = append(s.parts, sayIn(what, "n", "n", comma(lost)))
 	}
 }
 

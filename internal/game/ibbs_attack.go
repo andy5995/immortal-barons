@@ -1680,7 +1680,7 @@ func (w *World) remoteSeize(won bool, res *AttackResult, defenders []*Empire) {
 			got[j] = int(min(share, MaxUnits))
 			*g.Count(e) = addUnits(*g.Count(e), got[j])
 		}
-		if ev := unitsTaken(got, msgid("You captured {units} of the attacking force.")); !ev.IsZero() {
+		if ev := unitsTaken(got, short[int], msgid("You captured {units} of the attacking force.")); !ev.IsZero() {
 			e.addEvent(ev)
 		}
 	}

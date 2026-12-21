@@ -89,7 +89,7 @@ func TestModdedWonSetAddsToAWin(t *testing.T) {
 	if d.Land != bd.Land || d.Regions.Waste != bd.Regions.Waste+pctOf(bd.Land, 5) {
 		t.Errorf("land %d waste %d, want %d and %d", d.Land, d.Regions.Waste, bd.Land, bd.Regions.Waste+pctOf(bd.Land, 5))
 	}
-	want := baseReport + "\nIt also took " + "45 Regions laid waste and 114 Tanks.\n"
+	want := baseReport + "\nTheir other losses: 45 regions laid waste and 114 Tanks.\n"
 	if report != want {
 		t.Errorf("report\n%q\nwant\n%q", report, want)
 	}
@@ -109,11 +109,11 @@ func TestModdedLostSetCostsTheAttacker(t *testing.T) {
 	if a.People != ba.People-pctOf(ba.People, 2) || a.People == ba.People {
 		t.Errorf("attacker people %d, want %d", a.People, ba.People-pctOf(ba.People, 2))
 	}
-	want := baseReport + "\nIt also cost you 40 People.\n"
+	want := baseReport + "\nYour own losses: 40 people.\n"
 	if report != want {
 		t.Errorf("report\n%q\nwant\n%q", report, want)
 	}
-	if got := d.Events[len(d.Events)-1].Msg.English(); !strings.HasSuffix(got, "It also cost "+a.Name+" 40 People.") {
+	if got := d.Events[len(d.Events)-1].Msg.English(); !strings.HasSuffix(got, a.Name+"'s own losses: 40 people.") {
 		t.Errorf("defender's event %q lacks the attacker's cost", got)
 	}
 }
@@ -126,13 +126,10 @@ func TestModdedWonCaptureCountsLikeTheBuiltInOne(t *testing.T) {
 	moddedConventional(w, EffectConventionalWon, func(fx *AttackEffects) {
 		fx.Target.Capture = Roll{Pct: 10}
 	})
-	baseReport, baseCaptured := base.Attack(ba, battleDefender(base), bf)
+	_, baseCaptured := base.Attack(ba, battleDefender(base), bf)
 	report, captured := w.Attack(a, d, f)
 	if baseCaptured != 100 || captured != 190 {
 		t.Fatalf("captured %d (base %d), want 190 (base 100)", captured, baseCaptured)
-	}
-	if !strings.Contains(baseReport, "Your score rose by 8200.") || !strings.Contains(report, "Your score rose by 15580.") {
-		t.Errorf("score lines:\n%s", report)
 	}
 	if !strings.Contains(report, "Victory! You captured 190 regions.") || strings.Contains(report, "seized") {
 		t.Errorf("report:\n%s", report)

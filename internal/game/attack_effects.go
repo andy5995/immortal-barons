@@ -3,6 +3,8 @@ package game
 import (
 	"fmt"
 	"slices"
+
+	"github.com/andy5995/immortal-barons/internal/numfmt"
 )
 
 // attack_effects.go — what a strike DOES, as one set of effects any kind of
@@ -174,31 +176,31 @@ type attackKindRow struct {
 	// lostDestroyed.
 	DestroyedAs forms
 	// Headline is the target's event and the attacker's report when the
-	// headline's effects are in play. Nil for a kind whose attack writes its
-	// own report.
-	Headline func(from, who string, l AttackLoss) (Msg, string)
+	// headline's effects are in play; the report calls the target "enemy"
+	// rather than naming it. Nil for a kind whose attack writes its own report.
+	Headline func(from string, l AttackLoss) (Msg, string)
 }
 
 var attackKinds = []attackKindRow{
 	{Kind: EffectNuclear, Weapon: msgid("nuclear strike"), ScoreRoll: NukeScoreRoll, NamesWaste: true,
-		Headline: func(from, who string, l AttackLoss) (Msg, string) {
-			return say("{from}'s nuclear strike turned {n} of your regions into waste.", "from", from, "n", l.Waste),
-				fmt.Sprintf("Your nuclear strike turned %d of %s's regions into waste.", l.Waste, who)
+		Headline: func(from string, l AttackLoss) (Msg, string) {
+			return say("{from}'s nuclear strike turned {n} of your regions into waste.", "from", from, "n", comma(l.Waste)),
+				fmt.Sprintf("Nuclear strike landed! %s enemy regions were laid waste.", numfmt.Comma(l.Waste))
 		}},
 	{Kind: EffectChemical, Weapon: msgid("chemical strike"), ScoreRoll: ChemScoreRoll, MoraleRounded: true,
 		NamesWaste: true, NamesPeople: true, NamesMorale: true,
-		Headline: func(from, who string, l AttackLoss) (Msg, string) {
+		Headline: func(from string, l AttackLoss) (Msg, string) {
 			return say("{from}'s chemical strike laid waste to {n} of your regions and killed {people} of your people; famine follows.",
-					"from", from, "n", l.Waste, "people", l.People),
-				fmt.Sprintf("Your gas laid waste to %d of %s's regions and killed %d of their people; their morale and support are broken.", l.Waste, who, l.People)
+					"from", from, "n", comma(l.Waste), "people", comma(l.People)),
+				fmt.Sprintf("Chemical strike landed! %s enemy regions were laid waste and %s of their people killed; their morale and support are broken.", numfmt.Comma(l.Waste), numfmt.Comma(l.People))
 		}},
 	{Kind: EffectBiological, Weapon: msgid("plague"), ScoreRoll: BioScoreRoll, ScoreFirst: true,
 		NamesPeople: true, NamesTroopers: true, NamesMorale: true,
-		Headline: func(from, who string, l AttackLoss) (Msg, string) {
+		Headline: func(from string, l AttackLoss) (Msg, string) {
 			t := l.Units[KillIndex(Trooper)]
 			return say("{from}'s plague killed {troopers} of your troopers and {people} of your people; famine follows.",
-					"from", from, "troopers", t, "people", l.People),
-				fmt.Sprintf("Your plague killed %d of %s's troopers and %d civilians, and took half their morale with it.", t, who, l.People)
+					"from", from, "troopers", comma(t), "people", comma(l.People)),
+				fmt.Sprintf("Biological strike landed! The plague killed %s enemy troopers and %s civilians, and took half their morale with it.", numfmt.Comma(t), numfmt.Comma(l.People))
 		}},
 	{Kind: EffectConventionalWon, CaptureAsCoastal: true, CapturesUnits: true},
 	{Kind: EffectConventionalLost, CapturesUnits: true},
@@ -206,13 +208,13 @@ var attackKinds = []attackKindRow{
 	{Kind: EffectIPAttackLost, AttackerAway: true, CapturesUnits: true},
 	{Kind: EffectIPNuclear, Weapon: msgid("nuclear strike"), NamesWaste: true, RemoteTarget: true, WasteCap: IPMissileRegionCap,
 		Arrive: func(from, who, board string, l AttackLoss) (Msg, Msg) {
-			return say("{from}'s nuclear strike turned {n} of your regions into waste.", "from", from, "n", l.Waste),
-				say("Your nuclear strike turned {n} of {who}'s regions on {board} into waste.", "n", l.Waste, "who", who, "board", board)
+			return say("{from}'s nuclear strike turned {n} of your regions into waste.", "from", from, "n", comma(l.Waste)),
+				say("Your nuclear strike turned {n} of {who}'s regions on {board} into waste.", "n", comma(l.Waste), "who", who, "board", board)
 		}},
 	{Kind: EffectIPChemical, Weapon: msgid("chemical strike"), NamesPeople: true, RemoteTarget: true, PeopleCap: IPMissilePeopleCap,
 		Arrive: func(from, who, board string, l AttackLoss) (Msg, Msg) {
-			return say("{from}'s chemical strike killed {n} of your people.", "from", from, "n", l.People),
-				say("Your chemical strike killed {n} of {who}'s people on {board}.", "n", l.People, "who", who, "board", board)
+			return say("{from}'s chemical strike killed {n} of your people.", "from", from, "n", comma(l.People)),
+				say("Your chemical strike killed {n} of {who}'s people on {board}.", "n", comma(l.People), "who", who, "board", board)
 		}},
 	{Kind: EffectSabreIntelligence, RemoteTarget: true, KeptShare: true, DestroyedAs: sabreRegions,
 		Exact: map[string]func(n, draw int) int{killKey(Agent): sabreIntelKept}},
@@ -226,7 +228,7 @@ var attackKinds = []attackKindRow{
 }
 
 // sabreRegions words a region count in an S3-Sabre report.
-var sabreRegions = msgidN("{n} Region", "{n} Regions")
+var sabreRegions = msgidN("{n} region", "{n} regions")
 
 // EffectKinds are the kinds of attack a mod can set, in the order they are
 // listed and validated.
@@ -446,22 +448,23 @@ func (w *World) applyAttack(kind EffectKind, a, d *Empire) (target, attacker Att
 }
 
 var (
-	lostWaste     = msgidN("{n} Region laid waste", "{n} Regions laid waste")
-	lostDestroyed = msgidN("{n} Region destroyed", "{n} Regions destroyed")
-	lostCaptured  = msgidN("{n} Region seized", "{n} Regions seized")
-	lostPeople    = msgidN("{n} Person", "{n} People")
+	lostWaste     = msgidN("{n} region laid waste", "{n} regions laid waste")
+	lostDestroyed = msgidN("{n} region destroyed", "{n} regions destroyed")
+	lostPeople    = msgidN("{n} person", "{n} people")
 	lostHQ        = msgidN("{n} HeadQuarters Point", "{n} HeadQuarters Points")
 	lostMorale    = msgidN("{n} point of morale", "{n} points of morale")
 	lostSupport   = msgidN("{n} point of support", "{n} points of support")
 )
 
 // parts lists the losses as counted phrases, in the order of EffectSet. With
-// extra set, what the kind's headline already names is left out.
+// extra set, what the kind's headline already names is left out. Captured land
+// is not a loss in this list: it changed hands, and regionsTaken words it on a
+// line of its own, beside the captured units.
 func (l AttackLoss) parts(row *attackKindRow, extra bool) []Msg {
 	var p []Msg
 	add := func(f forms, n int) {
 		if n > 0 {
-			p = append(p, sayIn(f, "n", "n", n))
+			p = append(p, sayIn(f, "n", "n", comma(n)))
 		}
 	}
 	if !(extra && row.NamesWaste) {
@@ -472,7 +475,6 @@ func (l AttackLoss) parts(row *attackKindRow, extra bool) []Msg {
 		destroyed = row.DestroyedAs
 	}
 	add(destroyed, l.Destroyed)
-	add(lostCaptured, l.Captured)
 	if !(extra && row.NamesPeople) {
 		add(lostPeople, l.People)
 	}
@@ -493,22 +495,49 @@ func (l AttackLoss) parts(row *attackKindRow, extra bool) []Msg {
 }
 
 // attackCost words what an attack cost its own side, for the target's event
-// and for the attacker's report; both are zero when it cost nothing.
+// and for the attacker's report; both are zero when it cost nothing. The land
+// the target took from the attacker is worded apart, by regionsTaken.
 func attackCost(row *attackKindRow, from string, at AttackLoss) (event, report Msg) {
 	own := at.parts(row, false)
 	if len(own) == 0 {
 		return Msg{}, Msg{}
 	}
-	return say("It also cost {from} {lost}.", "from", from, "lost", own), say("It also cost you {lost}.", "lost", own)
+	return say("{from}'s own losses: {lost}.", "from", from, "lost", own), say("Your own losses: {lost}.", "lost", own)
 }
 
-// alsoTook is the sentence listing losses beyond what a line already names,
-// or zero when there are none.
-func alsoTook(lost []Msg) Msg {
+// The sentences for land one side of an attack took from the other: the
+// realm that lost it reads takenYours, the one that took it the rest.
+var (
+	takenYours     = msgidN("{who} captured {n} of your regions.", "{who} captured {n} of your regions.")
+	takenEnemys    = msgidN("You captured {n} of the enemy's regions.", "You captured {n} of the enemy's regions.")
+	takenWhos      = msgidN("You captured {n} of {who}'s regions.", "You captured {n} of {who}'s regions.")
+	takenDefenders = msgidN("You captured {n} of the defenders' regions.", "You captured {n} of the defenders' regions.")
+)
+
+// regionsTaken is f worded for n captured regions, or zero when n is 0.
+func regionsTaken(f forms, n int, kv ...any) Msg {
+	if n <= 0 {
+		return Msg{}
+	}
+	return sayIn(f, "n", append(kv, "n", comma(n))...)
+}
+
+// The sentences listing a target's losses beyond what a line already names:
+// in the target's own event, in the attacker's report, and in an
+// interplanetary contributor's report. Naming whose losses they are keeps the
+// attacker from reading them as its own.
+var (
+	lostYours     = msgid("Your other losses: {lost}.")
+	lostTheirs    = msgid("Their other losses: {lost}.")
+	lostDefenders = msgid("The defenders' other losses: {lost}.")
+)
+
+// otherLosses is t with lost listed in it, or zero when lost is empty.
+func otherLosses(t string, lost []Msg) Msg {
 	if len(lost) == 0 {
 		return Msg{}
 	}
-	return say("It also took {lost}.", "lost", lost)
+	return say(t, "lost", lost)
 }
 
 // lossNews words a strike whose kind's headline is not in play: the loss list,
@@ -519,18 +548,27 @@ func alsoTook(lost []Msg) Msg {
 func lossNews(row *attackKindRow, from, who, board string, l AttackLoss) (event, report Msg) {
 	weapon := say(row.Weapon)
 	lost := l.parts(row, false)
+	// Land taken is told after this line by the caller, so a strike that only
+	// captured land did not take nothing.
+	if len(lost) == 0 && l.Captured > 0 {
+		event = say("{from}'s {weapon} hit your realm.", "from", from, "weapon", weapon)
+		if board == "" {
+			return event, say("Your {weapon} hit {who}'s realm.", "weapon", weapon, "who", who)
+		}
+		return event, say("Your {weapon} hit {who}'s realm on {board}.", "weapon", weapon, "who", who, "board", board)
+	}
 	switch {
 	case len(lost) > 0 && board == "":
-		report = say("Your {weapon} hit {who}'s realm, taking {lost}.", "weapon", weapon, "who", who, "lost", lost)
+		report = say("Your {weapon} hit {who}'s realm. Their losses: {lost}.", "weapon", weapon, "who", who, "lost", lost)
 	case len(lost) > 0:
-		report = say("Your {weapon} hit {who}'s realm on {board}, taking {lost}.", "weapon", weapon, "who", who, "board", board, "lost", lost)
+		report = say("Your {weapon} hit {who}'s realm on {board}. Their losses: {lost}.", "weapon", weapon, "who", who, "board", board, "lost", lost)
 	case board == "":
 		report = say("Your {weapon} hit {who}'s realm and took nothing from it.", "weapon", weapon, "who", who)
 	default:
 		report = say("Your {weapon} hit {who}'s realm on {board} and took nothing from it.", "weapon", weapon, "who", who, "board", board)
 	}
 	if len(lost) > 0 {
-		return say("{from}'s {weapon} hit your realm, taking {lost}.", "from", from, "weapon", weapon, "lost", lost), report
+		return say("{from}'s {weapon} hit your realm. Your losses: {lost}.", "from", from, "weapon", weapon, "lost", lost), report
 	}
 	return say("{from}'s {weapon} hit your realm and took nothing from it.", "from", from, "weapon", weapon), report
 }
@@ -543,22 +581,34 @@ func (w *World) attackNews(row *attackKindRow, from, who string, t, at AttackLos
 	var ev Msg
 	var report string
 	if w.headlineInPlay(row) {
-		ev, report = row.Headline(from, who, t)
-		if also := alsoTook(t.parts(row, true)); !also.IsZero() {
-			ev = sentences(ev, also)
-			report += " " + also.English()
-		}
+		ev, report = row.Headline(from, t)
+		lost := t.parts(row, true)
+		ev = sentences(ev, otherLosses(lostYours, lost))
+		report = reportLines(report, otherLosses(lostTheirs, lost))
 	} else {
 		var rep Msg
 		ev, rep = lossNews(row, from, who, "", t)
 		report = rep.English()
 	}
+	// What was destroyed or killed, then what changed hands: the land each
+	// side took from the other.
 	cost, costReport := attackCost(row, from, at)
-	ev = sentences(ev, cost)
-	if !costReport.IsZero() {
-		report += " " + costReport.English()
-	}
+	ev = sentences(ev, cost, regionsTaken(takenYours, t.Captured, "who", from),
+		regionsTaken(takenWhos, at.Captured, "who", from))
+	report = reportLines(report, costReport, regionsTaken(takenEnemys, t.Captured),
+		regionsTaken(takenYours, at.Captured, "who", who))
 	return ev, report
+}
+
+// reportLines puts each of ms that says something on a line of its own under
+// the English report text.
+func reportLines(report string, ms ...Msg) string {
+	for _, m := range ms {
+		if !m.IsZero() {
+			report += "\n" + m.English()
+		}
+	}
+	return report
 }
 
 // localMissileNoun names the missile of a local strike kind in a misfire line.
@@ -607,9 +657,9 @@ func (w *World) localStrike(kind EffectKind, a, d *Empire, cost int64) (string, 
 }
 
 // conventionalEffects applies a conventional attack's won or lost set and words
-// what it took, as a line for the defender's event and one for the attacker's
-// report. Both are zero when nothing was taken, which is always so in the base
-// rules, where the sets are empty. captured is the land a won set took for the
+// what it took, as one paragraph for the defender's event and, for the
+// attacker's report, one line per sentence. Both are zero when nothing was
+// taken, which is always so in the base rules, where the sets are empty. captured is the land a won set took for the
 // attacker, not yet placed: the battle places and counts it with its own
 // capture, so the sentence does not repeat it.
 func (w *World) conventionalEffects(kind EffectKind, a, d *Empire, bf battleForces) (event, report Msg, captured int) {
@@ -630,14 +680,18 @@ func (w *World) conventionalEffects(kind EffectKind, a, d *Empire, bf battleForc
 		captured, t.Captured = t.Captured, 0
 	}
 	w.Tally.effects(t, at)
-	took := alsoTook(t.parts(row, false))
+	lost := t.parts(row, false)
 	costEv, costRep := attackCost(row, a.Name, at)
 	// The defender is told of its own units only; each ally was told of its own.
-	evCap := sentences(unitsTaken(tcx.own, msgid("{who} captured {units} of your forces."), "who", a.Name),
-		unitsTaken(at.Taken, msgid("You captured {units} of {who}'s forces."), "who", a.Name))
-	repCap := sentences(unitsTaken(t.Taken, msgid("You captured {units} of the enemy's forces.")),
-		unitsTaken(at.Taken, msgid("{who} captured {units} of your forces."), "who", d.Name))
-	return sentences(took, costEv, evCap), sentences(took, costRep, repCap), captured
+	evCap := sentences(unitsTaken(tcx.own, comma[int], msgid("{who} captured {units} of your forces."), "who", a.Name),
+		unitsTaken(at.Taken, comma[int], msgid("You captured {units} of {who}'s forces."), "who", a.Name))
+	repCap := sentences(unitsTaken(t.Taken, comma[int], msgid("You captured {units} of the enemy's forces.")),
+		unitsTaken(at.Taken, comma[int], msgid("{who} captured {units} of your forces."), "who", d.Name))
+	evCap = sentences(regionsTaken(takenYours, t.Captured, "who", a.Name),
+		regionsTaken(takenWhos, at.Captured, "who", a.Name), evCap)
+	repCap = sentences(regionsTaken(takenEnemys, t.Captured),
+		regionsTaken(takenYours, at.Captured, "who", d.Name), repCap)
+	return sentences(otherLosses(lostYours, lost), costEv, evCap), lines(otherLosses(lostTheirs, lost), costRep, repCap), captured
 }
 
 // battleForces is what a battle left of the sides' units that a capture draws
@@ -662,9 +716,10 @@ func survivingForce(f AttackForce, l UnitLoss) unitCounts {
 }
 
 // unitsTaken is the sentence t, a msgid with a {units} place, with u's units
-// listed there, or zero when u holds nothing.
-func unitsTaken(u unitCounts, t string, kv ...any) Msg {
-	list := capturedList(u)
+// listed there, each figure shaped by count (see capturedList), or zero when u
+// holds nothing.
+func unitsTaken(u unitCounts, count func(int) Arg, t string, kv ...any) Msg {
+	list := capturedList(u, count)
 	if len(list) == 0 {
 		return Msg{}
 	}
@@ -684,8 +739,8 @@ func (w *World) arrivingEffects(kind EffectKind, d *Empire, from string) (event,
 		return lossNews(row, from, d.Name, board, l)
 	}
 	event, report = row.Arrive(from, d.Name, board, l)
-	also := alsoTook(l.parts(row, true))
-	return sentences(event, also), sentences(report, also)
+	lost := l.parts(row, true)
+	return sentences(event, otherLosses(lostYours, lost)), sentences(report, otherLosses(lostTheirs, lost))
 }
 
 // headlineInPlay reports whether every effect row's headline names is set.
@@ -739,8 +794,8 @@ func (w *World) remoteAttackEffects(kind EffectKind, e *Empire, sum *AttackLoss)
 	t := w.applySet(w.attackEffects(kind).Target, row, e, nil, false, nil)
 	captured, t.Captured = t.Captured, 0
 	sum.add(t)
-	return sentences(alsoTook(t.parts(row, false)),
-		unitsTaken(t.Taken, msgid("The attackers captured {units} of your forces."))), captured
+	return sentences(otherLosses(lostYours, t.parts(row, false)),
+		unitsTaken(t.Taken, short[int], msgid("The attackers captured {units} of your forces."))), captured
 }
 
 // remoteAttackKind is the kind of the effects an interplanetary attack's
@@ -764,7 +819,8 @@ func remoteAttackTook(won bool, extra *EffectLoss, frac float64, land int) Msg {
 	if !won {
 		share.Captured = land
 	}
-	return alsoTook(share.parts(attackKindOf(remoteAttackKind(won)), false))
+	return lines(otherLosses(lostDefenders, share.parts(attackKindOf(remoteAttackKind(won)), false)),
+		regionsTaken(takenDefenders, share.Captured))
 }
 
 // homeAttackEffects applies an interplanetary attack's Attacker set to one
