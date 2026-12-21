@@ -120,9 +120,9 @@ func TestGameSetupPanelsFitTheScreen(t *testing.T) {
 // modRefForSetup makes the saved copy of a mod a Game Setup screen reads. Its
 // option label and chosen value must come from that copy, not a sysop's folder.
 func modRefForSetup(name, label string) game.ModRef {
-	manifest := fmt.Sprintf("name = %q\nversion = \"1.0\"\nlabel = %q\nmod_api = 1\nlicense = \"CC0-1.0\"\n"+
+	manifest := fmt.Sprintf("name = %q\nversion = \"1.0\"\nlabel = %q\ndescription = \"Tanks cost less. %s\"\nmod_api = 1\nlicense = \"CC0-1.0\"\n"+
 		"[options.tank_cost]\ntype = \"number\"\nlabel = \"Tank cost\"\ndefault = 500\nmin = 1\nmax = 1000\n",
-		name, label)
+		name, label, strings.Repeat("x", 120))
 	return game.ModRef{
 		Name: name, Version: "1.0", Label: label,
 		Files:   map[string]string{mod.ManifestFile: manifest},
@@ -150,7 +150,7 @@ func TestGameSetupListsTheMods(t *testing.T) {
 	}
 	gameSetup(f, w)
 	out := stripANSI(f.out.String())
-	for _, want := range []string{"Mods (page 1 of 1)", "Cheap Tanks", "1.0", "Tank cost: 800", "bare", "Paused"} {
+	for _, want := range []string{"Mods (page 1 of 1)", "Cheap Tanks", "1.0", "\n    Tanks cost less.\n    xxx", "\n    Tank cost: 800", "bare", "Paused"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("Game Setup missing %q:\n%s", want, out)
 		}

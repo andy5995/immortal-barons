@@ -124,16 +124,28 @@ func gameSetup(s session.Session, w *ctx) Result {
 	// game plays mods. Options come from the copy of the mod saved in the world,
 	// not from the sysop's folder: a league board plays the Coordinator's copy.
 	printMods := func(mods []game.ModRef) {
+		// A line is a name and version, or a finished line of text under it (the
+		// mod's description, an option and its value). Text is wrapped here, so a
+		// long one counts every line it takes against the page.
 		type modLine struct {
-			label, value string
-			indented     bool
+			label, value, text string
 		}
 		var rows []modLine
+		const indent = "    "
+		under := func(text string) {
+			text = breakLongWords(text, ansi.ScreenCols-1-len(indent))
+			for _, line := range strings.Split(WrapIndented(text, indent), "\n") {
+				rows = append(rows, modLine{text: line})
+			}
+		}
 		for _, r := range mods {
-			rows = append(rows, modLine{mod.Clean(r.DisplayName()), mod.Clean(r.Version), false})
+			rows = append(rows, modLine{label: mod.Clean(r.DisplayName()), value: mod.Clean(r.Version)})
 			man, err := mod.ManifestFromRef(r)
 			if err != nil {
 				continue
+			}
+			if d := mod.Clean(man.Description); d != "" {
+				under(d)
 			}
 			for _, id := range slices.Sorted(maps.Keys(man.Options)) {
 				o := man.Options[id]
@@ -141,7 +153,7 @@ func gameSetup(s session.Session, w *ctx) Result {
 				if chosen, ok := r.Options[id]; ok {
 					v = chosen
 				}
-				rows = append(rows, modLine{mod.Clean(o.Label), mod.OptionValueWord(o, v), true})
+				under(fmt.Sprintf("%s: %s", mod.Clean(o.Label), mod.OptionValueWord(o, v)))
 			}
 		}
 		const linesPerPage = 18
@@ -150,8 +162,8 @@ func gameSetup(s session.Session, w *ctx) Result {
 			group(fmt.Sprintf(tr(s, "Mods (page %d of %d)"), p+1, pages))
 			end := min((p+1)*linesPerPage, len(rows))
 			for _, ln := range rows[p*linesPerPage : end] {
-				if ln.indented {
-					fmt.Fprintln(s, WrapIndented(fmt.Sprintf("%s: %s", ln.label, ln.value), "    "))
+				if ln.text != "" {
+					fmt.Fprintln(s, ln.text)
 					continue
 				}
 				fmt.Fprintf(s, "  %s\n", cell(fitColumn(w.Term, ln.label, labelW),

@@ -11,8 +11,8 @@ expert has reviewed them. Install only mods whose scripts you trust or have read
 
 A mod changes some of the numbers the game plays by. Without mods, the game
 plays the standard Immortal Barons rules. A game with a mod is a
-different game, and the Game Setup screen lists every mod in play and its
-option values, so players can see that.
+different game, and the Game Setup screen lists every mod in play with its
+description and option values, so players can see that.
 
 On a stand-alone board, you choose mods for the next reset. In a
 [league](#in-a-league), the Coordinator chooses them and `-league-reset` sends
@@ -390,7 +390,7 @@ version = "1.0"
 mod_api = "1.2"             # the mod format this mod was written for
 license = "CC-BY-4.0"       # an SPDX identifier, https://spdx.org/licenses/
 label = "Cheap Tanks"       # shown on the Game Setup screen; blank shows the name
-description = "Tanks cost less to buy, build and keep."
+description = "Tanks cost less to buy, build and keep."   # shown under the label
 ```
 
 `version` is the mod's own version, for its author to change as they like.

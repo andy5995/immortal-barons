@@ -5,6 +5,7 @@ Immortal Barons ChangeLog
   * A mod can make waste regions spread each turn (#364)
   * A stand-alone game plays each mod as its folder is now, so an edit needs no
     -reload-mods (#434)
+  * Game Setup shows each mod's description under its name
   * A sysop command run on a folder with no game leaves no game.lock (#431)
 
 2026-12-20 (v0.3.1)
