@@ -4,8 +4,17 @@ This guide is for a sysop connecting their board to other boards, so barons on
 different systems share one planet. It assumes the game already runs on your
 board — [Door Setup](door-setup.md) covers that.
 
-Read the first two sections in order. The rest is reference you can come back
-to, and the two worked examples at the end are complete setups you can follow.
+There are two ways to run a league:
+
+- **The boards move the packets themselves**, over FidoNet, a shared folder or
+  any transport you choose, and one sysop is the League Coordinator. Read
+  [How a league works](#how-a-league-works) and
+  [Joining a league](#joining-a-league-member-boards) in order; the rest is
+  reference. [Example: a two-board league](#example-a-two-board-league-step-by-step)
+  and [Example: Synchronet](#example-synchronet) are complete setups.
+- **A [nova-hub](https://github.com/lime-red/nova-hub) carries the packets**,
+  and each board runs nova-client. The hub's operator is the League
+  Coordinator. See [Example: a league on nova-hub](#example-a-league-on-nova-hub).
 
 ## How a league works
 
@@ -156,9 +165,9 @@ The key is a one-time exchange, unless the league changes Coordinator.
     `bbs.cfg` instead.
 
     The command does not write `bbs.cfg` — it ends by printing the file for you
-    to save, filled in from the flags you gave. Add your Coordinator's
-    [league number](bbs-cfg.md#leaguenumber) to it; the command has no flag for
-    it, and the transport will not run without one:
+    to save, filled in from the flags you gave. Change its `LeagueNumber 0`
+    line to your Coordinator's [league number](bbs-cfg.md#leaguenumber); the
+    command has no flag for it, and the transport will not run without one:
 
     ```
     LeagueNumber 900
@@ -1127,6 +1136,141 @@ packets.
 well, but the maintenance a caller's login starts does not, so a board with
 callers and nothing scheduled exchanges no packets at all. The poll is yours
 either way: the game cannot do it for you.
+
+## Example: a league on nova-hub
+
+[nova-hub](https://github.com/lime-red/nova-hub) is a server that carries
+inter-BBS packets over HTTPS. Each member board runs
+[nova-client](https://github.com/lime-red/nova-client), which uploads the
+packets the game wrote, downloads the ones addressed to the board, and runs
+`-maint`. No mailer and no FTN setup is needed on either side.
+
+The hub runs its own copy of the game as node 1, so **the hub's operator is
+the League Coordinator**, and the hub's game signs the league's rules and
+roster. Nobody plays on that copy: its roster line is a
+[relay](#a-relay-board), so players see it only in Travel Times. The hub
+routes every packet itself, so the roster has no `HOST` lines.
+
+### A member board's side
+
+From the hub's operator you need:
+
+- your client ID and client secret
+- your BBS index, which is also your node number
+- the league number
+- your board's name exactly as the hub recorded it
+
+You do **not** need `ibnodes.dat` or the Coordinator's key from them.
+nova-client downloads both and puts them in your data directory.
+
+1. **Start from an empty data directory.** nova-client installs
+   `ibnodes.dat` and `coord.pub` only when the file is missing. A data
+   directory copied from another league keeps that league's roster and key,
+   and never joins this one.
+2. **Create the game**, as in step 3 of
+   [Joining a league](#joining-a-league-member-boards):
+
+    ```
+    immortal-barons -ibbs-reset -board-id "Your Board" -data /path/to/ib_016
+    ```
+
+    Save the `bbs.cfg` it prints, and change its `LeagueNumber 0` line to the
+    league's number:
+
+    ```
+    LeagueNumber 16
+    ```
+
+3. **Create your board key** and send the line it prints to the hub's
+   operator:
+
+    ```
+    immortal-barons -gen-board-key -data /path/to/ib_016
+    ```
+
+4. **Add the league to nova-client's `config.toml`.** `runner = "native"`
+   runs the game directly, never under dosemu:
+
+    ```toml
+    [leagues.IB.016]
+    enabled = true
+    bbs_index = 2
+    runner = "native"
+    game_folder = "/path/to/ib_016"
+    inbound_dir = "/path/to/ib_016/inbound"
+    outbound_dir = "/path/to/ib_016/outbound"
+    game_command = "/path/to/immortal-barons"
+    maintenance_args = "-maint -data /path/to/ib_016"
+    ```
+
+    `game_folder` is the data directory. `inbound_dir` and `outbound_dir`
+    must be the directories your `bbs.cfg` names as `GameInbound` and
+    `GameOutbound`: by default, `inbound` and `outbound` inside it.
+5. **Check the setup, then run one sync:**
+
+    ```
+    ../.venv/bin/python client.py --validate
+    ../.venv/bin/python client.py --test-connection
+    ../.venv/bin/python client.py --verbose
+    ```
+
+    The PowerShell client on Windows has the same options; see nova-client's
+    README.
+6. **Run the client as a daemon** (`daemon.py`, or the systemd unit or
+   Scheduled Task nova-client provides). It runs `-maint` on its own
+   schedule and whenever packets arrive, so the game needs no timer of its
+   own.
+
+A sync uploads first, then downloads, then runs the game. A packet the game
+writes therefore leaves on the next sync.
+
+**Your first packets are held, and stay held.** They were written under the
+default rules, before the Coordinator's rules reached your board, so the
+other boards never apply them. They expire after
+[`HeldPacketDays`](bbs-cfg.md#heldpacketdays). While a
+held packet is reported, `-maint` exits with status 1, and the client logs
+the run as failed. Packets written after the rules arrived apply normally.
+See [Inter-BBS Troubleshooting](inter-bbs-troubleshooting.md) for reading
+what a board held and why.
+
+**An upload refused with `403`** almost always means the `bbs_index` in
+nova-client's config does not match the BBS index the hub gave you.
+
+### The hub's side
+
+Installing the hub is covered in nova-hub's
+[setup guide](https://github.com/lime-red/nova-hub/blob/main/docs/SETUP_GUIDE.md).
+The steps below are what is specific to Immortal Barons.
+
+1. In the hub's `config.toml`, set `bbs_index = "01"` under `[hub]`. An
+   Immortal Barons league needs the hub at node 1.
+2. Make a game image from the Immortal Barons release your league runs, and
+   add it on the hub's Game Images page:
+
+    ```
+    .venv/bin/python make_golden.py ib /path/to/immortal-barons --version vX.Y.Z
+    ```
+
+3. Register each member board under Admin → Clients. The **BBS Name** you
+   enter there is the name the roster gives that board, and the member's
+   `BoardID` must match it exactly. Send each sysop their client ID and
+   client secret.
+4. Under Leagues → New League, pick the league number, game type Immortal
+   Barons, and the image.
+5. On the league's Game Reset page, choose the rules and perform the first
+   reset. This is where the league's rules are set; the hub's game signs them
+   and sends them to every board.
+6. Enable the league, add each member with its **BBS index**, and Generate
+   Nodelist. The BBS index is that board's node number in the game.
+7. When a member sends you the key from `-gen-board-key`, edit that member
+   on the league page and enter it as its **Signing Key**, so the other boards
+   can check its packets (see [Signing packets](#signing-packets)).
+
+The Coordinator's other jobs are buttons in the hub's console. Freeze league
+and Thaw league are on the league page. Changing the rules without a reset,
+and resetting the league, are on its Game reset page. They run the commands
+under
+[League-wide rules](#league-wide-rules-coordinator-only) for you.
 
 ## Example: Synchronet
 
