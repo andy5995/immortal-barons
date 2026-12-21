@@ -34,6 +34,15 @@ What a nuke does to the realm it hits.
 
 The interplanetary nuke is unchanged.
 
+## Waste
+
+| Setting | Base | This mod |
+| --- | --- | --- |
+| Regions lost to waste each turn, as a percent of the realm's waste regions | none | 3% |
+
+A realm with 1,000 waste regions loses 30 other regions to waste at the end of
+each turn, whether the waste came from a same-planet or an interplanetary strike.
+
 ## Conventional attack (same planet)
 
 The battle itself is unchanged. These effects are added after it.

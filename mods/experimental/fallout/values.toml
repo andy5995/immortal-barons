@@ -21,6 +21,11 @@ nuclear_price_per_region = 2834
 nuclear_misfire_chance = 1
 nuclear_misfire_out_of = 5
 
+# Each turn, 3% of a realm's waste count of its other regions become waste.
+# Base: spread = 0.
+[regions.waste]
+spread = 3
+
 # Base: defense = 0, upkeep = 1.2.
 [units.jet]
 defense = 2
