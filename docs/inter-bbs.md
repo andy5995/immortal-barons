@@ -1151,42 +1151,6 @@ roster. Nobody plays on that copy: its roster line is a
 [relay](#a-relay-board), so players see it only in Travel Times. The hub
 routes every packet itself, so the roster has no `HOST` lines.
 
-Installing the hub is covered in nova-hub's
-[setup guide](https://github.com/lime-red/nova-hub/blob/main/docs/SETUP_GUIDE.md).
-This section covers what is specific to Immortal Barons.
-
-### The hub's side
-
-1. In the hub's `config.toml`, set `bbs_index = "01"` under `[hub]`. An
-   Immortal Barons league needs the hub at node 1.
-2. Make a game image from the Immortal Barons release your league runs, and
-   add it on the hub's Game Images page:
-
-    ```
-    .venv/bin/python make_golden.py ib /path/to/immortal-barons --version vX.Y.Z
-    ```
-
-3. Register each member board under Admin → Clients. The **BBS Name** you
-   enter there is the name the roster gives that board, and the member's
-   `BoardID` must match it exactly. Send each sysop their client ID and
-   client secret.
-4. Under Leagues → New League, pick the league number, game type Immortal
-   Barons, and the image.
-5. On the league's Game Reset page, choose the rules and perform the first
-   reset. This is where the league's rules are set; the hub's game signs them
-   and sends them to every board.
-6. Enable the league, add each member with its **BBS index**, and Generate
-   Nodelist. The BBS index is that board's node number in the game.
-7. When a member sends you the key from `-gen-board-key`, edit that member
-   on the league page and enter it as its **Signing Key**, so the other boards
-   can check its packets (see [Signing packets](#signing-packets)).
-
-The Coordinator's other jobs are buttons in the hub's console. Freeze league
-and Thaw league are on the league page. Changing the rules without a reset,
-and resetting the league, are on its Game reset page. They run the commands
-under
-[League-wide rules](#league-wide-rules-coordinator-only) for you.
-
 ### A member board's side
 
 From the hub's operator you need:
@@ -1271,6 +1235,42 @@ what a board held and why.
 
 **An upload refused with `403`** almost always means the `bbs_index` in
 nova-client's config does not match the BBS index the hub gave you.
+
+### The hub's side
+
+Installing the hub is covered in nova-hub's
+[setup guide](https://github.com/lime-red/nova-hub/blob/main/docs/SETUP_GUIDE.md).
+The steps below are what is specific to Immortal Barons.
+
+1. In the hub's `config.toml`, set `bbs_index = "01"` under `[hub]`. An
+   Immortal Barons league needs the hub at node 1.
+2. Make a game image from the Immortal Barons release your league runs, and
+   add it on the hub's Game Images page:
+
+    ```
+    .venv/bin/python make_golden.py ib /path/to/immortal-barons --version vX.Y.Z
+    ```
+
+3. Register each member board under Admin → Clients. The **BBS Name** you
+   enter there is the name the roster gives that board, and the member's
+   `BoardID` must match it exactly. Send each sysop their client ID and
+   client secret.
+4. Under Leagues → New League, pick the league number, game type Immortal
+   Barons, and the image.
+5. On the league's Game Reset page, choose the rules and perform the first
+   reset. This is where the league's rules are set; the hub's game signs them
+   and sends them to every board.
+6. Enable the league, add each member with its **BBS index**, and Generate
+   Nodelist. The BBS index is that board's node number in the game.
+7. When a member sends you the key from `-gen-board-key`, edit that member
+   on the league page and enter it as its **Signing Key**, so the other boards
+   can check its packets (see [Signing packets](#signing-packets)).
+
+The Coordinator's other jobs are buttons in the hub's console. Freeze league
+and Thaw league are on the league page. Changing the rules without a reset,
+and resetting the league, are on its Game reset page. They run the commands
+under
+[League-wide rules](#league-wide-rules-coordinator-only) for you.
 
 ## Example: Synchronet
 
