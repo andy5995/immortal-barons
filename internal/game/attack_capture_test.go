@@ -50,12 +50,10 @@ func TestWonTargetSetCapturesAfterTheKills(t *testing.T) {
 	if a.Tanks != ba.Tanks+gotTanks || a.Troopers != ba.Troopers+gotTroopers || a.Bombers != ba.Bombers {
 		t.Errorf("attacker holds %d tanks %d troopers, want %d %d", a.Tanks, a.Troopers, ba.Tanks+gotTanks, ba.Troopers+gotTroopers)
 	}
-	for _, want := range []string{"You captured", "of the enemy's forces"} {
-		if !strings.Contains(report, want) {
-			t.Errorf("report %q lacks %q", report, want)
-		}
+	if !strings.Contains(report, "You captured ") {
+		t.Errorf("report %q lacks the capture", report)
 	}
-	if got := d.Events[len(d.Events)-1].Msg.English(); !strings.Contains(got, "captured") || !strings.Contains(got, "of your forces") {
+	if got := d.Events[len(d.Events)-1].Msg.English(); !strings.Contains(got, a.Name+" captured ") {
 		t.Errorf("defender's event %q does not say what was captured", got)
 	}
 }
@@ -104,7 +102,7 @@ func TestLostAttackerSetCapturesOnlyTheSurvivorsOfTheSentForce(t *testing.T) {
 	if a.Tanks != 0 || d.Tanks != bd.Tanks+ba.Tanks {
 		t.Errorf("attacker %d tanks defender %d, want 0 and %d", a.Tanks, d.Tanks, bd.Tanks+ba.Tanks)
 	}
-	if !strings.Contains(report, "captured") || !strings.Contains(report, "of your forces") {
+	if !strings.Contains(report, d.Name+" captured ") {
 		t.Errorf("report %q does not tell the attacker", report)
 	}
 	if got := d.Events[len(d.Events)-1].Msg.English(); !strings.Contains(got, "You captured") {

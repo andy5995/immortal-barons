@@ -683,10 +683,10 @@ func (w *World) conventionalEffects(kind EffectKind, a, d *Empire, bf battleForc
 	lost := t.parts(row, false)
 	costEv, costRep := attackCost(row, a.Name, at)
 	// The defender is told of its own units only; each ally was told of its own.
-	evCap := sentences(unitsTaken(tcx.own, comma[int], msgid("{who} captured {units} of your forces."), "who", a.Name),
-		unitsTaken(at.Taken, comma[int], msgid("You captured {units} of {who}'s forces."), "who", a.Name))
-	repCap := sentences(unitsTaken(t.Taken, comma[int], msgid("You captured {units} of the enemy's forces.")),
-		unitsTaken(at.Taken, comma[int], msgid("{who} captured {units} of your forces."), "who", d.Name))
+	evCap := sentences(unitsTaken(tcx.own, comma[int], msgid("{who} captured {units}."), "who", a.Name),
+		unitsTaken(at.Taken, comma[int], msgid("You captured {units}.")))
+	repCap := sentences(unitsTaken(t.Taken, comma[int], msgid("You captured {units}.")),
+		unitsTaken(at.Taken, comma[int], msgid("{who} captured {units}."), "who", d.Name))
 	evCap = sentences(regionsTaken(takenYours, t.Captured, "who", a.Name),
 		regionsTaken(takenWhos, at.Captured, "who", a.Name), evCap)
 	repCap = sentences(regionsTaken(takenEnemys, t.Captured),
@@ -795,7 +795,7 @@ func (w *World) remoteAttackEffects(kind EffectKind, e *Empire, sum *AttackLoss)
 	captured, t.Captured = t.Captured, 0
 	sum.add(t)
 	return sentences(otherLosses(lostYours, t.parts(row, false)),
-		unitsTaken(t.Taken, short[int], msgid("The attackers captured {units} of your forces."))), captured
+		unitsTaken(t.Taken, short[int], msgid("The attackers captured {units}."))), captured
 }
 
 // remoteAttackKind is the kind of the effects an interplanetary attack's
