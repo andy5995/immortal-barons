@@ -474,13 +474,18 @@ func pickAndStrike(s session.Session, w *ctx, label string, price costOf, endsTu
 		}
 	}
 	var report string
+	var seized int
 	err := w.mutatePlayer(func(p *game.Empire) error {
 		d := list.find(w, p, name)
 		if d == nil {
 			return errTargetGone
 		}
 		var e error
+		pending := p.PendingRegions
 		report, e = strike(p, d)
+		// A mod can make any strike seize land; it is parked untyped, and the
+		// same picker a Regular Attack opens types it now.
+		seized = p.PendingRegions - pending
 		if e == nil && endsTurn {
 			chargeAttackStage(p)
 		}
@@ -491,6 +496,9 @@ func pickAndStrike(s session.Session, w *ctx, label string, price costOf, endsTu
 		return Stay
 	}
 	fmt.Fprintf(s, "\n%s\n", hiNums(wrapReport(report)))
+	if seized > 0 {
+		allocateCaptured(s, w, seized)
+	}
 	pause(s)
 	if endsTurn {
 		return Back // one War-menu attack per turn (see regularAttack)

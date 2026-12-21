@@ -2641,11 +2641,12 @@ IB used to take `0` as quit and retype the remainder as Coastal; it now
 re-prompts, matching this.
 
 IB parks the land in its pool (`PendingRegions`) in the same save that cleaned
-or won it — decontamination, a regular attack, a pirate raid — and runs the
-picker straight away. A session that ends before every region is placed keeps
-what was placed and leaves the rest in the pool, which the start of the next
-turn offers again, as the original's `run_player_turn` does. The land is never
-lost and never typed without an answer. (Until 2026-11-11 IB held the land as
+or won it — decontamination, a regular attack, a pirate raid, or a missile or
+covert strike a mod gives `capture_regions` — and runs the picker straight
+away. A session that ends before every region is placed keeps what was placed
+and leaves the rest in the pool, which the start of the next turn offers
+again, as the original's `run_player_turn` does. The land is never lost and
+never typed without an answer. (Until 2026-11-11 IB held the land as
 Coastal while the picker was open, so the picker's table showed it there and a
 player placing it read Coastal falling as land lost.)
 
