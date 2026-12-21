@@ -2620,6 +2620,14 @@ less what has been cleaned since (`TurnProgress.Decontaminated`), so cleaning at
 both places, or in several visits, cleans no more in a turn than one full
 payment at maintenance would.
 
+**IB's own: spreading waste (#364).** A mod may set waste's `spread` percent.
+At the end of each turn, after that turn's decontamination and before the
+random event, `waste * spread / 100` of the realm's other regions (rounded
+down, and never more than it has) become waste. They are taken from every
+type in proportion, as a nuclear strike takes them, and the End of Turn
+Statistics print the count. The base rules set 0, so the base game has no
+spread.
+
 **Cleaned land has no type of its own.** The original moves it to a pool of
 unallocated regions (empire field +0xba, an int32 that sits just past the nine
 region counts) and asks the owner to name the types, through the same

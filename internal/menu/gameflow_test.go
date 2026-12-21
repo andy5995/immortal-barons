@@ -1953,3 +1953,46 @@ func TestTerroristOpsShowsAndClearsItsReports(t *testing.T) {
 		t.Errorf("an empty list should say so:\n%s", stripANSI(f.out.String()))
 	}
 }
+
+// A turn whose waste spread reports the count in the End of Turn Statistics,
+// in the singular when one region was lost, and a turn that spread nothing
+// prints no line.
+func TestEndOfTurnReportsSpreadingWaste(t *testing.T) {
+	for _, tc := range []struct {
+		waste int
+		want  string
+	}{
+		{1000, "10 regions were lost to spreading waste."},
+		{100, "1 region was lost to spreading waste."},
+		{99, ""},
+	} {
+		f := &fakeSession{keys: []rune(" ")}
+		w := newWorld()
+		w.World.Rules = game.BaseRules()
+		wr := w.World.Rules.Regions[game.Waste]
+		wr.Spread = 1
+		w.World.Rules.Regions[game.Waste] = wr
+		p := w.Player()
+		p.Regions = game.RegionMix{Coastal: 5000, Waste: tc.waste}
+		p.Land = p.Regions.Total()
+		w.World.PlayTurn(p, w.Today)
+		endOfTurnStats(f, w)
+
+		out := stripANSI(f.out.String())
+		if !strings.Contains(out, "End of Turn Statistics") {
+			t.Fatalf("waste %d: the statistics never printed:\n%s", tc.waste, out)
+		}
+		if tc.want == "" {
+			if strings.Contains(out, "spreading waste") {
+				t.Errorf("waste %d spread nothing but printed a line:\n%s", tc.waste, out)
+			}
+			continue
+		}
+		if !strings.Contains(out, tc.want) {
+			t.Errorf("waste %d: want %q in:\n%s", tc.waste, tc.want, out)
+		}
+		if p.Regions.Coastal != 5000-p.LastWasteSpread || p.Regions.Waste != tc.waste+p.LastWasteSpread {
+			t.Errorf("waste %d: coastal %d, waste %d after the turn", tc.waste, p.Regions.Coastal, p.Regions.Waste)
+		}
+	}
+}

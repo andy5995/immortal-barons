@@ -58,19 +58,35 @@ func (w *World) regionsOf(e *Empire) map[*Region]RegionRules {
 	}
 	v := w.regionView(e)
 	for _, g := range RegionTypes {
-		b := r.RegionBrains[g]
-		if b == nil {
-			continue
-		}
-		row, err := askRegionBrain(b, g, v, rows[g])
-		w.Tally.script(g.ID, err)
-		if err != nil {
-			b.Failed(err)
-			continue
-		}
-		rows[g] = row
+		rows[g] = w.brainRow(g, v, rows[g])
 	}
 	return rows
+}
+
+// regionOf is the rules e's land of type g plays by, asking only g's brain:
+// regionsOf would run every type's script, and count each call, for one row.
+func (w *World) regionOf(e *Empire, g *Region) RegionRules {
+	row := w.rules().Regions[g]
+	if w.rules().RegionBrains[g] == nil {
+		return row
+	}
+	return w.brainRow(g, w.regionView(e), row)
+}
+
+// brainRow is row as g's brain changes it for v, or row unchanged when g has
+// no brain or its answer is refused.
+func (w *World) brainRow(g *Region, v RegionView, row RegionRules) RegionRules {
+	b := w.rules().RegionBrains[g]
+	if b == nil {
+		return row
+	}
+	out, err := askRegionBrain(b, g, v, row)
+	w.Tally.script(g.ID, err)
+	if err != nil {
+		b.Failed(err)
+		return row
+	}
+	return out
 }
 
 // RegionTypesWith is every region type whose figures for e satisfy has, in

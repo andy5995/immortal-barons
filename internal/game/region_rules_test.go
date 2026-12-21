@@ -59,13 +59,14 @@ func TestModdedRegionRowsReachTheEngine(t *testing.T) {
 	}
 }
 
-// The three figures ruined land may keep are marked on their fields, so an
-// exemption cannot drift away from the figure it belongs to.
+// The three figures ruined land may keep, and the one only it may set, are
+// marked on their fields, so an exemption cannot drift away from the figure it
+// belongs to.
 func TestWasteExemptionsLiveOnTheFields(t *testing.T) {
-	allowed := map[string]bool{"upkeep": true, "gold_share": true, "food_share": true}
+	want := map[string]WasteRule{"upkeep": WasteMay, "gold_share": WasteMay, "food_share": WasteMay, "spread": WasteOnly}
 	for _, f := range RegionFields {
-		if f.WasteMay != allowed[f.Key] {
-			t.Errorf("%s: WasteMay = %v, want %v", f.Key, f.WasteMay, allowed[f.Key])
+		if f.Waste != want[f.Key] {
+			t.Errorf("%s: Waste = %v, want %v", f.Key, f.Waste, want[f.Key])
 		}
 	}
 	rr := baseRegionRules()[Waste]

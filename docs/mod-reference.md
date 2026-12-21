@@ -11,7 +11,7 @@ lists what it may say.
 | --- | --- | --- |
 | `name` | The mod's name. It must match the folder's name, which may use lowercase letters, digits, `-` and `_`, and must start with a letter or digit. `config.json` lists a mod by it. | required |
 | `version` | The mod's own version, for its author to change as they like. | required |
-| `mod_api` | The version of the mod format the mod was written for. It is a string, `"major.minor"`, and this game reads `mod_api = "1.1"`. See [Mod format versions](mods.md#mod-format-versions). *Since v0.3.1, it has a minor version, written `mod_api = "1.1"`; a whole number is the major alone.* | required |
+| `mod_api` | The version of the mod format the mod was written for. It is a string, `"major.minor"`, and this game reads `mod_api = "1.2"`. See [Mod format versions](mods.md#mod-format-versions). *Since v0.3.1, it has a minor version, written `mod_api = "1.1"`; a whole number is the major alone.* | required |
 | `license` | How others may use and share the mod, as an [SPDX identifier](https://spdx.org/licenses/). `-check-mod` prints it. | required |
 | `label` | The name the Game Setup screen shows. Blank shows `name`. | optional |
 | `description` | A line saying what the mod does. | optional |
@@ -176,7 +176,7 @@ The `[pirates]` table changes what a pirate raid does, what a faction holds and 
 
 ### Regions
 
-The region types are `coastal`, `mountain`, `desert`, `river`, `agricultural`, `urban`, `industrial`, `technology`, `waste`. Each `[regions.<id>]` table takes these keys, all whole numbers. Every type takes every key. Waste is ruined land: it may change only the keys marked in the last column, and every other key must stay 0.
+The region types are `coastal`, `mountain`, `desert`, `river`, `agricultural`, `urban`, `industrial`, `technology`, `waste`. Each `[regions.<id>]` table takes these keys, all whole numbers. Every type takes every key. Waste is ruined land: it may change only the keys marked in the last column, and every other key must stay 0. `spread` is the other way round: only waste may set it.
 
 | Key | Meaning | Limits | Waste |
 | --- | --- | --- | --- |
@@ -194,6 +194,7 @@ The region types are `coastal`, `mountain`, `desert`, `river`, `agricultural`, `
 | `unit_points` | Production a region adds to the realm's unit pool. | 0 to 100,000 | must be 0 |
 | `production_boost` | The unit pool rises by this many times the type's share of all the realm's land. The whole boost is capped at 150 percent of normal. | 0 to 100 | must be 0 |
 | `research` | The type's weight in the realm's research count, which never passes the realm's land. | 0 to 100 | must be 0 |
+| `spread` *(since v0.3.2)* | At the end of each turn, this percent of the realm's waste count, rounded down, is how many of its other regions become waste. They are taken from every other type in proportion. | 0 to 100 | may change; every other type must leave it 0 |
 
 ### Attacks
 
@@ -285,8 +286,9 @@ A script is a [Starlark](https://github.com/bazelbuild/starlark) file. The rules
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `gold_base`, `gold_rate`, `gold_share`, `support_share`, `idle_gold_base`, `idle_gold_rate`, `food_base`, `food_rate`, `food_share`, `pop_cap`, `upkeep`, `unit_points`, `production_boost`, `research` | number | The type's figures as every realm plays them: the base game's with `values.toml` applied. Each is described under [Regions](#regions). |
+| `spread` *(since v0.3.2)* | number | Figures only waste may set, as every realm plays them; every other type's is 0. Each is described under [Regions](#regions). |
 
-`region` returns a dict of the figures it changes, with the keys of `row`, or `{}` to change nothing. A key it leaves out keeps its value in `row`. Every figure must stay inside its limit above, and a script for waste may change only the keys waste may change.
+`region` returns a dict of the figures it changes, with the keys of `row`, or `{}` to change nothing. A key it leaves out keeps its value in `row`. Every figure must stay inside its limit above, and a script for waste may change only the keys waste may change, and a script for any other type must leave `spread` at 0.
 
 ### Built-in functions
 

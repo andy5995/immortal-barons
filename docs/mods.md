@@ -216,7 +216,21 @@ the `support_share` part of it, then raised by gold technology. Idle gold is not
 raised by technology.
 
 Waste is ruined land: it may change only the keys the reference marks, and
-every other key must stay 0. A type that pays gold or food a
+every other key must stay 0.
+
+Since v0.3.2, waste may set `spread`, which every other type must leave at 0.
+It makes waste grow. At the end of each turn, that percent of the realm's waste
+count, rounded down, is how many of its other regions become waste. The End of
+Turn Statistics say how many. With the example below, a realm with 1,000 waste
+regions loses 10 other regions each turn, and a realm with fewer than 100 loses
+none.
+
+```toml
+[regions.waste]
+spread = 1
+```
+
+A type that pays gold or food a
 mod gave it gets its own line in the turn report, and the advisors and the
 turn report name whichever types the mod has boosting production, doing
 research or building units.
@@ -373,7 +387,7 @@ required:
 ```toml
 name = "cheap-tanks"
 version = "1.0"
-mod_api = "1.1"             # the mod format this mod was written for
+mod_api = "1.2"             # the mod format this mod was written for
 license = "CC-BY-4.0"       # an SPDX identifier, https://spdx.org/licenses/
 label = "Cheap Tanks"       # shown on the Game Setup screen; blank shows the name
 description = "Tanks cost less to buy, build and keep."
@@ -718,7 +732,7 @@ the game. Watch the error output once the game has played some turns.
 `mod_api` in `mod.toml` says which version of the mod format a mod was written
 for, as `"major.minor"`. The mod format is the folder's layout, the keys
 `values.toml` may set and what each one means, and what a script is given and
-may return. This version of the game reads `mod_api = "1.1"`, and
+may return. This version of the game reads `mod_api = "1.2"`, and
 [`-init-mod`](#making-a-mod) writes it into a new mod. A whole number, such as
 `mod_api = 1`, is the major alone, read as `"1.0"`.
 

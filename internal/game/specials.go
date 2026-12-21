@@ -209,6 +209,30 @@ func ruinToWasteCapped(d *Empire, pct, cap int) int {
 	return ruined
 }
 
+// spreadWaste ruins the share of e's productive regions a mod's waste spread
+// sets (#364): Spread percent of its waste, rounded down, never more than it
+// holds that is not waste yet. They are taken from every other type in
+// proportion and become waste. It runs at the end of the turn, after the
+// turn's decontamination, so cleaned waste does not spread. The base rules
+// set no spread.
+func (w *World) spreadWaste(e *Empire) {
+	e.LastWasteSpread = 0
+	if e.Regions.Waste <= 0 {
+		return
+	}
+	pct := w.regionOf(e, Waste).Spread
+	if pct <= 0 {
+		return
+	}
+	n := int(int64(e.Regions.Waste) * int64(pct) / 100)
+	waste := e.Regions.Waste
+	e.Regions.Waste = 0
+	ruined := e.Regions.remove(n).Total()
+	e.Regions.Waste = waste + ruined
+	e.syncLand()
+	e.LastWasteSpread = ruined
+}
+
 // roundDiv is a/b rounded to nearest with halves going away from zero, which is
 // what the original's Real48 round does (verified against the linked runtime:
 // 1.5 rounds to 2, 2.5 to 3). Callers pass non-negative values.

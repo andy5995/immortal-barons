@@ -2,6 +2,7 @@ package mod
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/andy5995/immortal-barons/internal/game"
@@ -34,11 +35,13 @@ func spoilNames() []string {
 
 // regionIDList is the region type IDs, in RegionTypes order.
 
-// regionFieldKeys is every key of a region row.
-func regionFieldKeys() []string {
+// regionFieldKeys is every key of a region row whose waste rule is in rules.
+func regionFieldKeys(rules ...game.WasteRule) []string {
 	var out []string
 	for _, f := range game.RegionFields {
-		out = append(out, f.Key)
+		if slices.Contains(rules, f.Waste) {
+			out = append(out, f.Key)
+		}
 	}
 	return out
 }
@@ -80,7 +83,8 @@ func regionRealmFields() []scriptField {
 
 func regionRowFields() []scriptField {
 	return []scriptField{
-		{regionFieldKeys(), "number", "The type's figures as every realm plays them: the base game's with `values.toml` applied. Each is described under [Regions](#regions)."},
+		{regionFieldKeys(game.WasteZero, game.WasteMay), "number", "The type's figures as every realm plays them: the base game's with `values.toml` applied. Each is described under [Regions](#regions)."},
+		{regionFieldKeys(game.WasteOnly), "number", "Figures only waste may set, as every realm plays them; every other type's is 0. Each is described under [Regions](#regions)."},
 	}
 }
 
@@ -125,7 +129,7 @@ func writeScripts(b *strings.Builder) {
 	writeFieldTable(b, regionRealmFields())
 	b.WriteString("`row` is a read-only struct of the type's figures:\n\n")
 	writeFieldTable(b, regionRowFields())
-	b.WriteString("`region` returns a dict of the figures it changes, with the keys of `row`, or `{}` to change nothing. A key it leaves out keeps its value in `row`. Every figure must stay inside its limit above, and a script for waste may change only the keys waste may change.\n\n")
+	b.WriteString("`region` returns a dict of the figures it changes, with the keys of `row`, or `{}` to change nothing. A key it leaves out keeps its value in `row`. Every figure must stay inside its limit above, and a script for waste may change only the keys waste may change, and a script for any other type must leave `spread` at 0.\n\n")
 
 	b.WriteString("### Built-in functions\n\nThese are added to Starlark's own. A region script has no `rand()` or `day()`: it must give the same answer every time it is asked the same question.\n\n")
 	b.WriteString("| Function | Meaning | Available to |\n| --- | --- | --- |\n")

@@ -2,6 +2,7 @@ Immortal Barons ChangeLog
 
 (in-progress:)
   * The Spending menu can decontaminate waste, within the turn's allowance
+  * A mod can make waste regions spread each turn (#364)
   * A sysop command run on a folder with no game leaves no game.lock (#431)
 
 2026-12-20 (v0.3.1)

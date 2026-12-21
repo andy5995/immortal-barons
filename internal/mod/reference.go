@@ -126,10 +126,12 @@ type sinceNote struct {
 // not raised ModAPI's minor. A change that makes a mod which worked before
 // fail or play differently raises its major instead.
 var since = map[string][]sinceNote{
-	"values.toml|`missiles`": {{version: "0.3.1"}},
-	"values.toml|`when`":     {{version: "0.3.1", note: "it may hold `[when.<option>.missiles]`."}},
-	"Missiles":               {{version: "0.3.1"}},
-	"mod.toml|`mod_api`":     {{version: "0.3.1", note: "it has a minor version, written `mod_api = \"1.1\"`; a whole number is the major alone."}},
+	"values.toml|`missiles`":   {{version: "0.3.1"}},
+	"values.toml|`when`":       {{version: "0.3.1", note: "it may hold `[when.<option>.missiles]`."}},
+	"Missiles":                 {{version: "0.3.1"}},
+	"Regions|`spread`":         {{version: "0.3.2"}},
+	"Region script#2|`spread`": {{version: "0.3.2"}},
+	"mod.toml|`mod_api`":       {{version: "0.3.1", note: "it has a minor version, written `mod_api = \"1.1\"`; a whole number is the major alone."}, {version: "0.3.2", wording: true}},
 }
 
 // Reference is the text of docs/mod-reference.md.
@@ -302,12 +304,15 @@ lists what it may say.
 	rows = append(rows, docKey{"names", fmt.Sprintf("The nine faction names, in slot order, as a list of text. They are only shown on screens: colors and rules go by slot. Each is 1 to %d characters a CP437 door can show, with no control or format characters, no space at either end, and none repeated.", game.ModPirateNameMax), "exactly 9 names"})
 	writeKeyTable(&b, "Key", "Limits", rows)
 
-	b.WriteString("### Regions\n\nThe region types are " + codeList(regionIDs()) + ". Each `[regions.<id>]` table takes these keys, all whole numbers. Every type takes every key. Waste is ruined land: it may change only the keys marked in the last column, and every other key must stay 0.\n\n")
+	b.WriteString("### Regions\n\nThe region types are " + codeList(regionIDs()) + ". Each `[regions.<id>]` table takes these keys, all whole numbers. Every type takes every key. Waste is ruined land: it may change only the keys marked in the last column, and every other key must stay 0. `spread` is the other way round: only waste may set it.\n\n")
 	b.WriteString("| Key | Meaning | Limits | Waste |\n| --- | --- | --- | --- |\n")
 	for _, f := range game.RegionFields {
 		waste := "must be 0"
-		if f.WasteMay {
+		switch f.Waste {
+		case game.WasteMay:
 			waste = "may change"
+		case game.WasteOnly:
+			waste = "may change; every other type must leave it 0"
 		}
 		fmt.Fprintf(&b, "| `%s` | %s | %s to %s | %s |\n", f.Key, f.Desc, numfmt.Comma(f.Min), numfmt.Comma(f.Max), waste)
 	}

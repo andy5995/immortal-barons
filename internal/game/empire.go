@@ -330,6 +330,9 @@ type Empire struct {
 	// instances across cap/kd3-01.cap and cap/eots-ibbs-01.cap all sit as the
 	// last line of that block, after the food-spoilage line.
 	LastRandomEvent string `json:"lastRandomEvent,omitempty"`
+	// LastWasteSpread is how many regions this turn's spreading waste ruined
+	// (spreadWaste), for the End of Turn Statistics.
+	LastWasteSpread int `json:"lastWasteSpread,omitempty"`
 	// LastInterest is the savings interest credited at the end of the previous
 	// turn and InvestPaid this turn's share of the day's matured investments.
 	// Both are reported at the START of a turn, so unlike the transients above

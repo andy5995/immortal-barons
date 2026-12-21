@@ -93,7 +93,7 @@ func (v APIVersion) String() string { return fmt.Sprintf("%d.%d", v.Major, v.Min
 // too old instead of calling a new key unknown. TestModAPIMinorFollowsSince
 // holds the minor to the since table. A mod gives the version it was written
 // for as mod_api in mod.toml.
-var ModAPI = APIVersion{Major: 1, Minor: 1}
+var ModAPI = APIVersion{Major: 1, Minor: 2}
 
 // Mod is one mod folder, read and hashed.
 type Mod struct {

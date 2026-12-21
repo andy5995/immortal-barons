@@ -56,7 +56,7 @@ func (r *RegionMix) remove(n int) RegionMix {
 	removed := make([]int, len(fields))
 	remaining := n
 	for i, f := range fields {
-		take := *f * n / total
+		take := int(int64(*f) * int64(n) / int64(total)) // int64: a 32-bit int overflows past 2^31
 		if take > *f {
 			take = *f
 		}

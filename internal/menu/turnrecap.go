@@ -615,6 +615,11 @@ func endOfTurnStats(s session.Session, w *ctx) {
 	if p.LastRiot {
 		fmt.Fprintf(s, "  %s%s%s\n", ansi.FgBrightRed, tr(s, "Riots have broken out due to high tax rates!"), ansi.Reset)
 	}
+	if n := p.LastWasteSpread; n > 0 {
+		// %[1]s is the grouped, colored figure; pluralOf appends the raw count
+		// after it to choose the form, and the explicit index leaves it unprinted.
+		fmt.Fprintf(s, "  %s\n", pluralOf(s, "%[1]s region was lost to spreading waste.", "%[1]s regions were lost to spreading waste.", n, ansi.FgBrightRed+comma(n)+ansi.Reset))
+	}
 	// The random event closes the block, which is where the original prints it:
 	// three instances across cap/kd3-01.cap and cap/eots-ibbs-01.cap all sit as
 	// the last line before the closing rule ("54 troopers are killed in a riot at

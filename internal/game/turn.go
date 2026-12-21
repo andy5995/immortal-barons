@@ -49,6 +49,7 @@ func (w *World) PlayTurn(e *Empire, today string) {
 	e.RegionsBoughtThisTurn = 0
 	e.TurnProgress = TurnProgress{} // turn committed: the next turn starts with a clean slate (#10)
 	e.LastPlayed = today
+	w.spreadWaste(e)
 	// The random event is the LAST thing a turn does, as it is in the original:
 	// process_end_of_turn tail-calls resolve_random_game_event once the turn is
 	// otherwise finished, so the notice surfaces on the next play.
