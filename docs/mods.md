@@ -150,7 +150,8 @@ sent to another planet. What a missile does when it lands is set in
   million people or trooper the target holds. A missile priced by more than one
   count costs the sum.
 - A missile fails `*_misfire_chance` times in `*_misfire_out_of`. The gold is
-  spent, the target is untouched, and both realms are told.
+  spent, the target is untouched, both realms are told, and the news of the
+  planet that fired it reports the failure.
 
 In the base game a same-planet missile never fails, and a missile sent to
 another planet fails 1 time in 10. This example makes the same-planet nuclear

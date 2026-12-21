@@ -1,6 +1,7 @@
 package game
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -596,7 +597,7 @@ func TestCaptureFromARuinedRealmTakesWasteAsCleanLand(t *testing.T) {
 
 // A mod's [missiles] figures reach each local missile's price and misfire
 // roll. A sure misfire still costs the gold, leaves the target untouched and
-// tells both sides.
+// tells both sides and the planet.
 func TestModdedLocalMissiles(t *testing.T) {
 	sure := Misfire{1, 1}
 	for _, c := range []struct {
@@ -636,6 +637,10 @@ func TestModdedLocalMissiles(t *testing.T) {
 		}
 		if want := fill(misfireTheirs, "missile", c.noun, "from", a.Name); d.Events[len(d.Events)-1].Text != want {
 			t.Errorf("%s: target read %q, want %q", c.kind, d.Events[len(d.Events)-1].Text, want)
+		}
+		news := w.NewsToday[len(w.NewsToday)-1].Text
+		if want := fmt.Sprintf(misfireNews, a.Name, c.noun, d.Name); news != want {
+			t.Errorf("%s: planet news %q, want %q", c.kind, news, want)
 		}
 	}
 }

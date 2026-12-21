@@ -8,6 +8,7 @@ Immortal Barons ChangeLog
   * Game Setup shows each mod's description under its name
   * A mod's description may be at most 320 characters, an option's 75
   * A sysop command run on a folder with no game leaves no game.lock (#431)
+  * mods: a same-planet missile misfire is reported in the planet news
 
 2026-12-20 (v0.3.1)
   * Updating from v0.1.0 or later needs no game reset

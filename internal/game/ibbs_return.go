@@ -516,6 +516,11 @@ func bombingReturnNews(firer string, op SpecialOp, board string, res AttackResul
 	return fmt.Sprintf("%s's %s against %s came to nothing.", firer, SpecialOpLabel(op), board)
 }
 
+// misfireNews is the planet's line for a missile that misfired: firer, missile,
+// and where it was headed (a board for an interplanetary strike, the target for
+// a local one).
+const misfireNews = "%s's %s vanished on the way to %s."
+
 // missileReturnNews is the line the FIRER's planet reads when a missile's answer
 // comes home, one for every outcome the target's planet can read about it
 // (missileNews) and agreeing with it. BINARY-VERIFIED that there is one:
@@ -538,7 +543,7 @@ func missileReturnNews(firer, missile, target, board string, res AttackResult) s
 	case OutcomeWon:
 		return fmt.Sprintf("%s's %s hit %s of %s.", firer, missile, target, board)
 	case OutcomeMisfire:
-		return fmt.Sprintf("%s's %s vanished on the way to %s.", firer, missile, board)
+		return fmt.Sprintf(misfireNews, firer, missile, board)
 	case OutcomeIntercepted:
 		return fmt.Sprintf("%s's %s was shot down by %s's SDI system.", firer, missile, target)
 	case OutcomeGuarded:

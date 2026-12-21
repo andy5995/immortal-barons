@@ -114,7 +114,7 @@ The `[combat]` table redefines what the sysop's Attack Rewards and Attack Damage
 
 *Since v0.3.1.*
 
-The `[missiles]` table sets what each missile costs and how often it misfires: the nuclear, chemical and biological missiles fired on the same planet, and the nuclear (`ip_nuclear_*`) and chemical (`ip_chemical_*`) missiles sent to another planet. What a missile does when it lands is set in [`[attacks]`](#attacks). Every key is a whole number. A price is in gold, and a missile priced by more than one count costs the sum. A misfire is `*_misfire_chance` faces of a `*_misfire_out_of`-sided die: the gold is spent, the target is untouched and both realms are told. The same-planet missiles never misfire in the base game. An arriving missile misfires 1 time in 10 on the receiving board; the S3-Sabre keeps that roll and its price whatever is set here.
+The `[missiles]` table sets what each missile costs and how often it misfires: the nuclear, chemical and biological missiles fired on the same planet, and the nuclear (`ip_nuclear_*`) and chemical (`ip_chemical_*`) missiles sent to another planet. What a missile does when it lands is set in [`[attacks]`](#attacks). Every key is a whole number. A price is in gold, and a missile priced by more than one count costs the sum. A misfire is `*_misfire_chance` faces of a `*_misfire_out_of`-sided die: the gold is spent, the target is untouched, both realms are told and the news of the planet that fired it reports the failure. The same-planet missiles never misfire in the base game. An arriving missile misfires 1 time in 10 on the receiving board; the S3-Sabre keeps that roll and its price whatever is set here.
 
 | Key | Meaning | Limits |
 | --- | --- | --- |

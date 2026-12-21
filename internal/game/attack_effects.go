@@ -638,6 +638,7 @@ func (w *World) localStrike(kind EffectKind, a, d *Empire, cost int64) (string, 
 	if w.misfires(w.rules().Missiles.local(kind)) {
 		missile := say(localMissileNoun(kind))
 		d.addEvent(say(misfireTheirs, "missile", missile, "from", a.Name))
+		w.postNews(fmt.Sprintf(misfireNews, a.Name, missile.English(), d.Name))
 		return say(localMisfireYours, "missile", missile, "target", d.Name).English(), nil
 	}
 	// The Score is a draw, not a share of the damage: a strike that took
