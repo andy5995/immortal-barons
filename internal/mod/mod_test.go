@@ -2,9 +2,11 @@ package mod
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -124,38 +126,48 @@ func TestResolveAppliesInOrderLaterWins(t *testing.T) {
 	}
 }
 
-// A mod edited or removed mid-game is reported, and the game keeps playing the
-// values it was reset with.
-func TestRestoreKeepsTheOldValuesOfAnEditedMod(t *testing.T) {
+// A stand-alone game plays a mod edited mid-game as its folder stands now, and
+// records the new copy; a league board keeps the copy it was sent; a removed
+// folder is reported and the saved copy goes on playing (#434).
+func TestRestorePlaysTheFolderAsItStandsNow(t *testing.T) {
 	data := t.TempDir()
 	dir := writeMod(t, data, "m", map[string]string{ManifestFile: manifest("m"), ValuesFile: "[units.tank]\nbuild_cost = 400\n"})
 	_, refs, err := Resolve(data, []string{"m"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, warnings, err := Restore(data, refs, true)
-	if err != nil || len(warnings) != 0 || r.Units[game.Tank].Cost != 400 {
+	r, got, warnings, err := Restore(data, refs, true)
+	if err != nil || len(warnings) != 0 || r.Units[game.Tank].Cost != 400 || got[0].Hash != refs[0].Hash {
 		t.Fatalf("an unchanged mod restores silently: warnings %v, err %v", warnings, err)
 	}
 
 	if err := os.WriteFile(filepath.Join(dir, ValuesFile), []byte("[units.tank]\nbuild_cost = 450\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	r, warnings, err = Restore(data, refs, true)
-	if err != nil {
-		t.Fatal(err)
+	// An editor's leftovers beside the file are not part of the mod.
+	for _, f := range []string{".values.toml.swp", "values.toml~", "#values.toml#"} {
+		if err := os.WriteFile(filepath.Join(dir, f), []byte("junk"), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if r.Units[game.Tank].Cost != 400 {
-		t.Errorf("tank cost %d, want the value the game was reset with, 400", r.Units[game.Tank].Cost)
+	r, got, warnings, err = Restore(data, refs, true)
+	if err != nil || len(warnings) != 1 || !strings.Contains(warnings[0], "has changed") {
+		t.Fatalf("err %v, warnings %v, want the change reported", err, warnings)
 	}
-	if len(warnings) != 1 || !strings.Contains(warnings[0], "keeps the mod's old values") {
-		t.Errorf("warnings = %v", warnings)
+	if r.Units[game.Tank].Cost != 450 {
+		t.Errorf("tank cost %d, want the folder's 450", r.Units[game.Tank].Cost)
+	}
+	if got[0].Hash == refs[0].Hash || !strings.Contains(got[0].Files[ValuesFile], "450") {
+		t.Errorf("the record still holds the old copy: %+v", got[0])
+	}
+	if r, _, _, err := Restore(data, refs, false); err != nil || r.Units[game.Tank].Cost != 400 {
+		t.Errorf("a league board must play the copy it was sent: err %v", err)
 	}
 
 	if err := os.RemoveAll(dir); err != nil {
 		t.Fatal(err)
 	}
-	r, warnings, err = Restore(data, refs, true)
+	r, _, warnings, err = Restore(data, refs, true)
 	if err != nil {
 		t.Fatalf("a removed mod must still restore: %v", err)
 	}
@@ -192,7 +204,7 @@ func TestRestoreRefusesANameThatLeavesTheModsFolder(t *testing.T) {
 	ref := game.ModRef{Name: "../x", Version: "1", Hash: "h", Files: map[string]string{
 		ManifestFile: manifest("../x"),
 	}}
-	if _, _, err := Restore(t.TempDir(), []game.ModRef{ref}, true); err == nil || !strings.Contains(err.Error(), "may hold only") {
+	if _, _, _, err := Restore(t.TempDir(), []game.ModRef{ref}, true); err == nil || !strings.Contains(err.Error(), "may hold only") {
 		t.Errorf("err = %v, want the name refused", err)
 	}
 }
@@ -200,7 +212,7 @@ func TestRestoreRefusesANameThatLeavesTheModsFolder(t *testing.T) {
 // A saved list naming one mod twice is refused, as a reset's list is.
 func TestRestoreRefusesAModSavedTwice(t *testing.T) {
 	ref := game.ModRef{Name: "a", Version: "1", Hash: "h", Files: map[string]string{ManifestFile: manifest("a")}}
-	if _, _, err := Restore(t.TempDir(), []game.ModRef{ref, ref}, true); err == nil || !strings.Contains(err.Error(), "listed twice") {
+	if _, _, _, err := Restore(t.TempDir(), []game.ModRef{ref, ref}, true); err == nil || !strings.Contains(err.Error(), "listed twice") {
 		t.Errorf("err = %v, want the duplicate refused", err)
 	}
 }
@@ -446,5 +458,52 @@ func TestAvailableListsALinkedMod(t *testing.T) {
 	}
 	if len(got) != 2 || got[0].Name != "broken" || !errors.Is(got[0].Err, ErrBrokenLink) {
 		t.Fatalf("Available = %+v, want the broken link listed with an error", got)
+	}
+}
+
+// A choice the game recorded for an option the edited mod no longer accepts
+// plays the option's default, with a warning, rather than stopping the game.
+func TestRestoreDropsAChoiceTheEditedModNoLongerTakes(t *testing.T) {
+	data := t.TempDir()
+	opt := "\n[options.rate]\ntype = \"number\"\nlabel = \"Rate\"\ndefault = 5\nmin = 1\nmax = %d\n"
+	dir := writeMod(t, data, "m", map[string]string{ManifestFile: manifest("m") + fmt.Sprintf(opt, 10)})
+	_, refs, err := Resolve(data, []string{"m"}, map[string]map[string]int64{"m": {"rate": 8}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ManifestFile), []byte(manifest("m")+fmt.Sprintf(opt, 6)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, got, warnings, err := Restore(data, refs, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(warnings, func(w string) bool { return strings.Contains(w, `option "rate"`) }) {
+		t.Errorf("warnings %q, want the dropped choice named", warnings)
+	}
+	if got[0].Options["rate"] != 5 {
+		t.Errorf("rate %d, want the default 5", got[0].Options["rate"])
+	}
+}
+
+// The world records an option left at its default as a value, so a value still
+// at the old default follows a new default in the edited folder.
+func TestRestoreFollowsANewOptionDefault(t *testing.T) {
+	data := t.TempDir()
+	opt := "\n[options.rate]\ntype = \"number\"\nlabel = \"Rate\"\ndefault = %d\nmin = 1\nmax = 10\n"
+	dir := writeMod(t, data, "m", map[string]string{ManifestFile: manifest("m") + fmt.Sprintf(opt, 3)})
+	_, refs, err := Resolve(data, []string{"m"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ManifestFile), []byte(manifest("m")+fmt.Sprintf(opt, 5)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, got, _, err := Restore(data, refs, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].Options["rate"] != 5 {
+		t.Errorf("rate %d, want the new default 5", got[0].Options["rate"])
 	}
 }

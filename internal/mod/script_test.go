@@ -210,7 +210,7 @@ func TestRestoreRebuildsTheScript(t *testing.T) {
 	if err := os.RemoveAll(dir); err != nil {
 		t.Fatal(err)
 	}
-	r, warnings, err := Restore(dataDir, refs, true)
+	r, _, warnings, err := Restore(dataDir, refs, true)
 	if err != nil || len(warnings) != 1 {
 		t.Fatalf("err %v, warnings %q", err, warnings)
 	}
@@ -249,10 +249,9 @@ func TestReplacedNamesTheScriptThatDoesNotRun(t *testing.T) {
 	}
 }
 
-// Restore only hashes the mod folder: a script edited there since the reset is
-// reported as changed, not compiled, so a broken one is not reported as a
-// folder that could not be read.
-func TestRestoreDoesNotCompileTheFolder(t *testing.T) {
+// A script broken in the folder since the game began stops the load, so the
+// author sees the mistake rather than playing the old copy.
+func TestRestoreRefusesABrokenFolder(t *testing.T) {
 	dataDir := t.TempDir()
 	writeMod(t, dataDir, "pirates", map[string]string{ManifestFile: manifest("pirates"), PiratesFile: raidJets})
 	_, refs, err := Resolve(dataDir, []string{"pirates"}, nil)
@@ -260,9 +259,8 @@ func TestRestoreDoesNotCompileTheFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeMod(t, dataDir, "pirates", map[string]string{PiratesFile: "def raid(:\n"})
-	_, warnings, err := Restore(dataDir, refs, true)
-	if err != nil || len(warnings) != 1 || !strings.Contains(warnings[0], "has changed since this game was reset") {
-		t.Fatalf("err %v, warnings %q", err, warnings)
+	if _, _, _, err := Restore(dataDir, refs, true); err == nil || !strings.Contains(err.Error(), "as its folder stands now") {
+		t.Fatalf("err %v, want the broken folder refused", err)
 	}
 }
 
@@ -276,7 +274,7 @@ func TestRestoreReportsAnEditedSavedCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	refs[0].Files[PiratesFile] = "def raid(realm, factions):\n    return []\n"
-	_, warnings, err := Restore(dataDir, refs, true)
+	_, _, warnings, err := Restore(dataDir, refs, true)
 	if err != nil || len(warnings) != 1 || !strings.Contains(warnings[0], "saved with this game has been edited") {
 		t.Fatalf("err %v, warnings %q", err, warnings)
 	}

@@ -88,11 +88,11 @@ func runReloadMods(cfg game.Config) error {
 		return err
 	}
 	defer lock.Release()
-	// Loading warns that a mod folder has changed since the reset and that the
-	// game keeps the old values, which is the one thing this run is about to
-	// undo; a failed reload says so itself.
+	// The run replaces the mods, so it loads the copies saved in the world: a
+	// folder that no longer loads must not stop a reload that turns its mod
+	// off. A failed reload says so itself.
 	mod.SetWarnOutput(io.Discard)
-	w, err := store.Load(cfg)
+	w, err := store.LoadSavedMods(cfg)
 	mod.SetWarnOutput(os.Stderr)
 	if err != nil {
 		return err

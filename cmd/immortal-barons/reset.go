@@ -43,7 +43,9 @@ func runReset(cfg game.Config, fromConfig bool, league *leagueSetup, cs charset,
 	if err != nil {
 		return err
 	}
-	w, err := store.Load(cfg)
+	// The reset reads the mods' folders itself; loading the saved copies keeps
+	// a folder that no longer loads from passing for a corrupt world.
+	w, err := store.LoadSavedMods(cfg)
 	switch {
 	case errors.Is(err, store.ErrNoWorld):
 		w, err = store.NewGame(cfg) // first-ever reset: no prior world to load

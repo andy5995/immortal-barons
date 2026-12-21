@@ -101,10 +101,11 @@ then exit.
   <file>`** (also write every figure as CSV) and **`-mod-option <id>=<value>`**
   (set a mod option; repeat for more). See
   [Mods](mods.md#testing-how-a-mod-plays).
-- **`-reload-mods`** — Put the mods `config.json` lists, as their folders are
-  now, into the game in progress without starting a new one, print what
-  changed, then exit. It is for testing a mod in a game of its own. A league
-  board refuses it; see [Mods](mods.md#command-line-options-and-settings).
+- **`-reload-mods`** — Put the mods `config.json` lists into the game in
+  progress without starting a new one, print what changed, then exit. An edit
+  to a mod's folder needs no reload: a stand-alone game plays each mod as its
+  folder is now. A league board refuses it; see
+  [Mods](mods.md#command-line-options-and-settings).
 - **`-print-base-mod`** — Print every value a mod can change, as the game sets
   it without mods, in the form of a `values.toml`, then exit. See
   [Mods](mods.md#command-line-options-and-settings).

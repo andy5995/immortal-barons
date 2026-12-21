@@ -21,21 +21,22 @@ func init() { game.LoadLeagueMods = mod.LoadForLeague }
 // error that only a reset can clear.
 var ErrWorldMods = errors.New("this game's mods could not be loaded")
 
-// loadMods rebuilds the rules w was reset with into w.Rules. A mod changed or
-// removed since the reset is reported through mod.Warn (stderr, which reaches
-// the sysop's log under a BBS rather than the caller's screen), and the game
-// plays on with the copy it saved.
-func loadMods(w *game.World, cfg game.Config) error {
+// loadMods rebuilds the rules w plays into w.Rules, from each mod's folder
+// where folders is set (mod.Restore). What Restore warns about goes through
+// mod.Warn (stderr, which reaches the sysop's log under a BBS rather than the
+// caller's screen).
+func loadMods(w *game.World, cfg game.Config, folders bool) error {
 	// A game being played keeps a script that keeps timing out skipped across
 	// sessions, in a file in its data directory.
 	mod.SetStateDir(cfg.DataDir)
-	r, warnings, err := mod.Restore(cfg.DataDir, w.Mods, !cfg.IBBS)
+	r, refs, warnings, err := mod.Restore(cfg.DataDir, w.Mods, folders)
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrWorldMods, err)
 	}
 	for _, msg := range warnings {
 		mod.Warn(msg)
 	}
+	w.Mods = refs
 	// A league board's packets state the hash of the copy it plays, not the one
 	// recorded with it, so a copy edited in world.json is held by the rest of
 	// the league like any other difference in the rules.
@@ -51,8 +52,10 @@ func loadMods(w *game.World, cfg game.Config) error {
 
 // ReloadMods replaces the mods w plays by with the ones cfg.Mods names, read
 // from their folders as they stand now, without starting a new game. It is for
-// testing a mod in a scratch game: everything else in the world, the market
-// prices set at the reset included, stays as it was. It returns what changed,
+// turning a mod on or off mid-game; an edit to a listed mod's folder needs no
+// reload, since a stand-alone game plays each folder as it stands (Restore).
+// Everything else in the world, the market prices set at the reset included,
+// stays as it was. It returns what changed,
 // as -check-mod lists it. A league board refuses it, as it refuses mods.
 func ReloadMods(w *game.World, cfg game.Config) ([]string, error) {
 	if cfg.IBBS {

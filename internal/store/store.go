@@ -293,6 +293,17 @@ func renameWorldFile(from, to string) error {
 
 // Load reads the saved world. It returns ErrNoWorld if none exists.
 func Load(cfg game.Config) (*game.World, error) {
+	return load(cfg, !cfg.IBBS)
+}
+
+// LoadSavedMods is Load playing the copy of each mod saved in the world, never
+// its folder. It is for a run about to replace the mods (-reset,
+// -reload-mods), which a mod folder that no longer loads must not stop.
+func LoadSavedMods(cfg game.Config) (*game.World, error) {
+	return load(cfg, false)
+}
+
+func load(cfg game.Config, folders bool) (*game.World, error) {
 	data, err := readWorldFile(worldPath(cfg))
 	if os.IsNotExist(err) {
 		return nil, ErrNoWorld
@@ -306,7 +317,7 @@ func Load(cfg game.Config) (*game.World, error) {
 		return nil, err
 	}
 	repair(w, cfg)
-	if err := loadMods(w, cfg); err != nil {
+	if err := loadMods(w, cfg, folders); err != nil {
 		return nil, err
 	}
 	if err := loadLedger(w, cfg, data); err != nil {

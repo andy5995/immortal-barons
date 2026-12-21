@@ -134,6 +134,27 @@ func chosenValues(options map[string]*Option, given map[string]int64, file strin
 	return out, nil
 }
 
+// keptOptions is the part of given that options still accepts, and the ids it
+// leaves out: a choice recorded for an option the mod no longer declares, or
+// that is now the wrong type or outside its range.
+func keptOptions(options map[string]*Option, given map[string]int64) (map[string]int64, []string) {
+	kept := map[string]int64{}
+	var dropped []string
+	for _, id := range slices.Sorted(maps.Keys(given)) {
+		v := given[id]
+		o, ok := options[id]
+		switch {
+		case !ok,
+			o.Type == OptionBool && v != 0 && v != 1,
+			o.Type == OptionNumber && (v < *o.Min || v > *o.Max):
+			dropped = append(dropped, id)
+		default:
+			kept[id] = v
+		}
+	}
+	return kept, dropped
+}
+
 // Chosen is the value the game plays for id: its default when the sysop made
 // no choice. Unknown ids answer 0; every caller names an id from the manifest.
 func (m *Mod) Chosen(id string) int64 { return m.chosen[id] }

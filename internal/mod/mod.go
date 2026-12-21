@@ -302,7 +302,7 @@ func readFilesIn(dir, root, prefix string, files map[string]string) error {
 		return fmt.Errorf("%s: more than %d files", dir, MaxModFiles)
 	}
 	for _, e := range entries {
-		if prefix == "" && isReadme(e.Name()) {
+		if prefix == "" && isReadme(e.Name()) || editorLeftover(e.Name()) {
 			continue
 		}
 		full := filepath.Join(dir, e.Name())
@@ -551,6 +551,16 @@ func isReadme(name string) bool {
 	return slices.ContainsFunc(ReadmeFiles, func(r string) bool { return strings.EqualFold(r, name) })
 }
 
+// editorLeftover reports whether name is a file an editor leaves beside the
+// one being edited: a hidden file (vim's .values.toml.swp, emacs's .#values.toml
+// lock), a backup ending in ~, or an emacs #autosave#. A stand-alone game reads
+// its mods' folders at every start (Restore), so one of these must not stop the
+// game while an author has a file open. None is part of the mod or its hash.
+func editorLeftover(name string) bool {
+	return strings.HasPrefix(name, ".") || strings.HasSuffix(name, "~") ||
+		len(name) > 1 && strings.HasPrefix(name, "#") && strings.HasSuffix(name, "#")
+}
+
 // The starting files -init-mod copies. {{MOD_NAME}} and {{MOD_API}} in
 // template/mod.toml are filled when a mod is created.
 var (
@@ -786,8 +796,8 @@ func CheckWithOptions(path string, options map[string]int64) (*Mod, *game.Rules,
 // and wording live in source and the three error helpers.
 type modLoader struct {
 	// source reads one mod. A caller's extra checks belong here: the league
-	// reader refuses scripts before parse compiles one, and Restore compares a
-	// saved copy with the folder it came from.
+	// reader refuses scripts before parse compiles one, and Restore plays a
+	// stand-alone board's folder where it differs from the saved copy.
 	source func(name string, options map[string]int64) (*Mod, error)
 	// options supplies the values chosen for one mod. A loader reading a
 	// saved game takes them from the world; one applying config.json takes
@@ -971,23 +981,28 @@ func LoadForLeague(refs []game.ModRef, scripts bool) (*game.Rules, error) {
 	return l.load(names)
 }
 
-// Restore rebuilds the rules a world was reset with from the copies of its
-// mods saved in the world. A game's rules change only at a reset, so a mod
-// folder edited or removed since then does not reach the game in progress: each
-// such mod is named in a warning, and the saved copy is played until the next
-// reset (#202).
+// Restore rebuilds the rules a world plays from the copies of its mods saved
+// in the world, and returns what the world should record about each mod.
 //
-// folders says whether to compare each saved copy with its folder in dataDir.
-// A league board has no folders: its mods came from the Coordinator.
-func Restore(dataDir string, recorded []game.ModRef, folders bool) (rules *game.Rules, warnings []string, err error) {
+// folders says the board plays its mods' folders in dataDir: a stand-alone
+// board does (#434), so a mod edited since the game began is played as its
+// folder stands now, without a reset or -reload-mods, and the returned record
+// holds the new copy for the next save. A folder that cannot be read or no
+// longer loads is an error, so the author sees the mistake. A folder that is
+// gone is warned about, and the saved copy goes on playing. A league board has
+// no folders: its mods came from the Coordinator, and every board must play
+// the same copy.
+func Restore(dataDir string, recorded []game.ModRef, folders bool) (rules *game.Rules, refs []game.ModRef, warnings []string, err error) {
 	if len(recorded) == 0 {
-		return nil, nil, nil
+		return nil, recorded, nil, nil
 	}
 	byName := modRefs(recorded)
 	names := make([]string, 0, len(recorded))
 	for _, ref := range recorded {
 		names = append(names, ref.Name)
 	}
+	refs = slices.Clone(recorded)
+	fromDisk := map[string]bool{}
 	l := modLoader{
 		options: func(name string) map[string]int64 { return byName[name].Options },
 		source: func(name string, given map[string]int64) (*Mod, error) {
@@ -996,6 +1011,23 @@ func Restore(dataDir string, recorded []game.ModRef, folders bool) (rules *game.
 			// the file can edit; load holds it to a plain name so it cannot leave
 			// the mods folder, and checks it as a reset checks the list.
 			path := filepath.Join(dataDir, Dir, ref.Name)
+			if folders {
+				m, dropped, err := fromFolder(path, ref, given)
+				for _, id := range dropped {
+					warnings = append(warnings, fmt.Sprintf("mod %q: this game's choice for option %q no longer fits the mod, so the option's default is played", ref.Name, id))
+				}
+				if m != nil || err != nil {
+					if m != nil {
+						warnings = append(warnings, fmt.Sprintf("mod %q has changed since this game last saved it; the game now plays it as its folder stands", ref.Name))
+						fromDisk[name] = true
+						refs[slices.IndexFunc(refs, func(r game.ModRef) bool { return r.Name == name })] = m.Ref()
+					}
+					return m, err
+				}
+				if !dirExists(path) {
+					warnings = append(warnings, fmt.Sprintf("mod %q is no longer in the mods folder; this game plays the copy saved with it", ref.Name))
+				}
+			}
 			m, err := parseWithOptions(path, ref.Files, given, "world.json")
 			if err != nil {
 				return nil, fmt.Errorf("the copy of mod %q saved with this game: %w", ref.Name, err)
@@ -1005,21 +1037,13 @@ func Restore(dataDir string, recorded []game.ModRef, folders bool) (rules *game.
 			if m.Hash != ref.Hash {
 				warnings = append(warnings, fmt.Sprintf("the copy of mod %q saved with this game has been edited since the reset; this game plays it as it now stands", ref.Name))
 			}
-			// Only the hash is wanted from the folder, so its files are read and not
-			// parsed: a script there is compiled at the next reset, not here.
-			if folders {
-				disk := map[string]string{}
-				switch err := readFiles(path, "", disk); {
-				case err != nil:
-					warnings = append(warnings, fmt.Sprintf("mod %q could not be read (%v); this game keeps the values it was reset with until the next reset", ref.Name, err))
-				case HashFiles(disk) != ref.Hash:
-					warnings = append(warnings, fmt.Sprintf("mod %q has changed since this game was reset; this game keeps the mod's old values until the next reset", ref.Name))
-				}
-			}
 			return m, nil
 		},
 		listErr: func(err error) error { return fmt.Errorf("this game's saved mod %w", err) },
 		applyErr: func(name string, err error) error {
+			if fromDisk[name] {
+				return fmt.Errorf("mod %q as its folder stands now: %w", name, err)
+			}
 			return fmt.Errorf("the copy of mod %q saved with this game: %w", name, err)
 		},
 		// A newer version of the game may have tightened a limit the saved
@@ -1031,7 +1055,50 @@ func Restore(dataDir string, recorded []game.ModRef, folders bool) (rules *game.
 	}
 	rules, err = l.load(names)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	return rules, warnings, nil
+	return rules, refs, warnings, nil
+}
+
+// fromFolder is the mod in its folder at path when the folder differs from the
+// saved copy ref, parsed with the game's option values. It is nil, with no
+// error, when the folder is gone or matches the copy: then the copy is played.
+// A recorded choice the edited mod no longer accepts is left out, and named in
+// dropped, so the option plays its default rather than stopping the game.
+func fromFolder(path string, ref game.ModRef, given map[string]int64) (m *Mod, dropped []string, err error) {
+	if !dirExists(path) {
+		return nil, nil, nil
+	}
+	disk := map[string]string{}
+	if err := readFiles(path, "", disk); err != nil {
+		return nil, nil, fmt.Errorf("mod %q could not be read: %w", ref.Name, err)
+	}
+	if HashFiles(disk) == ref.Hash {
+		return nil, nil, nil
+	}
+	// The world records every option's value, defaults included, so a value
+	// still at the saved copy's default follows the folder's new default.
+	if old, err := ManifestFromRef(ref); err == nil {
+		given = maps.Clone(given)
+		for id, v := range given {
+			if o, ok := old.Options[id]; ok && o.Value() == v {
+				delete(given, id)
+			}
+		}
+	}
+	// A manifest that does not read is reported by the parse below.
+	if man, err := ManifestFromRef(game.ModRef{Name: ref.Name, Files: disk}); err == nil {
+		given, dropped = keptOptions(man.Options, given)
+	}
+	m, err = parseWithOptions(path, disk, given, "world.json")
+	if err != nil {
+		return nil, nil, fmt.Errorf("mod %q as its folder stands now: %w", ref.Name, err)
+	}
+	return m, dropped, nil
+}
+
+// dirExists reports whether path is a directory, following a link.
+func dirExists(path string) bool {
+	fi, err := os.Stat(path)
+	return err == nil && fi.IsDir()
 }

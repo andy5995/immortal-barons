@@ -115,7 +115,7 @@ func defineFlags(lang string, preDoor store.DoorConfig) *opts {
 		modOptions:      modOptionVar(lang),
 		initMod:         flag.String("init-mod", "", i18n.T(lang, "create an empty mod in `<dir>`, with a mod.toml and a values.toml, then exit. <dir> is a folder, or a name, which is created in the data directory's mods folder")),
 		checkMod:        flag.String("check-mod", "", i18n.T(lang, "check the mod `<dir>` on its own, with the limits a reset uses, print what it changes, then exit. <dir> is a folder, or a mod's name in the data directory's mods folder")),
-		reloadMods:      flag.Bool("reload-mods", false, i18n.T(lang, "play the mods config.json lists, as their folders stand now, in the current game without starting a new one, then exit; for testing a mod")),
+		reloadMods:      flag.Bool("reload-mods", false, i18n.T(lang, "play the mods config.json lists in the current game without starting a new one, then exit")),
 		printBaseMod:    flag.Bool("print-base-mod", false, i18n.T(lang, "print every value a mod can change, as the base game sets it, in the form of a values.toml, then exit")),
 		dump:            flag.Bool("dump", false, i18n.T(lang, "print the normalized game world as JSON, then exit (after load-time migration; for scripts and balance checks)")),
 		dupeCheck:       flag.String("dupe-check", "", i18n.T(lang, "force Dupe Checking `on|off` for this run only, for testing a league lockout. Nothing is saved: the sysop's setting is left as it is")),

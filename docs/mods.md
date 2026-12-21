@@ -46,9 +46,9 @@ do, with comments in each file.
   page each time. See [Turning mods on](#turning-mods-on).
 - `-reset-from-config`: start a new game with the mods that `config.json` lists
   under `Mods`, with their `ModOptions`. See [Turning mods on](#turning-mods-on).
-- `-reload-mods`: put the mods `config.json` lists, as their folders are now,
-  into the game in progress, and print what changed. It is for testing on a
-  stand-alone board; a league board refuses it. See
+- `-reload-mods`: put the mods `config.json` lists into the game in progress,
+  and print what changed. Use it to turn a mod on or off without a new game. A
+  league board refuses it. An edit to a mod's folder needs no reload; see
   [Testing a mod](#testing-a-mod).
 - `-league-reset <YYYY-MM-DD>`: the Coordinator resets every board in the
   league, and the order carries the mods in the Coordinator's `config.json`.
@@ -424,6 +424,9 @@ or any file in the folder other than `mod.toml`, `values.toml`, `pirates.star`,
 the region scripts in a `regions` folder, a license file and a `README`,
 `README.md` or `README.txt` (in any case) is an error. The game does not read a
 README, so it is not sent to a league and changing it does not change the mod.
+Since v0.3.2, the game also skips files an editor leaves in the folder: hidden
+files (names starting with `.`), backups ending in `~`, and names that start
+and end with `#`.
 
 The mod folder may be a link to a folder kept elsewhere, such as a copy under
 version control.
@@ -806,13 +809,29 @@ A game keeps the mods it started with until the next reset:
 - Changing `Mods` or `ModOptions` in `config.json` affects only the next
   `-reset-from-config`.
 - The game saves the chosen option values with each mod when it starts.
-- The game saves a copy of each mod when it starts. If you edit or delete a
-  mod's folder during a game, the game keeps the copy and writes a warning to
-  its error output (stderr) each time it starts. Under a BBS, that output goes
-  to the sysop's log.
 - [`-reload-mods`](#command-line-options-and-settings) is the one exception on
-  a stand-alone board. It is for testing (see [Testing a mod](#testing-a-mod)).
-  A league board refuses it; see [In a league](#in-a-league).
+  a stand-alone board: it puts the mods `config.json` lists into the game in
+  progress. A league board refuses it; see [In a league](#in-a-league).
+
+Since v0.3.2, a stand-alone board plays each mod as its folder is now. If you
+edit a mod's folder during a game, the game in progress uses the new values
+from then on, and writes a line to the error output saying so. The realms, the
+land and the market prices stay as they are.
+Check the change with [`-check-mod`](#command-line-options-and-settings) first:
+the rules of a game people are playing change with it.
+
+- A mod that no longer loads stops the game until you fix it, or until you
+  remove it from `config.json` and run `-reload-mods`. The error is on the
+  caller's screen and in the error output (stderr), which under a BBS goes to
+  the sysop's log.
+- If an option was left at its default, the game plays the new default.
+- If the edit removes an option, or no longer allows the value chosen for it,
+  the game plays the option's default and writes a warning to the error output.
+- If you delete a mod's folder, the game plays the copy it saved and writes a
+  warning to the error output.
+
+A league board plays the copy the Coordinator sent, so a folder there changes
+nothing.
 
 ## In a league
 
@@ -870,20 +889,11 @@ immortal-barons -data ./mod-test -reset-from-config
 immortal-barons -data ./mod-test -local
 ```
 
-After you change the mod, load the change into the same game:
-
-```
-immortal-barons -data ./mod-test -reload-mods
-```
-
-It prints each value that changed, and the next turn plays by them. The game
-keeps everything else: the realms, the land, and the market prices set when the
-game started. A mod that will not load is refused, and the game keeps the
-values it had. Start a new game with `-reset-from-config` when you want to see
-the mod from the start.
-
-A league board refuses [`-reload-mods`](#command-line-options-and-settings)
-because its mods come from the Coordinator's reset order.
+After you change the mod, play again. The game uses the mod as its folder is
+now and keeps everything else: the realms, the land, and the market prices set
+when the game started. A mod that will not load stops the game and prints the
+error. Start a new game with `-reset-from-config` when you want to see the mod
+from the start.
 
 ## Testing how a mod plays
 

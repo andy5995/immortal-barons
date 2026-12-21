@@ -97,10 +97,15 @@ mods are read, applied, checked or sent.
 
 ## When a mod changes
 
-- **Rules change only at a reset.** A game keeps the copy of each mod saved
-  when it started, and warns when the folder has changed since.
-- **`-reload-mods` is the one exception, and it is for testing.** It puts the
-  folder's current values into a game in progress. It is refused on a league
+- **A stand-alone board plays each mod as its folder stands now (#434).** An
+  edit reaches the game in progress at its next load, and the save keeps the
+  new copy. A folder that no longer loads stops the game with the error; a
+  folder that is gone leaves the saved copy playing, with a warning. What an
+  edit does to a game in progress is the author's and the sysop's to judge.
+- **A league board's rules change only at a reset.** It plays the copy the
+  Coordinator sent, so every board plays the same rules.
+- **`-reload-mods` changes which mods a game plays.** It puts the mods
+  `config.json` lists into a game in progress. It is refused on a league
   board.
 
 ## Versions

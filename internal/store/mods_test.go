@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/andy5995/immortal-barons/internal/game"
@@ -69,14 +70,53 @@ func TestModsSurviveSaveAndLoad(t *testing.T) {
 		t.Fatal("removing a mod from config.json must not change the game in progress")
 	}
 
-	// An edit mid-game is warned about and does not reach the game in progress.
+	// A stand-alone game plays a mod edited mid-game as its folder stands now,
+	// and the next save keeps the new copy (#434).
 	writeTestMod(t, cfg.DataDir, "cheap-tanks", "[units.tank]\nbuild_cost = 300\n")
 	loaded, err = Load(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
+	if got := loaded.Rules.Units[game.Tank].Cost; got != 300 {
+		t.Errorf("tank cost %d after the mod was edited mid-game, want the folder's 300", got)
+	}
+	if err := Save(loaded, cfg); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(worldPath(cfg))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), "build_cost = 300") {
+		t.Error("the saved world still holds the old copy of the mod")
+	}
+}
+
+// A folder that no longer loads stops a normal load, but not one about to
+// replace the mods (-reset, -reload-mods), which plays the saved copy.
+func TestLoadSavedModsIgnoresABrokenFolder(t *testing.T) {
+	cfg := game.DefaultConfig()
+	cfg.DataDir = t.TempDir()
+	cfg.Mods = []string{"cheap-tanks"}
+	writeTestMod(t, cfg.DataDir, "cheap-tanks", "[units.tank]\nbuild_cost = 250\n")
+	w := game.NewWorldSeed(cfg, 1)
+	if err := ApplyResetMods(w, cfg); err != nil {
+		t.Fatal(err)
+	}
+	w.Reset()
+	if err := Save(w, cfg); err != nil {
+		t.Fatal(err)
+	}
+	writeTestMod(t, cfg.DataDir, "cheap-tanks", "[units.tank\n")
+	if _, err := Load(cfg); !errors.Is(err, ErrWorldMods) {
+		t.Fatalf("Load: err %v, want ErrWorldMods", err)
+	}
+	loaded, err := LoadSavedMods(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if got := loaded.Rules.Units[game.Tank].Cost; got != 250 {
-		t.Errorf("tank cost %d after the mod was edited mid-game, want the reset's 250", got)
+		t.Errorf("tank cost %d, want the saved copy's 250", got)
 	}
 }
 

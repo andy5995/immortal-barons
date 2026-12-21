@@ -100,10 +100,11 @@ func (fs *FileStore) reload() error {
 		}
 	}
 	repair(fs.w, fs.cfg)
-	// Only a reset changes the mods, so the rules are resolved again only when
-	// another process has reset the world under this one.
+	// The mods change only when another process has reset the world under
+	// this one or saved a mod's edited folder into it, so only then are the
+	// rules resolved again.
 	if !slices.EqualFunc(mods, fs.w.Mods, func(a, b game.ModRef) bool { return a.Hash == b.Hash }) {
-		if err := loadMods(fs.w, fs.cfg); err != nil {
+		if err := loadMods(fs.w, fs.cfg, !fs.cfg.IBBS); err != nil {
 			return err
 		}
 	}

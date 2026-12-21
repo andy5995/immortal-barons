@@ -183,7 +183,7 @@ var (
 )
 
 // SetWarnOutput sends what the mods report while a game runs, a failed script
-// or a mod changed since the reset, to w instead of standard error.
+// or a mod folder that is gone, to w instead of standard error.
 func SetWarnOutput(w io.Writer) {
 	warnMu.Lock()
 	defer warnMu.Unlock()
