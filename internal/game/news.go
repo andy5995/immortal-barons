@@ -3,7 +3,9 @@ package game
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
+	"time"
 )
 
 // Planet-wide news, in the spirit of BRE's news.dat feed (see
@@ -262,11 +264,43 @@ type BattleLogEntry struct {
 	Seq int `json:",omitempty"`
 }
 
-// MaxBattleLog bounds the log. A league that fights hard produces a few dozen
+// MaxBattleLog bounds the World Report, and with it the log. A league that fights hard produces a few dozen
 // entries a day and every one of them rides in a packet, so this is a real
 // bound rather than a formality: without it a busy game grows the world file
 // and the wire without limit.
 const MaxBattleLog = 200
+
+// battleLogCap is how many entries the log keeps: a full report, and as many
+// again for each day the World Report holds entries back, so a busy league does
+// not push a battle out of the log before anybody has been shown it.
+func (w *World) battleLogCap() int {
+	return MaxBattleLog * (1 + ClampWorldReportDelay(w.Config.WorldReportDelay))
+}
+
+// ClampWorldReportDelay holds the setting to its bounds.
+func ClampWorldReportDelay(days int) int { return min(max(days, 0), MaxWorldReportDelay) }
+
+// WorldReport is the battles the World Report may show, oldest first: those
+// fought at least the league's WorldReportDelay game days ago (#348), so the
+// rest of the league does not read of a realm just beaten and pile on. Entries
+// too new stay in the log until they are old enough. An undated entry has no
+// age to wait for and is shown.
+func (w *World) WorldReport() []BattleLogEntry {
+	out := w.Battles
+	if delay := ClampWorldReportDelay(w.Config.WorldReportDelay); delay > 0 {
+		cutoff := ""
+		if today, err := time.Parse("2006-01-02", w.LastMaintDate); err == nil {
+			cutoff = today.AddDate(0, 0, -delay).Format("2006-01-02")
+		}
+		out = nil
+		for _, b := range w.Battles {
+			if b.Date <= cutoff {
+				out = append(out, b)
+			}
+		}
+	}
+	return slices.Clone(out[max(0, len(out)-MaxBattleLog):])
+}
 
 // logBattle records one attack fought here, newest last, numbering it so the
 // other boards can tell it from every other entry this board has sent.
@@ -283,8 +317,8 @@ func (w *World) logBattle(e BattleLogEntry) {
 // is full.
 func (w *World) appendBattle(e BattleLogEntry) {
 	w.Battles = append(w.Battles, e)
-	if len(w.Battles) > MaxBattleLog {
-		w.Battles = w.Battles[len(w.Battles)-MaxBattleLog:]
+	if limit := w.battleLogCap(); len(w.Battles) > limit {
+		w.Battles = w.Battles[len(w.Battles)-limit:]
 	}
 }
 

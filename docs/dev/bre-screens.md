@@ -981,7 +981,8 @@ habit of pressing 2 for status.
 
 **IB's `(7)` is World Report**, shown only on a league board (#343). BRE's `(6)`
 and `(7)` read and send messages; IB's `(6) Messages` opens a menu that does
-both, which left `(7)` free beside the news.
+both, which left `(7)` free beside the news. Recent battles are held back
+(#348); see World Report in `docs/mechanics-reference.md`.
 
 ### Daily News File / Daily Bulletin
 

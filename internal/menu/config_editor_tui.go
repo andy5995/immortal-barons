@@ -119,6 +119,7 @@ const (
 	helpMaxTerrorOps       = "The most terrorist operations a player may launch in one day. Each agent sent counts as one operation. 0 means no limit."
 	helpMaxBombingOps      = "The most bombing operations a player may launch in one day. 0 means no limit."
 	helpLostForcesDays     = "Game days to wait for a result from another board before giving up. Packets go missing; this stops an army being lost for good. Troops and agents come home, but gold spent on special operations does not. 0 means never give up. Interplanetary trade deals and bids wait at least 3 days; a longer setting here lengthens their wait too, and 0 does not apply to them."
+	helpWorldReportDelay   = "Game days before a battle is listed in the World Report, on screen and in the bulletin files (default 3, maximum 10). It keeps other planets from reading that a realm was just beaten and attacking it too. A planet's own news still reports its battles at once. 0 lists them at once."
 	helpAttackCosts        = "How much gold an attack sent to another board costs to launch."
 	helpTerrorCosts        = "How much gold terrorist operations cost to launch."
 	helpBombingOps         = "Whether players may send the four bombing operations to other boards: Bomb Food Market, Bomb Trading Market, Bomb Trade Routes and Undermine Investments."
@@ -269,6 +270,7 @@ func newConfigTUI(w *game.World) *configTUI {
 		t.addStatic(caps, 40, "GameOutbound", helpOutboundDir, c.OutboundDir)
 		t.addBool(caps, "Dupe Checking", helpDupeChecking, c.DupeChecking, func(c *game.Config, b bool) { c.DupeChecking = b })
 		t.addInt(caps, "Days before lost forces return (0=never)", helpLostForcesDays, c.LostForcesDays, 0, game.MaxLostForcesDays, func(c *game.Config, n int) { c.LostForcesDays = n })
+		t.addInt(caps, "World Report delay (0=none)", helpWorldReportDelay, c.WorldReportDelay, 0, game.MaxWorldReportDelay, func(c *game.Config, n int) { c.WorldReportDelay = n })
 	}
 	t.addInt(caps, "Idle timeout (sec, 0=never)", helpIdleTimeout, c.IdleTimeoutSecs, 0, 86400, func(c *game.Config, n int) { c.IdleTimeoutSecs = n })
 	t.addInt(caps, "Idle warnings before boot", helpIdleWarnings, c.MaxIdleWarnings, 1, 100, func(c *game.Config, n int) { c.MaxIdleWarnings = n })

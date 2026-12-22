@@ -7155,6 +7155,28 @@ is one self-contained sentence per variant with the substitutions at the edges.
 Prefer more flavor *variants* (separate whole sentences) over grammatically
 clever single lines.
 
+## World Report
+
+IB's own, on league boards only: `(7)` on the opening menu, and the `world`
+bulletin file. It lists the attacks and WMD strikes fought anywhere in the
+league, newest first, up to 200 (`MaxBattleLog`).
+
+**A battle is held back for `Config.WorldReportDelay` game days (#348)**,
+default 3, 0 to 10, where 0 shows it at once. Without the delay, other planets
+could read that a realm had just been beaten and attack it while it was weak.
+The age is counted from the date on the entry, which is the game day of the
+board that fought it, to the reading board's own game day.
+
+- It is a league rule, sent in the ruleset (`LeagueConfig.WorldReportDelay`,
+  protocol 9), so every board shows the same days.
+- Battles still travel to the other boards at once. The delay is applied when
+  the report is drawn (`World.WorldReport`).
+- It covers every battle in the report, the reading board's own included. A
+  planet's own news still reports its battles right away.
+- The log keeps 200 entries, and 200 more for each day of delay, so a busy
+  league does not remove a battle before it can be shown. A packet still
+  carries at most a board's newest 200.
+
 ## Game Bulletins
 
 Bulletins are the sysop's noticeboard, reached from **(8) Game Bulletins** on

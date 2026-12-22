@@ -353,6 +353,11 @@ func configPages(ibbs bool) []cfgPage {
 			edit: func(s session.Session, c *game.Config) {
 				c.LostForcesDays = promptSuggested(s, "Days before lost forces return (0 = never)", c.LostForcesDays, game.MaxLostForcesDays)
 			}},
+		{n: 54, label: "World Report delay",
+			value: func(c *game.Config) string { return fmt.Sprintf("%d days (0 = none)", c.WorldReportDelay) },
+			edit: func(s session.Session, c *game.Config) {
+				c.WorldReportDelay = promptSuggested(s, "Days before a battle is in the World Report (0 = at once)", c.WorldReportDelay, game.MaxWorldReportDelay)
+			}},
 		boardOwned(39, "GameInbound", func(c *game.Config) string { return c.InboundDir }),
 		boardOwned(40, "GameOutbound", func(c *game.Config) string { return c.OutboundDir }),
 		toggle(44, "Dupe Checking", func(c *game.Config) bool { return c.DupeChecking },
@@ -413,6 +418,7 @@ var ibbsOnlyFields = map[int]bool{
 	46: true, // Allow IP Allies to Trade at Market — meaningless off a league
 	47: true, // Required Version — a league rule, and only the LC's to set
 	44: true, // Dupe Checking
+	54: true, // World Report delay — only a league board has the report
 }
 
 func withoutIBBSFields(fields []cfgField) []cfgField {

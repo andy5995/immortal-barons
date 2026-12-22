@@ -37,7 +37,7 @@ playing alone has nothing to put in them and writes none of them:
 
 | Bulletin | Shows |
 | --- | --- |
-| `world` | Every battle and WMD strike fought anywhere in the league |
+| `world` | Every battle and WMD strike fought anywhere in the league, once the World Report delay has passed |
 | `planets` | Every realm in the league, grouped by planet, as InterBBS Scores' Players by Planet view shows it |
 | `bbsscore` | Top planets by score |
 | `bbsworth` | Top planets by net worth |

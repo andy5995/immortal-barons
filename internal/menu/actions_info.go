@@ -293,6 +293,7 @@ func gameSetup(s session.Session, w *ctx) Result {
 			"Local attacks", onOffStr(c.LocalAttacks))
 		pair("Allied market trading", onOffStr(c.IPTrading),
 			"Local attack scoring", onOffStr(c.LocalAttackScoring))
+		row("World Report delay", daysOr(c.WorldReportDelay, "None"))
 	}
 	pause(s)
 	// A modded game is not the original, and a player comparing notes with

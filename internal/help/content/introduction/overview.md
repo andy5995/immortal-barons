@@ -79,7 +79,8 @@ is named in the day's news.
 
 In a league game, **World Report** on the opening menu lists the recent attacks
 and WMD strikes from across the league that your board has heard about, newest
-first, with who won.
+first, with who won. A battle is listed some days after it is fought: three,
+unless your League Coordinator set another number. Game Setup shows it.
 
 ## Reading the rest
 

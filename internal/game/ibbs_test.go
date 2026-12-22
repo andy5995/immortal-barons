@@ -356,7 +356,7 @@ func distinctFrom(t *testing.T, v reflect.Value) reflect.Value {
 	case reflect.Bool:
 		out.SetBool(!v.Bool())
 	case reflect.Int:
-		out.SetInt(v.Int() + 4242)
+		out.SetInt(v.Int() + 1)
 	case reflect.String:
 		out.SetString(v.String() + "-broadcast-probe")
 	default:

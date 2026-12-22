@@ -131,3 +131,49 @@ func TestMergeTakesOnlyTheSendersEntriesOnce(t *testing.T) {
 		t.Fatalf("got %+v, marks %v; want one Alpha entry", dst.Battles, dst.BattleSeen)
 	}
 }
+
+// The World Report holds a battle back for the league's delay (#348), counting
+// game days, and the log keeps what it is holding back.
+func TestWorldReportHoldsBackRecentBattles(t *testing.T) {
+	w := NewWorldSeed(DefaultConfig(), 1)
+	w.Battles = nil
+	for _, date := range []string{"2026-02-26", "2026-02-27", "2026-03-02"} {
+		w.appendBattle(BattleLogEntry{Date: date})
+	}
+	for _, tc := range []struct {
+		delay int
+		today string
+		want  int
+	}{
+		{3, "2026-02-28", 0},
+		{3, "2026-03-01", 1}, // three days after the first, over a month's end
+		{3, "2026-03-02", 2},
+		{3, "2026-03-05", 3},
+		{0, "2026-03-02", 3},
+	} {
+		w.Config.WorldReportDelay, w.LastMaintDate = tc.delay, tc.today
+		if got := len(w.WorldReport()); got != tc.want {
+			t.Errorf("delay %d on %s: %d battles shown, want %d", tc.delay, tc.today, got, tc.want)
+		}
+	}
+}
+
+// A busy league must not push a battle out of the log before it is old enough
+// to show, and the longer log must not lengthen the report or the packets.
+func TestBusyLeagueStillFillsTheWorldReport(t *testing.T) {
+	w := NewWorldSeed(DefaultConfig(), 1)
+	w.Battles = nil
+	for _, date := range []string{"2026-03-01", "2026-03-02", "2026-03-03", "2026-03-04"} {
+		w.LastMaintDate = date
+		for range 200 {
+			w.logBattle(BattleLogEntry{Attacker: "A", Defender: "D"})
+		}
+	}
+	got := w.WorldReport()
+	if len(got) != 200 || got[0].Date != "2026-03-01" {
+		t.Errorf("the report shows %d battles, want the first day's 200", len(got))
+	}
+	if own := w.ownBattles(); len(own) != 200 || own[199].Seq != 800 {
+		t.Errorf("a packet carries %d battles, want the newest 200", len(own))
+	}
+}

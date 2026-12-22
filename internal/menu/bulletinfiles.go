@@ -212,7 +212,8 @@ func worldRule(junction string) string {
 
 // writeWorldReport draws the league's wars: every attack fought anywhere the
 // board has heard from, newest first. Asked for by a sysop who had each board's
-// own scoreboard and wanted to see the fighting (#233).
+// own scoreboard and wanted to see the fighting (#233). Recent battles are held
+// back for the league's WorldReportDelay (World.WorldReport).
 //
 // ATTACKS and WMD STRIKES. A terror op is still not here: the report is about
 // force landing on a realm, and a covert operation is a different story the news
@@ -223,10 +224,11 @@ func worldRule(junction string) string {
 func writeWorldReport(s session.Session, w *ctx) {
 	var battles []game.BattleLogEntry
 	var here string
+	var delay int
 	date := w.day
 	w.Read(func() {
 		here = w.Config.BoardID
-		battles = append(battles, w.Battles...)
+		battles, delay = w.World.WorldReport(), w.Config.WorldReportDelay
 		if date == "" { // in-game: the game day, in the news screen's form
 			date = newsDate(w.LastMaintDate)
 		}
@@ -237,7 +239,8 @@ func writeWorldReport(s session.Session, w *ctx) {
 	leagueHeading(s, date, "World Report", ansi.FgBrightRed+worldRule("─")+ansi.Reset)
 
 	if len(battles) == 0 {
-		okNoPause(s, "No battles have been fought yet.")
+		okNoPause(s, "There are no battles to report yet.")
+		worldReportDelayNote(s, delay)
 		return
 	}
 	bar := dim(ansi.FgBrightRed) + "│" + ansi.Reset
@@ -264,6 +267,15 @@ func writeWorldReport(s session.Session, w *ctx) {
 			color, outcome, ansi.Reset)
 	}
 	fmt.Fprintf(s, "%s%s%s\n", dim(ansi.FgBrightRed), worldRule("┴"), ansi.Reset)
+	worldReportDelayNote(s, delay)
+}
+
+// worldReportDelayNote says how long the report holds a battle back, so a
+// player who fought one today does not take its absence for a fault.
+func worldReportDelayNote(s session.Session, days int) {
+	if days > 0 {
+		okNoPause(s, "A battle is listed here after this many game days: %d.", days)
+	}
 }
 
 // showWorldReport is the Entry menu's World Report (#343). The report can run

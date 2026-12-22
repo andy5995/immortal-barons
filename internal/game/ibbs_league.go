@@ -66,6 +66,7 @@ type LeagueConfig struct {
 	SabreConstantDial  int       `json:",omitempty"`
 	FullBankStart      bool      `json:",omitempty"` // omitted while off, so such a league's packets are unchanged
 	StartingRegions    int       `json:",omitempty"` // 0 = StartRegions, so a league at the default sends what it sent before
+	WorldReportDelay   int       // game days; 0 = none (Protocol 9)
 }
 
 // leagueRuleset extracts the league-wide rules from this board's config, for the
@@ -119,6 +120,7 @@ func (c Config) leagueRuleset() *LeagueConfig {
 		SabreHandling:        c.SabreHandling,
 		SabreConstantDial:    c.SabreConstantDial,
 		StartingRegions:      leagueStartingRegions(ClampStartingRegions(c.StartingRegions)),
+		WorldReportDelay:     ClampWorldReportDelay(c.WorldReportDelay),
 	}
 }
 
@@ -181,6 +183,7 @@ func (c *Config) applyLeagueRuleset(lc *LeagueConfig) {
 	c.SabreHandling = lc.SabreHandling
 	c.SabreConstantDial = lc.SabreConstantDial
 	c.StartingRegions = ClampStartingRegions(lc.StartingRegions)
+	c.WorldReportDelay = ClampWorldReportDelay(lc.WorldReportDelay)
 }
 
 // CoordinatorBoardID is the name of node #1 in the roster — the League
@@ -826,7 +829,8 @@ func (w *World) DeclareLeagueReset(onDate, announcement string, rules *Rules, mo
 // reader can tell whose war it was. Only this board's own entries go out: one
 // that arrived from elsewhere is already on its way to everyone from the board
 // that fought it, and forwarding it would multiply every battle by the size of
-// the league.
+// the league. At most the newest MaxBattleLog go, so the longer log a delay
+// keeps (battleLogCap) does not make every packet longer.
 func (w *World) ownBattles() []BattleLogEntry {
 	var out []BattleLogEntry
 	for _, b := range w.Battles {
@@ -836,5 +840,5 @@ func (w *World) ownBattles() []BattleLogEntry {
 		b.Planet = w.Config.BoardID
 		out = append(out, b)
 	}
-	return out
+	return out[max(0, len(out)-MaxBattleLog):]
 }

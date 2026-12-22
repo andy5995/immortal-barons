@@ -102,7 +102,11 @@ const Version = "0.3.2-dev"
 // Moved to 8 in v0.3.0: Packet.Battles is now signed, which an older board,
 // still removing it before checking, would fail to verify. LeagueNode.Relay
 // (#358) and Contribution.TankPct/MoralePct (#404) ride the same number.
-const Protocol = 8
+//
+// Moved to 9 in v0.3.2: LeagueConfig.WorldReportDelay (#348) is in every
+// ruleset, so an older board would fail to verify one, and would show battles
+// the rest of the league holds back.
+const Protocol = 9
 
 // SpeaksOurProtocol reports whether a packet's format is one this build can
 // apply. A packet that states no protocol is NOT one of them — see Protocol.

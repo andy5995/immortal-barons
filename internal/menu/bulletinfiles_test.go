@@ -62,6 +62,7 @@ func TestWorldReportShowsAttacksAndNamesTheOutcome(t *testing.T) {
 	cfg.IBBS = true // the World Report is the league's, so only a league board writes one
 	w := game.NewWorldSeed(cfg, 1)
 	w.AddAIEmpires(2)
+	w.LastMaintDate = "2026-08-30" // three days on, when the report lists them
 	w.Battles = []game.BattleLogEntry{
 		{Date: "2026-08-27", Attacker: "Apples", Defender: "Bananas", Won: true, Land: 12},
 		{Date: "2026-08-27", Planet: "Delta BBS", Attacker: "Cherries", Defender: "Dates", Crushed: true, Won: true},
@@ -306,7 +307,7 @@ func TestWorldReportScreenPagesToTheOldestBattle(t *testing.T) {
 		w.LastMaintDate = "2026-11-13"
 		for i := range n {
 			w.Battles = append(w.Battles, game.BattleLogEntry{
-				Date: "2026-11-13", Attacker: fmt.Sprintf("Raider%d", i), Defender: "Figs"})
+				Date: "2026-11-10", Attacker: fmt.Sprintf("Raider%d", i), Defender: "Figs"})
 		}
 		f := &fakeSession{keys: []rune(strings.Repeat("\r", 10))}
 		showWorldReport(f, w)

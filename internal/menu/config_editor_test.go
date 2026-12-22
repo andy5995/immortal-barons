@@ -78,12 +78,12 @@ func TestConfigPagesCoverEveryFieldAndFit(t *testing.T) {
 	// old note naming 48 cannot land on a different setting. 21 was the AI-baron
 	// count, retired with the barons themselves in v0.2.0, and its number is held
 	// back the same way. 49 (local attacks per day) and 50 (the S3-Sabre Constant
-	// Dial), 51 (Full Bank Start) and 52 (Starting Regions) are IB's own. 53
-	// (Mods) is on a stand-alone board's Mods page, which configPages(true)
+	// Dial), 51 (Full Bank Start) and 52 (Starting Regions) are IB's own, as is
+	// 54 (World Report delay). 53 (Mods) is on a stand-alone board's Mods page, which configPages(true)
 	// does not build; TestConfigEditorModsPage covers it.
-	const fields = 49
-	for n := 1; n <= 52; n++ {
-		if n == 21 || n == 22 || n == 48 {
+	const fields = 50
+	for n := 1; n <= 54; n++ {
+		if n == 21 || n == 22 || n == 48 || n == 53 {
 			continue
 		}
 		if _, ok := seen[n]; !ok {

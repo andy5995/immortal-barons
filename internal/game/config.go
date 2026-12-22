@@ -335,6 +335,7 @@ type Config struct {
 	MaxTerrorOps         int    // most terrorist ops a player may launch per day; 0 = unlimited
 	MaxBombingOps        int    // most bombing ops a player may launch per day; 0 = unlimited
 	LostForcesDays       int    // days before a strike with no result packet gives its forces back (#96); 0 = never
+	WorldReportDelay     int    // game days a battle is held back from the World Report; 0 = shown at once (IB's own, #348)
 	// The three league-play policies BRE groups with the switches above. All
 	// default ON except LocalAttackScoring, which BRE ships Disabled and its help
 	// recommends leaving there. They mean nothing off a league, so every use
@@ -416,7 +417,11 @@ const (
 	MaxPlayersPerBoard  = PlanetSlots
 	MaxPlanetaryTaxRate = 20 // Planetary (crown) Tax Rate ceiling, whole percent (default 5)
 	MaxLostForcesDays   = 30 // "Days before lost forces returned" ceiling (default 3; 0 = never return)
-	MaxPlayerTaxRate    = 50 // ceiling for MaxTaxRate (IB's own cap; BRE has none, its prompt is [0-100])
+	// The World Report's delay (IB's own, #348). The ceiling keeps the battle
+	// log, which holds every entry not yet shown, to a bounded size.
+	DefaultWorldReportDelay = 3
+	MaxWorldReportDelay     = 10
+	MaxPlayerTaxRate        = 50 // ceiling for MaxTaxRate (IB's own cap; BRE has none, its prompt is [0-100])
 	// The two bank rates are stated over ten days, so the value is tenths of a
 	// percent per day. Both ranges are BRE's own, read off its config-help
 	// screens: "(50; 200)" and "(35; 100)". The floors matter — a league set to
@@ -584,6 +589,7 @@ func DefaultConfig() Config {
 		MaxTerrorOps:         10, // BINARY-VERIFIED: BRE's reset writes 10 (settings record +0x66)
 		MaxBombingOps:        5,  // BINARY-VERIFIED: BRE's reset writes 5 (settings record +0x68)
 		LostForcesDays:       3,
+		WorldReportDelay:     DefaultWorldReportDelay,
 		MinBoardVersion:      "",   // no requirement until a Coordinator sets one
 		IPTrading:            true, // IB's own feature; a league that wants it off says so
 		FullBankStart:        false,

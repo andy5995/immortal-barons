@@ -78,6 +78,11 @@ your data directory, a plain text file you write yourself. The game never writes
 it, so nothing you do in the game — a reset included — can undo an edit you made
 there. See below.
 
+The **World Report delay** on the same page is a league rule you change in the
+editor. It is how many game days pass before a battle is listed in the World
+Report: 3 by default, 10 at most, and 0 lists battles at once. The Coordinator's
+setting is sent to every board.
+
 A league has no name of its own: the number identifies it, and the board that
 coordinates it is the other half of the answer. Both are on Game Setup, so a
 player can see which league they are in and who set its rules.

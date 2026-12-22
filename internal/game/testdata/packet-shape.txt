@@ -178,6 +178,7 @@ LeagueConfig:
   SabreConstantDial `json:",omitempty"`
   FullBankStart `json:",omitempty"`
   StartingRegions `json:",omitempty"`
+  WorldReportDelay
 LeagueNode:
   Number
   Name
