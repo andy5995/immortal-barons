@@ -4377,11 +4377,21 @@ IB matches all of it.
   occupant. The one trace that outlives a realm is the letter an already-sent
   message recorded in its `To` field: a label written at send time, not a
   reference anything follows.
-- **Slots are per-planet and never leave it.** Nothing in an inter-BBS packet
-  carries one. An interplanetary message names its target realm, and the letter
-  is stamped locally when the message is delivered; the inter-BBS scores board
-  numbers its rows positionally, since two realms on different planets
-  legitimately hold the same letter.
+- **A slot is per-planet, and other planets show it.** Two realms on different
+  planets can hold the same letter. A scores packet carries each realm's letter
+  (`RemoteScore.Letter`), and every screen that letters another planet's realms
+  uses it: the Send Message picker, the target lists for interplanetary attacks,
+  Terrorist Ops, Special Ops and trade deals, the Spy Database, the target card
+  before a strike, and Players by Planet (#332). An attack or a message still
+  names its realm on the wire, and the letters in a delivered message's
+  `Message To  :` are stamped by the board that receives it.
+- **One rule covers a far letter that is missing or wrong (IB's own).** Scores
+  saved by an older release can have no letters, and a faulty board can send a
+  bad or repeated one. `RemoteBoard.LetteredScores` settles it for every screen
+  above: a realm keeps a good letter that no realm before it in the packet
+  claimed, and the rest take the lowest letters nobody claimed. So each realm
+  has one key and each key one realm. The result is never stored, so the next
+  scores packet corrects it.
 - **A world saved before slots existed gets them on load**, in the saved order —
   which is the order the letters used to come from, so a live board's players
   keep the letters they know. The pass is idempotent, so a reload never
@@ -6263,20 +6273,18 @@ Allied (see Planetary diplomacy, below) — the one thing that chart drives rath
 than describes. A message to a planet reaches every living realm there,
 computer barons included, which is the same reach the local "send to all" has.
 
-**Two IB divergences in that picker, both forced by the wire.** BRE holds every
-planet's whole 25-slot empire array, so a remote picker letter is that realm's
-own slot and carries the same gaps its home board shows — the captured rosters
-run `(A) (B) (D) (E)` for months. `game.RemoteScore` carries no slot: a scores
-packet lists only living human realms, in slot order with the gaps closed. So IB
-letters the rows of the packet as they arrive, `[A]` upward with no gaps. The
-letter means the same realm on the roster and at the prompt, which is what the
-screen needs; it is not the letter that realm answers to at home, and a packet
-that arrives with a realm added or gone renumbers the rows below it.
+**The letters are each realm's own at home**, as BRE's are. BRE holds every
+planet's whole 25-slot empire array, so a remote picker letter carries the same
+gaps its home board shows: the captured rosters run `(A) (B) (D) (E)` for
+months. IB reads the letter from the scores packet, which lists only living
+human realms, so its rosters skip letters the same way. It lettered the rows of
+the packet from A with no gaps until v0.3.2 (#332). See "Realm slots", above.
 
-And a planet **no scores packet has arrived from** has no roster to letter, so
-IB refuses to send there, since no player there is known: a board sends no
-scores while it has no human realm, and a newly listed one may not have sent its
-first yet. BRE has the array either way and always asks.
+**IB diverges on one point.** A planet **no scores packet has arrived from** has
+no roster to letter, so IB refuses to send there, since no player there is
+known: a board sends no scores while it has no human realm, and a newly listed
+one may not have sent its first yet. BRE has the array either way and always
+asks.
 
 **Arriving mail posts no news, on either planet.** BRE's inbound handler
 (`process_interbbs_message_packet`) writes `DATA\MSG.BRF` and touches no news
@@ -7588,9 +7596,6 @@ checking IB against a capture:
   page, two screens from where it can be fixed. The note is information: it
   changes neither the prompt nor its default, and a realm whose lift already
   covers its jets sees nothing.
-- **An interplanetary recipient letter numbers the rows of a scores packet**,
-  where BRE's is the realm's own slot on its home planet, gaps and all. See "IP
-  Messages" above: the slot does not ride the wire.
 - **Abdicating posts a planet news line.** BRE's `confirm_end_game` posts none
   and `game/news.dat` has no section for it, so a realm that abdicated vanished
   from its rivals' view with no reason given. See "Elimination and restart".

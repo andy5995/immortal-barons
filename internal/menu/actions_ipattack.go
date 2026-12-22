@@ -44,7 +44,7 @@ func createGroupAttack(s session.Session, w *ctx) Result {
 	w.Read(func() {
 		boards = w.ScoredBoards()
 		for _, b := range w.RemoteBoards {
-			scores[b.BoardID] = remoteBarons(b.Scores)
+			scores[b.BoardID] = remoteBarons(b)
 		}
 	})
 	if noScoredPlanets(s, len(boards)) {
@@ -332,6 +332,7 @@ func allProtected(barons []remoteBaron) bool {
 // New Realm Protection.
 type remoteBaron struct {
 	name            string
+	letter          string // game.RemoteBoard.LetteredScores
 	protected       bool
 	land, score, nw int
 }
@@ -345,25 +346,16 @@ type remoteBaron struct {
 // What we know can be stale, so the flag is a courtesy, not the enforcement —
 // that stays with the target board (game.resolveRemoteAttack), which refuses an
 // arriving strike on its own authority.
-func remoteBarons(scores []game.RemoteScore) []remoteBaron {
+func remoteBarons(b game.RemoteBoard) []remoteBaron {
+	scores := b.LetteredScores()
 	rows := make([]remoteBaron, 0, len(scores))
 	for _, sc := range scores {
 		rows = append(rows, remoteBaron{
-			name: sc.Empire, protected: sc.Protected,
+			name: sc.Empire, letter: sc.Letter, protected: sc.Protected,
 			land: sc.Land, score: sc.Score, nw: sc.NetWorth,
 		})
 	}
 	return rows
-}
-
-// remoteLetter is the letter the i-th baron in a planet's scores packet is
-// picked by, and false past the last one a planet has. The roster and the spy
-// card both letter a planet's barons this way, so they always agree.
-func remoteLetter(i int) (string, bool) {
-	if i < 0 || i >= game.PlanetSlots {
-		return "", false
-	}
-	return string(rune('A' + i)), true
 }
 
 // pickRemoteBaronFrom draws a planet's barons as the same lettered score table
@@ -387,13 +379,12 @@ func remoteLetter(i int) (string, bool) {
 // (#195), but not with the same sentence.
 func pickRemoteBaronFrom(s session.Session, t Term, rows []remoteBaron, ask, refusal string) string {
 	targets := make([]targetRow, 0, len(rows))
-	for i, r := range rows {
-		letter, ok := remoteLetter(i)
-		if !ok {
-			break // no letter left to give it
+	for _, r := range rows {
+		if r.letter == "" {
+			continue // more realms than a planet holds: no key to pick it by
 		}
 		targets = append(targets, targetRow{
-			name: r.name, letter: letter,
+			name: r.name, letter: r.letter,
 			land: r.land, score: r.score, netWorth: r.nw,
 			attackable: !r.protected, protected: r.protected,
 		})
@@ -441,7 +432,7 @@ func pickRemotePlanet(s session.Session, w *ctx, planetPrompt string) (board str
 		boards = w.ScoredBoards()
 		scores = map[string][]remoteBaron{}
 		for _, b := range w.RemoteBoards {
-			scores[b.BoardID] = remoteBarons(b.Scores)
+			scores[b.BoardID] = remoteBarons(b)
 		}
 	})
 	if noScoredPlanets(s, len(boards)) {

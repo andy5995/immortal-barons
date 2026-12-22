@@ -2,9 +2,7 @@ package game
 
 import (
 	"crypto/ed25519"
-	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
 	"strings"
 	"testing"
 )
@@ -115,37 +113,27 @@ func TestBattleLogIsSigned(t *testing.T) {
 	}
 }
 
-// A board that predates RemoteScore.Letter must still verify a score packet
-// carrying it (#421). Such a board drops the field on parse and re-marshals
-// without it, so a signed Letter would fail every score packet it reads.
-func TestABoardThatPredatesScoreLettersStillVerifiesThePacket(t *testing.T) {
-	pub, sec, err := ed25519.GenerateKey(rand.Reader)
+// A score's letter is signed: it is the key that picks the realm on every other
+// planet, so a hop that swaps two of them must break the signature.
+func TestScoreLetterIsSigned(t *testing.T) {
+	pub, priv, err := ed25519.GenerateKey(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := Packet{FromBoard: "xbit", Scores: []RemoteScore{{Empire: "Penguins", Letter: "C"}}}
-	msg, err := boardSigningBytes(p)
-	if err != nil {
+	w := &World{}
+	w.Config.BoardID = "Alpha BBS"
+	w.BoardKey = priv
+	w.LeagueNodes = []LeagueNode{{Number: 1, Name: "Alpha BBS", PublicKey: hex.EncodeToString(pub)}, {Number: 2, Name: "Bravo BBS"}}
+	p := Packet{FromBoard: "Alpha BBS", ToBoard: "Bravo BBS", Seq: 7,
+		Scores: []RemoteScore{{Empire: "Penguins", Letter: "C"}}}
+	if err := w.SignAsBoard(&p); err != nil {
 		t.Fatal(err)
 	}
-	p.BoardSig = ed25519.Sign(sec, msg)
-	if p.Scores[0].Letter != "C" {
-		t.Fatal("signing emptied the caller's own packet")
+	if ok, checked := w.VerifyBoardOrigin(p); !checked || !ok {
+		t.Fatal("an untouched packet did not verify")
 	}
-	raw, _ := json.Marshal(p)
-	if !strings.Contains(string(raw), `"Letter":"C"`) {
-		t.Fatal("the letter never reached the wire, so this proves nothing")
-	}
-	var older Packet
-	if err := json.Unmarshal(raw, &older); err != nil {
-		t.Fatal(err)
-	}
-	older.Scores[0].Letter = "" // what an older board, which drops the field, holds
-	olderMsg, err := boardSigningBytes(older)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !ed25519.Verify(pub, olderMsg, p.BoardSig) {
-		t.Error("an older board refuses every score packet that carries a letter")
+	p.Scores[0].Letter = "D"
+	if ok, _ := w.VerifyBoardOrigin(p); ok {
+		t.Error("a relettered score still verified")
 	}
 }

@@ -1,6 +1,9 @@
 package game
 
-import "slices"
+import (
+	"cmp"
+	"slices"
+)
 
 // PlanetSlots is how many realms one planet holds. BRE keeps its empires in a
 // fixed array of this size and addresses each by the letter that indexes it, so
@@ -22,6 +25,54 @@ func (e *Empire) Letter() string {
 		return "?"
 	}
 	return string(rune('A' + e.Slot - 1))
+}
+
+// RealmLetters settles the letters one planet's realms are shown and picked by.
+// Each realm keeps the letter it claims, gaps included, if that is a single
+// letter A to Y no earlier realm claimed. The rest, in order, take the lowest
+// letters nobody claimed. So no two realms share a letter, and each has one
+// while the planet holds no more than PlanetSlots; past that the letter is "".
+func RealmLetters(claimed []string) []string {
+	out := make([]string, len(claimed))
+	taken := map[string]bool{}
+	for i, l := range claimed {
+		if len(l) == 1 && l[0] >= 'A' && l[0] < 'A'+PlanetSlots && !taken[l] {
+			out[i], taken[l] = l, true
+		}
+	}
+	next := 0
+	for i := range out {
+		for ; out[i] == "" && next < PlanetSlots; next++ {
+			if l := string(rune('A' + next)); !taken[l] {
+				out[i], taken[l] = l, true
+			}
+		}
+	}
+	return out
+}
+
+// LetteredScores is the planet's scores in letter order, each with the letter
+// every screen here shows and picks that realm by. Read a far realm's letter
+// from this and never from Scores: a board on Protocol 9 always sends a good
+// one, but scores saved by an older release can have none, and a faulty board
+// can send a bad or repeated one. The result is a copy, so a letter made up
+// here is never stored, and the board's next packet replaces it.
+func (b RemoteBoard) LetteredScores() []RemoteScore {
+	claimed := make([]string, len(b.Scores))
+	for i, s := range b.Scores {
+		claimed[i] = s.Letter
+	}
+	scores := slices.Clone(b.Scores)
+	for i, l := range RealmLetters(claimed) {
+		scores[i].Letter = l
+	}
+	slices.SortStableFunc(scores, func(a, b RemoteScore) int {
+		if (a.Letter == "") != (b.Letter == "") {
+			return cmp.Compare(b.Letter, a.Letter) // past the last letter goes last
+		}
+		return cmp.Compare(a.Letter, b.Letter)
+	})
+	return scores
 }
 
 // EmpireLetter is e's slot letter, or "?" for an empire this world does not

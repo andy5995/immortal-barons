@@ -611,11 +611,13 @@ RemoteScore   { "Empire": "Asgard", "NetWorth": 1281, "Land": 100, "Score": 940,
                 // so boards whose clocks disagree can pick the wrong realm.
                 // Introducing it moved Protocol to 6.
                 //
-                // Letter is the realm's slot letter on its own planet, which
-                // orders InterBBS Scores' Players by Planet view (#421). It is
-                // zeroed in the signed bytes, so a board that predates it
-                // still verifies the packet and no Protocol bump was needed.
-                // Absent from such a board.
+                // Letter is the realm's slot letter on its own planet, A to Y,
+                // which is the letter every other board shows and picks it by
+                // (#332). A packet lists only living realms with a caller, so
+                // the letters can skip. Signed since Protocol 9; v0.3.1 sent it
+                // unsigned, and older boards not at all. A receiver stores it
+                // as sent and settles a missing, bad or repeated one when a
+                // screen reads it (RemoteBoard.LetteredScores).
 
 RemoteAttack  { "ID": 1, "FromBoard": "AlphaBBS", "TargetEmpire": "Victim",
                 "Offense": 150000, "Contributors": [ Contribution ] }

@@ -1,6 +1,10 @@
 package game
 
-import "testing"
+import (
+	"strconv"
+	"strings"
+	"testing"
+)
 
 // A realm's letter is its identity for the whole game, so a neighbor falling
 // and being swept must not renumber it. Before slots the letter was the empire's
@@ -230,5 +234,38 @@ func TestEmpiresStayInLetterOrder(t *testing.T) {
 	w.EnsureSlots()
 	if got := letters(); got != "AB" {
 		t.Errorf("EnsureSlots left a saved world listed %q, want AB", got)
+	}
+}
+
+// Every screen that letters a far planet's realms reads LetteredScores, so this
+// is the one place the letters a packet can carry are tried: good ones with
+// gaps, none, bad ones and repeats, and more realms than a planet holds.
+func TestLetteredScoresGivesEachRealmItsOwnLetter(t *testing.T) {
+	for _, c := range []struct{ name, sent, want string }{
+		{"gaps are kept", "B D E", "0B 1D 2E"},
+		{"saved by an older release", "- - -", "0A 1B 2C"},
+		{"one missing takes a free letter", "A - C", "0A 1B 2C"},
+		{"the first claim on a letter wins", "B B A", "2A 0B 1C"},
+		{"bad letters are ignored", "Z b AB ? Y", "0A 1B 2C 3D 4Y"},
+		{"a full planet with a repeat", "A A C D E F G H I J K L M N O P Q R S T U V W X Y",
+			"0A 1B 2C 3D 4E 5F 6G 7H 8I 9J 10K 11L 12M 13N 14O 15P 16Q 17R 18S 19T 20U 21V 22W 23X 24Y"},
+		{"one realm too many", "- A B C D E F G H I J K L M N O P Q R S T U V W X Y",
+			"1A 2B 3C 4D 5E 6F 7G 8H 9I 10J 11K 12L 13M 14N 15O 16P 17Q 18R 19S 20T 21U 22V 23W 24X 25Y 0"},
+	} {
+		var b RemoteBoard
+		for i, l := range strings.Fields(c.sent) {
+			b.Scores = append(b.Scores, RemoteScore{Empire: strconv.Itoa(i), Letter: strings.Trim(l, "-")})
+		}
+		first := b.Scores[0].Letter
+		var got []string
+		for _, s := range b.LetteredScores() {
+			got = append(got, s.Empire+s.Letter)
+		}
+		if g := strings.Join(got, " "); g != c.want {
+			t.Errorf("%s: %s, want %s", c.name, g, c.want)
+		}
+		if b.Scores[0].Letter != first {
+			t.Errorf("%s: the stored scores were changed", c.name)
+		}
 	}
 }

@@ -42,12 +42,6 @@
   twice, or to wait for a reply to a request you never sent.
 - Send Message can write to all your allies at once — every realm on your board
   that you hold a treaty with, of any kind.
-- In a league, when you send a message to another planet, its realms are
-  lettered A, B, C… in the order of that planet's latest score report, with no
-  gaps. BRE gives each realm the letter it has on its own planet, so dead realms
-  leave gaps. Here the letters are counted again whenever a new report arrives,
-  so a realm's letter can change when someone on that planet dies or joins.
-  Press `?` to see the current list before you pick.
 - In a league, packets that arrive between two runs are applied in a new random
   order each run. The order matters only when two boards ask for the same thing
   at once, such as a bid for the same goods on a Trading Market. BRE applied

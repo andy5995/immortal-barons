@@ -40,11 +40,9 @@ func showPlayerIntelligence(s session.Session, w *ctx, board, empire string) {
 			if b.BoardID != board {
 				continue
 			}
-			for i, sc := range b.Scores {
-				if sc.Empire == empire {
-					if l, ok := remoteLetter(i); ok {
-						letter = l
-					}
+			for _, sc := range b.LetteredScores() {
+				if sc.Empire == empire && sc.Letter != "" {
+					letter = sc.Letter
 				}
 			}
 		}

@@ -97,7 +97,7 @@ func TestSpyDatabaseLocalGameShowsOnlyOwnReports(t *testing.T) {
 	theirs.By = "Someone Else"
 	w.SpyDatabase = []game.SpyEntry{mine, theirs, spyEntry("Nova Hub", "Remote", t0, 1, 1, 1, 1, 1, 1)}
 
-	f := drive(t, w, "A\r\r", spyDatabase)
+	f := drive(t, w, "C\r\r", spyDatabase) // A and B are the realms here
 	out := stripANSI(f.out.String())
 	if strings.Contains(out, "Enter Planet Name") {
 		t.Errorf("a local game asked for a planet:\n%s", out)
@@ -121,12 +121,30 @@ func TestSpyDatabaseHomePlanetHasNoRelationLine(t *testing.T) {
 	mine.By = w.Player().Name
 	w.SpyDatabase = []game.SpyEntry{mine}
 
-	f := drive(t, w, "3\rA\r\r", spyDatabase)
+	f := drive(t, w, "3\rC\r\r", spyDatabase)
 	out := stripANSI(f.out.String())
 	if !strings.Contains(out, "Neighbor of Eye of the Storm") {
 		t.Fatalf("the local report is not under this planet:\n%s", out)
 	}
 	if strings.Contains(out, "Our current relations") {
 		t.Errorf("printed a relations line for this planet:\n%s", out)
+	}
+}
+
+// A realm is picked here by its letter at home. One its planet no longer lists
+// takes a letter nobody there holds, so A stays the unspied realm's own.
+func TestSpyDatabaseLettersRealmsAsTheirPlanetDoes(t *testing.T) {
+	w := leagueCtx(t)
+	t0 := time.Date(2026, 9, 22, 14, 10, 0, 0, time.UTC)
+	w.RemoteBoards = []game.RemoteBoard{{BoardID: "Nova Hub", Scores: []game.RemoteScore{
+		{Empire: "Unspied", Letter: "A"}, {Empire: "Victim", Letter: "D"},
+	}}}
+	w.SpyDatabase = []game.SpyEntry{
+		spyEntry("Nova Hub", "Gone", t0, 300, 1, 2, 3, 4, 5),
+		spyEntry("Nova Hub", "Victim", t0, 900, 1, 2, 3, 4, 5),
+	}
+	rows := spyPlayerRows(w, spyReportsByRealm(w.SpyDatabase), "Nova Hub")
+	if len(rows) != 2 || rows[0].letter != "B" || rows[1].letter != "D" {
+		t.Errorf("rows = %+v, want Gone as B and Victim as D", rows)
 	}
 }

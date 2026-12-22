@@ -455,55 +455,54 @@ func spyDatabasePlayers(s session.Session, w *ctx, db []game.SpyEntry, board str
 }
 
 // spyPlayerRows is one row per realm in groups, lettered as that realm is
-// everywhere else — its slot here, its place in the last scores packet from
-// another planet — with the figures those carry. A realm neither still holds,
-// gone since the report or renamed, takes the first letter left free and the
-// territory its newest report saw.
+// everywhere else, with the figures its planet's roster carries. A realm no
+// longer on that roster shows the territory its newest report saw. It takes a
+// letter nobody on the planet holds or, on a full planet, one free on this list.
 func spyPlayerRows(w *ctx, groups [][]game.SpyEntry, board string) []targetRow {
-	rows := make([]targetRow, len(groups))
-	taken := map[string]bool{}
+	var roster []targetRow
 	w.Read(func() {
-		var scores []game.RemoteScore
-		for _, b := range w.RemoteBoards {
-			if b.BoardID == board {
-				scores = b.Scores
+		if board == w.Config.BoardID {
+			for _, e := range w.Empires {
+				roster = append(roster, targetRow{name: e.Name, letter: e.Letter(),
+					land: e.Land, score: e.Score, netWorth: w.NetWorth(e)})
 			}
+			return
 		}
-		for i, g := range groups {
-			newest := g[len(g)-1]
-			r := targetRow{name: newest.Empire, letter: "?", land: newest.Land, attackable: true}
-			if board == w.Config.BoardID {
-				for _, e := range w.Empires {
-					if e.Name == r.name {
-						r.letter, r.land, r.score, r.netWorth = e.Letter(), e.Land, e.Score, w.NetWorth(e)
-					}
-				}
-			} else {
-				for j, sc := range scores {
-					if sc.Empire == r.name {
-						r.letter, _ = remoteLetter(j)
-						r.land, r.score, r.netWorth = sc.Land, sc.Score, sc.NetWorth
-					}
-				}
+		for _, b := range w.RemoteBoards {
+			if b.BoardID != board {
+				continue
 			}
-			if r.letter != "?" && r.letter != "" && !taken[r.letter] {
-				taken[r.letter] = true
-			} else {
-				r.letter = ""
+			for _, sc := range b.LetteredScores() {
+				roster = append(roster, targetRow{name: sc.Empire, letter: sc.Letter,
+					land: sc.Land, score: sc.Score, netWorth: sc.NetWorth})
 			}
-			rows[i] = r
 		}
 	})
-	kept := rows[:0]
-	for _, r := range rows {
-		for i := 0; r.letter == "" && i < game.PlanetSlots; i++ {
-			if l, _ := remoteLetter(i); !taken[l] {
-				r.letter = l
-				taken[l] = true
-			}
+	claimed := make([]string, 0, len(roster)+len(groups))
+	for _, r := range roster {
+		claimed = append(claimed, r.letter)
+	}
+	// One blank claim per listed realm, for those the roster does not hold.
+	spare := game.RealmLetters(append(claimed, make([]string, len(groups))...))[len(roster):]
+	rows := make([]targetRow, len(groups))
+	letters := make([]string, len(groups))
+	for i, g := range groups {
+		newest := g[len(g)-1]
+		at := slices.IndexFunc(roster, func(r targetRow) bool { return r.name == newest.Empire })
+		if at >= 0 {
+			rows[i] = roster[at]
+		} else {
+			rows[i] = targetRow{name: newest.Empire, letter: spare[0], land: newest.Land}
+			spare = spare[1:]
 		}
-		if r.letter != "" {
-			kept = append(kept, r) // past the 25th there is no letter to pick it by
+		rows[i].attackable = true
+		letters[i] = rows[i].letter
+	}
+	kept := rows[:0]
+	for i, l := range game.RealmLetters(letters) {
+		if l != "" { // past the 25th there is no letter to pick it by
+			rows[i].letter = l
+			kept = append(kept, rows[i])
 		}
 	}
 	return kept

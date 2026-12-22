@@ -538,17 +538,6 @@ func boardSigningBytes(p Packet) ([]byte, error) {
 		st.ArrivesAt = ""
 		p.Annihilator = &st
 	}
-	// A score's Letter is excluded for the same reason: every realm has one, so
-	// omitempty cannot keep a score packet readable to a board that predates it.
-	// A forged letter only reorders one screen's list.
-	if len(p.Scores) > 0 {
-		scores := make([]RemoteScore, len(p.Scores)) // copy, as for the Gooie
-		copy(scores, p.Scores)
-		for i := range scores {
-			scores[i].Letter = ""
-		}
-		p.Scores = scores
-	}
 	return json.Marshal(p)
 }
 

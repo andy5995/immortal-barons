@@ -676,3 +676,26 @@ func TestPlanetPromptRepaintsWhenAMatchIsLost(t *testing.T) {
 		t.Errorf("line colors = %q, want all bright white once the match is lost", colors)
 	}
 }
+
+// The picker goes by each realm's letter at home: E picks the realm lettered E,
+// though it is third on the roster, and a gap in the letters picks nobody.
+func TestIPMessagePicksByHomeLetter(t *testing.T) {
+	w := ipWorldWithRoster()
+	for i, l := range []string{"B", "D", "E"} {
+		w.RemoteBoards[0].Scores[i].Letter = l
+	}
+	s := newStepSession([]step{
+		{"Enter Planet Name or Number", "4\r"},
+		{"(A-Y,Z=All,?=List) Send to:", "?"},
+		{"(E)   Gap Origix", "ACE\r"},
+		{"lines for your message", "Terms.\r/s"},
+		{"on its way to 1 baron(s)", " "},
+	})
+	ipMessageSingle(s, w)
+	if err := s.finish(); err != nil {
+		t.Fatal(err)
+	}
+	if got := ipQueuedTo(w, "The Eclipse"); len(got) != 1 || got[0] != "Gap Origix" {
+		t.Errorf("queued for %v, want Gap Origix alone", got)
+	}
+}

@@ -493,21 +493,8 @@ func ipMessageToOnePlanet(s session.Session, w *ctx, toCoordinator bool) Result 
 	return composeIPMessageToBarons(s, w, p.Name, barons)
 }
 
-// remoteRecipients letters the barons on another planet for the Send Message
-// picker, from the last scores packet that board sent.
-//
-// THE LETTERS ARE THIS BOARD'S, not the far planet's. BRE's picker letter is a
-// raw index into that planet's 25-slot empire array, gaps and all, because BRE
-// holds the whole array; IB addresses a realm across the wire by NAME and
-// game.RemoteScore carries no slot, so a letter here numbers the rows of the
-// packet in the order they arrived. That order is fixed for as long as the
-// packet is, which is what makes the letter mean the same realm on the roster
-// and at the prompt. It is not the letter that realm answers to at home, and a
-// later packet may renumber it — see docs/mechanics-reference.md, "IP Messages".
-//
-// Recipients are capped at pickLetters because the prompt has no letter for a
-// twenty-sixth row. A planet cannot hold more (game.PlanetSlots), so the cap
-// only bites on a malformed packet.
+// remoteRecipients is the barons on another planet for the Send Message picker,
+// from the last scores packet that board sent, each under its letter at home.
 func remoteRecipients(w *ctx, board string) []pickRow {
 	var rows []pickRow
 	w.Read(func() {
@@ -515,12 +502,12 @@ func remoteRecipients(w *ctx, board string) []pickRow {
 			if b.BoardID != board {
 				continue
 			}
-			for i, sc := range b.Scores {
-				if i >= pickLetters {
-					break
+			for _, sc := range b.LetteredScores() {
+				if sc.Letter == "" {
+					continue // more realms than a planet holds: no key to pick it by
 				}
 				rows = append(rows, pickRow{
-					letter: rune('A' + i), name: sc.Empire, protected: sc.Protected,
+					letter: rune(sc.Letter[0]), name: sc.Empire, protected: sc.Protected,
 					land: sc.Land, score: sc.Score, nw: sc.NetWorth,
 				})
 			}

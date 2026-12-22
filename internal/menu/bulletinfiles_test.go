@@ -268,7 +268,7 @@ func TestPlanetsBulletinListsEveryPlanet(t *testing.T) {
 	}
 	w.RemoteBoards = []game.RemoteBoard{
 		{BoardID: "Beta BBS", Scores: []game.RemoteScore{{Empire: "Plums", Letter: "C"}, {Empire: "apricots", Letter: "A"}}},
-		{BoardID: "Epsilon BBS", Scores: []game.RemoteScore{{Empire: "Plums"}, {Empire: "apricots"}}}, // no letters: by name, ignoring case
+		{BoardID: "Epsilon BBS", Scores: []game.RemoteScore{{Empire: "Plums"}, {Empire: "apricots"}}}, // saved by a release that kept no letters
 		{BoardID: "Gamma BBS"}, // reported no realms
 	}
 	w.LastMaintDate = "2026-11-06"
@@ -285,7 +285,7 @@ func TestPlanetsBulletinListsEveryPlanet(t *testing.T) {
 		"Players by Planet",
 		"Alpha BBS (1)\n  (B) Zebra Realm",
 		"Beta BBS (2)\n  (A) apricots", // home-letter order, not packet order
-		"Epsilon BBS (2)\n  (?) apricots ",
+		"Epsilon BBS (2)\n  (A) Plums",
 		"Terraforming not yet complete:\n  Delta BBS\n  Gamma BBS\n",
 	} {
 		if !strings.Contains(text, want) {

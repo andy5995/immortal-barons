@@ -94,10 +94,9 @@ type RemoteScore struct {
 	// holding the baron's other realm can tell which is the newer and lock only
 	// that one (#323). Empty when the realm predates the field.
 	Founded string `json:",omitempty"`
-	// Letter is the realm's slot letter on its own planet (Empire.Letter), so
-	// InterBBS Scores can list a planet's realms in that order (#421). It is
-	// left out of the signature (boardSigningBytes), so a board that predates it
-	// still verifies the packet. Empty from such a board.
+	// Letter is the realm's slot letter on its own planet (Empire.Letter), which
+	// is what every other planet shows and picks it by (#332). Screens read it
+	// through RemoteBoard.LetteredScores, which covers a missing or bad one.
 	Letter string `json:",omitempty"`
 }
 

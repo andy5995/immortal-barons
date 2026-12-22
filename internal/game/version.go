@@ -105,7 +105,9 @@ const Version = "0.3.2-dev"
 //
 // Moved to 9 in v0.3.2: LeagueConfig.WorldReportDelay (#348) is in every
 // ruleset, so an older board would fail to verify one, and would show battles
-// the rest of the league holds back.
+// the rest of the league holds back. RemoteScore.Letter (#332) is signed under
+// the same number: every score carries it, and it picks the realm an attack or
+// a message goes to.
 const Protocol = 9
 
 // SpeaksOurProtocol reports whether a packet's format is one this build can

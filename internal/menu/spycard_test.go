@@ -7,14 +7,15 @@ import (
 	"github.com/andy5995/immortal-barons/internal/game"
 )
 
-// seedSpyTarget puts one realm on Mars in second place on its roster, so its
-// letter is B, with the given spy record filed on it.
+// seedSpyTarget puts two realms on Mars, lettered B and E at home, with the
+// given spy record filed. The gaps matter: the letter that picks a target and
+// the one on its card are the realm's own, not its place on the roster.
 func seedSpyTarget(w *ctx, rec game.SpyReport) {
 	w.With(func() {
 		w.World.Config.IBBS = true
 		w.World.Config.BoardID = "Alpha"
 		w.World.ImportBoard(game.RemoteBoard{BoardID: "Mars", Scores: []game.RemoteScore{
-			{Empire: "Decoy", Land: 100}, {Empire: "Red Baron", Land: 300},
+			{Empire: "Decoy", Land: 100, Letter: "B"}, {Empire: "Red Baron", Land: 300, Letter: "E"},
 		}})
 		w.World.SpyDatabase = append(w.World.SpyDatabase, game.SpyEntry{SpyReport: rec})
 		p := w.Player()
@@ -30,7 +31,7 @@ func TestIndivAttackShowsTheTargetsSpyRecord(t *testing.T) {
 	w := newWorld()
 	seedSpyTarget(w, game.SpyReport{Board: "Mars", Empire: "Red Baron", Date: "09/01/2026",
 		Land: 5630, Troopers: 1584, Morale: 52, Jets: 3409063, Turrets: 1069712, Tanks: 8712570})
-	f := &fakeSession{keys: []rune("Mars\rB0")} // planet, target B, quit the Attack Type menu
+	f := &fakeSession{keys: []rune("Mars\rE0")} // planet, target E, quit the Attack Type menu
 	indivAttackForce(f, w)
 
 	out := stripANSI(f.out.String())
@@ -42,7 +43,7 @@ func TestIndivAttackShowsTheTargetsSpyRecord(t *testing.T) {
 	if card > menu {
 		t.Errorf("the card came after the Attack Type menu:\n%s", out)
 	}
-	for _, want := range []string{"BBS Name: Mars", "Player Letter: B", "Regions:      5,630",
+	for _, want := range []string{"BBS Name: Mars", "Player Letter: E", "Regions:      5,630",
 		"[Troopers=1,584]    [Morale=52%]", "[Jets=3,409,063]  [Turrets=1,069,712]  [Tanks=8,712,570]"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("card is missing %q:\n%s", want, out)
@@ -59,7 +60,7 @@ func TestIndivAttackWithoutAMilitaryRecordShowsNoCard(t *testing.T) {
 	} {
 		w := newWorld()
 		seedSpyTarget(w, rec)
-		f := &fakeSession{keys: []rune("Mars\rB0")}
+		f := &fakeSession{keys: []rune("Mars\rE0")}
 		indivAttackForce(f, w)
 		out := stripANSI(f.out.String())
 		if !strings.Contains(out, "[Attack Type]") {

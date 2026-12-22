@@ -103,7 +103,7 @@ func TestProtectedRealmsAreFlaggedAsTargets(t *testing.T) {
 		{Empire: "Fair Game"},
 		{Empire: "Also New", Protected: true},
 	}
-	rows := remoteBarons(scores)
+	rows := remoteBarons(game.RemoteBoard{Scores: scores})
 	if len(rows) != 3 {
 		t.Fatalf("rows = %v, want all three barons listed", rows)
 	}

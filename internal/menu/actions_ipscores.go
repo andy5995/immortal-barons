@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/andy5995/immortal-barons/internal/ansi"
-	"github.com/andy5995/immortal-barons/internal/game"
 	"github.com/andy5995/immortal-barons/internal/session"
 )
 
@@ -30,7 +29,7 @@ const (
 type ipScoreRow struct {
 	name            string // empty for a planet that has no realms (#403)
 	planet          string // empty for planet views
-	letter          string // the realm's letter at home; empty from a board that does not send it
+	letter          string // the realm's letter at home
 	score, nw, land int
 	protected       bool // under New Realm Protection: its rank wears brackets, as scoreID's letter does
 }
@@ -56,7 +55,7 @@ func ipScoreRowsLocked(w *ctx) []ipScoreRow {
 		if w.IsRelay(b.BoardID) {
 			continue
 		}
-		for _, sc := range b.Scores {
+		for _, sc := range b.LetteredScores() {
 			score := sc.Score
 			if score == 0 {
 				score = sc.NetWorth
@@ -68,7 +67,7 @@ func ipScoreRowsLocked(w *ctx) []ipScoreRow {
 				nw:        sc.NetWorth,
 				land:      sc.Land,
 				protected: sc.Protected,
-				letter:    slotLetter(sc.Letter),
+				letter:    sc.Letter,
 			})
 		}
 	}
@@ -81,7 +80,7 @@ func ipScoreRowsLocked(w *ctx) []ipScoreRow {
 				nw:        w.NetWorth(e),
 				land:      e.Land,
 				protected: e.Protection > 0,
-				letter:    slotLetter(e.Letter()),
+				letter:    e.Letter(),
 			})
 		}
 	}
@@ -95,17 +94,6 @@ func ipScoreRowsLocked(w *ctx) []ipScoreRow {
 		}
 	}
 	return rows
-}
-
-// slotLetter is a realm's letter if it is one a planet can assign, and
-// otherwise empty, so an unslotted realm sorts last. A remote score's Letter is
-// unsigned, so anything a hop put there would reach the caller's terminal
-// unchecked.
-func slotLetter(l string) string {
-	if len(l) != 1 || l[0] < 'A' || l[0] >= 'A'+game.PlanetSlots {
-		return ""
-	}
-	return l
 }
 
 // noScores reports whether rows hold nothing but this board's own empty row:
@@ -429,9 +417,6 @@ func ipScoreFooter(s session.Session, empty []string) {
 // alphabetical order, each headed by its name and how many realms it holds,
 // and within one the realms in the order of their letters at home (#421). It
 // is IB's own view; the original has only the eight rankings.
-//
-// A board that predates RemoteScore.Letter sends no letters, so its realms show
-// "?" and follow in name order.
 func renderPlayersByPlanet(s session.Session, term Term, rows []ipScoreRow) {
 	groups := map[string][]ipScoreRow{}
 	var planets []string
@@ -456,19 +441,9 @@ func renderPlayersByPlanet(s session.Session, term Term, rows []ipScoreRow) {
 	fmt.Fprintf(s, "%s%s%s\n", ansi.FgBrightBlack, ipScoreRule, ansi.Reset)
 	for i, p := range planets {
 		realms := groups[p]
-		sort.Slice(realms, func(i, j int) bool {
+		sort.SliceStable(realms, func(i, j int) bool {
 			li, lj := realms[i].letter, realms[j].letter
-			if li != lj {
-				if li == "" || lj == "" {
-					return lj == "" // a lettered realm before an unlettered one
-				}
-				return li < lj
-			}
-			a, b := strings.ToLower(realms[i].name), strings.ToLower(realms[j].name)
-			if a != b {
-				return a < b
-			}
-			return realms[i].name < realms[j].name
+			return li != "" && (lj == "" || li < lj)
 		})
 		if i > 0 {
 			fmt.Fprintln(s)

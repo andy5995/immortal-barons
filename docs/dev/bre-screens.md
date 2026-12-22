@@ -1922,9 +1922,8 @@ scores yet is named there too, and a relay is never listed.
 every realm grouped under its planet, planets in alphabetical order and each
 headed by its name and realm count, a blank line between groups, and within a
 planet the realms in the order of their home letters, shown in the `(C)` /
-`[C]` form the score table uses. A realm from a board that sends no letter
-shows `(?)` and follows in name order. It uses the same title, banner, 72-column
-rule and footer, with `Score` right-aligned to column 46.
+`[C]` form the score table uses. It uses the same title, banner, 72-column rule
+and footer, with `Score` right-aligned to column 46.
 
 ### Attack Menu (InterBBS, local attacks OFF)
 
@@ -3030,10 +3029,10 @@ as it already does on the local picker.
 the letter is the realm's own slot on its home planet, not its row number, and
 BRE knows it because it holds that planet's whole 25-slot array.
 
-**IB divergences here**, both recorded in `docs/mechanics-reference.md` under
-"IP Messages": IB letters the rows of the received scores packet consecutively,
-because `game.RemoteScore` carries no slot; and a planet IB has no scores packet
-for skips the prompt and takes a planet-wide message rather than refusing.
+**IB uses the home letters too**, gaps included, on this picker and every other
+one that lists another planet's realms (#332). See "IP Messages" in
+`docs/mechanics-reference.md` for where the letters come from. IB does diverge
+on a planet it has no scores packet for: it refuses, where BRE always asks.
 
 **The planet prompt autocompletes in the original.** The capture shows two typed
 characters erased (`BS SP BS` twice) and replaced with the full planet name.
