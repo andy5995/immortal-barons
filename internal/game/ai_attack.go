@@ -1,5 +1,7 @@
 package game
 
+import "slices"
+
 // ai_attack.go — a computer baron's attack stage. A player gets one attack a
 // turn from the Attack menu, and so does the AI: one of a regular attack, an
 // attack that breaks a pact, a missile, or a raid on the pirates, tried in that
@@ -142,6 +144,10 @@ func (w *World) aiPickMissile(e *Empire) (aiMissilePick, bool) {
 		{"nuclear", target, w.NukeCost(target), w.NuclearStrike},
 		{"chemical", target, w.ChemCost(target), w.ChemicalStrike},
 		{"biological", target, w.BioCost(target), w.BiologicalStrike},
+	}
+	kinds = slices.DeleteFunc(kinds, func(m aiMissilePick) bool { return w.Config.WeaponsOff.Strike(EffectKind(m.name)) })
+	if len(kinds) == 0 {
+		return aiMissilePick{}, false
 	}
 	return kinds[w.aiDraw(e, 97, len(kinds))], true
 }

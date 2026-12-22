@@ -79,10 +79,10 @@ func TestConfigPagesCoverEveryFieldAndFit(t *testing.T) {
 	// count, retired with the barons themselves in v0.2.0, and its number is held
 	// back the same way. 49 (local attacks per day) and 50 (the S3-Sabre Constant
 	// Dial), 51 (Full Bank Start) and 52 (Starting Regions) are IB's own, as is
-	// 54 (World Report delay). 53 (Mods) is on a stand-alone board's Mods page, which configPages(true)
+	// 54 (World Report delay) and 55 to 61 (a switch for each weapon). 53 (Mods) is on a stand-alone board's Mods page, which configPages(true)
 	// does not build; TestConfigEditorModsPage covers it.
-	const fields = 50
-	for n := 1; n <= 54; n++ {
+	const fields = 57
+	for n := 1; n <= 61; n++ {
 		if n == 21 || n == 22 || n == 48 || n == 53 {
 			continue
 		}
@@ -112,7 +112,7 @@ func TestConfigEditorEditsAcrossPages(t *testing.T) {
 		t.Errorf("expected max tax rate 25, got %d", w.Config.MaxTaxRate)
 	}
 	out := f.out.String()
-	if !strings.Contains(out, "page 3 of 5") {
+	if !strings.Contains(out, "page 3 of 6") {
 		t.Errorf("two N presses should reach page 3, got:\n%s", out)
 	}
 }
@@ -123,8 +123,31 @@ func TestConfigEditorPreviousPageWraps(t *testing.T) {
 	w.Config.DataDir = t.TempDir()
 	f := &fakeSession{keys: []rune("p\rq\r ")}
 	ConfigEditor(f, w.World)
-	if out := f.out.String(); !strings.Contains(out, "page 5 of 5") {
+	if out := f.out.String(); !strings.Contains(out, "page 6 of 6") {
 		t.Errorf("P on the first page should wrap to the last, got:\n%s", out)
+	}
+}
+
+// Each weapon's field switches off that weapon and no other, and a second press
+// puts it back.
+func TestConfigEditorWeaponSwitches(t *testing.T) {
+	for n, want := range map[int]game.WeaponsOff{
+		55: {Nuclear: true}, 56: {Chemical: true}, 57: {Biological: true}, 58: {BombFood: true},
+		59: {BombMarket: true}, 60: {BombRoutes: true}, 61: {Undermine: true},
+	} {
+		c := game.DefaultConfig()
+		f := findConfigField(configPages(true), n)
+		if got := f.value(&c); got != "ON" {
+			t.Errorf("field %d starts %s, want ON", n, got)
+		}
+		f.edit(nil, &c)
+		if c.WeaponsOff != want || f.value(&c) != "OFF" {
+			t.Errorf("field %d gave %+v shown %s, want %+v shown OFF", n, c.WeaponsOff, f.value(&c), want)
+		}
+		f.edit(nil, &c)
+		if c.WeaponsOff != (game.WeaponsOff{}) {
+			t.Errorf("field %d pressed twice left %+v", n, c.WeaponsOff)
+		}
 	}
 }
 

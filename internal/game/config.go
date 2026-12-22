@@ -374,6 +374,8 @@ type Config struct {
 
 	BombingOps bool // the four bombing ops are offered on InterPlanetary Special Operations
 	MissileOps bool // nuclear, chemical and S3-Sabre are offered on InterPlanetary Special Operations; local strikes are not gated
+	// WeaponsOff is each weapon the sysop has switched off (IB's own, #362).
+	WeaponsOff WeaponsOff
 	// The JSON key keeps the name IB shipped this under so an existing
 	// config.json and an in-flight league packet still carry the setting.
 	GooieKablooie bool    `json:"ClingyAnnihilator"` // the doomsday weapon is offered

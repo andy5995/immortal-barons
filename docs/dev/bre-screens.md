@@ -2277,6 +2277,12 @@ realm is founded with, with its people, troopers, food and gold scaled to match
 (`docs/mechanics-reference.md`, New-player start). The default of 15 is the
 original's start.
 
+**Deliberate divergence: a switch for each weapon (#362).** Also IB's own: the
+three missiles and the four bombing operations can each be switched off, all on
+by default (`docs/mechanics-reference.md`, "The three special-attack
+switches"). They sit on a Weapons page with Missile Ops, Bombing Ops, Gooie
+Kablooies and the S3-Sabre settings.
+
 ### Editing a field — the help screen IS the edit screen
 
 Enter on a field replaces the list with a full-screen page (captured 2026-08-16):
@@ -3936,6 +3942,11 @@ shape on every board a player visited.
 IB also diverges by grouping under captioned dividers and by paging in two.
 BRE fits one panel because its ruleset is 21 lines; IB's has grown well past
 that, and pairing settings two to a line is what holds the result to two pages.
+
+**IB adds `Missiles off` and `Bombing off` rows (#362)**, each naming the weapons
+switched off one by one, and prints neither while every weapon is on. A league
+board that has more than one of its occasional rows to show (these two, the
+dates, Missile ops / Bombing ops) puts the Interplanetary group on a third page.
 
 **This capture settles the crown tax.** `Planetary Tax Rate: 6.9%` beside a
 first turn earning 53,740 gold and charged 3,708 — `trunc(53740 x 0.069)` — so

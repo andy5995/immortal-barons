@@ -1438,6 +1438,33 @@ Enemy Targets behind Bombing Ops; neither is BRE's and both are gone. The local
 WMDs answer to **Local Attacks** alone, which is the switch a live capture shows
 collapsing that menu.
 
+**Each weapon also has a switch of its own (IB's own, #362).** They are all on
+by default, and `Config.WeaponsOff` records the ones that are off, so a config
+or a ruleset without the field has every weapon.
+
+| Switch | What it covers |
+| --- | --- |
+| Nuclear Missiles | Nuclear Attack and Nuclear Assault |
+| Chemical Missiles | Chemical Attack and Chemical Bombing |
+| Biological Missiles | Biological Attack; there is no interplanetary form |
+| Bomb Food Market, Bomb Trading Market, Bomb Trade Routes, Undermine Investments | That one operation, on a league board only |
+
+- A weapon can be used only when its own switch and the group switch over it are
+  both on. The group switches still reach Special Operations alone, so Missile
+  Ops off leaves the local missiles in the game.
+- The S3-Sabre and the Gooie Kablooie have no second switch. They keep Sabre
+  Handling and `GooieKablooie`.
+- A weapon that is off leaves every menu that offers it. The engine refuses it
+  too (`ErrWeaponDisabled`), and a computer baron picks among the ones left.
+- An arriving Special Operation of a kind that is off here is refused. It does
+  nothing, this planet's news says so, and the answer goes home as `refused`:
+  the sender's planet reads a news line, and a missile's owner gets an event.
+  The gold and the 500 Bombers are not given back, as for a missile that meets
+  New Realm Protection. The boards of a league share one ruleset, so this
+  happens mainly to an operation sent just before the switch changed.
+- The refusal reads only the weapon's own switch. The group switches and Sabre
+  Handling are not tested on arrival, as in the original.
+
 ### Local Attacks, Local Attack Scoring, Dupe Checking
 
 Three more inter-BBS-only settings, all from BRE's Configuration Editor page two
@@ -5746,7 +5773,9 @@ confirmation and before anything is rolled (`ovr_029088 +0x3d0..+0x3e1`), and
 each missile branch does the same once `prepare_bombing_attack` has charged it
 (`+0x1146`, `+0x1233`, `+0x1689`). The four bombing ops answer to the sysop's
 Bombing Ops switch and count against the daily bombing allowance; the three
-missiles answer to Missile Ops and have their own once-a-day flags.
+missiles answer to Missile Ops and have their own once-a-day flags. Each op but
+the S3-Sabre also has a switch of its own (IB's own, "The three special-attack
+switches" above).
 
 A baron short of the 500 is offered the missing bombers at the market price
 once the target is picked and the op priced, and the op carries on once they are

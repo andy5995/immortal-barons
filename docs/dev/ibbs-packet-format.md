@@ -654,6 +654,8 @@ AttackResult  { "ID": 1, "TargetBoard": "BravoBBS", "TargetEmpire": "Victim",
                 // its news by the outcome (#288). New values in an existing
                 // string, so no Protocol bump: a board that predates them signs
                 // the same bytes and files its generic failure report.
+                // Either kind may answer "refused": the target board has that
+                // weapon switched off (LeagueConfig.WeaponsOff).
                 // Enemy is what the strike destroyed, by unit type; absent
                 // likewise, and an absent one reports nothing destroyed rather
                 // than guessing.

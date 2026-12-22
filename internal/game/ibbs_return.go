@@ -467,6 +467,11 @@ func (w *World) applySpecialOpResult(sent InFlightStrike, res AttackResult) {
 			"missile", say(missile), "who", target, "board", board))
 		news()
 		return
+	case OutcomeRefused:
+		e.addEvent(say("{board} refused your {missile}. That weapon is not part of its game.",
+			"missile", say(missile), "board", board))
+		news()
+		return
 	}
 	if res.Score > 0 {
 		addScore(e, res.Score)
@@ -512,6 +517,8 @@ func bombingReturnNews(firer string, op SpecialOp, board string, res AttackResul
 		return fmt.Sprintf("%s's bombers were turned back before they reached %s.", firer, board)
 	case OutcomeNothing:
 		return fmt.Sprintf("%s's bombers found nothing to destroy on %s.", firer, board)
+	case OutcomeRefused:
+		return fmt.Sprintf("%s refused %s's %s. That weapon is not part of its game.", board, firer, SpecialOpLabel(op))
 	}
 	return fmt.Sprintf("%s's %s against %s came to nothing.", firer, SpecialOpLabel(op), board)
 }
@@ -552,6 +559,8 @@ func missileReturnNews(firer, missile, target, board string, res AttackResult) s
 		return fmt.Sprintf("%s's %s barely scratched %s of %s.", firer, missile, target, board)
 	case OutcomeProtected:
 		return fmt.Sprintf("New Realm Protection turned aside %s's %s.", firer, missile)
+	case OutcomeRefused:
+		return fmt.Sprintf("%s refused %s's %s. That weapon is not part of its game.", board, firer, missile)
 	}
 	return fmt.Sprintf("%s's %s against %s of %s failed.", firer, missile, target, board)
 }

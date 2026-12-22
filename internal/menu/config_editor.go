@@ -158,7 +158,7 @@ type cfgPage struct {
 }
 
 // configPages groups the settings into the same topics the tview editor uses
-// as tabs (four, and Mods on a stand-alone board), so a sysop sees one layout whichever editor they land in — and,
+// as tabs (five, and Mods on a stand-alone board), so a sysop sees one layout whichever editor they land in — and,
 // unlike the single 38-field list this replaces, each page fits an 80x24 screen
 // (issue #100).
 func configPages(ibbs bool) []cfgPage {
@@ -182,6 +182,13 @@ func configPages(ibbs bool) []cfgPage {
 			value: func(c *game.Config) string { return onOffStr(get(c)) },
 			edit:  func(_ session.Session, c *game.Config) { set(c, !get(c)) },
 		}
+	}
+	// weapon is one weapon's switch. The config records what is off; the editor
+	// shows ON for a weapon in the game, as its other switches do.
+	weapon := func(n int, label string, off func(*game.WeaponsOff) *bool) cfgField {
+		return toggle(n, label,
+			func(c *game.Config) bool { return !*off(&c.WeaponsOff) },
+			func(c *game.Config, v bool) { *off(&c.WeaponsOff) = !v })
 	}
 	// perDayCap is one of the per-day allowances, where 0 lifts the cap. The
 	// prompt is the whole msgid and the label is the prompt without its "(0 =
@@ -287,14 +294,6 @@ func configPages(ibbs bool) []cfgPage {
 			func(c *game.Config, v game.Level) { c.AttackDamage = v }, cycleHML),
 		cycle(17, "Attack Rewards", func(c *game.Config) game.Level { return c.AttackRewards },
 			func(c *game.Config, v game.Level) { c.AttackRewards = v }, cycleHML),
-		{n: 18, label: "S3-Sabre Handling",
-			value: func(c *game.Config) string { return c.SabreHandling.String() },
-			edit: func(_ session.Session, c *game.Config) {
-				c.SabreHandling = cycleSabre(c.SabreHandling)
-			}},
-		num(50, "S3-Sabre Constant Dial", "S3-Sabre Constant Dial (0-10)",
-			func(c *game.Config) int { return c.SabreConstantDial },
-			func(c *game.Config, v int) { c.SabreConstantDial = v }, game.SabreDialMin, game.SabreDialMax),
 		perDayCap(27, "Max Individual Attacks/Day (0 = unlimited)",
 			func(c *game.Config) int { return c.MaxIndividualAttacks },
 			func(c *game.Config, v int) { c.MaxIndividualAttacks = v }),
@@ -311,16 +310,35 @@ func configPages(ibbs bool) []cfgPage {
 			func(c *game.Config, v game.Level) { c.AttackCosts = v }, cycleCost),
 		cycle(35, "Terrorism Costs", func(c *game.Config) game.Level { return c.TerrorCosts },
 			func(c *game.Config, v game.Level) { c.TerrorCosts = v }, cycleCost),
-		toggle(36, "Bombing Ops", func(c *game.Config) bool { return c.BombingOps },
-			func(c *game.Config, v bool) { c.BombingOps = v }),
-		toggle(37, "Missile Ops", func(c *game.Config) bool { return c.MissileOps },
-			func(c *game.Config, v bool) { c.MissileOps = v }),
-		toggle(38, "Gooie Kablooies", func(c *game.Config) bool { return c.GooieKablooie },
-			func(c *game.Config, v bool) { c.GooieKablooie = v }),
 		toggle(42, "Local Attacks", func(c *game.Config) bool { return c.LocalAttacks },
 			func(c *game.Config, v bool) { c.LocalAttacks = v }),
 		toggle(43, "Local Attack Scoring", func(c *game.Config) bool { return c.LocalAttackScoring },
 			func(c *game.Config, v bool) { c.LocalAttackScoring = v }),
+	}
+
+	// Each weapon's own switch sits beside the group switch over it.
+	weapons := []cfgField{
+		weapon(55, "Nuclear Missiles", func(o *game.WeaponsOff) *bool { return &o.Nuclear }),
+		weapon(56, "Chemical Missiles", func(o *game.WeaponsOff) *bool { return &o.Chemical }),
+		weapon(57, "Biological Missiles", func(o *game.WeaponsOff) *bool { return &o.Biological }),
+		toggle(37, "Missile Ops", func(c *game.Config) bool { return c.MissileOps },
+			func(c *game.Config, v bool) { c.MissileOps = v }),
+		{n: 18, label: "S3-Sabre Handling",
+			value: func(c *game.Config) string { return c.SabreHandling.String() },
+			edit: func(_ session.Session, c *game.Config) {
+				c.SabreHandling = cycleSabre(c.SabreHandling)
+			}},
+		num(50, "S3-Sabre Constant Dial", "S3-Sabre Constant Dial (0-10)",
+			func(c *game.Config) int { return c.SabreConstantDial },
+			func(c *game.Config, v int) { c.SabreConstantDial = v }, game.SabreDialMin, game.SabreDialMax),
+		toggle(36, "Bombing Ops", func(c *game.Config) bool { return c.BombingOps },
+			func(c *game.Config, v bool) { c.BombingOps = v }),
+		weapon(58, "Bomb Food Market", func(o *game.WeaponsOff) *bool { return &o.BombFood }),
+		weapon(59, "Bomb Trading Market", func(o *game.WeaponsOff) *bool { return &o.BombMarket }),
+		weapon(60, "Bomb Trade Routes", func(o *game.WeaponsOff) *bool { return &o.BombRoutes }),
+		weapon(61, "Undermine Investments", func(o *game.WeaponsOff) *bool { return &o.Undermine }),
+		toggle(38, "Gooie Kablooies", func(c *game.Config) bool { return c.GooieKablooie },
+			func(c *game.Config, v bool) { c.GooieKablooie = v }),
 	}
 
 	caps := []cfgField{
@@ -378,7 +396,8 @@ func configPages(ibbs bool) []cfgPage {
 		{configTabTitles[0], timing},
 		{configTabTitles[1], econ},
 		{configTabTitles[2], mil},
-		{configTabTitles[3], caps},
+		{configTabTitles[3], weapons},
+		{configTabTitles[4], caps},
 	}
 	if !ibbs {
 		for i := range pages {
@@ -419,6 +438,10 @@ var ibbsOnlyFields = map[int]bool{
 	47: true, // Required Version — a league rule, and only the LC's to set
 	44: true, // Dupe Checking
 	54: true, // World Report delay — only a league board has the report
+	58: true, // Bomb Food Market — the bombing ops fly only between planets
+	59: true, // Bomb Trading Market
+	60: true, // Bomb Trade Routes
+	61: true, // Undermine Investments
 }
 
 func withoutIBBSFields(fields []cfgField) []cfgField {

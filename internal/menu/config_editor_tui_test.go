@@ -37,6 +37,7 @@ func distinctConfig() game.Config {
 	c.AttackDamage = game.High
 	c.AttackRewards = game.Low
 	c.SabreHandling = game.SabreRandom
+	c.WeaponsOff = game.WeaponsOff{Chemical: true, BombFood: true, Undermine: true}
 	c.MaxIndividualAttacks = 12
 	c.MaxRegions = 13
 	c.MaxPlayers = 14
@@ -111,7 +112,7 @@ func TestConfigTUIKeepsPacketDirWhenCleared(t *testing.T) {
 	w.Config = distinctConfig()
 	tui := newConfigTUI(w.World)
 
-	setField(t, tui, 3, star+"GameInbound", func(f *tview.InputField) { f.SetText("  ") })
+	setField(t, tui, 4, star+"GameInbound", func(f *tview.InputField) { f.SetText("  ") })
 
 	if got := tui.collect(); got.InboundDir != "/srv/in" {
 		t.Errorf("InboundDir = %q, want the opening /srv/in", got.InboundDir)
@@ -226,6 +227,20 @@ func TestOnlyInterBBSFieldsAreStarred(t *testing.T) {
 		}
 		if !matched {
 			t.Errorf("%q is starred but is not an inter-BBS option", g)
+		}
+	}
+}
+
+// Every tab has to be on an 80-column screen: the tab bar is one row, so a
+// title that wraps is a page the sysop cannot see.
+func TestConfigTUITabsFitOneRow(t *testing.T) {
+	for _, ibbs := range []bool{true, false} {
+		w := newWorld()
+		w.Config.IBBS = ibbs
+		tui := newConfigTUI(w.World)
+		rootLayout(tui)
+		if bar := tui.tabs.GetText(true); len([]rune(bar)) > 80 {
+			t.Errorf("IBBS=%v: the tab bar is %d columns: %q", ibbs, len([]rune(bar)), bar)
 		}
 	}
 }

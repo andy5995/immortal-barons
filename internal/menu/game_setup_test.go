@@ -94,12 +94,34 @@ func TestGameSetupOmitsTheMoneyCap(t *testing.T) {
 // unread. The pairing in gameSetup is what holds it, and only a line count
 // catches it going again.
 func TestGameSetupPanelsFitTheScreen(t *testing.T) {
-	f := &fakeSession{keys: []rune("  ")}
+	allOff := game.WeaponsOff{Nuclear: true, Chemical: true, Biological: true,
+		BombFood: true, BombMarket: true, BombRoutes: true, Undermine: true}
+	// Each row printed only when there is something to say, alone and then all
+	// of them at once.
+	cases := map[string]func(*game.Config){
+		"none":         func(*game.Config) {},
+		"dates":        func(c *game.Config) { c.GameStartDate = "2027-01-01" },
+		"missile ops":  func(c *game.Config) { c.MissileOps = false },
+		"missiles off": func(c *game.Config) { c.WeaponsOff.Nuclear = true },
+		"bombing off":  func(c *game.Config) { c.WeaponsOff.Undermine = true },
+		"everything off": func(c *game.Config) {
+			c.GameStartDate, c.MissileOps, c.BombingOps, c.WeaponsOff = "2027-01-01", false, false, allOff
+		},
+	}
+	for name, set := range cases {
+		t.Run(name, func(t *testing.T) { gameSetupFits(t, set) })
+	}
+}
+
+func gameSetupFits(t *testing.T, set func(*game.Config)) {
+	t.Helper()
+	f := &fakeSession{keys: []rune("   ")}
 	w := newWorld()
 	w.Config.IBBS = true
 	w.Config.BoardID = "Wildside"
 	w.Config.LeagueNumber = 618
 	w.LeagueNodes = []game.LeagueNode{{Number: 1, Name: "Wildside"}, {Number: 2, Name: "Faraway"}}
+	set(&w.Config)
 	gameSetup(f, w)
 
 	// A panel gets 24 of the 25 rows; the pause prompt takes the last.
@@ -114,6 +136,32 @@ func TestGameSetupPanelsFitTheScreen(t *testing.T) {
 				t.Errorf("panel %d has a %d-column line: %q", i+1, n, ln)
 			}
 		}
+	}
+}
+
+// Game Setup names a weapon only when it is off, and names a bombing operation
+// only on a league board, the one place it exists.
+func TestGameSetupNamesTheWeaponsThatAreOff(t *testing.T) {
+	show := func(ibbs bool, off game.WeaponsOff) string {
+		w := newWorld()
+		w.Config.IBBS, w.Config.WeaponsOff = ibbs, off
+		f := &fakeSession{keys: []rune("  ")}
+		gameSetup(f, w)
+		return stripANSI(f.out.String())
+	}
+	if out := show(true, game.WeaponsOff{}); strings.Contains(out, "Missiles off") || strings.Contains(out, "Bombing off") {
+		t.Errorf("a game with every weapon lists some as off:\n%s", out)
+	}
+	off := game.WeaponsOff{Nuclear: true, Biological: true, BombRoutes: true}
+	league := show(true, off)
+	for _, want := range []string{"Missiles off           Nuclear, Biological\n", "Bombing off            Trade Routes\n"} {
+		if !strings.Contains(league, want) {
+			t.Errorf("a league board does not show %q:\n%s", want, league)
+		}
+	}
+	alone := show(false, off)
+	if !strings.Contains(alone, "Nuclear, Biological") || strings.Contains(alone, "Bombing off") {
+		t.Errorf("a stand-alone board should list the missiles alone:\n%s", alone)
 	}
 }
 

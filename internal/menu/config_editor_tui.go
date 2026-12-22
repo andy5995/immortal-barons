@@ -22,7 +22,7 @@ import (
 // not a terminal (piped -reset, CI) the caller falls back to the line-based
 // runConfigEditor, which shares the same clamping/validation intent.
 
-var configTabTitles = []string{"Game & Timing", "Economy", "Military & Combat", "Caps & Node"}
+var configTabTitles = []string{"Game & Timing", "Economy", "Military", "Weapons", "Caps & Node"}
 
 // star marks a label as a league-ruleset field; noStar pads the rest so labels
 // line up whether or not they carry the mark.
@@ -36,9 +36,9 @@ const (
 // field, so the star never appears and the legend would explain a mark that is
 // not on screen.
 func footerKeys(ibbs bool) string {
-	last := "F5" // the Mods tab, which a league board does not get
+	last := "F6" // the Mods tab, which a league board does not get
 	if ibbs {
-		last = "F4"
+		last = "F5"
 	}
 	keys := " F1–" + last + " / Ctrl-N,P: tabs · Tab/Shift-Tab: move · ↑↓ or click: change a choice · Ctrl-S: save · Esc: cancel"
 	if ibbs {
@@ -122,11 +122,16 @@ const (
 	helpWorldReportDelay   = "Game days before a battle is listed in the World Report, on screen and in the bulletin files (default 3, maximum 10). It keeps other planets from reading that a realm was just beaten and attacking it too. A planet's own news still reports its battles at once. 0 lists them at once."
 	helpAttackCosts        = "How much gold an attack sent to another board costs to launch."
 	helpTerrorCosts        = "How much gold terrorist operations cost to launch."
-	helpBombingOps         = "Whether players may send the four bombing operations to other boards: Bomb Food Market, Bomb Trading Market, Bomb Trade Routes and Undermine Investments."
+	helpNuclear            = "Whether players may fire nuclear missiles."
+	helpChemical           = "Whether players may fire chemical missiles."
+	helpMissileLeague      = " This covers missiles fired on this planet and at other planets. Sending one to another planet needs Missile Ops on too."
+	helpBiological         = "Whether players may fire biological missiles. They reach only realms on the player's own planet."
+	helpBombOp             = "Whether players may send this bombing operation to other boards. Bombing Ops must be on too."
+	helpBombingOps         = "Whether players may send the four bombing operations to other boards: Bomb Food Market, Bomb Trading Market, Bomb Trade Routes and Undermine Investments. One that is off by itself stays off."
 	helpLocalAttacks       = "Whether barons on this board may attack each other in a league game."
 	helpLocalAttackScoring = "Whether winning a regular attack on a baron on this board earns score. The loser never loses score."
 	helpDupeChecking       = "Whether a baron found playing on another board in the league is locked out here."
-	helpMissileOps         = "Whether players may send nuclear, chemical and S3-Sabre missiles to other boards. Attacks on this board are not affected."
+	helpMissileOps         = "Whether players may send nuclear, chemical and S3-Sabre missiles to other boards. A missile that is off by itself stays off. Attacks on this board are not affected."
 	helpPirates            = "Whether there are pirates at all. Off, nobody is raided and Attack Pirates is gone."
 	helpIPTrading          = "Whether barons may bid on an ALLIED planet's Trading Market. IB's own feature; the original has no such thing."
 	helpGooieKablooie      = "Whether the Gooie Kablooie doomsday weapon may be built."
@@ -236,8 +241,6 @@ func newConfigTUI(w *game.World) *configTUI {
 	addChoice(t, mil, "Attack Damage", helpAttackDamage, dmgOpts, dmgVals, c.AttackDamage, func(c *game.Config, v game.Level) { c.AttackDamage = v })
 	addChoice(t, mil, "Attack Rewards", helpAttackRewards, dmgOpts, dmgVals, c.AttackRewards, func(c *game.Config, v game.Level) { c.AttackRewards = v })
 	if ibbs {
-		addChoice(t, mil, "S3-Sabre Handling", helpSabre, sabreOpts, sabreVals, c.SabreHandling, func(c *game.Config, v game.SabreMode) { c.SabreHandling = v })
-		t.addInt(mil, "S3-Sabre Constant Dial", helpSabreDial, c.SabreConstantDial, game.SabreDialMin, game.SabreDialMax, func(c *game.Config, n int) { c.SabreConstantDial = n })
 		t.addInt(mil, "Max Individual Attacks/Day (0=unlimited)", helpMaxAttacks, c.MaxIndividualAttacks, 0, 100, func(c *game.Config, n int) { c.MaxIndividualAttacks = n })
 		t.addInt(mil, "Max Group Attacks/Day (0=unlimited)", helpMaxGroupAttacks, c.MaxGroupAttacks, 0, 100, func(c *game.Config, n int) { c.MaxGroupAttacks = n })
 		t.addInt(mil, "Max Terrorist Ops/Day (0=unlimited)", helpMaxTerrorOps, c.MaxTerrorOps, 0, 100, func(c *game.Config, n int) { c.MaxTerrorOps = n })
@@ -249,12 +252,29 @@ func newConfigTUI(w *game.World) *configTUI {
 	}
 	t.addInt(mil, "Max Local Attacks/Day (0=unlimited)", helpMaxLocalAttacks, c.MaxLocalAttacks, 0, 100, func(c *game.Config, n int) { c.MaxLocalAttacks = n })
 	if ibbs {
-		t.addBool(mil, "Bombing Ops", helpBombingOps, c.BombingOps, func(c *game.Config, b bool) { c.BombingOps = b })
-		t.addBool(mil, "Missile Ops", helpMissileOps, c.MissileOps, func(c *game.Config, b bool) { c.MissileOps = b })
-		t.addBool(mil, "Gooie Kablooies", helpGooieKablooie, c.GooieKablooie, func(c *game.Config, b bool) { c.GooieKablooie = b })
 		t.addBool(mil, "Local Attacks", helpLocalAttacks, c.LocalAttacks, func(c *game.Config, b bool) { c.LocalAttacks = b })
 		t.addBool(mil, "Local Attack Scoring", helpLocalAttackScoring, c.LocalAttackScoring, func(c *game.Config, b bool) { c.LocalAttackScoring = b })
 		t.addBool(mil, "Allow IP Allies to Trade at Market", helpIPTrading, c.IPTrading, func(c *game.Config, b bool) { c.IPTrading = b })
+	}
+
+	weapons := tview.NewForm()
+	missileNote := ""
+	if ibbs {
+		missileNote = helpMissileLeague
+	}
+	t.addWeapon(weapons, "Nuclear Missiles", helpNuclear+missileNote, func(o *game.WeaponsOff) *bool { return &o.Nuclear })
+	t.addWeapon(weapons, "Chemical Missiles", helpChemical+missileNote, func(o *game.WeaponsOff) *bool { return &o.Chemical })
+	t.addWeapon(weapons, "Biological Missiles", helpBiological, func(o *game.WeaponsOff) *bool { return &o.Biological })
+	if ibbs {
+		t.addBool(weapons, "Missile Ops", helpMissileOps, c.MissileOps, func(c *game.Config, b bool) { c.MissileOps = b })
+		addChoice(t, weapons, "S3-Sabre Handling", helpSabre, sabreOpts, sabreVals, c.SabreHandling, func(c *game.Config, v game.SabreMode) { c.SabreHandling = v })
+		t.addInt(weapons, "S3-Sabre Constant Dial", helpSabreDial, c.SabreConstantDial, game.SabreDialMin, game.SabreDialMax, func(c *game.Config, n int) { c.SabreConstantDial = n })
+		t.addBool(weapons, "Bombing Ops", helpBombingOps, c.BombingOps, func(c *game.Config, b bool) { c.BombingOps = b })
+		t.addWeapon(weapons, "Bomb Food Market", helpBombOp, func(o *game.WeaponsOff) *bool { return &o.BombFood })
+		t.addWeapon(weapons, "Bomb Trading Market", helpBombOp, func(o *game.WeaponsOff) *bool { return &o.BombMarket })
+		t.addWeapon(weapons, "Bomb Trade Routes", helpBombOp, func(o *game.WeaponsOff) *bool { return &o.BombRoutes })
+		t.addWeapon(weapons, "Undermine Investments", helpBombOp, func(o *game.WeaponsOff) *bool { return &o.Undermine })
+		t.addBool(weapons, "Gooie Kablooies", helpGooieKablooie, c.GooieKablooie, func(c *game.Config, b bool) { c.GooieKablooie = b })
 	}
 
 	caps := tview.NewForm()
@@ -275,7 +295,7 @@ func newConfigTUI(w *game.World) *configTUI {
 	t.addInt(caps, "Idle timeout (sec, 0=never)", helpIdleTimeout, c.IdleTimeoutSecs, 0, 86400, func(c *game.Config, n int) { c.IdleTimeoutSecs = n })
 	t.addInt(caps, "Idle warnings before boot", helpIdleWarnings, c.MaxIdleWarnings, 1, 100, func(c *game.Config, n int) { c.MaxIdleWarnings = n })
 
-	t.forms = []*tview.Form{timing, econ, mil, caps}
+	t.forms = []*tview.Form{timing, econ, mil, weapons, caps}
 	t.titles = slices.Clone(configTabTitles)
 	if !ibbs {
 		t.forms = append(t.forms, t.modsForm())
@@ -349,7 +369,7 @@ func (t *configTUI) showHelp(text string) {
 	t.help.SetText(text)
 }
 
-// onKey is the global key handler. Tabs switch via F1–F5, Ctrl-N/P, or a mouse
+// onKey is the global key handler. Tabs switch via F1–F6, Ctrl-N/P, or a mouse
 // click; Tab/Shift-Tab move within the current form (tview's own wrap). Up/Down
 // cycle a focused choice field but are otherwise inert (they don't navigate
 // between fields, and inertness dodges tview's InputField eating ↓ for
@@ -370,8 +390,10 @@ func (t *configTUI) onKey(ev *tcell.EventKey) *tcell.EventKey {
 	case tcell.KeyF4:
 		t.gotoTab(3)
 	case tcell.KeyF5:
-		if n > 4 {
-			t.gotoTab(4)
+		t.gotoTab(4)
+	case tcell.KeyF6:
+		if n > 5 {
+			t.gotoTab(5)
 		}
 	case tcell.KeyCtrlN:
 		t.gotoTab((t.cur + 1) % n)
@@ -396,9 +418,9 @@ func (t *configTUI) renderTabs() {
 	var sb strings.Builder
 	for i, name := range t.titles {
 		if i == t.cur {
-			fmt.Fprintf(&sb, ` ["%d"][black:white] F%d %s [-:-][""]`, i, i+1, name)
+			fmt.Fprintf(&sb, `["%d"][black:white] F%d %s [-:-][""]`, i, i+1, name)
 		} else {
-			fmt.Fprintf(&sb, ` ["%d"][white] F%d %s [-][""]`, i, i+1, name)
+			fmt.Fprintf(&sb, `["%d"][white] F%d %s [-][""]`, i, i+1, name)
 		}
 	}
 	t.tabs.SetText(sb.String())
@@ -546,6 +568,12 @@ func (t *configTUI) alignRanges() {
 			a.field.SetLabel(a.base + strings.Repeat(" ", pad) + a.rng)
 		}
 	}
+}
+
+// addWeapon is a bool field for one weapon, ON while the weapon is in the game.
+func (t *configTUI) addWeapon(form *tview.Form, label, help string, off func(*game.WeaponsOff) *bool) {
+	o := t.base.WeaponsOff
+	t.addBool(form, label, help, !*off(&o), func(c *game.Config, on bool) { *off(&c.WeaponsOff) = !on })
 }
 
 func (t *configTUI) addBool(form *tview.Form, label, help string, val bool, set func(*game.Config, bool)) {

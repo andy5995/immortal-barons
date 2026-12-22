@@ -32,6 +32,7 @@ var (
 	ErrBombingOpsDisabled  = errors.New("Bombing operations are not part of this game.")
 	ErrMissileOpsDisabled  = errors.New("Missile operations are not part of this game.")
 	ErrSabreDisabled       = errors.New("The S3-Sabre is not part of this game.")
+	ErrWeaponDisabled      = errors.New("That weapon is not part of this game.")
 	ErrNeedBombers         = fmt.Errorf("You need at least %d Bombers to deliver a payload.", BombingBombersRequired)
 	// The bombers quoted to make up that floor cost something else by the time
 	// the purchase is made: the market moved, or another node bought some.

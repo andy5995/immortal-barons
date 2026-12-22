@@ -258,17 +258,10 @@ func (w *World) SendBombingRuns(e *Empire, targetBoard string, op SpecialOp, run
 // the 500 Bombers go now and the op is booked in flight, so a packet that never
 // comes back is swept by the same lost-forces timer that returns an attack.
 func (w *World) SendSpecialOp(e *Empire, targetBoard, targetEmpire string, op SpecialOp, dial int) error {
-	if isMissileOp(op) {
-		if !w.Config.MissileOps {
-			return ErrMissileOpsDisabled
-		}
-	} else if !w.Config.BombingOps {
-		return ErrBombingOpsDisabled
-	}
-	// Sabre Handling None takes the item off the menu (sabreUnavailable); the
-	// engine refuses too, so no other caller can fire it.
-	if op == OpSabre && w.Config.SabreHandling == SabreNone {
-		return ErrSabreDisabled
+	// The menu hides an op the settings turn off; the engine refuses it too, so
+	// no other caller can send one.
+	if err := w.specialOpDisabled(op); err != nil {
+		return err
 	}
 	if isMissileOp(op) {
 		// Each missile is its own once-a-day gate, not a share of the bombing
@@ -388,6 +381,16 @@ func (w *World) resolveRemoteSpecialOp(op RemoteSpecialOp) AttackResult {
 		Kind:         string(op.Op),
 	}
 	from := fmt.Sprintf("%s of %s", op.FromEmpire, op.FromBoard)
+
+	// A weapon switched off here does nothing on arrival, whatever the sender's
+	// board allowed when it left. As with a protected realm, what it cost the
+	// sender is not given back. The group switches and Sabre Handling are about
+	// sending only, as in the original, so they are not read here.
+	if w.Config.WeaponsOff.Op(op.Op) {
+		res.Outcome = OutcomeRefused
+		w.postNews(fmt.Sprintf("%s from %s was refused. That weapon is not part of this game.", SpecialOpLabel(op.Op), from))
+		return res
+	}
 
 	// A planet op wrecks what the whole planet shares, so there is no realm to
 	// look up and New Realm Protection does not enter into it — a new realm is

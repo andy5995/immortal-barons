@@ -67,7 +67,8 @@ Each operation has its own topic. Some of the topics in this section cover
 InterPlanetary Special Operations instead, which are aimed at another planet and
 need Bombers to deliver their payloads; each says so. The four bombing
 operations can send several runs at once. Each run costs its own price and its
-own Bombers, and counts against the day's limit.
+own Bombers, and counts against the day's limit. Your sysop can turn off any of
+them.
 
 The Covert Operations menu appears during your turn, before the Spending and
 Attack menus, when you hold at least one agent and "Visit Covert Menu" is on in

@@ -57,6 +57,9 @@
   the Coordinator's bulletins are sent to every board and shown to all players
   under a "Galactic" heading.
 - A reset option turns the pirates off. BRE always has them.
+- Reset options turn off nuclear, chemical and biological missiles and each
+  bombing operation one by one. BRE can only turn off interplanetary missiles
+  or bombing operations as a group, or the S3-Sabre by itself.
 - Most game values are read out of BRE's own program and match it, including
   region income, unit prices and upkeep, combat and attack costs, net worth,
   industrial output, the crown tax and the technology system. The rest, such as

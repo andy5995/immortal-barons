@@ -366,9 +366,9 @@ Check these first when a mechanic appears not to work:
 - **New realm protection** gates trading and the market on both sides. End it
   from the System menu rather than playing turns to burn it off.
 - **An interplanetary or WMD item that is simply absent is a config switch**,
-  not a bug: `BombingOps`, `MissileOps`, `IPTrading`, `GooieKablooie` and
-  `InterBBSEnabled` hide their items with no message
-  (`internal/menu/tree.go:37-44,544`).
+  not a bug: `BombingOps`, `MissileOps`, `WeaponsOff`, `IPTrading`,
+  `GooieKablooie` and `InterBBSEnabled` hide their items with no message (the
+  `Hidden` predicates in `internal/menu/tree.go`).
 - **BRE gates most InterPlanetary options behind a turn played this entry, and
   IB does not — that is a known fidelity gap, not a settled difference.**
   BRE's `enforce_interbbs_turn_requirement` (`BRE.OVR 0x020a12`) prints "You

@@ -83,6 +83,13 @@ editor. It is how many game days pass before a battle is listed in the World
 Report: 3 by default, 10 at most, and 0 lists battles at once. The Coordinator's
 setting is sent to every board.
 
+The **Weapons** page has a switch for each missile and each bombing operation,
+all on by default. These are league rules too. Nuclear Missiles and Chemical
+Missiles cover both the missiles fired on a player's own planet and the ones
+sent to other planets. If a missile or bombing operation arrives after your
+board has switched it off, it does nothing, and its sender is told it was
+refused.
+
 A league has no name of its own: the number identifies it, and the board that
 coordinates it is the other half of the answer. Both are on Game Setup, so a
 player can see which league they are in and who set its rules.

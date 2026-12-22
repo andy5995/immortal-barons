@@ -359,6 +359,10 @@ func distinctFrom(t *testing.T, v reflect.Value) reflect.Value {
 		out.SetInt(v.Int() + 1)
 	case reflect.String:
 		out.SetString(v.String() + "-broadcast-probe")
+	case reflect.Struct:
+		for i := range v.NumField() {
+			out.Field(i).Set(distinctFrom(t, v.Field(i)))
+		}
 	default:
 		t.Fatalf("distinctFrom: unhandled kind %s", v.Kind())
 	}

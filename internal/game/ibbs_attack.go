@@ -476,6 +476,7 @@ const (
 	OutcomeNegligible  AttackOutcome = "negligible"  // a missile that landed and did negligible damage
 	OutcomeDrivenOff   AttackOutcome = "drivenoff"   // a bombing run that failed its landing roll
 	OutcomeNothing     AttackOutcome = "nothing"     // a bombing run that landed on nothing to destroy
+	OutcomeRefused     AttackOutcome = "refused"     // a weapon the target board's game has switched off
 )
 
 // outcome reads a result's verdict, falling back to Won for a packet written

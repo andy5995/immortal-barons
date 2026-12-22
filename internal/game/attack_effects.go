@@ -636,6 +636,9 @@ func localMissileNoun(kind EffectKind) string {
 // localStrike is one missile fired at d: the arms dealer's price, the pact it
 // breaks, the damage and the Score, in the order the original does them.
 func (w *World) localStrike(kind EffectKind, a, d *Empire, cost int64) (string, error) {
+	if w.Config.WeaponsOff.Strike(kind) {
+		return "", ErrWeaponDisabled
+	}
 	row := attackKindOf(kind)
 	if err := payArmsDealer(a, cost); err != nil {
 		return "", err

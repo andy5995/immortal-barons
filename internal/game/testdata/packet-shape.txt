@@ -179,6 +179,15 @@ LeagueConfig:
   FullBankStart `json:",omitempty"`
   StartingRegions `json:",omitempty"`
   WorldReportDelay
+  WeaponsOff `json:",omitzero"`
+WeaponsOff:
+  Nuclear `json:",omitempty"`
+  Chemical `json:",omitempty"`
+  Biological `json:",omitempty"`
+  BombFood `json:",omitempty"`
+  BombMarket `json:",omitempty"`
+  BombRoutes `json:",omitempty"`
+  Undermine `json:",omitempty"`
 LeagueNode:
   Number
   Name

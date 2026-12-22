@@ -90,6 +90,33 @@ func gameSetup(s session.Session, w *ctx) Result {
 		}
 		fmt.Fprintf(s, "  %s  %s\n", cell(t1, v1, halfValueW), cell(t2, v2, 0))
 	}
+	// switchedOff is the names of the weapons the sysop has switched off.
+	type weaponName struct {
+		off  bool
+		name string
+	}
+	switchedOff := func(weapons ...weaponName) (off []string) {
+		for _, x := range weapons {
+			if x.off {
+				off = append(off, tr(s, x.name))
+			}
+		}
+		return off
+	}
+	// offRow lists names, and prints nothing for none. In English each row stays
+	// on one line; a longer translation wraps under the value column.
+	offRow := func(label string, off []string) {
+		const valueW = 80 - 2 - labelW - 1
+		head := tr(s, label)
+		for len(off) > 0 {
+			n := 1
+			for n < len(off) && len([]rune(strings.Join(off[:n+1], ", "))) <= valueW {
+				n++
+			}
+			fmt.Fprintf(s, "  %s\n", cell(head, strings.Join(off[:n], ", "), 0))
+			head, off = "", off[n:]
+		}
+	}
 	// countOr renders a limit, naming what its zero means rather than printing a
 	// bare 0 the player has to interpret.
 	countOr := func(n int, unlimited string) string {
@@ -266,23 +293,46 @@ func gameSetup(s session.Session, w *ctx) Result {
 	pair("Attack damage", tr(s, c.AttackDamage.String()),
 		"Attack rewards", tr(s, c.AttackRewards.String()))
 	pair("Attacks per turn", "1", "Attacks per day", countOr(c.MaxLocalAttacks, "Unlimited"))
+	missilesOff := switchedOff(weaponName{c.WeaponsOff.Nuclear, "Nuclear"},
+		weaponName{c.WeaponsOff.Chemical, "Chemical"},
+		weaponName{c.WeaponsOff.Biological, "Biological"})
+	offRow("Missiles off", missilesOff)
 
 	group("This board")
 	pair("Players per board", countOr(c.MaxPlayers, "Unlimited"),
 		"Inter-BBS play", onOffStr(c.IBBS))
-	if c.GameStartDate != "" || c.JoinDate != "" {
+	dated := c.GameStartDate != "" || c.JoinDate != ""
+	if dated {
 		pair("Game starts", orDash(c.GameStartDate), "Joining closes", orDash(c.JoinDate))
 	}
 
 	if c.IBBS {
 		// The interplanetary rules only mean anything once this board is in a
 		// league, so they stay hidden on a stand-alone board.
+		// The panel has room for one of the rows printed only when there is
+		// something to say. With more of them this group gets its own panel.
+		bombingOff := switchedOff(weaponName{c.WeaponsOff.BombFood, "Food Market"},
+			weaponName{c.WeaponsOff.BombMarket, "Trading Market"},
+			weaponName{c.WeaponsOff.BombRoutes, "Trade Routes"},
+			weaponName{c.WeaponsOff.Undermine, "Investments"})
+		opsOff := !c.MissileOps || !c.BombingOps
+		extra := 0
+		for _, shown := range []bool{dated, len(missilesOff) > 0, opsOff, len(bombingOff) > 0} {
+			if shown {
+				extra++
+			}
+		}
+		if extra > 1 {
+			pause(s)
+		}
 		group("Interplanetary")
 		pair("Attack costs", tr(s, c.AttackCosts.String()),
-			"S3-Sabre", tr(s, c.SabreHandling.String()))
-		if !c.MissileOps || !c.BombingOps {
+			"World Report delay", daysOr(c.WorldReportDelay, "None"))
+		row("S3-Sabre", tr(s, c.SabreHandling.String()))
+		if opsOff {
 			pair("Missile ops", onOffStr(c.MissileOps), "Bombing ops", onOffStr(c.BombingOps))
 		}
+		offRow("Bombing off", bombingOff)
 		pair("Individual attacks/day", countOr(c.MaxIndividualAttacks, "Unlimited"),
 			"Group attacks per day", countOr(c.MaxGroupAttacks, "Unlimited"))
 		pair("Terrorist ops per day", countOr(c.MaxTerrorOps, "Unlimited"),
@@ -293,7 +343,6 @@ func gameSetup(s session.Session, w *ctx) Result {
 			"Local attacks", onOffStr(c.LocalAttacks))
 		pair("Allied market trading", onOffStr(c.IPTrading),
 			"Local attack scoring", onOffStr(c.LocalAttackScoring))
-		row("World Report delay", daysOr(c.WorldReportDelay, "None"))
 	}
 	pause(s)
 	// A modded game is not the original, and a player comparing notes with

@@ -63,13 +63,20 @@ func bombingOpsSpent(w *ctx) bool {
 	return p != nil && !w.World.CanBombingOp(p)
 }
 
+// bombingOpHidden is bombingOpsSpent for one bombing op, which the sysop may
+// also have switched off by itself (game.WeaponsOff).
+func bombingOpHidden(op game.SpecialOp) func(*ctx) bool {
+	return func(w *ctx) bool { return w.Config.WeaponsOff.Op(op) || bombingOpsSpent(w) }
+}
+
 // missileSpent hides a missile whose once-a-day launch has been used. The
 // original drops the item from the menu rather than refusing it on selection
 // (BRE.OVR 0x29f9c/0x29fd0/0x2a004 test the three flags while drawing), so a
-// player sees at a glance what is still available this day.
+// player sees at a glance what is still available this day. A missile the sysop
+// has switched off by itself (game.WeaponsOff) is hidden too.
 func missileSpent(op game.SpecialOp) func(*ctx) bool {
 	return func(w *ctx) bool {
-		if noMissileOps(w) {
+		if noMissileOps(w) || w.Config.WeaponsOff.Op(op) {
 			return true
 		}
 		// No lock here: draw already runs the whole menu inside w.With, so taking
@@ -101,6 +108,12 @@ func noIPTrading(w *ctx) bool { return !w.Config.IPTrading }
 // entries, captured live in docs/dev/bre-screens.md ("Attack Menu (InterBBS,
 // local attacks OFF)") — Regular, Nuclear, Chemical and Biological all go.
 func noLocalAttacks(w *ctx) bool { return !w.LocalAttacksAllowed() }
+
+// noLocalMissile hides a same-planet missile when local attacks are off or the
+// sysop has switched that missile off.
+func noLocalMissile(kind game.EffectKind) func(*ctx) bool {
+	return func(w *ctx) bool { return noLocalAttacks(w) || w.Config.WeaponsOff.Strike(kind) }
+}
 
 // quitOnEnter makes Enter activate a menu's own '0' Quit item, so the prompt
 // shows and selects "Quit" uniformly across submenus (#62). The Spending
@@ -286,9 +299,9 @@ func BuildMenus() *Menus {
 
 	attack.Items = []Item{
 		{Key: 'R', Label: "Regular Attack", Do: regularAttack, Hidden: noLocalAttacks},
-		{Key: 'N', Label: "Nuclear Attack", Do: nuclearAttack, Hidden: noLocalAttacks},
-		{Key: 'C', Label: "Chemical Attack", Do: chemicalAttack, Hidden: noLocalAttacks},
-		{Key: 'B', Label: "Biological Attack", Do: biologicalAttack, Hidden: noLocalAttacks},
+		{Key: 'N', Label: "Nuclear Attack", Do: nuclearAttack, Hidden: noLocalMissile(game.EffectNuclear)},
+		{Key: 'C', Label: "Chemical Attack", Do: chemicalAttack, Hidden: noLocalMissile(game.EffectChemical)},
+		{Key: 'B', Label: "Biological Attack", Do: biologicalAttack, Hidden: noLocalMissile(game.EffectBiological)},
 		{Key: 'P', Label: "Attack Pirates", Do: attackPirates,
 			// Hidden while under new-realm protection — a protected realm can't
 			// raid — and on a board whose sysop has turned the pirates off.
@@ -424,10 +437,10 @@ func BuildMenus() *Menus {
 	// a missile is priced off the target's last-known land and the SpyGuy off
 	// the planet's, both of which the op quotes for itself once asked.
 	ipSpecial.Items = []Item{
-		{Key: '1', Label: "Bomb Food Market", Price: opPrice(game.OpBombFood), Do: ipSpecialOp(game.OpBombFood), Hidden: bombingOpsSpent},
-		{Key: '2', Label: "Bomb Trading Market", Price: opPrice(game.OpBombMarket), Do: ipSpecialOp(game.OpBombMarket), Hidden: bombingOpsSpent},
-		{Key: '3', Label: "Bomb Trade Routes", Price: opPrice(game.OpBombRoutes), Do: ipSpecialOp(game.OpBombRoutes), Hidden: bombingOpsSpent},
-		{Key: '4', Label: "Undermine Investments", Price: opPrice(game.OpUndermine), Do: ipSpecialOp(game.OpUndermine), Hidden: bombingOpsSpent},
+		{Key: '1', Label: "Bomb Food Market", Price: opPrice(game.OpBombFood), Do: ipSpecialOp(game.OpBombFood), Hidden: bombingOpHidden(game.OpBombFood)},
+		{Key: '2', Label: "Bomb Trading Market", Price: opPrice(game.OpBombMarket), Do: ipSpecialOp(game.OpBombMarket), Hidden: bombingOpHidden(game.OpBombMarket)},
+		{Key: '3', Label: "Bomb Trade Routes", Price: opPrice(game.OpBombRoutes), Do: ipSpecialOp(game.OpBombRoutes), Hidden: bombingOpHidden(game.OpBombRoutes)},
+		{Key: '4', Label: "Undermine Investments", Price: opPrice(game.OpUndermine), Do: ipSpecialOp(game.OpUndermine), Hidden: bombingOpHidden(game.OpUndermine)},
 		{Key: '5', Label: "Nuclear Assault", Do: ipSpecialOp(game.OpNuclear), Hidden: missileSpent(game.OpNuclear)},
 		{Key: '6', Label: "Chemical Bombing", Do: ipSpecialOp(game.OpChemical), Hidden: missileSpent(game.OpChemical)},
 		{Key: '7', Label: "S3-Sabre", Do: ipSpecialOp(game.OpSabre), Hidden: sabreUnavailable},

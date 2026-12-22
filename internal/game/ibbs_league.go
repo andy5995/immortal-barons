@@ -62,11 +62,12 @@ type LeagueConfig struct {
 	TerrorCosts        Level
 	AttackDamage       Level
 	AttackRewards      Level
-	SabreHandling      SabreMode `json:"SlappenheimerHandling"`
-	SabreConstantDial  int       `json:",omitempty"`
-	FullBankStart      bool      `json:",omitempty"` // omitted while off, so such a league's packets are unchanged
-	StartingRegions    int       `json:",omitempty"` // 0 = StartRegions, so a league at the default sends what it sent before
-	WorldReportDelay   int       // game days; 0 = none (Protocol 9)
+	SabreHandling      SabreMode  `json:"SlappenheimerHandling"`
+	SabreConstantDial  int        `json:",omitempty"`
+	FullBankStart      bool       `json:",omitempty"` // omitted while off, so such a league's packets are unchanged
+	StartingRegions    int        `json:",omitempty"` // 0 = StartRegions, so a league at the default sends what it sent before
+	WorldReportDelay   int        // game days; 0 = none (Protocol 9)
+	WeaponsOff         WeaponsOff `json:",omitzero"` // omitted while every weapon is on (Protocol 9)
 }
 
 // leagueRuleset extracts the league-wide rules from this board's config, for the
@@ -121,6 +122,7 @@ func (c Config) leagueRuleset() *LeagueConfig {
 		SabreConstantDial:    c.SabreConstantDial,
 		StartingRegions:      leagueStartingRegions(ClampStartingRegions(c.StartingRegions)),
 		WorldReportDelay:     ClampWorldReportDelay(c.WorldReportDelay),
+		WeaponsOff:           c.WeaponsOff,
 	}
 }
 
@@ -184,6 +186,7 @@ func (c *Config) applyLeagueRuleset(lc *LeagueConfig) {
 	c.SabreConstantDial = lc.SabreConstantDial
 	c.StartingRegions = ClampStartingRegions(lc.StartingRegions)
 	c.WorldReportDelay = ClampWorldReportDelay(lc.WorldReportDelay)
+	c.WeaponsOff = lc.WeaponsOff
 }
 
 // CoordinatorBoardID is the name of node #1 in the roster — the League

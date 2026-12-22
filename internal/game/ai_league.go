@@ -258,6 +258,10 @@ func (w *World) aiLeagueSpecial(e *Empire, boards []string, round int) error {
 		return err
 	}
 	ops := []SpecialOp{OpBombFood, OpNuclear, OpBombMarket, OpChemical, OpBombRoutes, OpSabre, OpUndermine}
+	ops = slices.DeleteFunc(ops, func(op SpecialOp) bool { return w.specialOpDisabled(op) != nil })
+	if len(ops) == 0 {
+		return errAILeagueIdle
+	}
 	op := ops[round%len(ops)]
 	if op.TargetsPlanet() {
 		return w.SendBombingRuns(e, board, op, 1)
