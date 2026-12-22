@@ -433,10 +433,11 @@ in `reference_scripts.go`.
 wider limit or a new accepted form on an existing one. Folder rules (license
 and README names) are left to the ChangeLog. The docs site is built from trunk,
 and an older board refuses what it does not know, so an author whose league has
-boards on mixed releases needs to see what each part requires. A change that
-makes a mod which worked before fail or play differently raises `mod_api`'s
-major instead, and a release that adds anything raises its minor once
-(`docs/dev/mods-design.md`).
+boards on mixed releases needs to see what each part requires. A breaking
+change, one that could make a mod which worked before fail to load or run,
+raises `mod_api`'s major instead; a change in how a mod plays goes in the
+ChangeLog and raises nothing. A release that adds anything raises the minor
+once (`docs/dev/mods-design.md`).
 
 In the reference, add an entry to `since` in `internal/mod/reference.go`: an
 addition, a change with a note, or `wording` for a rewording that changes

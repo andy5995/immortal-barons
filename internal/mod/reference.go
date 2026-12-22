@@ -123,8 +123,8 @@ type sinceNote struct {
 // that is new or reworded since the last release
 // (testdata/mod-reference-last-release.md) has no entry for the release in
 // development, and TestModAPIMinorFollowsSince fails when such a release has
-// not raised ModAPI's minor. A change that makes a mod which worked before
-// fail or play differently raises its major instead.
+// not raised ModAPI's minor. A change that could make a mod which worked
+// before fail to load or run raises its major instead.
 var since = map[string][]sinceNote{
 	"values.toml|`missiles`":    {{version: "0.3.1"}},
 	"values.toml|`when`":        {{version: "0.3.1", note: "it may hold `[when.<option>.missiles]`."}},

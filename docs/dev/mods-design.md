@@ -114,19 +114,17 @@ mods are read, applied, checked or sent.
 - **`mod_api` is the mod format's**, and every mod must give it, as
   `"major.minor"` or a whole number for the major alone. It covers the folder
   layout, the `values.toml` keys and what each one means, and what a script is
-  given and returns. Raise the major (`mod.ModAPI`) for any change that could
-  make a mod that worked before fail to load, or load and play differently,
-  and say in the ChangeLog what changed. Raise the minor once in a release that
-  adds anything: a key, a script field, a wider limit, a file name the folder
-  may hold. `TestModAPIMinorFollowsSince` enforces this for what the `since`
+  given and returns. Raise the major (`mod.ModAPI`) for a breaking change, one
+  that could make a mod that worked before fail to load or run. A change in how
+  a mod plays raises nothing. Either way, say in the ChangeLog what changed.
+  Raise the minor once in a release that adds anything: a key, a script field,
+  a wider limit, a file name the folder may hold. `TestModAPIMinorFollowsSince` enforces this for what the `since`
   table records; a folder rule is not in that table, so raise the minor for one
-  by hand. Two exceptions: the caps on the descriptions of a mod (320
+  by hand. One exception: the caps on the descriptions of a mod (320
   characters) and of its options (75), in v0.3.2, left the major at 1, since
   no mods existed outside this repository yet. A limit like that is checked
   where a mod's folder is read, not on a copy saved in a world or a league
-  order, so a game already playing a mod that breaks it still loads. The same
-  release stopped `capture_regions` taking waste, which had come back to the
-  captor as clean land, and left the major at 1 for the same reason. The game
+  order, so a game already playing a mod that breaks it still loads. The game
   refuses a mod for another major, or a later minor, by name before play. It
   checks `mod_api` before any file name is checked or any file
   decoded, so a mod for a newer game is never refused as an unknown key or

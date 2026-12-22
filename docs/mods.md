@@ -748,9 +748,10 @@ a later minor than it reads, and says it needs a newer version of the game. A
 mod written for an earlier minor still loads.
 
 The major goes up when a later version of the game changes the format in a way
-that could make a mod that worked before fail to load, or load and play
-differently, and the ChangeLog says what changed. The game then refuses a mod
-written for another major before the game starts, and names the mod.
+that could make a mod that worked before fail to load or run. A change in how a
+mod plays leaves the major alone. Either way the ChangeLog says what changed.
+The game then refuses a mod written for another major before the game starts,
+and names the mod.
 
 These numbers are the mod format's, not the game's: a patch release of the
 game can raise the minor.

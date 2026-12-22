@@ -87,8 +87,8 @@ func (v APIVersion) String() string { return fmt.Sprintf("%d.%d", v.Major, v.Min
 // ModAPI is the version of the mod format this game reads: the folder's
 // layout, the keys values.toml may set and what each one means, and what a
 // script is given and may return. A change that could make a mod that worked
-// before fail to load, or load and play differently, raises the major, and the
-// game refuses a mod written for another major. A release that adds to the
+// before fail to load or run raises the major, and the game refuses a mod
+// written for another major; a change in how a mod plays raises nothing. A release that adds to the
 // format (a key, a script field, a wider limit) raises the minor once, and the
 // game refuses a mod written for a later minor, so an older game says it is
 // too old instead of calling a new key unknown. TestModAPIMinorFollowsSince
