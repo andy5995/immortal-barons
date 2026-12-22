@@ -29,9 +29,9 @@ const (
 	// the first on a win and the second when the attacker is repelled.
 	EffectConventionalWon  EffectKind = "conventional.won"
 	EffectConventionalLost EffectKind = "conventional.lost"
-	// A missile that arrives from another board resolves here, against this
-	// board's own rules; only its Target set applies, because the attacker is
-	// not on this board.
+	// A missile that arrives from another board. The Target set runs on the
+	// board it lands on, against that board's own rules; the Attacker set runs
+	// on the board that fired it when the answer comes home (MissileEffect).
 	EffectIPNuclear  EffectKind = "ip.nuclear"
 	EffectIPChemical EffectKind = "ip.chemical"
 	// An interplanetary attack of any type, Group Attack included, that fought
@@ -116,6 +116,12 @@ func (s EffectSet) IsZero() bool {
 	return s == EffectSet{}
 }
 
+// idle reports whether the set changes nothing at all, morale and support
+// included.
+func (s EffectSet) idle() bool {
+	return s.IsZero() && s.Morale.keepsAll() && s.Support.keepsAll()
+}
+
 // keepsAll reports whether f leaves a figure alone.
 func (f Fraction) keepsAll() bool { return f.Num == f.Den }
 
@@ -146,9 +152,9 @@ type attackKindRow struct {
 	// which places it as Coastal with the battle's own capture and counts it
 	// there (see Attack), so the session parks one total.
 	CaptureAsCoastal bool
-	// RemoteTarget marks a kind that arrives from another board: only its
-	// Target set applies, and that set cannot capture, since the attacker's
-	// realm is not here to receive the land (see Rules.Validate).
+	// RemoteTarget marks a missile that arrives from another board. Land its
+	// Target set captures travels home in the answer, and its Attacker set runs
+	// there, so that set cannot capture (see Rules.Validate).
 	RemoteTarget bool
 	// AttackerAway marks a kind whose target is on another board when its
 	// Attacker set runs, so that set cannot capture (see Rules.Validate).
@@ -216,14 +222,14 @@ var attackKinds = []attackKindRow{
 			return say("{from}'s chemical strike killed {n} of your people.", "from", from, "n", comma(l.People)),
 				say("Your chemical strike killed {n} of {who}'s people on {board}.", "n", comma(l.People), "who", who, "board", board)
 		}},
-	{Kind: EffectSabreIntelligence, RemoteTarget: true, KeptShare: true, DestroyedAs: sabreRegions,
+	{Kind: EffectSabreIntelligence, Weapon: msgid("S3-Sabre"), RemoteTarget: true, KeptShare: true, DestroyedAs: sabreRegions,
 		Exact: map[string]func(n, draw int) int{killKey(Agent): sabreIntelKept}},
-	{Kind: EffectSabrePeople, RemoteTarget: true, KeptShare: true, DestroyedAs: sabreRegions},
-	{Kind: EffectSabreMilitaryBases, RemoteTarget: true, KeptShare: true, DestroyedAs: sabreRegions},
-	{Kind: EffectSabreAirbases, RemoteTarget: true, KeptShare: true, DestroyedAs: sabreRegions,
+	{Kind: EffectSabrePeople, Weapon: msgid("S3-Sabre"), RemoteTarget: true, KeptShare: true, DestroyedAs: sabreRegions},
+	{Kind: EffectSabreMilitaryBases, Weapon: msgid("S3-Sabre"), RemoteTarget: true, KeptShare: true, DestroyedAs: sabreRegions},
+	{Kind: EffectSabreAirbases, Weapon: msgid("S3-Sabre"), RemoteTarget: true, KeptShare: true, DestroyedAs: sabreRegions,
 		Exact: map[string]func(n, draw int) int{killKey(Jet): sabreAirbaseKept}},
-	{Kind: EffectSabreRegions, RemoteTarget: true, DestroyedAs: sabreRegions},
-	{Kind: EffectSabreFood, RemoteTarget: true, KeptShare: true, DestroyedAs: sabreRegions,
+	{Kind: EffectSabreRegions, Weapon: msgid("S3-Sabre"), RemoteTarget: true, DestroyedAs: sabreRegions},
+	{Kind: EffectSabreFood, Weapon: msgid("S3-Sabre"), RemoteTarget: true, KeptShare: true, DestroyedAs: sabreRegions,
 		Exact: map[string]func(n, draw int) int{keyFood: sabreFoodKept}},
 }
 
@@ -381,7 +387,7 @@ func captureLand(victim *Empire, n int) int {
 func (w *World) applySet(fx EffectSet, row *attackKindRow, victim, other *Empire, coastal bool, cx *captureCtx) AttackLoss {
 	var l AttackLoss
 	base := baseRules.Attacks[row.Kind].Target
-	if fx.IsZero() && fx.Morale.keepsAll() && fx.Support.keepsAll() {
+	if fx.idle() {
 		return l
 	}
 	// Every land percent is of the regions the realm held before this set
@@ -743,19 +749,22 @@ func unitsTaken(u unitCounts, count func(int) Arg, t string, kv ...any) Msg {
 
 // arrivingEffects applies kind's Target set to d for a missile that arrived
 // from another board, and words it: the event for d and the report for the
-// firing board. Only the target is here, so the attacker's set is not applied.
-// A kind whose headline effects are not all in play is worded by lossNews, as
-// a local missile is.
-func (w *World) arrivingEffects(kind EffectKind, d *Empire, from string) (event, report Msg) {
+// firing board. home is what the answer carries back for a mod (missileEffect).
+// The report does not name captured land: the firing board adds that when it
+// credits it. A kind whose headline effects are not all in play is worded by
+// lossNews, as a local missile is.
+func (w *World) arrivingEffects(kind EffectKind, d *Empire, from string) (event, report Msg, home *MissileEffect) {
 	row := attackKindOf(kind)
 	l := w.applySet(w.attackEffects(kind).Target, row, d, nil, false, nil)
 	board := w.Config.BoardID
-	if !w.headlineInPlay(row) {
-		return lossNews(row, from, d.Name, board, l)
+	if w.headlineInPlay(row) {
+		event, report = row.Arrive(from, d.Name, board, l)
+		lost := l.parts(row, true)
+		event, report = sentences(event, otherLosses(lostYours, lost)), sentences(report, otherLosses(lostTheirs, lost))
+	} else {
+		event, report = lossNews(row, from, d.Name, board, l)
 	}
-	event, report = row.Arrive(from, d.Name, board, l)
-	lost := l.parts(row, true)
-	return sentences(event, otherLosses(lostYours, lost)), sentences(report, otherLosses(lostTheirs, lost))
+	return sentences(event, regionsTaken(takenYours, l.Captured, "who", from)), report, w.missileEffect(kind, l.Captured)
 }
 
 // headlineInPlay reports whether every effect row's headline names is set.
@@ -838,11 +847,10 @@ func remoteAttackTook(won bool, extra *EffectLoss, frac float64, land int) Msg {
 		regionsTaken(takenDefenders, share.Captured))
 }
 
-// homeAttackEffects applies an interplanetary attack's Attacker set to one
-// realm of this board that contributed to it, as if it had attacked alone, and
-// returns the sentence for its report, zero when it cost nothing.
-func (w *World) homeAttackEffects(won bool, e *Empire) Msg {
-	kind := remoteAttackKind(won)
+// homeAttackEffects applies the Attacker set of an interplanetary attack or
+// missile to one realm of this board that sent it, as if it had attacked alone,
+// and returns the sentence for its report, zero when it cost nothing.
+func (w *World) homeAttackEffects(kind EffectKind, e *Empire) Msg {
 	row := attackKindOf(kind)
 	// Its unit capture was settled on the defending board, where the units
 	// are, and is not taken again here.

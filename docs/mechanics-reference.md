@@ -5224,7 +5224,8 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   came home whole: its survivors are not credited again, and the units that died
   are not taken back. The report says so. A late terror result brings its report,
   and the agents stay home. A late Special Operation brings its report and its
-  score. `World.GivenUp` holds each item the timer gave up for `LateResultDays`
+  score, and under a mod the regions a missile captured and what it cost the realm
+  that fired it. `World.GivenUp` holds each item the timer gave up for `LateResultDays`
   (30) game days, at most `MaxGivenUp` (500) of them, and an item leaves it with
   its result, so a second copy of a result does nothing. A trade bid is not held:
   its gold is already back, and a late fill pays nothing. A result that matches

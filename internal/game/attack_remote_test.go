@@ -54,7 +54,7 @@ func TestArrivingNuclearAndChemicalMatchTheOriginalRoutine(t *testing.T) {
 				for seed := int64(1); seed <= 40; seed++ {
 					w1, d1 := remoteTarget(seed, n, land)
 					w2, d2 := remoteTarget(seed, n, land)
-					r1, s1, o1, _ := w1.applySpecialOp(op, d1, "Selby of Home", 0)
+					r1, s1, o1, _, _ := w1.applySpecialOp(op, d1, "Selby of Home", 0)
 					r2, s2, o2 := refApplyIP(w2, op, d2, "Selby of Home")
 					clearStamps(d1, d2)
 					if r1.English() != r2.English() || s1 != s2 || o1 != o2 || !reflect.DeepEqual(d1, d2) {
@@ -78,7 +78,7 @@ func TestSabreMatchesTheOriginalRoutineOnEveryDialRow(t *testing.T) {
 					w1, d1 := remoteTarget(seed, n, land)
 					w2, d2 := remoteTarget(seed, n, land)
 					d1.Troopers, d2.Troopers = n/50, n/50 // let the backfire show on some seeds only
-					r1, o1, g1 := w1.sabreEffect(d1, "Selby of Home", dial)
+					r1, o1, g1, _ := w1.sabreEffect(d1, "Selby of Home", dial)
 					r2, o2, g2 := w2.refSabreEffect(d2, "Selby of Home", dial)
 					clearStamps(d1, d2)
 					if r1.English() != r2.English() || o1 != o2 || g1 != g2 || !reflect.DeepEqual(d1, d2) {
@@ -159,7 +159,7 @@ func TestModdedSabreRowUsesGenericArithmetic(t *testing.T) {
 	rules.Attacks[EffectSabreIntelligence] = fx
 	w.Rules = rules
 	d.Agents = 300
-	got := list(w.sabreDamage(d, SabreHitIntelligence))
+	got := list(sabreLost(w, d, SabreHitIntelligence))
 	if d.Agents != 270 || got != "30 Agents" {
 		t.Errorf("agents %d report %q, want 270 and 30 Agents", d.Agents, got)
 	}
@@ -180,7 +180,7 @@ func TestModdedArrivingMissileKeepsItsCapAndWordsExtras(t *testing.T) {
 		var why specialOutcome
 		d.Regions, d.Turrets = RegionMix{Coastal: 400_000}, 100
 		d.syncLand()
-		got, _, why, _ = w.applySpecialOp(OpNuclear, d, "Selby of Home", 0)
+		got, _, why, _, _ = w.applySpecialOp(OpNuclear, d, "Selby of Home", 0)
 		if why == specialHit {
 			break
 		}
@@ -188,18 +188,5 @@ func TestModdedArrivingMissileKeepsItsCapAndWordsExtras(t *testing.T) {
 	want := "Your nuclear strike turned 32,000 of Defendia's regions on " + w.Config.BoardID + " into waste. Their other losses: 30 Turrets."
 	if got.English() != want {
 		t.Errorf("report %q, want %q", got.English(), want)
-	}
-}
-
-func TestRemoteKindsRefuseAnAttackerSetAndCapture(t *testing.T) {
-	r := BaseRules()
-	fx := r.Attacks[EffectSabreFood]
-	fx.Attacker.People = Roll{Pct: 1}
-	fx.Target.Capture = Roll{Pct: 1}
-	r.Attacks[EffectSabreFood] = fx
-	err := r.Validate()
-	if err == nil || !strings.Contains(err.Error(), "attacks.sabre.food.attacker: this missile comes from another board") ||
-		!strings.Contains(err.Error(), "attacks.sabre.food.target.capture_regions: the attacker is on another board") {
-		t.Errorf("Validate: %v", err)
 	}
 }

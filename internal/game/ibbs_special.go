@@ -1,6 +1,9 @@
 package game
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // Interplanetary Special Operations (#49) — the InterPlanetary Ops menu's
 // Special Operations submenu, where every op is aimed at another planet: the
@@ -423,12 +426,13 @@ func (w *World) resolveRemoteSpecialOp(op RemoteSpecialOp) AttackResult {
 			target.Name, missile, from))
 		return res
 	}
-	report, score, outcome, gained := w.applySpecialOp(op.Op, target, from, op.Dial)
+	report, score, outcome, gained, home := w.applySpecialOp(op.Op, target, from, op.Dial)
 	res.Report = optMsg(report)
 	res.Score = score
 	res.Won = outcome == specialHit
 	res.Backfired = outcome == specialBackfire
 	res.Outcome = missileOutcome(outcome)
+	res.Missile = home
 	// A misfire is the target's personal event alone; the planet hears nothing.
 	if line := missileNews(op.Op, from, target.Name, outcome, gained); line != "" {
 		w.postNews(line)
@@ -623,13 +627,14 @@ func (w *World) applyPlanetOp(op SpecialOp) (report Msg, outcome specialOutcome)
 }
 
 // applySpecialOp runs an arriving missile's effect against d and reports what it
-// did, what the attacker earned, and how it ended.
+// did, what the attacker earned, how it ended, and what a mod sends home with it
+// (missileEffect).
 //
 // Only the three missiles reach it: resolveRemoteSpecialOp sends every op that
 // TargetsPlanet down applyPlanetOp first. The four bombing ops had per-realm
 // branches here, from when they were aimed at one baron, which no packet could
 // reach once they were aimed at the planet; they were removed on 2026-09-23.
-func (w *World) applySpecialOp(op SpecialOp, d *Empire, from string, dial int) (report Msg, score int, outcome specialOutcome, gained int) {
+func (w *World) applySpecialOp(op SpecialOp, d *Empire, from string, dial int) (report Msg, score int, outcome specialOutcome, gained int, home *MissileEffect) {
 	switch op {
 	// The three missiles do NOT run the local helpers of the same name (#255).
 	// The receiving board resolves all three in one routine with its own gates
@@ -638,27 +643,77 @@ func (w *World) applySpecialOp(op SpecialOp, d *Empire, from string, dial int) (
 	// a population weapon that touches no land at all.
 	case OpNuclear:
 		if stopped, why := w.stopArrivingMissile(d, op, from); why != specialHit {
-			return stopped, 0, why, 0
+			return stopped, 0, why, 0, nil
 		}
-		event, report := w.arrivingEffects(EffectIPNuclear, d, from)
+		event, report, home := w.arrivingEffects(EffectIPNuclear, d, from)
 		score = w.rng.Intn(NukeScoreRoll)
 		d.addEvent(event)
-		return report, score, specialHit, 0
+		return report, score, specialHit, 0, home
 
 	case OpChemical:
 		if stopped, why := w.stopArrivingMissile(d, op, from); why != specialHit {
-			return stopped, 0, why, 0
+			return stopped, 0, why, 0, nil
 		}
-		event, report := w.arrivingEffects(EffectIPChemical, d, from)
+		event, report, home := w.arrivingEffects(EffectIPChemical, d, from)
 		score = w.rng.Intn(ChemScoreRoll)
 		d.addEvent(event)
-		return report, score, specialHit, 0
+		return report, score, specialHit, 0, home
 
 	case OpSabre:
-		report, outcome, gained = w.sabreEffect(d, from, dial)
-		return report, 0, outcome, gained
+		report, outcome, gained, home = w.sabreEffect(d, from, dial)
+		return report, 0, outcome, gained, home
 	}
-	return say("Nothing came of the operation against {who}.", "who", d.Name), 0, specialNothing, 0
+	return say("Nothing came of the operation against {who}.", "who", d.Name), 0, specialNothing, 0, nil
+}
+
+// missileEffect is what the answer to a missile that landed as kind carries for
+// a mod: the regions it captured, and the kind whose Attacker set the firing
+// board is to apply. It is nil unless this board's rules give the kind one or
+// the other, so a game without mods sends the packet it always did.
+func (w *World) missileEffect(kind EffectKind, captured int) *MissileEffect {
+	fx := w.attackEffects(kind)
+	if fx.Target.Capture.IsZero() && fx.Attacker.idle() {
+		return nil
+	}
+	return &MissileEffect{Kind: kind, Captured: captured}
+}
+
+// missileKinds are the kinds of the attack table a missile op can land as.
+func missileKinds(op SpecialOp) []EffectKind {
+	switch op {
+	case OpNuclear:
+		return []EffectKind{EffectIPNuclear}
+	case OpChemical:
+		return []EffectKind{EffectIPChemical}
+	case OpSabre:
+		var out []EffectKind
+		for _, r := range sabreRows {
+			out = append(out, r.kind)
+		}
+		return out
+	}
+	return nil
+}
+
+// missileComesHome applies what a landed missile's answer carries for a mod to
+// e, the realm that fired it, and returns the lines for its report. A
+// kind the op cannot land as is ignored, as is a missile that did not land. The
+// land is credited whatever this board's rules say now: the target's board took
+// it under the rules in force there, and -league-mods may have replaced them
+// since. The Attacker set is this board's own, as it stands. A late answer is
+// applied the same way, since the missile landed all the same (#392).
+func (w *World) missileComesHome(sent InFlightStrike, res AttackResult, e *Empire, target string) Msg {
+	m := res.Missile
+	landed := res.outcome() == OutcomeWon || res.outcome() == OutcomeNegligible
+	if m == nil || !landed || !slices.Contains(missileKinds(sent.Op), m.Kind) {
+		return Msg{}
+	}
+	land := max(m.Captured, 0)
+	// The Attacker set first: its percents are of the land held, and what was
+	// captured is untyped until the owner's next turn.
+	cost := w.homeAttackEffects(m.Kind, e)
+	e.PendingRegions = addUnits(e.PendingRegions, land)
+	return lines(cost, regionsTaken(takenWhos, land, "who", target))
 }
 
 // arrivingMissileStopped runs the three rolls the receiving board makes for ANY

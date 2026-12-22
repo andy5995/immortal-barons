@@ -103,7 +103,7 @@ func TestEachMissileMeetsItsOwnGarrison(t *testing.T) {
 			w := NewWorldSeed(DefaultConfig(), seed)
 			d := w.AddHuman("d", "Defendia")
 			d.SDI, d.Turrets, d.Tanks, d.Troopers = 0, turrets, tanks, 0
-			if _, _, why, _ := w.applySpecialOp(op, d, "Selby of Home", 0); why == specialGuarded {
+			if _, _, why, _, _ := w.applySpecialOp(op, d, "Selby of Home", 0); why == specialGuarded {
 				n++
 			}
 		}

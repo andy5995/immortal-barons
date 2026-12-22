@@ -444,6 +444,9 @@ type AttackResult struct {
 	// target's board has already opened the land for the target; the firer's
 	// board only reads the report.
 	Backfired bool `json:",omitempty"`
+	// Missile is what a mod's effects on an arriving missile send home, the way
+	// Extra is for an attack. Nil in the base rules.
+	Missile *MissileEffect `json:",omitempty"`
 	// Seized is what the defenders captured of each contributor's force, by owner,
 	// from a mod's capture_<unit> effects in the attacker table (#373). The
 	// Survivors are already net of it; it is here so each contributor can be
@@ -1021,6 +1024,16 @@ func (w *World) resolveRemoteAttack(atk RemoteAttack) AttackResult {
 	res.Won = true
 	res.Outcome = OutcomeWon
 	return res
+}
+
+// MissileEffect is the answer to a missile that landed under a mod whose rules
+// for it reach the realm that fired it (#422). Captured is the regions the
+// Target set took from the realm it hit. Kind is the row that landed, whose
+// Attacker set the firing board applies: for an S3-Sabre only the target's
+// board knows which that was.
+type MissileEffect struct {
+	Kind     EffectKind
+	Captured int `json:",omitempty"`
 }
 
 // EffectLoss is an AttackLoss on the wire. Units is in AttackKillGoods order.

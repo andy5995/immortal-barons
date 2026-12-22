@@ -351,10 +351,21 @@ chooses them, and members install nothing.
   the target's board under that board's rules, and every board in a league
   plays the same mods (the ruleset fingerprint holds a packet from a board
   whose rules differ), so the kinds `ip.nuclear`, `ip.chemical` and `sabre.*`
-  read the attack table. Only their target set applies, since the attacker's
-  realm is on another board, and `Rules.Validate` refuses an attacker set or a
-  `capture_regions` on them; no packet carries a second realm's change. Still
-  constant, with no key yet: the remote tank curve, the share of a
+  read the attack table. The Target set runs where the missile lands. What
+  concerns the realm that fired travels home in `AttackResult.Missile` (#422):
+  the regions captured, and the kind that landed, since only the target's board
+  knows which row an S3-Sabre hit. `missileComesHome` credits the regions as
+  untyped land and runs that kind's Attacker set on the firer, as
+  `homeAttackEffects` does for an attack; `Rules.Validate` refuses only a
+  `capture_regions` in the Attacker set, whose target is on another board. The
+  home board ignores a kind the missile it sent cannot land as. It credits the
+  regions whatever its own rules say by then, since `-league-mods` may have
+  replaced the mod in between and the target has lost the land; the Attacker set
+  is the home board's own at that moment.
+  A missile that was stopped or backfired carries nothing. A result that comes
+  after the lost-forces timer (#392) is applied in full, blowback included, since
+  the missile landed all the same; one whose firer is gone (#436) is applied to
+  nobody. Still constant, with no key yet: the remote tank curve, the share of a
   HeadQuarters a winning invasion takes, and a Sabotage HQ agent's points.
   Bombing runs and terror ops are out of scope: they hit planets and markets,
   not a realm's effect set.
@@ -425,6 +436,12 @@ chooses them, and members install nothing.
   constant: an interplanetary battle's loss (the attack type's own rate
   rescaled by the Attack Damage level, which has no per-level table of its
   own) and the interplanetary floor of 10.
+- **A game without mods sends the packets it would send if mods did not
+  exist.** Data only a mod can cause goes in one omitempty struct on the record
+  it belongs to (`AttackResult.Extra`, `AttackResult.Missile`), left out when the
+  rules give it nothing to say. It gets no packet type of its own and starts no
+  wait of its own. `TestAnUnmoddedMissileCarriesNoModData` holds the missiles to
+  it.
 - **The gates, the dial and the caps stay built in.** The misfire, SDI and
   garrison rolls, the Sabre's aim, jitter and backfire, and the score draw are
   not effects. The per-kind caps (`IPMissileRegionCap`, `IPMissilePeopleCap`)

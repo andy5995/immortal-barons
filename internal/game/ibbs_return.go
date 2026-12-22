@@ -99,7 +99,7 @@ func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
 			spoils = sentences(took,
 				unitsTaken(got, short[int], msgid("You also captured {units} from the defenders.")),
 				unitsTaken(seizedOf(c.AttackForce, seized), short[int], msgid("The defenders captured {units} of your returning force.")))
-			cost = w.homeAttackEffects(res.Won, e)
+			cost = w.homeAttackEffects(remoteAttackKind(res.Won), e)
 		}
 		if sent.late() {
 			// Ahead of the mod's cost, which a late result takes all the same.
@@ -503,6 +503,7 @@ func (w *World) applySpecialOpResult(sent InFlightStrike, res AttackResult) {
 	if res.Report != nil {
 		report = *res.Report
 	}
+	report = lines(report, w.missileComesHome(sent, res, e, target))
 	e.addEvent(report)
 	news()
 }

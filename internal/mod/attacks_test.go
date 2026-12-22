@@ -64,8 +64,7 @@ func TestAttackValuesAreRefusedWithAClearMessage(t *testing.T) {
 		{"roll of wrong length", "[attacks.nuclear.target]\nwaste = [1, 2]\n", "want a whole number or [pct, up, down]"},
 		{"unknown key", "[attacks.nuclear.target]\nburn = 1\n", "attacks.nuclear.target.burn: unknown key"},
 		{"unknown kind", "[attacks.laser.target]\nwaste = 1\n", "attacks.laser: not an attack a mod can change (nuclear, chemical, biological, conventional.won, conventional.lost, ip.attack.won, ip.attack.lost, ip.nuclear, ip.chemical, sabre.intelligence, sabre.people, sabre.military_bases, sabre.airbases, sabre.regions, sabre.food)"},
-		{"attacker on a remote missile", "[attacks.ip.chemical.attacker]\npeople = 1\n", "attacks.ip.chemical.attacker: this missile comes from another board"},
-		{"capture on a remote missile", "[attacks.sabre.food.target]\ncapture_regions = 1\n", "attacks.sabre.food.target.capture_regions: the attacker is on another board"},
+		{"capture in a remote missile's attacker set", "[attacks.sabre.food.attacker]\ncapture_regions = 1\n", "attacks.sabre.food.attacker.capture_regions: the target is on another board"},
 		{"capture in an ip attack's attacker set", "[attacks.ip.attack.won.attacker]\ncapture_regions = 1\n", "attacks.ip.attack.won.attacker.capture_regions: the target is on another board"},
 		{"keys outside a side", "[attacks.nuclear]\nwaste = 1\n", "effects go in [attacks.<kind>.target]"},
 	}

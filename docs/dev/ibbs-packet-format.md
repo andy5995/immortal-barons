@@ -679,6 +679,12 @@ AttackResult  { "ID": 1, "TargetBoard": "BravoBBS", "TargetEmpire": "Victim",
                 // what the defenders captured of each detachment (Survivors
                 // are already net of it). Both are omitempty and ride
                 // Protocol 8 (#373).
+                // "Missile" (absent in the base rules) is the same for a
+                // missile that landed: {"Kind": "ip.nuclear", "Captured": 12}.
+                // Kind is the attack kind it landed as, whose attacker table
+                // the origin applies to the realm that fired; Captured is the
+                // regions a mod's capture_regions took from the target, which
+                // the origin credits to that realm. Rides Protocol 9 (#422).
                 // "ReportMsg" (absent above) is what the target board wrote
                 // for a terror op or Special Operation, as a Msg (below). It
                 // was English text under "Report" until Protocol 4; a board

@@ -50,8 +50,8 @@ func (w *World) SabreAim(dial int) SabreEffect {
 	return sabreDialTable[n]
 }
 
-// sabreDamage applies a landed S3-Sabre hit to e and returns a human-readable
-// list of what was destroyed (empty if the roll removed nothing). The effect
+// sabreDamage applies a landed S3-Sabre hit to e and returns what it took
+// (nothing if the roll removed nothing). The effect
 // decides WHAT is hit and the row's own formula how much — both the original's,
 // read from its effect switch (the Sabre*Keep* and SabreRegionLoss* constants
 // carry the addresses). The figures are the base rows of the attack table
@@ -65,13 +65,12 @@ func (w *World) SabreAim(dial int) SabreEffect {
 // four of troopers, jets, turrets and tanks for military bases, each with its
 // own roll. Regions go through the RegionMix, whose Total must always equal
 // e.Land; they are destroyed, not turned to waste.
-func (w *World) sabreDamage(e *Empire, eff SabreEffect) []Msg {
+func (w *World) sabreDamage(e *Empire, eff SabreEffect) AttackLoss {
 	row, ok := sabreRows[eff]
 	if !ok {
-		return nil
+		return AttackLoss{}
 	}
-	l := w.applySet(w.attackEffects(row.kind).Target, attackKindOf(row.kind), e, nil, false, nil)
-	return l.parts(attackKindOf(row.kind), false)
+	return w.applySet(w.attackEffects(row.kind).Target, attackKindOf(row.kind), e, nil, false, nil)
 }
 
 // sabreRow is one of the six damage rows: the target's event when a hit takes
@@ -172,8 +171,10 @@ func (w *World) sabreBackfires(d *Empire) bool {
 // and its planet, the same as an incoming nuclear or chemical strike. Agent ops
 // stay anonymous unless the agent is caught (see covertFoiled).
 //
-// gained is the land a backfire opened for the target, zero otherwise.
-func (w *World) sabreEffect(d *Empire, from string, dial int) (report Msg, outcome specialOutcome, gained int) {
+// gained is the land a backfire opened for the target, zero otherwise. home is
+// what the answer carries back for a mod (missileEffect), nil unless the dial's
+// row was reached.
+func (w *World) sabreEffect(d *Empire, from string, dial int) (report Msg, outcome specialOutcome, gained int, home *MissileEffect) {
 	// The shared arriving-missile gates: the misfire, SDI and the garrison
 	// (#255). All three missiles meet them, because the receiving board resolves
 	// all three in one routine and the rolls sit ahead of its damage switch.
@@ -190,7 +191,7 @@ func (w *World) sabreEffect(d *Empire, from string, dial int) (report Msg, outco
 	// the target's troopers (record +0x76). It sits ahead of the damage switch,
 	// so a Sabre it stops neither damages nor backfires.
 	if stopped, why := w.stopArrivingMissile(d, OpSabre, from); why != specialHit {
-		return stopped, why, 0
+		return stopped, why, 0, nil
 	}
 	board := w.Config.BoardID
 	if w.sabreBackfires(d) {
@@ -202,22 +203,31 @@ func (w *World) sabreEffect(d *Empire, from string, dial int) (report Msg, outco
 				"{from}'s S3-Sabre backfired, expanding your territory by {n} regions.", "n", "from", from, "n", got))
 			return sayN("Your S3-Sabre backfired on {who} of {board}, expanding their territory by {n} region.",
 				"Your S3-Sabre backfired on {who} of {board}, expanding their territory by {n} regions.", "n",
-				"who", d.Name, "board", board, "n", got), specialBackfire, got
+				"who", d.Name, "board", board, "n", got), specialBackfire, got, nil
 		}
 		return say("Your S3-Sabre backfired on {who} of {board}, but they had too little land for it to give them any.",
-			"who", d.Name, "board", board), specialBackfire, 0
+			"who", d.Name, "board", board), specialBackfire, 0, nil
 	}
 	eff := w.SabreAim(dial)
 	row := sabreRows[eff]
-	lost := w.sabreDamage(d, eff)
+	l := w.sabreDamage(d, eff)
+	kind := attackKindOf(row.kind)
+	lost := l.parts(kind, false)
+	home = w.missileEffect(row.kind, l.Captured)
+	taken := regionsTaken(takenYours, l.Captured, "who", from)
+	if len(lost) == 0 && l.Captured > 0 {
+		event, report := lossNews(kind, from, d.Name, board, l)
+		d.addEvent(sentences(event, taken))
+		return report, specialHit, 0, home
+	}
 	if len(lost) == 0 {
 		// The original tells the target which row hit even when it took
 		// nothing: the event writer at +0x07d6 runs before the damage switch.
 		d.addEvent(say(row.harmless, "from", from))
-		return say("Your S3-Sabre reached {who} of {board} and barely scratched the paint.", "who", d.Name, "board", board), specialNothing, 0
+		return say("Your S3-Sabre reached {who} of {board} and barely scratched the paint.", "who", d.Name, "board", board), specialNothing, 0, home
 	}
-	d.addEvent(say(row.hurt, "from", from, "lost", lost))
-	return say("Your S3-Sabre hit {who} of {board}, destroying {lost}.", "who", d.Name, "board", board, "lost", lost), specialHit, 0
+	d.addEvent(sentences(say(row.hurt, "from", from, "lost", lost), taken))
+	return say("Your S3-Sabre hit {who} of {board}, destroying {lost}.", "who", d.Name, "board", board, "lost", lost), specialHit, 0, home
 }
 
 // regionCount is "1 region" or "N regions", for the English news.

@@ -104,7 +104,7 @@ func TestSabreIntelligenceHitKillsAgents(t *testing.T) {
 	lo, hi := 1000, 0
 	for i := 0; i < 400; i++ {
 		d.Agents, d.HQ = 1000, 100
-		got := list(w.sabreDamage(d, SabreHitIntelligence))
+		got := list(sabreLost(w, d, SabreHitIntelligence))
 		if d.Agents < 700 || d.Agents > 990 {
 			t.Fatalf("1000 agents became %d, want 700..990", d.Agents)
 		}
@@ -120,7 +120,7 @@ func TestSabreIntelligenceHitKillsAgents(t *testing.T) {
 		t.Errorf("kept range %d..%d over 400 rolls, want exactly 700..990", lo, hi)
 	}
 	d.Agents = 0
-	if got := list(w.sabreDamage(d, SabreHitIntelligence)); got != "" {
+	if got := list(sabreLost(w, d, SabreHitIntelligence)); got != "" {
 		t.Errorf("a realm with no agents reported %q", got)
 	}
 }
@@ -135,7 +135,7 @@ func sabreKeepBand(t *testing.T, eff SabreEffect, name string, field func(*Empir
 	lo, hi = 1<<30, -1
 	for i := 0; i < 600; i++ {
 		*field(d) = 1000
-		got := list(w.sabreDamage(d, eff))
+		got := list(sabreLost(w, d, eff))
 		left := *field(d)
 		if want := numfmt.Comma(1000-left) + " " + name; left < 1000 && !strings.Contains(got, want) {
 			t.Fatalf("report %q does not name %q", got, want)
@@ -236,7 +236,7 @@ func TestSabreRegionHitDestroysLand(t *testing.T) {
 	for i := 0; i < 300; i++ {
 		d.Regions = defaultRegionMix(1000)
 		d.syncLand()
-		got := list(w.sabreDamage(d, SabreHitRegions))
+		got := list(sabreLost(w, d, SabreHitRegions))
 		lost := 1000 - d.Land
 		if d.Regions.Waste != 0 {
 			t.Fatalf("a region hit made %d waste", d.Regions.Waste)
@@ -354,7 +354,7 @@ func TestSabreGarrisonStopsBeforeDamageOrBackfire(t *testing.T) {
 		d.SDI, d.Turrets, d.Tanks = 0, 0, 0
 		d.Troopers = 10 * 50_000 // 50,000 a region: every first roll is under
 		before := *d
-		_, outcome, _ := w.sabreEffect(d, "Selby of Home", 5)
+		_, outcome, _, _ := w.sabreEffect(d, "Selby of Home", 5)
 		if outcome != specialGuarded {
 			continue
 		}
@@ -375,7 +375,7 @@ func TestSabreGarrisonStopsBeforeDamageOrBackfire(t *testing.T) {
 		w := NewWorldSeed(DefaultConfig(), seed)
 		d := w.AddHuman("victim", "Victim")
 		d.SDI, d.Troopers, d.Turrets, d.Tanks = 0, 0, 1_000_000_000, 1_000_000_000
-		if _, outcome, _ := w.sabreEffect(d, "Selby of Home", 5); outcome == specialGuarded {
+		if _, outcome, _, _ := w.sabreEffect(d, "Selby of Home", 5); outcome == specialGuarded {
 			t.Fatalf("seed %d: turrets or tanks stopped an S3-Sabre", seed)
 		}
 	}
@@ -395,4 +395,10 @@ func TestSabreAimNeverLandsOnTheDevelopRow(t *testing.T) {
 			}
 		}
 	}
+}
+
+// sabreLost applies one row of the dial to e and lists what it took.
+func sabreLost(w *World, e *Empire, eff SabreEffect) []Msg {
+	l := w.sabreDamage(e, eff)
+	return l.parts(attackKindOf(sabreRows[eff].kind), false)
 }

@@ -261,7 +261,7 @@ What a missile does is set by a table of effects, one for each kind of attack:
 `ip.attack.won`, `ip.attack.lost`, `ip.nuclear`, `ip.chemical` and one for each
 part of the S3-Sabre's dial: `sabre.intelligence`, `sabre.people`,
 `sabre.military_bases`, `sabre.airbases`, `sabre.regions` and `sabre.food`.
-Each kind has two tables, except the missiles described below.
+Each kind has two tables.
 `[attacks.<kind>.target]` is what the attack does to the realm it hits.
 `[attacks.<kind>.attacker]` is what it does back to the realm that fired it.
 The base game has nothing in the attacker tables.
@@ -289,12 +289,22 @@ cannot use `capture_regions`, because the target is on another board. Its unit
 capture is the exception, and runs on the defending board (see below).
 
 The `ip.nuclear`, `ip.chemical` and `sabre` kinds are missiles that arrive from
-another board, and they act on the board that receives them. Only their
-`target` table is used: the attacker is on another board, so a non-zero
-`attacker` table or a `capture_regions` on these kinds is an error. What stays built in
-is whether a missile gets through (the misfire, SDI and garrison rolls), where
-the Sabre's dial lands, its backfire and the score. Every board in a league
-plays the same mods.
+another board. The `target` table runs on the board the missile lands on, and
+the regions its `capture_regions` takes go home to the realm that fired. The
+`attacker` table runs on that realm's board when the result comes home, and only
+for a missile that landed. It cannot use `capture_regions`, because the target
+is on another board.
+
+Since v0.3.2, these missiles may use `capture_regions` and an `attacker` table.
+An older version of the game refuses a mod that sets either.
+
+A result can arrive after the board stopped waiting for it. The regions and the
+`attacker` table are applied then all the same. If the realm that fired is gone,
+the regions are lost and nothing else happens.
+
+What stays built in is whether a missile gets through (the misfire, SDI and
+garrison rolls), where the Sabre's dial lands, its backfire and the score. Every
+board in a league plays the same mods.
 
 Apart from those limits, any kind may use any effect, except that only the four battle kinds (`conventional.won`, `conventional.lost`, `ip.attack.won` and `ip.attack.lost`) can capture units. The effects are `waste`, `destroy` and
 `capture_regions` (a percent of the regions, never taking waste; all three
