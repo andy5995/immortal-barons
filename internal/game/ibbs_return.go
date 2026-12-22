@@ -22,16 +22,13 @@ import (
 // applyAttackResult takes one returning result — an attack's or a terror op's —
 // and gives the baron who sent it their forces, their report, and their spoils.
 // A late one brings the report and the spoils alone (ibbs_late.go).
+// from is the board that sent the result.
 // spy is the report that came home beside a terror op, or nil; a Send Spy
 // shows its figures to the sender.
-func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
-	sent, waiting := w.takeAnswered(res.ID)
+func (w *World) applyAttackResult(from answerer, res AttackResult, spy *SpyReport) {
+	sent, waiting := w.takeAnswered(from, res.ID, res.answerKind())
 	if !waiting {
-		// A second copy, or later than the record of what was given up is kept.
-		// Paying it out could pay twice.
-		w.noteSysop("A result from %s matched nothing this board has out, or gave up in the last %d days, and was ignored.",
-			res.TargetBoard, LateResultDays)
-		return
+		return // paying it out could pay twice, or pay for another board's word
 	}
 	if res.Kind == "terror" {
 		w.applyTerrorResult(sent, res, spy)
@@ -56,7 +53,9 @@ func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
 		}
 		return
 	}
-	shares := splitSpoils(sent.Contributors, res.LandTaken)
+	// The packet's figure is held to what a realm can hold, so that it cannot
+	// wrap a count.
+	shares := splitSpoils(sent.Contributors, min(max(res.LandTaken, 0), MaxUnits))
 	// The units a mod's effects captured from the defenders, split the same way
 	// the land is; each count is held to what the rules allow and a realm can
 	// hold, since the packet is the target board's word.
@@ -77,7 +76,7 @@ func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
 		if shares != nil {
 			land = shares[i].Land
 		}
-		e.PendingRegions += land
+		e.PendingRegions = addUnits(e.PendingRegions, land)
 		frac := killShare(sent.Contributors, c)
 		kills := shareOfLoss(res.Enemy, frac)
 		report := strikeReport(sent, res, c.AttackForce, back, land, kills)

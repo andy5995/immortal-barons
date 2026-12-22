@@ -508,6 +508,7 @@ type InFlightStrike struct {
 	ID           int
 	Kind         string // "attack", "terror", "special", "trade" (a bid) or "deal"
 	TargetBoard  string
+	TargetNode   int `json:",omitempty"` // TargetBoard's roster number when it left
 	TargetEmpire string
 	LaunchedDay  int
 	// Launched is when the strike left this board. The returning report prints
@@ -684,7 +685,7 @@ func (w *World) CreateIndividualAttack(e *Empire, targetBoard, targetEmpire stri
 		Kind:         kind,
 		FromEmpire:   e.Name,
 	})
-	w.InFlight = append(w.InFlight, InFlightStrike{
+	w.sendOff(InFlightStrike{
 		ID:           id,
 		Launched:     timeNow(),
 		Kind:         "attack",
@@ -777,7 +778,7 @@ func (w *World) LaunchDueGroupAttacksAt(now time.Time) {
 			Contributors: ga.Contributors,
 			Group:        true,
 		})
-		w.InFlight = append(w.InFlight, InFlightStrike{
+		w.sendOff(InFlightStrike{
 			ID:           ga.ID,
 			Launched:     ga.departure(now),
 			Slot:         ga.Slot,
@@ -1319,20 +1320,6 @@ func (w *World) anyLivingRealm() bool {
 	return false
 }
 
-// takeInFlight removes the strike with this ID from the waiting list and returns
-// it, because its result has come home. ok is false when nothing was waiting;
-// the timer may have given it up (takeAnswered).
-func (w *World) takeInFlight(id int) (InFlightStrike, bool) {
-	i := w.findInFlight(id)
-	if i < 0 {
-		return InFlightStrike{}, false
-	}
-	f := w.InFlight[i]
-	w.InFlight = append(w.InFlight[:i], w.InFlight[i+1:]...)
-	w.noteStrikeEnded(f, false)
-	return f, true
-}
-
 // StrikeEnd is how one strike, bid or deal that left this board ended: by its
 // result coming home, or by the lost-forces timer when none did. Kept so a
 // check of inter-BBS delivery (the integration rig, a sysop's question) reads
@@ -1365,8 +1352,11 @@ func (w *World) noteStrikeEnded(f InFlightStrike, timer bool) {
 	}
 }
 
-// findInFlight is the index in InFlight of the strike with this id, or -1.
-func (w *World) findInFlight(id int) int { return findStrike(w.InFlight, id) }
+// sendOff puts f in flight.
+func (w *World) sendOff(f InFlightStrike) {
+	f.TargetNode = w.NodeNumber(f.TargetBoard)
+	w.InFlight = append(w.InFlight, f)
+}
 
 // strikeAim names what a stalled strike was aimed at, for the recovery notices,
 // which have already named the board and so want the target alone. It is

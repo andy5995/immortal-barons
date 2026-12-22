@@ -10,9 +10,10 @@ import (
 // its line.
 func TestReconNewsSkipsOnlyTheTerrorOpsOwnReports(t *testing.T) {
 	w := NewWorldSeed(DefaultConfig(), 1)
-	w.InFlight = []InFlightStrike{{ID: 7, TerrorOp: TerrorOpSpy}}
+	w.InFlight = []InFlightStrike{{ID: 7, Kind: "terror", TargetBoard: "Far", TerrorOp: TerrorOpSpy}}
 	p := Packet{
-		Results: []AttackResult{{ID: 7, Kind: "terror", Won: true, TargetBoard: "Far", TargetEmpire: "Ruritania"}},
+		FromBoard: "Far",
+		Results:   []AttackResult{{ID: 7, Kind: "terror", Won: true, TargetBoard: "Far", TargetEmpire: "Ruritania"}},
 		ReconReports: []SpyReport{
 			{Board: "Far", Empire: "Ruritania"},
 			{Board: "Far", Empire: "Ruritania"},

@@ -107,7 +107,7 @@ func (w *World) SendTradeBid(e *Empire, targetBoard, seller, good string, qty, p
 	})
 	// The bid waits in the same list a strike does, so the lost-packet timer
 	// (ReturnLostForces) covers it without a second mechanism.
-	w.InFlight = append(w.InFlight, InFlightStrike{
+	w.sendOff(InFlightStrike{
 		ID: id, Kind: "trade", TargetBoard: targetBoard, TargetEmpire: seller,
 		LaunchedDay: w.GameDay, Owner: e.Owner, Realm: e.RealmID,
 		Gold: cost, Good: good, Qty: qty, Price: price,
@@ -173,8 +173,8 @@ func (w *World) resolveRemoteTradeBid(b IPTradeBid) IPTradeFill {
 }
 
 // applyTradeFill hands a returning bid's goods and any refund to the buyer.
-func (w *World) applyTradeFill(f IPTradeFill) {
-	sent, waiting := w.takeInFlight(f.ID)
+func (w *World) applyTradeFill(from answerer, f IPTradeFill) {
+	sent, waiting := w.takeAnswered(from, f.ID, "trade")
 	if !waiting {
 		// Already refunded by the lost-packet timer, or a duplicate packet.
 		// Crediting now would pay twice, which is the same trap the returning

@@ -117,7 +117,7 @@ func (w *World) SendTerror(e *Empire, targetBoard, targetEmpire string, agents i
 		Op:           op,
 		Strength:     w.covertStrength(e, true),
 	}
-	w.InFlight = append(w.InFlight, InFlightStrike{
+	w.sendOff(InFlightStrike{
 		ID:           t.ID,
 		Kind:         "terror",
 		TargetBoard:  targetBoard,

@@ -284,7 +284,7 @@ func TestIPWonTargetSetCarriesCapturedUnitsHome(t *testing.T) {
 		before += wA.FindByOwner(c.Owner).Tanks
 	}
 	wA.InFlight = []InFlightStrike{sent}
-	wA.applyAttackResult(res, nil)
+	wA.applyResultHome(res, nil)
 	after := 0
 	for _, c := range sent.Contributors {
 		after += wA.FindByOwner(c.Owner).Tanks
@@ -353,7 +353,7 @@ func TestIPAttackerSetCapturesOnTheDefendingBoard(t *testing.T) {
 			t.Errorf("%s: defenders gained %d troopers (%d told), want %d", kind, gained, ev, taken)
 		}
 		wA.InFlight = []InFlightStrike{sent}
-		wA.applyAttackResult(res, nil)
+		wA.applyResultHome(res, nil)
 		for _, c := range sent.Contributors {
 			e := wA.FindByOwner(c.Owner)
 			if !strings.Contains(e.Events[len(e.Events)-1].Msg.English(), "The defenders captured") {
@@ -440,14 +440,14 @@ func TestHostileResultDoesNotMintUnits(t *testing.T) {
 	w, sent, res := build(false)
 	e := w.FindByOwner(sent.Contributors[0].Owner)
 	before := *e
-	w.applyAttackResult(res, nil)
+	w.applyResultHome(res, nil)
 	if e.Troopers != before.Troopers || e.Tanks != before.Tanks || e.Carriers != before.Carriers || e.Turrets != before.Turrets {
 		t.Errorf("units were credited though the rules capture nothing: %d %d %d %d", e.Troopers, e.Tanks, e.Carriers, e.Turrets)
 	}
 	w, sent, res = build(true)
 	e = w.FindByOwner(sent.Contributors[0].Owner)
 	before = *e
-	w.applyAttackResult(res, nil)
+	w.applyResultHome(res, nil)
 	if e.Tanks != MaxUnits || e.Troopers != before.Troopers || e.Tanks < 0 || e.Jets != before.Jets {
 		t.Errorf("tanks %d troopers %d: a huge figure must stop at what a realm holds, and only for the unit the rules capture", e.Tanks, e.Troopers)
 	}
@@ -513,7 +513,7 @@ func TestForgedTakenBombersNeedFromStock(t *testing.T) {
 		wA.InFlight = []InFlightStrike{sent}
 		e := wA.FindByOwner(sent.Contributors[0].Owner)
 		before := e.Bombers
-		wA.applyAttackResult(res, nil)
+		wA.applyResultHome(res, nil)
 		if want := before + 50*fromStock; e.Bombers != want {
 			t.Errorf("from_stock %d: bombers %d, want %d", fromStock, e.Bombers, want)
 		}

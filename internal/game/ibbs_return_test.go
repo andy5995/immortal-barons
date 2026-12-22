@@ -149,7 +149,7 @@ func TestGroupAttackReportsEachContributorsShare(t *testing.T) {
 			{Owner: "bob", AttackForce: AttackForce{Troopers: 1000}},
 		},
 	})
-	w.applyAttackResult(AttackResult{ID: 9, Kind: "Group Attack", TargetBoard: "Nite Eyes BBS",
+	w.applyResultHome(AttackResult{ID: 9, Kind: "Group Attack", TargetBoard: "Nite Eyes BBS",
 		Outcome: OutcomeWon, Won: true, LandTaken: 1427,
 		Enemy: UnitLoss{Troopers: 1_679_000, Turrets: 1_738_000}}, nil)
 	for _, c := range []struct {
@@ -235,7 +235,7 @@ func TestRepeatJoinsAreOneDetachment(t *testing.T) {
 		t.Fatalf("%d strikes in flight, want the one group attack", len(w.InFlight))
 	}
 	before := len(e.Events)
-	w.applyAttackResult(AttackResult{ID: id, Kind: "Group Attack", TargetBoard: "boardB",
+	w.applyResultHome(AttackResult{ID: id, Kind: "Group Attack", TargetBoard: "boardB",
 		Outcome: OutcomeRepelled, Survivors: survivors}, nil)
 	if e.Troopers != 5000 || e.Tanks != 5000 {
 		t.Errorf("army after the return = %d troopers, %d tanks; want all 5000 of each back", e.Troopers, e.Tanks)
@@ -387,7 +387,7 @@ func TestBothPlanetsReportAnInterplanetaryStrike(t *testing.T) {
 		ID: 7, Kind: "attack", TargetBoard: "Bravo", TargetEmpire: "Redlands",
 		Contributors: []Contribution{{Owner: "iron"}},
 	})
-	org.applyAttackResult(res, nil)
+	org.applyResultHome(res, nil)
 	if home := org.NewsToday.Join("\n"); !strings.Contains(home, "Ironhold") {
 		t.Errorf("our own planet's news should name the realm that struck, got:\n%s", home)
 	}

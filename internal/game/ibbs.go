@@ -545,7 +545,7 @@ func sendsIntel(op TerrorOpType, won bool) bool { return op == TerrorOpSpy && wo
 func (w *World) spyIntelIndex(p Packet) []int {
 	type key struct{ board, empire string }
 	carries := func(res AttackResult) bool {
-		sent, waiting := w.awaited(res.ID)
+		sent, waiting := w.awaited(p.answerer(), res.ID, res.answerKind())
 		return res.Kind == "terror" && waiting && sendsIntel(sent.TerrorOp, res.Won)
 	}
 	reports := map[key][]int{}
@@ -811,7 +811,7 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 		if spies[i] >= 0 {
 			spy = &p.ReconReports[spies[i]]
 		}
-		w.applyAttackResult(res, spy)
+		w.applyAttackResult(p.answerer(), res, spy)
 	}
 	if p.Annihilator != nil && p.FromBoard != "" {
 		w.applyAnnihilatorStatus(p.Annihilator)
@@ -831,10 +831,10 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	}
 	// Answers to our own bids: goods or gold, straight to the baron who bid (#47).
 	for _, f := range p.TradeFills {
-		w.applyTradeFill(f)
+		w.applyTradeFill(p.answerer(), f)
 	}
 	for _, r := range p.TradeReceipts {
-		w.applyTradeReceipt(p.FromBoard, r)
+		w.applyTradeReceipt(p.answerer(), r)
 	}
 	// Addressed by node as well as name, for when this board's roster does not
 	// know the sender's name (StampOutbox).

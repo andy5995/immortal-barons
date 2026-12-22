@@ -58,7 +58,7 @@ func TestEverySpecialOpMakesTheRoundTrip(t *testing.T) {
 			}
 
 			newsBefore := len(from.NewsToday)
-			from.applyAttackResult(res, nil)
+			from.applyResultHome(res, nil)
 			if len(from.InFlight) != 0 {
 				t.Errorf("still in flight after its answer came home: %+v", from.InFlight)
 			}

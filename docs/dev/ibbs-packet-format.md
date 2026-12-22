@@ -786,7 +786,11 @@ broadcast, is applied payload by payload:
   bulletin. A result for a strike the lost-forces timer already gave back is
   applied without the survivors, once (`World.GivenUp`, #392). A result whose ID
   matches neither a strike in flight nor one given up is ignored: it is a
-  duplicate, or too late to be matched.
+  duplicate, or too late to be matched. So is any answer (a result, a trade
+  fill or a trade receipt) from a board other than the one the item was sent to,
+  or of the wrong type for it. The board is matched by its exact name, or by its
+  roster number, which covers a board renamed since. The item stays in place for
+  the real answer, and the sysop is told.
 - **Trade receipts** give the sender of an interplanetary trade deal its
   carriers back, and its goods too when no realm was there to take them. The
   receipt echoes the deal's `ID` (Protocol 5). A receipt for a deal the

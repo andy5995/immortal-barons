@@ -175,7 +175,7 @@ func (w *World) SendIPTradeDeal(from *Empire, toBoard, toEmpire string, goods Tr
 		Goods:      goods,
 		When:       StoredStamp(timeNow()),
 	})
-	w.InFlight = append(w.InFlight, InFlightStrike{
+	w.sendOff(InFlightStrike{
 		ID: id, Kind: "deal", TargetBoard: toBoard, TargetEmpire: toEmpire,
 		LaunchedDay: w.GameDay, Owner: from.Owner, Realm: from.RealmID, Goods: &goods, Carriers: need,
 	})
@@ -220,12 +220,12 @@ type IPTradeReceipt struct {
 	Delivered  bool // false: no living realm of that name was there to take it
 }
 
-// applyTradeReceipt files a returning receipt on its sender's recap. board is
+// applyTradeReceipt files a returning receipt on its sender's recap. by is
 // the board the shipment went to.
-func (w *World) applyTradeReceipt(board string, r IPTradeReceipt) {
-	sent, waiting := w.takeAnswered(r.ID)
+func (w *World) applyTradeReceipt(by answerer, r IPTradeReceipt) {
+	sent, waiting := w.takeAnswered(by, r.ID, "deal")
 	if !waiting {
-		return // a duplicate packet
+		return
 	}
 	from := w.homeFor(sent.Owner, sent.Realm)
 	if from == nil {
@@ -237,7 +237,7 @@ func (w *World) applyTradeReceipt(board string, r IPTradeReceipt) {
 		// so the sender hears of it.
 		if r.Delivered {
 			from.addEvent(say("Word came late from {board}: your trade deal reached {who} after all.",
-				"board", board, "who", r.ToEmpire))
+				"board", by.board, "who", r.ToEmpire))
 		}
 		return
 	}
@@ -247,7 +247,7 @@ func (w *World) applyTradeReceipt(board string, r IPTradeReceipt) {
 		// back on accept. IB treats the delivered receipt as that accept.
 		from.Carriers += sent.Carriers
 		from.addEvent(say("Your trade deal reached {who} of {board}: {goods}.",
-			"who", r.ToEmpire, "board", board, "goods", describeBasket(r.Goods)))
+			"who", r.ToEmpire, "board", by.board, "goods", describeBasket(r.Goods)))
 		return
 	}
 	// IB's own: a local deal whose target is gone comes home (returnDeal), so
@@ -256,7 +256,7 @@ func (w *World) applyTradeReceipt(board string, r IPTradeReceipt) {
 		w.addBasket(from, *sent.Goods)
 		from.Carriers += sent.Carriers
 		from.addEvent(say("Your trade deal to {who} of {board} found no such realm there, and your trade fleet has brought the goods home.",
-			"who", r.ToEmpire, "board", board))
+			"who", r.ToEmpire, "board", by.board))
 	}
 }
 

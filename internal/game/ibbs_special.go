@@ -319,7 +319,7 @@ func (w *World) SendSpecialOp(e *Empire, targetBoard, targetEmpire string, op Sp
 		e.BombingOpsToday++
 	}
 	w.NextAttackID++
-	w.InFlight = append(w.InFlight, InFlightStrike{
+	w.sendOff(InFlightStrike{
 		ID:           w.NextAttackID,
 		Kind:         "special",
 		TargetBoard:  targetBoard,

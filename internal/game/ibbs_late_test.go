@@ -1,6 +1,7 @@
 package game
 
 import (
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -163,5 +164,73 @@ func TestGivenUpRecord(t *testing.T) {
 	w.ReturnLostForces(nil)
 	if len(w.GivenUp) != 0 {
 		t.Errorf("%d items kept after 31 days, want none", len(w.GivenUp))
+	}
+}
+
+// applyResultHome applies res as if the board it names had sent it.
+func (w *World) applyResultHome(res AttackResult, spy *SpyReport) {
+	w.applyAttackResult(answerer{board: res.TargetBoard}, res, spy)
+}
+
+// Only the board something was sent to can answer for it, with an answer of the
+// right kind. Another board's changes nothing, and the real one still applies,
+// whether the item is in flight or already given up.
+func TestOnlyTheTargetBoardCanAnswer(t *testing.T) {
+	for _, c := range awayCases {
+		for _, late := range []bool{false, true} {
+			if late && c.name == "trade bid" {
+				continue // not kept once its gold is back
+			}
+			w, e := identityWorld(t)
+			w.LeagueNodes = []LeagueNode{{Number: 1, Name: "home"}, {Number: 2, Name: "far"}, {Number: 3, Name: "third"}}
+			c.send(t, w, e)
+			sent := w.InFlight[0]
+			if late {
+				giveUp(t, w)
+			}
+			answer := func(board string, node int) {
+				p := c.answer(sent.ID, slices.Clone(sent.Contributors))
+				p.FromBoard, p.FromNode = board, node
+				for i := range p.TradeReceipts {
+					p.TradeReceipts[i].Delivered = true
+				}
+				w.receive(p)
+			}
+			before := realmJSON(t, e)
+			answer("third", 3)
+			// The right board, with an answer to something else.
+			wrong := Packet{FromBoard: "far", FromNode: 2, TradeReceipts: []IPTradeReceipt{{ID: sent.ID, Delivered: true}}}
+			if sent.Kind == "deal" {
+				wrong = strikeAnswer(sent.ID, nil)
+			}
+			w.receive(wrong)
+			if got := realmJSON(t, e); got != before || len(w.InFlight)+len(w.GivenUp) != 1 {
+				t.Errorf("%s late %v: an answer not its own was applied:\n%s\nwas\n%s", c.name, late, got, before)
+			}
+			if len(w.SysopNotices) != 2 {
+				t.Errorf("%s late %v: the sysop was told %q, want 2 notices", c.name, late, w.SysopNotices)
+			}
+			// The target board was renamed meanwhile; its number is the same.
+			w.LeagueNodes[1].Name = "far away"
+			answer("far away", 2)
+			if len(w.InFlight)+len(w.GivenUp) != 0 || realmJSON(t, e) == before {
+				t.Errorf("%s late %v: the real answer was not applied", c.name, late)
+			}
+		}
+	}
+}
+
+// A figure no battle could give cannot wrap a realm's count of regions.
+func TestAnOversizedCaptureDoesNotWrap(t *testing.T) {
+	for _, c := range []struct{ taken, want int }{{math.MaxInt, 2_147_483_647}, {math.MinInt, 40}} {
+		w, e := identityWorld(t)
+		e.PendingRegions = 40
+		awayCases[0].send(t, w, e)
+		answer := strikeAnswer(w.InFlight[0].ID, w.InFlight[0].Contributors)
+		answer.Results[0].LandTaken = c.taken
+		w.receive(answer)
+		if e.PendingRegions != c.want {
+			t.Errorf("%d regions taken left %d to place, want %d", c.taken, e.PendingRegions, c.want)
+		}
 	}
 }

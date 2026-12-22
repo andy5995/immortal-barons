@@ -35,31 +35,77 @@ func (w *World) expireGivenUp() {
 	})
 }
 
-// takeAnswered removes the item this answer is for and returns it: one still in
-// flight, or one given up whose answer is late. ok is false for an answer that
-// matches neither: a second copy, or one later than the record is kept.
-func (w *World) takeAnswered(id int) (f InFlightStrike, ok bool) {
-	if f, ok = w.takeInFlight(id); ok {
-		return f, true
-	}
-	i := findStrike(w.GivenUp, id)
-	if i < 0 {
-		return InFlightStrike{}, false
-	}
-	f = w.GivenUp[i]
-	w.GivenUp = slices.Delete(w.GivenUp, i, i+1)
-	return f, true
+// answerer is the board an answer came from, as its packet names it.
+type answerer struct {
+	board string
+	node  int
 }
 
-// awaited is the item with this id that an answer would be applied to, without
-// removing it.
-func (w *World) awaited(id int) (InFlightStrike, bool) {
-	for _, list := range [][]InFlightStrike{w.InFlight, w.GivenUp} {
-		if i := findStrike(list, id); i >= 0 {
-			return list[i], true
-		}
+func (p Packet) answerer() answerer { return answerer{p.FromBoard, p.FromNode} }
+
+// answers reports whether from is the board f was sent to. Only that board may
+// answer for it: IDs are sequential, so any board could name one. The name is
+// matched exactly, as everywhere in the league, and the roster number covers a
+// board renamed while f was away. An item saved before TargetNode has its name
+// looked up now.
+func (w *World) answers(from answerer, f InFlightStrike) bool {
+	if from.board == f.TargetBoard {
+		return true
 	}
-	return InFlightStrike{}, false
+	node := f.TargetNode
+	if node == 0 {
+		node = w.NodeNumber(f.TargetBoard)
+	}
+	return node != 0 && from.node == node
+}
+
+// answerKind is the InFlightStrike.Kind a result answers.
+func (r AttackResult) answerKind() string {
+	switch SpecialOp(r.Kind) {
+	case "terror":
+		return "terror"
+	case OpBombFood, OpBombMarket, OpBombRoutes, OpUndermine, OpNuclear, OpChemical, OpSabre:
+		return "special"
+	}
+	return "attack"
+}
+
+// awaited is the item an answer of this kind from this board is for, without
+// removing it: one still in flight, or one given up whose answer is late. ok is
+// false for an answer that matches neither, which is a second copy or one later
+// than the record is kept, and for one the item is not waiting on.
+func (w *World) awaited(from answerer, id int, kind string) (f InFlightStrike, ok bool) {
+	i := findStrike(w.InFlight, id)
+	if i >= 0 {
+		f = w.InFlight[i]
+	} else if i = findStrike(w.GivenUp, id); i >= 0 {
+		f = w.GivenUp[i]
+	} else {
+		return InFlightStrike{}, false
+	}
+	return f, f.Kind == kind && w.answers(from, f)
+}
+
+// takeAnswered is awaited, and removes the item. A refused answer leaves the
+// item in place for the real one, and the sysop is told.
+func (w *World) takeAnswered(from answerer, id int, kind string) (InFlightStrike, bool) {
+	f, ok := w.awaited(from, id, kind)
+	switch {
+	case ok:
+		if !f.late() {
+			w.noteStrikeEnded(f, false)
+		}
+		gone := func(g InFlightStrike) bool { return g.ID == id }
+		w.InFlight = slices.DeleteFunc(w.InFlight, gone)
+		w.GivenUp = slices.DeleteFunc(w.GivenUp, gone)
+	case f.ID == 0:
+		w.noteSysop("An answer from %s matched nothing this board is still waiting for, and was ignored.", from.board)
+	case !w.answers(from, f):
+		w.noteSysop("An answer from %s was for something this board sent to %s, and was ignored.", from.board, f.TargetBoard)
+	default:
+		w.noteSysop("An answer from %s did not fit what this board sent there, and was ignored.", from.board)
+	}
+	return f, ok
 }
 
 func findStrike(list []InFlightStrike, id int) int {

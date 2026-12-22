@@ -5229,8 +5229,8 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   (30) game days, at most `MaxGivenUp` (500) of them, and an item leaves it with
   its result, so a second copy of a result does nothing. A trade bid is not held:
   its gold is already back, and a late fill pays nothing. A result that matches
-  nothing in flight and nothing given up is ignored, and only the sysop's log
-  says so.
+  nothing in flight and nothing given up is ignored, and only the sysop is told.
+  The same goes for an answer from a board the item was not sent to.
 
   **This deliberately diverges from BRE and must not be "corrected" back.** The
   original deletes the return ("Duplicate or Late Attack Return Recieved - Packet

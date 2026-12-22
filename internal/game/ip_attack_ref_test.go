@@ -194,7 +194,7 @@ func (w *World) refResolveRemoteAttack(atk RemoteAttack) AttackResult {
 }
 
 func (w *World) refApplyAttackResult(res AttackResult, spy *SpyReport) {
-	sent, waiting := w.takeInFlight(res.ID)
+	sent, waiting := w.takeAnswered(answerer{board: res.TargetBoard}, res.ID, res.answerKind())
 	if !waiting {
 		// Nothing was waiting on this ID, so the force it belongs to has already
 		// been given back by the lost-forces timer (or this is a second copy of a

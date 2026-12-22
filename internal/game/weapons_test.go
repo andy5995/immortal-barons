@@ -100,7 +100,7 @@ func TestArrivingWeaponThatIsOffIsRefused(t *testing.T) {
 				t.Errorf("the target's planet read %v", to.NewsToday)
 			}
 
-			from.applyAttackResult(answer.Results[0], nil)
+			from.applyResultHome(answer.Results[0], nil)
 
 			if len(from.InFlight) != 0 {
 				t.Error("the op is still in flight after its refusal arrived")

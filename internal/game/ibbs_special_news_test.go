@@ -257,7 +257,7 @@ func TestFiringPlanetReadsEveryMissileOutcome(t *testing.T) {
 			answer := to.receive(from.Outbox[0])
 			res := answer.Results[0]
 			before := len(from.NewsToday)
-			from.applyAttackResult(res, nil)
+			from.applyResultHome(res, nil)
 			here := from.NewsToday[before:]
 			key := res.Outcome
 			if res.Backfired {
@@ -291,7 +291,7 @@ func TestFiringPlanetReadsProtectionAndOldFailures(t *testing.T) {
 	}
 	answer := to.receive(from.Outbox[0])
 	before := len(from.NewsToday)
-	from.applyAttackResult(answer.Results[0], nil)
+	from.applyResultHome(answer.Results[0], nil)
 	if got := from.NewsToday[before:]; len(got) != 1 ||
 		got[0].Text != "New Realm Protection turned aside Alpha Baron's chemical missile." {
 		t.Errorf("protected: firer read %v", got)
@@ -302,7 +302,7 @@ func TestFiringPlanetReadsProtectionAndOldFailures(t *testing.T) {
 		t.Fatalf("SendSpecialOp: %v", err)
 	}
 	before = len(from.NewsToday)
-	from.applyAttackResult(AttackResult{
+	from.applyResultHome(AttackResult{
 		ID: from.InFlight[0].ID, TargetBoard: "Bravo BBS", TargetEmpire: target.Name,
 		Kind: string(OpNuclear), Outcome: OutcomeRepelled, Report: &Msg{T: "It failed."},
 	}, nil)
@@ -418,7 +418,7 @@ func TestFiringPlanetReadsEveryBombingOutcome(t *testing.T) {
 			res := answer.Results[0]
 			there := to.NewsToday[len(to.NewsToday)-1].Text
 			before := len(from.NewsToday)
-			from.applyAttackResult(res, nil)
+			from.applyResultHome(res, nil)
 			here := from.NewsToday[before:]
 			lines, known := want[res.Outcome]
 			if !known {
@@ -461,7 +461,7 @@ func TestFiringPlanetReadsAnOldBombingFailure(t *testing.T) {
 		t.Fatalf("SendSpecialOp: %v", err)
 	}
 	before := len(from.NewsToday)
-	from.applyAttackResult(AttackResult{
+	from.applyResultHome(AttackResult{
 		ID: from.InFlight[0].ID, TargetBoard: "Bravo BBS",
 		Kind: string(OpBombMarket), Outcome: OutcomeRepelled, Report: &Msg{T: "It failed."},
 	}, nil)
@@ -595,7 +595,7 @@ func TestMissileOutcomesReachTheOriginalsChannels(t *testing.T) {
 				t.Errorf("%s %s: target told in person = %v, want %v", op, o, told, want)
 			}
 			newsHere := len(from.NewsToday)
-			from.applyAttackResult(res, nil)
+			from.applyResultHome(res, nil)
 			if len(from.NewsToday) != newsHere+1 {
 				t.Errorf("%s %s: the firer's planet read %d lines, want 1", op, o, len(from.NewsToday)-newsHere)
 			}

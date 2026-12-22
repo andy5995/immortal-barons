@@ -40,7 +40,7 @@ func TestBystandersReadAnIndividualStrikesResult(t *testing.T) {
 		}
 
 		wA.InFlight = []InFlightStrike{sent}
-		wA.applyAttackResult(res, nil)
+		wA.applyResultHome(res, nil)
 		for _, name := range []string{"Bob", "Carol"} {
 			got := eventText(wA.FindByName(name))
 			if !strings.Contains(got, "by Alice against Victim of boardB") || !strings.Contains(got, "The attackers lost") {
@@ -63,7 +63,7 @@ func TestBystandersAreNotToldOfAGroupStrike(t *testing.T) {
 		t.Errorf("a bystander was told of a group strike:\n%s", got)
 	}
 	wA.InFlight = []InFlightStrike{sent}
-	wA.applyAttackResult(res, nil)
+	wA.applyResultHome(res, nil)
 	if got := eventText(wA.FindByName("Bob")); got != "" {
 		t.Errorf("a non-contributor was told of a group strike:\n%s", got)
 	}

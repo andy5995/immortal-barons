@@ -104,7 +104,7 @@ func TestBaseInterplanetaryAttackMatchesTheOriginalRoutines(t *testing.T) {
 						}
 						// And the answer coming home.
 						wA1.InFlight, wA2.InFlight = []InFlightStrike{sent}, []InFlightStrike{sent}
-						wA1.applyAttackResult(res1, nil)
+						wA1.applyResultHome(res1, nil)
 						wA2.refApplyAttackResult(res2, nil)
 						for _, w := range []*World{wA1, wA2} {
 							for _, e := range w.Empires {
@@ -168,7 +168,7 @@ func TestModdedIPTargetSetCapturesAndKills(t *testing.T) {
 		t.Errorf("defender's event %q", got)
 	}
 	wA.InFlight = []InFlightStrike{sent}
-	wA.applyAttackResult(res, nil)
+	wA.applyResultHome(res, nil)
 	total := 0
 	for _, e := range wA.Empires {
 		total += e.PendingRegions
@@ -207,7 +207,7 @@ func TestModdedIPAttackerSetHitsEveryContributor(t *testing.T) {
 			t.Fatalf("%s: setup: the attack's outcome is %v", c.name, res.Won)
 		}
 		wA.InFlight = []InFlightStrike{sent}
-		wA.applyAttackResult(res, nil)
+		wA.applyResultHome(res, nil)
 		for _, h := range []string{"alice", "bob", "carol"} {
 			e := wA.FindByOwner(OwnerKey(h))
 			if e.People != c.left {
@@ -268,7 +268,7 @@ func TestModdedIPTargetSetOnAPlanetWideStrike(t *testing.T) {
 		t.Errorf("figures sent home %+v, want %d tanks", res.Extra, killed)
 	}
 	wA.InFlight = []InFlightStrike{sent}
-	wA.applyAttackResult(res, nil)
+	wA.applyResultHome(res, nil)
 	total := 0
 	for _, e := range wA.Empires {
 		total += e.PendingRegions
@@ -296,7 +296,7 @@ func TestModdedIPLostSetCapturesOnARepelledBattle(t *testing.T) {
 		t.Errorf("defender's event %q", got)
 	}
 	wA.InFlight = []InFlightStrike{sent}
-	wA.applyAttackResult(res, nil)
+	wA.applyResultHome(res, nil)
 	total := 0
 	for _, e := range wA.Empires {
 		total += e.PendingRegions

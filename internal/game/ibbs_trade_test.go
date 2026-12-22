@@ -160,7 +160,7 @@ func TestInterplanetaryBidRefundedWhenThePacketIsLost(t *testing.T) {
 		t.Errorf("gold = %d, want the full %d returned", buyer.Gold, goldBefore)
 	}
 	// ...and a late answer must not pay a second time.
-	bw.applyTradeFill(IPTradeFill{ID: 1, Filled: true, Good: "Tank", Qty: 40})
+	bw.applyTradeFill(answerer{board: "Bravo"}, IPTradeFill{ID: 1, Filled: true, Good: "Tank", Qty: 40})
 	if buyer.Tanks != 0 {
 		t.Errorf("a late answer handed over %d tanks after the refund", buyer.Tanks)
 	}

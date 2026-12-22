@@ -93,7 +93,7 @@ func TestSpecialOpCrossesAndReportsBack(t *testing.T) {
 	// And the answer comes home, to the sending planet's news: the original's
 	// return path for a bombing run writes no event to the baron.
 	newsBefore := len(from.NewsToday)
-	from.applyAttackResult(answer.Results[0], nil)
+	from.applyResultHome(answer.Results[0], nil)
 	if len(from.InFlight) != 0 {
 		t.Errorf("the op is still in flight after its answer arrived: %+v", from.InFlight)
 	}
