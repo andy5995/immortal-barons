@@ -538,15 +538,15 @@ func sendsIntel(op TerrorOpType, won bool) bool { return op == TerrorOpSpy && wo
 // spyIntelIndex pairs each result in p with the index in p.ReconReports of the
 // intel that came home with it, or -1 when it brought none. Only a Send Spy
 // that got in brings any, and the result does not say which op it was, so the
-// op is read from InFlight: this must run BEFORE the results are applied,
+// op is read from the item it answers: this must run BEFORE the results are applied,
 // which removes their entries. The target answers such a spy with its result
 // and then the intel, after any sweep answers, so a realm's spy intel is the
 // LAST on it, in the order of its results.
 func (w *World) spyIntelIndex(p Packet) []int {
 	type key struct{ board, empire string }
 	carries := func(res AttackResult) bool {
-		i := w.findInFlight(res.ID)
-		return res.Kind == "terror" && i >= 0 && sendsIntel(w.InFlight[i].TerrorOp, res.Won)
+		sent, waiting := w.awaited(res.ID)
+		return res.Kind == "terror" && waiting && sendsIntel(sent.TerrorOp, res.Won)
 	}
 	reports := map[key][]int{}
 	for i, r := range p.ReconReports {

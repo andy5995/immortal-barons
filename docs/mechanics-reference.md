@@ -1837,9 +1837,8 @@ wire. The hold pause and backstop below apply to it the same way.
 **The timer pauses while the target board's packets are held** for a protocol
 difference (#190, IB's own; BRE has no packet hold). Such a link is stalled, not
 gone, and its answer may be one of the held packets; giving the forces back first
-would have that answer discarded as a late return when it is released, while the
-far board keeps what it did. The store names the held boards to
-`ReturnLostForces` on each run: a board counts while a packet from it waits in
+would make that answer a late one, and the units that died would already be home.
+The store names the held boards to `ReturnLostForces` on each run: a board counts while a packet from it waits in
 the `held` folder for its protocol and nothing from it has been applied since
 that hold (`World.ProtocolHeldAt` against `LastPacketFrom`), so a leftover file
 from a board that has since caught up does not keep the pause going. A hold with
@@ -1866,7 +1865,8 @@ the forces must not be home when it is.
 Nothing is given up either for seven days after a receipt from the far board
 confirms the packet carrying the item arrived (#393). The far board has acted on
 it, and a lost answer is sent again for up to seven days, so giving the forces
-back sooner would let a resent result arrive for a strike already home. An item
+back sooner would let a resent result arrive for a strike already home. One that
+does is still applied, without the forces (#392). An item
 whose packet is never confirmed waits only for the timer. A lost strike, bid or
 deal is never sent again.
 
@@ -5216,13 +5216,27 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
      alone keeps a third) and rounding can lose regions. **IB deliberately
      keeps its own split for the land**, so every region taken is handed out.
 
-  **A late or duplicate return is discarded.** If nothing is waiting on the
-  result's ID, the lost-forces timer has already given the army back (or this is
-  a second copy of the packet), and paying the survivors out again would double
-  it. BRE refuses the same case in the same place — "Duplicate or Late Attack
-  Return Recieved - Packet Deleted" (BRE.OVR 0x04115f) — and `reset.hlp`'s
-  "Days for Lost Attacks" entry states the rule in prose: a late return is
-  processed as though the assault was never made.
+  **A late return is still applied; a duplicate is not** (#392). The lost-forces
+  timer may give a force back before its result comes. The far board has taken
+  the damage by then, so the result, when it comes, brings the captured land
+  (parked for the region picker, and shared out in a group strike), the captured
+  units a mod allows, the report and the news, as one in time would. The force
+  came home whole: its survivors are not credited again, and the units that died
+  are not taken back. The report says so. A late terror result brings its report,
+  and the agents stay home. A late Special Operation brings its report and its
+  score. `World.GivenUp` holds each item the timer gave up for `LateResultDays`
+  (30) game days, at most `MaxGivenUp` (500) of them, and an item leaves it with
+  its result, so a second copy of a result does nothing. A trade bid is not held:
+  its gold is already back, and a late fill pays nothing. A result that matches
+  nothing in flight and nothing given up is ignored, and only the sysop's log
+  says so.
+
+  **This deliberately diverges from BRE and must not be "corrected" back.** The
+  original deletes the return ("Duplicate or Late Attack Return Recieved - Packet
+  Deleted", BRE.OVR 0x04115f), and `reset.hlp`'s "Days for Lost Attacks" entry
+  says a late return is processed as though the assault was never made. The
+  target has lost its land all the same, so there the land is gone from both
+  planets.
 
   **What comes home goes to the realm that sent it, or to nobody** (#436).
   Every realm has a number of its own (`Empire.RealmID`), never reused within a

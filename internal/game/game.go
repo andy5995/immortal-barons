@@ -361,7 +361,10 @@ type World struct {
 	// result packet. A result clears the matching entry; one that waits too long
 	// has its forces given back instead (Config.LostForcesDays, #96).
 	InFlight []InFlightStrike
-	Outbox   []Packet
+	// GivenUp holds what the lost-forces timer took off InFlight, for a result
+	// that arrives late (ibbs_late.go). Bounded by LateResultDays and MaxGivenUp.
+	GivenUp []InFlightStrike `json:",omitempty"`
+	Outbox  []Packet
 	// Outgoing holds packets that are numbered and signed and waiting to be
 	// written to the outbound directory (SealOutbox). They are saved with the
 	// world BEFORE their files are written and are never changed afterward, so

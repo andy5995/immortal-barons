@@ -223,19 +223,22 @@ type IPTradeReceipt struct {
 // applyTradeReceipt files a returning receipt on its sender's recap. board is
 // the board the shipment went to.
 func (w *World) applyTradeReceipt(board string, r IPTradeReceipt) {
-	sent, waiting := w.takeInFlight(r.ID)
+	sent, waiting := w.takeAnswered(r.ID)
 	if !waiting {
-		// Already given back by the lost-packet timer, or a duplicate
-		// packet: crediting now would pay twice (see applyTradeFill). A
-		// delivered deal now sits on both planets, so the sender hears of it.
-		if from := w.FindByNameOrFormer(r.FromEmpire); from != nil && from.Alive && r.Delivered {
-			from.addEvent(say("Word came late from {board}: your trade deal reached {who} after all.",
-				"board", board, "who", r.ToEmpire))
-		}
-		return
+		return // a duplicate packet
 	}
 	from := w.homeFor(sent.Owner, sent.Realm)
 	if from == nil {
+		return
+	}
+	if sent.late() {
+		// Already given back by the lost-packet timer: crediting now would pay
+		// twice (see applyTradeFill). A delivered deal now sits on both planets,
+		// so the sender hears of it.
+		if r.Delivered {
+			from.addEvent(say("Word came late from {board}: your trade deal reached {who} after all.",
+				"board", board, "who", r.ToEmpire))
+		}
 		return
 	}
 	if r.Delivered {

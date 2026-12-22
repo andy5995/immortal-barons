@@ -563,6 +563,9 @@ type InFlightStrike struct {
 	// applied, and the far board resends a lost answer for up to ReceiptAge, so
 	// the timer waits that long after this. Local state only.
 	Delivered string `json:",omitempty"`
+	// GivenUpDay is the game day the lost-forces timer gave this item up, on an
+	// item in World.GivenUp; 0 in flight.
+	GivenUpDay int `json:",omitempty"`
 }
 
 // commitForce deducts the detachment f from e's army, with the carriers its jets
@@ -1304,8 +1307,8 @@ func (w *World) anyLivingRealm() bool {
 }
 
 // takeInFlight removes the strike with this ID from the waiting list and returns
-// it, because its result has come home. ok is false when nothing was waiting —
-// see applyAttackResult for why that is not the same as "harmless".
+// it, because its result has come home. ok is false when nothing was waiting;
+// the timer may have given it up (takeAnswered).
 func (w *World) takeInFlight(id int) (InFlightStrike, bool) {
 	i := w.findInFlight(id)
 	if i < 0 {
@@ -1350,14 +1353,7 @@ func (w *World) noteStrikeEnded(f InFlightStrike, timer bool) {
 }
 
 // findInFlight is the index in InFlight of the strike with this id, or -1.
-func (w *World) findInFlight(id int) int {
-	for i, f := range w.InFlight {
-		if f.ID == id {
-			return i
-		}
-	}
-	return -1
-}
+func (w *World) findInFlight(id int) int { return findStrike(w.InFlight, id) }
 
 // strikeAim names what a stalled strike was aimed at, for the recovery notices,
 // which have already named the board and so want the target alone. It is
@@ -1407,8 +1403,8 @@ func lostForceNews(w *World, f InFlightStrike) string {
 // held names the boards whose packets this board is holding for a protocol
 // difference (the store knows; see store.HeldDir). Days an item spends aimed at
 // one do not count toward the wait (#190): the link is stalled rather than gone,
-// and the answer may be one of the held packets — returning the forces first
-// would have the late answer discarded while the far board keeps what it did.
+// and the answer may be one of the held packets, which would then come late to
+// forces already home in full.
 // Nothing is given up while its board is held, and a hold in the middle of the
 // window extends it by the held span.
 // LostForcesHeldBackstop still gives an item up while held, counted from launch.
@@ -1422,6 +1418,7 @@ func (w *World) ReturnLostForces(held map[string]bool) int {
 		f := &w.InFlight[i]
 		f.trackHold(held[f.TargetBoard] || f.HeldThere, w.GameDay)
 	}
+	w.expireGivenUp()
 	var waiting []InFlightStrike
 	recovered := 0
 	for _, f := range w.InFlight {
@@ -1436,6 +1433,7 @@ func (w *World) ReturnLostForces(held map[string]bool) int {
 		}
 		recovered++
 		w.noteStrikeEnded(f, true)
+		w.noteGivenUp(f)
 		if f.Kind == "trade" {
 			if e := w.homeFor(f.Owner, f.Realm); e != nil {
 				w.creditGold(e, f.Gold, say("a bid that never came home"))

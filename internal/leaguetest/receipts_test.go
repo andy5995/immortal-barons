@@ -87,3 +87,42 @@ func TestALostMessageIsNotSentAgain(t *testing.T) {
 		t.Errorf("B's mail = %q, want only the later message", got)
 	}
 }
+
+// A result that reaches the attacker only after the timer gave the strike up
+// still delivers the land, across a save and a reload. The force came home in
+// full and stays that way (#392).
+func TestALateResultStillDeliversTheLand(t *testing.T) {
+	l, _ := strikeLeague(t, 3, Configure(func(c *game.Config) { c.LostForcesDays = 2 }))
+	// Everything B sends is late, receipts included, so nothing tells A that
+	// its strike arrived.
+	l.Delay(5, FromBoard("Board B"))
+	var taken int
+	for range 9 {
+		l.Day()
+	}
+	for _, r := range l.Find(Delivered, resultPacket) {
+		taken = r.Mail.Packet.Results[0].LandTaken
+	}
+	if taken == 0 {
+		t.Fatal("no result with captured land was delivered")
+	}
+	if end := lastStrikeEnd(l); !end.Timer {
+		t.Fatalf("StrikeEnds says %+v, want the timer to have ended the strike first", end)
+	}
+	_, e, _ := alice(l)
+	if e.PendingRegions != taken {
+		t.Errorf("alice has %d regions to place, want the %d B lost", e.PendingRegions, taken)
+	}
+	if e.Troopers != 1_000_000 || e.Tanks != 10_000 {
+		t.Errorf("alice holds %d troopers and %d tanks, want the 1000000 and 10000 she began with", e.Troopers, e.Tanks)
+	}
+	reports := 0
+	for _, ev := range e.Events {
+		if strings.Contains(ev.Text, "This result came late.") {
+			reports++
+		}
+	}
+	if reports != 1 {
+		t.Errorf("alice read %d late reports, want 1: %+v", reports, e.Events)
+	}
+}

@@ -230,7 +230,7 @@ func strikesIn(p Packet) []int {
 // ago, so the far board has answered it and may still be resending that
 // answer. An unconfirmed item is not held, so a dead link costs no more than
 // the timer: if its receipt is still on the way when the timer runs out, a
-// resent answer arriving later is set aside as before. A packet that arrived
+// resent answer arriving later is applied late (ibbs_late.go). A packet that arrived
 // and was refused gets no answer, so its item waits the extra ReceiptAge for
 // nothing; that is the price of never bringing home forces the far board has
 // already fought with.

@@ -777,14 +777,15 @@ broadcast, is applied payload by payload:
 - **Attacks and terror ops** resolve, producing results returned to the origin.
 - **Incoming results** give each contributor their survivors, a private report
   and their share of the captured land, and post a line to the planetary
-  bulletin. If nothing is waiting on that result's ID the whole result is
-  discarded rather than paid out — the lost-forces timer has already returned
-  the army, or this is a duplicate.
+  bulletin. A result for a strike the lost-forces timer already gave back is
+  applied without the survivors, once (`World.GivenUp`, #392). A result whose ID
+  matches neither a strike in flight nor one given up is ignored: it is a
+  duplicate, or too late to be matched.
 - **Trade receipts** give the sender of an interplanetary trade deal its
   carriers back, and its goods too when no realm was there to take them. The
-  receipt echoes the deal's `ID` (Protocol 5), and the same rule applies: with
-  nothing waiting on that ID, the lost-forces timer has already returned the
-  deal, and the receipt pays nothing.
+  receipt echoes the deal's `ID` (Protocol 5). A receipt for a deal the
+  lost-forces timer already returned pays nothing, and the sender is told once
+  if the deal was delivered after all.
 - **Recon requests** are answered from live figures.
 - **IP messages** are delivered to the mailboxes they name.
 - **Time checks** naming this board are echoed back untouched; one of this

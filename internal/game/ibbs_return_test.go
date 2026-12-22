@@ -245,45 +245,6 @@ func TestRepeatJoinsAreOneDetachment(t *testing.T) {
 	}
 }
 
-// A result for a strike nobody is waiting on is discarded whole. BRE does the
-// same and says so ("Duplicate or Late Attack Return Recieved - Packet
-// Deleted"); without it the lost-forces timer and a slow packet between them
-// hand the owner two armies for one.
-func TestLateReturnIsDiscarded(t *testing.T) {
-	cfg := DefaultConfig()
-	cfg.IBBS = true
-	cfg.LostForcesDays = 1
-	w := NewWorldSeed(cfg, 1)
-	e := w.AddHuman("alice", "Alethia")
-	e.Protection = 0
-	e.Troopers = 500
-
-	if _, err := w.CreateIndividualAttack(e, "faraway", "Rome", NormalAttack, AttackForce{Troopers: 300}); err != nil {
-		t.Fatalf("CreateIndividualAttack: %v", err)
-	}
-	id := w.InFlight[0].ID
-	w.GameDay += 5
-	if got := w.ReturnLostForces(nil); got != 1 {
-		t.Fatalf("recovered %d strikes, want 1", got)
-	}
-	if e.Troopers != 500 {
-		t.Fatalf("troopers after recovery = %d, want 500", e.Troopers)
-	}
-
-	// The result finally turns up, days after the forces were written off.
-	w.receive(Packet{FromBoard: "faraway", Results: []AttackResult{{
-		ID: id, TargetBoard: "faraway", TargetEmpire: "Rome", Kind: "Normal Attack",
-		Won: true, LandTaken: 40, Outcome: OutcomeWon,
-		Survivors: []Contribution{{Owner: "alice", AttackForce: AttackForce{Troopers: 255}}},
-	}}})
-	if e.Troopers != 500 {
-		t.Errorf("troopers = %d, want 500 — a late return raised a second army", e.Troopers)
-	}
-	if e.PendingRegions != 0 {
-		t.Errorf("a late return paid out %d regions", e.PendingRegions)
-	}
-}
-
 // The sysop's Attack Damage knob reaches interplanetary strikes: it rescales the
 // attack type's own retreat share rather than being ignored. Golden literals off
 // BRE's resolver (BRE.OVR 0x405a8) against a normal attack's 15%.

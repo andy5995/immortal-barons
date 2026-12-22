@@ -21,20 +21,16 @@ import (
 
 // applyAttackResult takes one returning result — an attack's or a terror op's —
 // and gives the baron who sent it their forces, their report, and their spoils.
+// A late one brings the report and the spoils alone (ibbs_late.go).
 // spy is the report that came home beside a terror op, or nil; a Send Spy
 // shows its figures to the sender.
 func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
-	sent, waiting := w.takeInFlight(res.ID)
+	sent, waiting := w.takeAnswered(res.ID)
 	if !waiting {
-		// Nothing was waiting on this ID, so the force it belongs to has already
-		// been given back by the lost-forces timer (or this is a second copy of a
-		// packet). Crediting the survivors now would hand the owner a second army,
-		// and BRE refuses the same case in the same place — its returning-attack
-		// routine prints "Duplicate or Late Attack Return Recieved - Packet
-		// Deleted" (BRE.OVR string 0x04115f), and reset.hlp's "Days for Lost
-		// Attacks" entry says a late return is processed as though the assault was
-		// never made.
-		w.postNews("A report reached us from a force we had already given up for lost. It was set aside.")
+		// A second copy, or later than the record of what was given up is kept.
+		// Paying it out could pay twice.
+		w.noteSysop("A result from %s matched nothing this board has out, or gave up in the last %d days, and was ignored.",
+			res.TargetBoard, LateResultDays)
 		return
 	}
 	if res.Kind == "terror" {
@@ -55,7 +51,9 @@ func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
 	// A contributor whose realm has ended since gets nothing, and its share is
 	// lost with it rather than passed to the others.
 	if w.sendersGone(sent) {
-		w.postNews(orphanNews(strikeTarget(sent, res).English()))
+		if !sent.late() {
+			w.postNews(orphanNews(strikeTarget(sent, res).English()))
+		}
 		return
 	}
 	shares := splitSpoils(sent.Contributors, res.LandTaken)
@@ -72,7 +70,9 @@ func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
 			continue
 		}
 		back := survivorFor(res.Survivors, c).within(c.AttackForce)
-		e.creditForce(back)
+		if !sent.late() {
+			e.creditForce(back)
+		}
 		land := 0
 		if shares != nil {
 			land = shares[i].Land
@@ -81,6 +81,7 @@ func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
 		frac := killShare(sent.Contributors, c)
 		kills := shareOfLoss(res.Enemy, frac)
 		report := strikeReport(sent, res, c.AttackForce, back, land, kills)
+		var spoils, cost Msg
 		// A battle was fought only when the answer is a win or a repulse. What a
 		// mod's effects took from the defenders, this realm's share as with its
 		// kills, and what they cost this realm (each contributor as if it had
@@ -95,10 +96,17 @@ func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
 				}
 			}
 			seized := survivorFor(res.Seized, c)
-			report = lines(report, sentences(took,
+			spoils = sentences(took,
 				unitsTaken(got, short[int], msgid("You also captured {units} from the defenders.")),
-				unitsTaken(seizedOf(c.AttackForce, seized), short[int], msgid("The defenders captured {units} of your returning force.")),
-				w.homeAttackEffects(res.Won, e)))
+				unitsTaken(seizedOf(c.AttackForce, seized), short[int], msgid("The defenders captured {units} of your returning force.")))
+			cost = w.homeAttackEffects(res.Won, e)
+		}
+		if sent.late() {
+			// Ahead of the mod's cost, which a late result takes all the same.
+			report = lines(report, spoils,
+				say("This result came late. Your whole force was already home, so nothing more returns, and the losses above are not taken from you."), cost)
+		} else {
+			report = lines(report, sentences(spoils, cost))
 		}
 		e.addEvent(report)
 	}
@@ -109,7 +117,8 @@ func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
 }
 
 // applyTerrorResult is the returning half of a Terrorist Op: the agents are
-// spent either way, so only the report comes home. It is the sender's alone —
+// spent either way, so only the report comes home. A late one costs none: the
+// lost-forces timer has given them back. It is the sender's alone —
 // the original's returning-report routine (process_terrorist_report, BRE.OVR
 // 0x04b38a) files recap entries and never calls the news writer, and IB posted
 // "Our terror op on …" to the planet until #285.
@@ -128,6 +137,9 @@ func (w *World) applyTerrorResult(sent InFlightStrike, res AttackResult, spy *Sp
 				"regions", comma(spy.Land), "troopers", comma(spy.Troopers), "morale", spy.Morale),
 			say("Jets {jets}  Turrets {turrets}  Tanks {tanks}",
 				"jets", comma(spy.Jets), "turrets", comma(spy.Turrets), "tanks", comma(spy.Tanks)))
+	}
+	if sent.late() {
+		report = lines(report, say("This result came late. Your agents were already home, and you keep them all."))
 	}
 	e.addEvent(report)
 }

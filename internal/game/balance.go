@@ -556,6 +556,15 @@ const (
 // own; BRE has no packet hold for it to know about.
 const LostForcesHeldBackstop = 5
 
+// LateResultDays is how many game days a strike, operation or trade deal the
+// lost-forces timer gave up is remembered, so that a result arriving after all
+// is still applied (#392), and MaxGivenUp the most kept at once, the newest
+// first to stay. IB's own.
+const (
+	LateResultDays = 30
+	MaxGivenUp     = 500
+)
+
 // IPTradeWaitDays is the fewest full game days an interplanetary trade deal or
 // bid waits for its answer before its goods or gold come home. A league's
 // Config.LostForcesDays lengthens it for a slow link but cannot shorten it, and
