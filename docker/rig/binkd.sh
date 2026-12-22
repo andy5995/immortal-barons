@@ -574,6 +574,13 @@ for n, d in enumerate(sys.argv[1:], 1):
         fail(f"{where}: its barons hold no message from another planet")
     if not watched:
         fail(f"{where}: no SpyGuy ever arrived")
+    # Both forms of group attack must reach each planet: the two choices once
+    # moved in step, so each planet only ever got one of them.
+    for board in {s["board"] for s in out.values()}:
+        got = {s["op"] == "group, whole planet" for i, s in out.items()
+               if i in ended and s["board"] == board and s.get("op") in GROUP}
+        if len(got) < 2:
+            fail(f"{where}: {board} did not get both a one-realm and a whole-planet group attack")
     ops |= {s["op"] for i, s in out.items() if i in ended and "op" in s}
     filled += sum(1 for ev in told if ev.startswith("Your bid on") and "came home with" in ev)
     attacks |= {a for a in ATTACKS for ev in told if ev.startswith(a + " Results")}

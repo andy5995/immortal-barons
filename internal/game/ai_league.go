@@ -135,10 +135,11 @@ func (w *World) aiLeagueTurn(e *Empire) {
 }
 
 // aiLeagueOffice keeps the planet's trade open. The barons all vote for the
-// first of them, and whoever holds the office marks every planet it has filed
-// nothing about as Allied, since a bid is taken only between allied planets.
+// first of them living, and whoever holds the office marks every planet it has
+// filed nothing about as Allied, since a bid is taken only between allied
+// planets.
 func (w *World) aiLeagueOffice(e *Empire, boards []string) {
-	if e.CoordinatorVote == "" {
+	if v := w.FindByOwner(e.CoordinatorVote); v == nil || !v.Alive {
 		for _, c := range w.Empires {
 			if c.LeagueAI && c.Alive {
 				w.VoteCoordinator(e, c.Owner)
@@ -186,8 +187,13 @@ func (w *World) aiLeagueTarget(boards []string, round int) (board, realm string,
 	if len(open) == 0 {
 		return "", "", errAILeagueIdle
 	}
-	return board, open[round/len(boards)%len(open)], nil
+	return board, open[aiLeagueLap(boards, round)%len(open)], nil
 }
+
+// aiLeagueLap goes up by one each time the rounds have been through every
+// planet. A choice between an even number of variants goes by the lap: by the
+// round, two planets would each only ever get half of them.
+func aiLeagueLap(boards []string, round int) int { return round / len(boards) }
 
 // aiLeagueForce is the share of the army one interplanetary attack takes.
 func aiLeagueForce(e *Empire) (AttackForce, error) {
@@ -229,7 +235,7 @@ func (w *World) aiLeagueGroup(e *Empire, boards []string, round int) error {
 	if err != nil {
 		return err
 	}
-	if round%2 == 1 {
+	if aiLeagueLap(boards, round)%2 == 1 {
 		realm = ""
 	}
 	_, err = w.CreateGroupAttack(e, board, realm, GroupAttackHoursMin, f)
@@ -295,7 +301,7 @@ func (w *World) aiLeagueMessage(e *Empire, boards []string, round int) error {
 		return err
 	}
 	body := fmt.Sprintf("Test message from %s, day %d.", e.Name, w.GameDay)
-	switch round % 4 {
+	switch aiLeagueLap(boards, round) % 4 {
 	case 0:
 		w.SendIPMessageToBarons(e, board, []string{realm}, body)
 	case 1:
