@@ -659,7 +659,8 @@ AttackResult  { "ID": 1, "TargetBoard": "BravoBBS", "TargetEmpire": "Victim",
                 // packet written before it existed, which reads as Won deciding
                 // between success and failure — how that packet was resolved.
                 // An interplanetary missile's answer narrows "failure" to
-                // "misfire", "intercepted" or "negligible" (a backfire stays
+                // "misfire", "intercepted", "guarded" (the target's garrison
+                // brought it down) or "negligible" (a backfire stays
                 // "failure" with Backfired set), and a bombing run's to
                 // "drivenoff" or "nothing", so the firer's planet can word
                 // its news by the outcome (#288). New values in an existing

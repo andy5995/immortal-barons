@@ -1464,6 +1464,10 @@ or a ruleset without the field has every weapon.
   happens mainly to an operation sent just before the switch changed.
 - The refusal reads only the weapon's own switch. The group switches and Sabre
   Handling are not tested on arrival, as in the original.
+- `GooieKablooie` is read by the menu alone too, as in the original
+  (`process_gooie_launch` and `resolve_gooie_attack` do not test it). One
+  already paid for still launches and lands. One still being paid for stays
+  unfinished, since the menu is where barons pay.
 
 ### Local Attacks, Local Attack Scoring, Dupe Checking
 
