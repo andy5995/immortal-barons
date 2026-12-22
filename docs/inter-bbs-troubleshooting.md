@@ -40,6 +40,7 @@ The lines it prints, and what a FAIL on each one means:
 | GameOutbound | it does not exist, or cannot be written to |
 | Coordinator key | not recorded, or the file is not a key — league orders will be refused |
 | Board signing key | `board.key` is there but unreadable, so packets go out unsigned |
+| League mods | on the Coordinator's board only: its game plays mods, but it holds no order that carries them, so a board that joins cannot receive them until the next `-league-reset` |
 
 A board with no signing key at all is **ok**, not a failure: signing is optional,
 and a league where nobody has run `-gen-board-key` works. What is not optional

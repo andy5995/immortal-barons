@@ -94,6 +94,13 @@ func (w *World) OfferLeagueMods(board string) {
 	w.resendLeagueOrder(board)
 }
 
+// CanOfferLeagueMods reports whether the order this Coordinator would send
+// (OfferLeagueMods) carries the mods its own game plays.
+func (w *World) CanOfferLeagueMods() bool {
+	return w.LeagueResetOrder != nil &&
+		modsFingerprint(w.Config.RulesetFingerprint(), w.LeagueResetOrder.Mods) == w.RulesetFingerprint()
+}
+
 // resendLeagueOrder queues the order that began the current game for board,
 // once per run. Only the Coordinator sends one.
 func (w *World) resendLeagueOrder(board string) {

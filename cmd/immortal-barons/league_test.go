@@ -13,23 +13,13 @@ import (
 	"github.com/andy5995/immortal-barons/internal/store"
 )
 
-// -league-reset reads the Coordinator's mods and puts them in the signed order.
-// A member board then plays them without having the mod folder itself.
-func TestLeagueResetCarriesTheCoordinatorsMods(t *testing.T) {
+// moddedCoordinator is a two-board league's Coordinator whose config.json lists
+// one mod, cheap-tanks.
+func moddedCoordinator(t *testing.T) game.Config {
+	t.Helper()
 	cfg := leagueBoard(t)
 	cfg.Mods = []string{"cheap-tanks"}
-	dir := filepath.Join(cfg.DataDir, mod.Dir, "cheap-tanks")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	for name, body := range map[string]string{
-		mod.ManifestFile: "name = \"cheap-tanks\"\nversion = \"1.0\"\nmod_api = 1\nlicense = \"CC0-1.0\"\n",
-		mod.ValuesFile:   "[units.tank]\nbuild_cost = 250\n",
-	} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
+	writeTankMod(t, cfg, "250")
 	if _, err := store.GenerateCoordKey(cfg.DataDir); err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +29,56 @@ func TestLeagueResetCarriesTheCoordinatorsMods(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	return cfg
+}
 
+// writeTankMod writes the cheap-tanks mod folder, with cost as what a tank
+// costs to build.
+func writeTankMod(t *testing.T, cfg game.Config, cost string) {
+	t.Helper()
+	dir := filepath.Join(cfg.DataDir, mod.Dir, "cheap-tanks")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string]string{
+		mod.ManifestFile: "name = \"cheap-tanks\"\nversion = \"1.0\"\nmod_api = 1\nlicense = \"CC0-1.0\"\n",
+		mod.ValuesFile:   "[units.tank]\nbuild_cost = " + cost + "\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// A Coordinator that plays mods and holds no order carrying them cannot give
+// them to a board that joins, and -league-check is where it learns that.
+func TestLeagueCheckFlagsModsNoOrderCarries(t *testing.T) {
+	cfg := moddedCoordinator(t)
+	var err error
+	captureStdout(t, func() { err = runLeagueReset(cfg, "2026-10-01") })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := modChecks(cfg); len(got) != 0 {
+		t.Errorf("a Coordinator holding its reset order reported %+v", got)
+	}
+	w, err := store.Load(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.LeagueResetOrder = nil
+	if err := store.Save(w, cfg); err != nil {
+		t.Fatal(err)
+	}
+	if got := modChecks(cfg); len(got) != 1 || got[0].OK {
+		t.Errorf("a Coordinator with no order reported %+v, want one failure", got)
+	}
+}
+
+// -league-reset reads the Coordinator's mods and puts them in the signed order.
+// A member board then plays them without having the mod folder itself.
+func TestLeagueResetCarriesTheCoordinatorsMods(t *testing.T) {
+	cfg := moddedCoordinator(t)
 	var err error
 	out := captureStdout(t, func() { err = runLeagueReset(cfg, "2026-10-01") })
 	if err != nil {

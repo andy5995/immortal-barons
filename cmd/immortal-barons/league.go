@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -164,7 +165,7 @@ func runLeagueCheck(cfg game.Config) bool {
 		prefix := fmt.Sprintf("%s  %-20s", mark, c.Name)
 		fmt.Println(prefix + textwrap.Wrap(c.Detail, textwrap.Console, strings.Repeat(" ", len(prefix))))
 	}
-	for _, c := range append(spoolChecks(cfg), freezeChecks(cfg)...) {
+	for _, c := range slices.Concat(modChecks(cfg), spoolChecks(cfg), freezeChecks(cfg)) {
 		mark := "ok  "
 		if !c.OK {
 			mark, allOK = "FAIL", false
@@ -176,6 +177,17 @@ func runLeagueCheck(cfg game.Config) bool {
 		fmt.Println("\nFix the FAIL lines above; see the Door Setup guide for what each one wants.")
 	}
 	return allOK
+}
+
+// modChecks reports a Coordinator whose game plays mods that no order it holds
+// carries: a board that joins now is held over its mods and never gets them.
+func modChecks(cfg game.Config) []store.Check {
+	w, err := store.Load(cfg)
+	if err != nil || !w.IsLeagueCoordinator() || len(w.Mods) == 0 || w.CanOfferLeagueMods() {
+		return nil
+	}
+	return []store.Check{{Name: "League mods", OK: false,
+		Detail: "this board's game plays mods, but it holds no league order that carries them, so a board that joins the league cannot receive them until the next -league-reset"}}
 }
 
 // freezeChecks reports a league freeze: that this board is frozen, and on the

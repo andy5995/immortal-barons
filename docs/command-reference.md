@@ -235,7 +235,8 @@ These options are for games that link several BBSes together (a "league"). See
   broadcast catches up on its own; use this to push a change immediately.
 - **`-league-check`** — Check this board's league setup — the roster, the board
   name, the packet directories and the keys — and report everything that is
-  wrong at once, then exit. Run it after joining a league, and whenever a
+  wrong at once, then exit. On the coordinator's board it also reports mods in
+  play that a new board cannot receive. Run it after joining a league, and whenever a
   transport run complains. It exits non-zero when anything failed, so an event
   can run it.
 - **`-league-routes`** — Print which board each planet's packets are handed to,
