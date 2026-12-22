@@ -268,7 +268,11 @@ to output helpers via a per-session `langSession` wrapper set in `menu.Run`, so
   to the code it covers. Two tests had rotted this way — one for weeks, after a
   first-run language picker ate one key and shifted every key after it. Assert a
   marker unique to the target screen plus a state effect (`TurnsPlayed`
-  increased, the treaty formed), never just "produced some output".
+  increased, the treaty formed), never just "produced some output". In
+  `internal/menu`, write new scripts with `runSteps` (`steps_test.go`): each
+  step names the text it expects before typing, so a drifted script fails at
+  the step that drifted, and a script that runs dry fails too. A test that
+  calls an action directly uses `newStepSession` and `finish` the same way.
 - **Assert BRE-verified numbers as golden literals, not as the constant.**
   `want := 500*RegularAttackCapturePct/100` follows a retune silently; `want :=
   50` fails and forces new evidence, which is the point of the fidelity

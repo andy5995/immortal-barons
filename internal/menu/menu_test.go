@@ -111,17 +111,15 @@ func TestBuyTroopersShowsConfirmationWithoutPause(t *testing.T) {
 	beforeTroopers := w.Player().Troopers
 	// '1' (Troopers) -> qty 5 -> Enter -> '0' (Quit Spending), with no pause
 	// keypress between the purchase and the next menu prompt.
-	f := &fakeSession{keys: []rune("15\r0")}
-	if err := Run(f, w, menus.Spending); err != nil {
-		t.Fatalf("got %v", err)
-	}
+	f := runSteps(t, w, menus.Spending,
+		step{"[Spending]", "1"},
+		step{"How many?", "5\r"},
+		step{"Troopers purchased", "0"},
+	)
 	if got := w.Player().Troopers; got != beforeTroopers+5 {
 		t.Errorf("expected Troopers %d, got %d", beforeTroopers+5, got)
 	}
 	out := f.out.String()
-	if !strings.Contains(out, "Troopers purchased") {
-		t.Errorf("expected purchase confirmation, got:\n%s", out)
-	}
 	if n := strings.Count(stripANSI(out), "[Spending]"); n < 2 {
 		t.Errorf("expected the Spending menu to redraw after the purchase, got %d draws:\n%s", n, out)
 	}
