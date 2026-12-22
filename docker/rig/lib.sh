@@ -42,8 +42,9 @@ new_board() {
 	mkdir -p "$d/inbound" "$d/outbound"
 	# RIG_LOST_FORCES_DAYS, when set, lengthens the lost-forces timer for a run
 	# that delays packets on purpose and must not be decided by the timer.
-	printf '{ "IBBS": true, "TurnsPerDay": 20, "ProtectionTurns": 0%s }\n' \
-		"${RIG_LOST_FORCES_DAYS:+, \"LostForcesDays\": $RIG_LOST_FORCES_DAYS}" >"$d/config.json"
+	# RIG_NO_LOCAL_ATTACKS, when set, turns attacks within a planet off.
+	printf '{ "IBBS": true, "TurnsPerDay": 20, "ProtectionTurns": 0%s%s }\n' \
+		"${RIG_LOST_FORCES_DAYS:+, \"LostForcesDays\": $RIG_LOST_FORCES_DAYS}" "${RIG_NO_LOCAL_ATTACKS:+, \"LocalAttacks\": false}" >"$d/config.json"
 	{
 		printf 'BoardID       %s\n' "$name"
 		printf 'LeagueNumber  %s\n' "$LEAGUE"

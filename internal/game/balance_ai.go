@@ -13,6 +13,32 @@ const (
 	AIStartTurrets = 40
 )
 
+// --- League test barons (IB's own) ---
+//
+// What a league test baron starts with and how much each of its interplanetary
+// actions commits (ai_league.go). The start is far past a new realm's, and
+// deliberately: the baron has to pay for every kind of operation from its first
+// day, the 75-million Undermine Investments included. None of it touches play.
+const (
+	AILeagueStartRegions        = 1000
+	AILeagueStartGold     int64 = 1_900_000_000
+	AILeagueStartTroopers       = 200_000
+	AILeagueStartJets           = 20_000
+	AILeagueStartTurrets        = 50_000
+	AILeagueStartTanks          = 10_000
+	AILeagueStartBombers        = 100_000
+	AILeagueStartAgents         = 2_000
+
+	AILeagueWarChest     int64 = 1_500_000_000 // the most gold held back from a turn's spending for the interplanetary step
+	AILeagueForcePct           = 10            // share of the army one attack takes
+	AILeagueTerrorAgents       = 2
+	AILeagueListTurrets        = 1_000 // turrets offered on the market at a time
+	AILeagueBidUnits           = 50
+	AILeagueDealUnits          = 100 // of each good in a trade deal
+	AILeagueSpyGuyDays         = 3   // the longest stay a SpyGuy is sent for
+	AILeagueRoundStep          = 4   // how many rounds apart two barons on one planet start
+)
+
 // --- AI economic behavior (reconstructed / tunable) ---
 //
 // The AI mimics a human managing its realm: it keeps a few turns of food in

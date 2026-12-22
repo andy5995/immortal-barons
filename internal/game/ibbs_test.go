@@ -365,8 +365,8 @@ func distinctFrom(t *testing.T, v reflect.Value) reflect.Value {
 	return out
 }
 
-// A league board never gets computer barons, and none can be injected into one
-// later — an inter-BBS game is played between the boards' human realms.
+// A league board never gets ordinary computer barons, and none can be injected
+// into one later — an inter-BBS game is played between the boards' human realms.
 func TestLeagueBoardGetsNoAIBarons(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.IBBS = true
@@ -381,6 +381,10 @@ func TestLeagueBoardGetsNoAIBarons(t *testing.T) {
 	if got := len(w.Empires); got != 0 {
 		t.Errorf("league board has %d empires after an injection attempt, want 0", got)
 	}
+	// League test barons are the one kind it takes, when asked for by name.
+	if added, err := w.AddLeagueAIEmpires(2); added != 2 || err != nil {
+		t.Errorf("AddLeagueAIEmpires on a league board = %d, %v; want 2 and no error", added, err)
+	}
 
 	// The same config off a league takes them, so the guard is the league flag
 	// and not something else. (Nothing a sysop can reach seeds a baron since
@@ -389,6 +393,9 @@ func TestLeagueBoardGetsNoAIBarons(t *testing.T) {
 	solo := NewWorldSeed(cfg, 1)
 	if added := solo.AddAIEmpires(5); added != 5 {
 		t.Errorf("stand-alone board took %d AI barons, want 5", added)
+	}
+	if added, err := solo.AddLeagueAIEmpires(2); added != 0 || err == nil {
+		t.Errorf("a stand-alone board took %d league test barons (error %v), want a refusal", added, err)
 	}
 }
 

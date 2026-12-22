@@ -37,7 +37,9 @@ func (w *World) aiPlay(today string) {
 			// has settled so the surplus is the real one.
 			// Gold held back for a missile is out of sight of every step that
 			// spends, covert ops included, and back in hand for the attack stage.
+			// So is a league test baron's interplanetary gold.
 			fund := w.aiMissileFund(e)
+			fund += min(w.aiLeagueFund(e), e.Gold-fund)
 			e.Gold -= fund
 			w.aiStep(e, "market buy", func() { w.aiShopMarket(e) })  // prefer a listing that undercuts the shop (#69)
 			w.aiStep(e, "spending", func() { w.aiManageEconomy(e) }) // discretionary spending: food, military, land
@@ -48,7 +50,8 @@ func (w *World) aiPlay(today string) {
 			w.aiProposeTreaty(e)                                      // open diplomacy, not just answer it (#73)
 			w.aiStep(e, "covert", func() { w.aiCovertOps(e) })        // spy/agitate/shield, not just one pre-war demoralize (#57)
 			e.Gold += fund
-			w.aiStep(e, "attack", func() { w.aiWageWar(e) }) // strike a weak neighbor when clearly favored (#36, #71)
+			w.aiStep(e, "interplanetary", func() { w.aiLeagueTurn(e) }) // league test barons only (#429)
+			w.aiStep(e, "attack", func() { w.aiWageWar(e) })            // strike a weak neighbor when clearly favored (#36, #71)
 			w.aiStep(e, "end of turn", func() { w.PlayTurn(e, today) })
 		}
 	}

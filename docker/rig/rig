@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# rig binkd | binkd-lossy | binkd-resend | binkd-ledger | binkd-restore | binkd-dup | binkd-reorder | gooie | sbbs | nova | all
+# rig binkd | binkd-lossy | binkd-resend | binkd-ledger | binkd-restore | binkd-dup | binkd-reorder | gooie | barons | sbbs | nova | all
 # Runs the integration rigs inside the container. Exit status is non-zero on
 # any failure; each rig has a hard time limit.
 set -uo pipefail
@@ -66,6 +66,12 @@ gooie)
 	# The Incoming view's intelligence: a SpyGuy, a Gooie Kablooie, a lapse.
 	RIG_SCENARIO=gooie run_bounded "$BINKD_LIMIT" binkd_rig
 	;;
+barons)
+	# Computer barons play the league: every kind of interplanetary action.
+	# With local attacks on, a board's own barons destroy its small realm before
+	# another board can reach it.
+	RIG_SCENARIO=barons RIG_NO_LOCAL_ATTACKS=1 run_bounded "$BINKD_LIMIT" binkd_rig
+	;;
 sbbs)
 	# The binkd rig with node 3 on Synchronet's BinkIT instead of binkd.
 	RIG_SBBS=1 run_bounded "$BINKD_LIMIT" binkd_rig
@@ -89,11 +95,12 @@ all)
 	"$0" binkd-dup || exit 1
 	"$0" binkd-reorder || exit 1
 	"$0" gooie || exit 1
+	"$0" barons || exit 1
 	"$0" sbbs || exit 1
 	run_bounded "$NOVA_LIMIT" nova_rig || exit 1
 	;;
 *)
-	echo "usage: rig binkd|binkd-lossy|binkd-resend|binkd-ledger|binkd-restore|binkd-dup|binkd-reorder|gooie|sbbs|nova|all" >&2
+	echo "usage: rig binkd|binkd-lossy|binkd-resend|binkd-ledger|binkd-restore|binkd-dup|binkd-reorder|gooie|barons|sbbs|nova|all" >&2
 	exit 2
 	;;
 esac

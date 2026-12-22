@@ -4287,7 +4287,12 @@ What remains, and where:
   news names each one. The sweep runs once and records itself, so a baron
   seeded afterwards survives (`internal/game/retire_ai.go` — temporary, deleted
   a few releases on).
-- **A league board never had them** and is unaffected.
+- **A league board never had them** and is unaffected. `IB_ADD_AI` still refuses
+  one. A test asks for a separate kind there, the league test baron, with
+  `IB_RIG_BARONS=N` (`internal/game/ai_league.go`). It has an owner handle, so
+  its strikes and trades come home as a caller's do, and it takes one
+  interplanetary action a turn by rotation: attacks, group attacks, terrorist
+  ops, Special Operations, trade bids and deals, messages and SpyGuys.
 - **A baron plays through the player's own `World` calls**, in the player's
   turn order (`World.StartTurn`, the four maintenance charges, the Food Market,
   feeding, civil unrest, then spending and the attack stage), so a rule enforced

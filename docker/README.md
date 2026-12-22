@@ -90,6 +90,26 @@ report, since a report with no hour stays five days once nobody watches. A new
 watcher's complete snapshot must then clear it. Every report must carry the date it was received. Take
 the snapshot out (`ExportThreatSnapshots`) and the run fails at that last step.
 
+**barons** (about 6 seconds). A league the computer plays (#429). After the
+league settles, each board gets two test barons, which act against the other
+planets every turn after the day's first: individual and group attacks, all nine
+terrorist ops, all seven bombing and missile operations, trade bids, trade deals,
+messages and SpyGuys. They take these by rotation, not by chance, for seven days.
+Each board also gets one small realm that cannot hold off an attack, and local
+attacks are off, so only another planet takes it. It passes when:
+
+- every strike, bid and deal was answered, or left too recently to have been, and
+  none ended by the lost-forces timer
+- every attack type, group attack form, terrorist op and Special Operation crossed,
+  and every board received a message and a SpyGuy
+- a bid was filled, an attack took land, and a baron placed land it had won
+- the binkd, `-lastpacket` and `-league-check` checks hold
+
+World seeds differ from run to run. A Gooie Kablooie
+is left to the gooie run. What each baron decided is in its board's
+`ai-trace.log`. `RIG_DROP=1` loses node 3's files partway, and the run must then
+fail by the timer.
+
 **sbbs**. The binkd run with node 3 on Synchronet instead of binkd: a
 services-only `sbbs` runs BinkIT's binkp listener and BinkIT makes node 3's
 calls. Node 3's game writes straight to BinkIT's BSO outbound, the setup
@@ -108,10 +128,10 @@ strike from one member to another, through the hub.
 ## Working on it
 
 The scripts are in `rig/`. They found realms, launch strikes and read the
-result through the game's development hooks `IB_RIG_REALM`, `IB_RIG_ATTACK`
-and `IB_RIG_STATUS` (`cmd/immortal-barons/righooks.go`), because the game has
-no non-interactive way to do the first two. A failed run leaves its directory in
-`/tmp` inside the container; set `RIG_OUTPUT_DIR` to a host path to read it.
+result through the game's development hooks `IB_RIG_REALM`, `IB_RIG_ATTACK`,
+`IB_RIG_STATUS` and the rest (`cmd/immortal-barons/righooks.go`), because the
+game has no other non-interactive way to do it. A failed run leaves its directory
+in `/tmp` inside the container; set `RIG_OUTPUT_DIR` to a host path to read it.
 A script change takes effect on the next run; rebuild the binaries with
 `rig/build-bins.sh` after changing Go code, and the image only after changing
 the `Dockerfile`. A run needs both mounts, `rig/` at `/ib/rig` and the

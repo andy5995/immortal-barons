@@ -64,7 +64,11 @@ type Empire struct {
 	// and weak rivals. Empty on humans and pre-skill saves (aiSkill() derives a
 	// stable fallback from the name then).
 	AISkill string
-	Alive   bool
+	// LeagueAI marks a league test baron: the computer plays it, and it has an
+	// Owner so that its strikes and trades come home (ai_league.go). Set by
+	// AddLeagueAIEmpires alone.
+	LeagueAI bool `json:",omitempty"`
+	Alive    bool
 	// DiedDay is the GameDay on which this empire was eliminated (People or
 	// Land hit 0, or the owner abdicated). 0 means it never died. The husk is
 	// kept until a LATER day so the owner cannot immediately re-onboard: BRE

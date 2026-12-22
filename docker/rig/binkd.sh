@@ -25,6 +25,7 @@ binkit_stat() { # DIR KEY -> the sum of KEY across every [totals: ...] section
 }
 
 BINKD_DAYS=${BINKD_DAYS:-4}
+BARON_DAYS=${BARON_DAYS:-7} # days the barons run plays (rig barons)
 BINKD_BASE_PORT=24550
 NAMES=("Alpha BBS" "Bravo BBS" "Charlie BBS")
 
@@ -105,6 +106,7 @@ maint_all() { # DAY
 		d=${BOARD_DIR[i]}
 		(
 			((day > 0)) && export IB_CLOCK_OFFSET=$((day * 24))h
+			[ "${RIG_SCENARIO:-}" = barons ] && export IB_AI_TRACE=$d/ai-trace.log
 			timeout 60 "$IB" -maint -data "${BOARD_DATA[i]}" -detailed
 		) >>"$d/maint.log" 2>&1 && continue
 		# -maint exits 1 to alarm the sysop about a new fault. A run that loses
@@ -319,6 +321,12 @@ binkd_rig() {
 		return 0
 	fi
 
+	if [ "${RIG_SCENARIO:-}" = barons ]; then
+		barons_scenario "$W" "$day"
+		log "binkd rig passed"
+		return 0
+	fi
+
 	log "launching strikes: Alethia -> Carthage (node 1 to 3), Brigantia -> Carthage (node 2 to 3, relayed through node 1)"
 	local off=$RIG_OFFSET
 	IB_CLOCK_OFFSET=$off IB_RIG_ATTACK="bob:Charlie BBS:Carthage" "$IB" -data "${BOARD_DATA[1]}" ||
@@ -476,6 +484,117 @@ gooie_scenario() {
 			die "board $((i + 1)) fails -league-check after the run: $(cat "${BOARD_DIR[i]}/check-end.out")"
 	done
 	echo "  all three boards pass -league-check"
+}
+
+# barons_scenario DIR DAY  -- a league played by the computer: two test barons on
+# each board run every kind of interplanetary action by rotation
+# (internal/game/ai_league.go), and check_traffic then accounts for all of it.
+# What each baron decided is in its board's ai-trace.log. RIG_DROP=1 loses
+# node 3's files from the third day on, and the run must then fail.
+barons_scenario() {
+	local W=$1 day=$2 i pass last=$(($2 + BARON_DAYS - 1)) first=$2
+	log "day $day: two test barons on every board, and a realm too small to hold one off"
+	for i in 0 1 2; do
+		IB_CLOCK_OFFSET=$RIG_OFFSET IB_RIG_REALM="weak$((i + 1)):Hamlet $((i + 1))" "$IB" -data "${BOARD_DATA[i]}" >/dev/null 2>&1 ||
+			die "could not found the small realm on board $((i + 1))"
+		IB_CLOCK_OFFSET=$RIG_OFFSET IB_RIG_BARONS=2 "$IB" -data "${BOARD_DATA[i]}" >/dev/null 2>&1 ||
+			die "could not seed test barons on board $((i + 1))"
+	done
+	for (( ; day <= last; day++)); do
+		log "day $day: exchange x2"
+		[ -n "${RIG_DROP:-}" ] && ((day == first + 2)) && DROPPING=1
+		for pass in 1 2; do
+			exchange "$day"
+			for i in 0 1 2; do
+				IB_CLOCK_OFFSET=$RIG_OFFSET IB_RIG_TRAFFIC=1 "$IB" -data "${BOARD_DATA[i]}" >>"${BOARD_DIR[i]}/traffic.jsonl" 2>"${BOARD_DIR[i]}/traffic.err" ||
+					die "traffic report for board $((i + 1)) failed: $(cat "${BOARD_DIR[i]}/traffic.err")"
+			done
+		done
+	done
+	log "checking"
+	check_traffic "${BOARD_DIR[@]}"
+	local RIG_OPS=() # no fixed operations in this run, only check_binkd's other checks
+	check_binkd "$W"
+}
+
+# check_traffic DIR...  -- reads each board's traffic.jsonl, one IB_RIG_TRAFFIC
+# report per exchange. The game keeps only its latest strike endings, so they are
+# gathered across the reports. Every ID a board gave out must have ended by its
+# result or still be freshly out, and every kind of action must have crossed.
+check_traffic() {
+	python3 - "$@" <<'PY' || exit 1
+import json, os, re, sys
+
+TERROR = {"Send Spy", "Bomb Intelligence", "Demoralize", "Cause Dissensions", "Bomb AirBases",
+          "Stir Emigrations", "Spread Propaganda", "Bomb Food Stores", "Sabotage HQ"}
+SPECIAL = {"Bomb Food Market", "Bomb Trading Market", "Bomb Trade Routes", "Undermine Investments",
+           "Nuclear Assault", "Chemical Bombing", "S3-Sabre"}
+GROUP = {"group", "group, joined", "group, whole planet"}
+ATTACKS = {"Quick Strike", "Normal Attack", "Extended Battle"}
+KINDS = {"attack", "terror", "special", "trade", "deal"}
+# A relayed action and its answer cross four hops, two a day.
+FRESH_DAYS = 2
+
+def fail(why):
+    sys.exit(f"RIG FAILED: {why}")
+
+ops, attacks, filled, won, placed = set(), set(), 0, 0, False
+for n, d in enumerate(sys.argv[1:], 1):
+    where = f"board {n}"
+    with open(os.path.join(d, "traffic.jsonl")) as f:
+        reports = [json.loads(line) for line in f]
+    ended, out, told, mail, watched = {}, {}, set(), 0, False
+    for r in reports:
+        ended.update((e["id"], e) for e in r["ends"])
+        out.update((s["id"], s) for s in r["in_flight"])
+        mail = max(mail, sum(b["mail"] for b in r["barons"]))
+        watched = watched or bool(r["watchers_here"])
+        told.update(ev for b in r["barons"] for ev in b["events"])
+    end = reports[-1]
+    timed = [e for e in ended.values() if e["timer"]]
+    if timed:
+        e = timed[0]
+        fail(f"{where}: {len(timed)} action(s) ended by the lost-forces timer, the first a {e['kind']} on {e['board']} (id {e['id']}, game day {e['day']})")
+    settled = {r_id for r in reports if r["game_day"] <= end["game_day"] - FRESH_DAYS for r_id in r["forming"]}
+    away = {s["id"]: s for s in end["in_flight"]}
+    for i in range(1, end["last_id"] + 1):
+        if i in ended:
+            continue
+        if i in away:
+            if away[i]["day"] <= end["game_day"] - FRESH_DAYS - 1:
+                fail(f"{where}: no answer yet to {away[i]}, on game day {end['game_day']}")
+        elif i not in end["forming"]:
+            fail(f"{where}: id {i} is neither out nor ended")
+        elif i in settled:
+            fail(f"{where}: group attack {i} never left")
+    missing = KINDS - {e["kind"] for e in ended.values()}
+    if missing:
+        fail(f"{where}: nothing came home of kind {sorted(missing)}")
+    if not mail:
+        fail(f"{where}: its barons hold no message from another planet")
+    if not watched:
+        fail(f"{where}: no SpyGuy ever arrived")
+    ops |= {s["op"] for i, s in out.items() if i in ended and "op" in s}
+    filled += sum(1 for ev in told if ev.startswith("Your bid on") and "came home with" in ev)
+    attacks |= {a for a in ATTACKS for ev in told if ev.startswith(a + " Results")}
+    # A win over a realm with no land left captures 0 regions.
+    won += sum(1 for ev in told if re.search(r"broke the enemy and captured [1-9]", ev))
+    # Won land waits untyped; only placing it makes the count fall.
+    for before, after in zip(reports, reports[1:]):
+        held = {b["name"]: b["pending"] for b in after["barons"]}
+        placed = placed or any(held.get(b["name"], b["pending"]) < b["pending"] for b in before["barons"])
+    print(f"  board {n}: {end['last_id']} actions sent, {len(ended)} answered, none by the timer")
+missing = (TERROR | SPECIAL | GROUP | ATTACKS) - ops - attacks
+if missing:
+    fail(f"never sent and answered on any board: {sorted(missing)}")
+if not filled:
+    fail("no trade bid was filled on any board")
+if not won:
+    fail("no attack took land on any board")
+if not placed:
+    fail("no baron ever placed the land it won")
+print(f"  every attack type, group attack form, terrorist op and special operation crossed; {filled} trade bids filled, {won} attack reports of land taken")
+PY
 }
 
 # Every operation the binkd rig launches, as

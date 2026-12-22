@@ -210,9 +210,15 @@ func (w *World) aiRaidPirates(e *Empire) bool {
 	}
 	report, captured := w.RaidFaction(e, best, f.Troopers, f.Jets, f.Tanks)
 	w.aiLog(e, "raids %s: %s", w.Pirates[best].Name, report.English())
-	if n := min(captured, e.PendingRegions); n > 0 {
+	w.aiPlaceSpoils(e, captured)
+	return true
+}
+
+// aiPlaceSpoils types up to n regions of the land waiting on e, as a player's
+// region picker would.
+func (w *World) aiPlaceSpoils(e *Empire, n int) {
+	if n = min(n, e.PendingRegions); n > 0 {
 		e.PendingRegions -= n
 		w.GrantRegions(e, e.aiNextRegionType(), n)
 	}
-	return true
 }

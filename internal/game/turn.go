@@ -213,7 +213,7 @@ func (w *World) advanceOneDay(today string, rep *MaintReport) {
 			rep.step("Resolving covert operations")
 		}
 		w.resolveCovertQueue()
-		if len(w.Empires) > w.HumanCount() {
+		if len(w.AIEmpires()) > 0 {
 			rep.step("Playing the computer barons' turns")
 		}
 		// Before the day's turns, so a realm plays with the figures its Free Trade
@@ -224,7 +224,7 @@ func (w *World) advanceOneDay(today string, rep *MaintReport) {
 		// sweep — so they land randomly across turns (~1-in-5) instead of clustering
 		// on the day's first turn (#21).
 		for _, e := range w.Empires {
-			if e.Owner == "" {
+			if e.IsAI() {
 				e.Events = nil
 			}
 		}

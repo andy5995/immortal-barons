@@ -37,11 +37,17 @@ import (
 //	                                   (HANDLE is made Coordinator to do it; BOARD is ignored)
 //	IB_RIG_THREATS=1                   print what is aimed at this planet and how long
 //	                                   each of our SpyGuys has left, as JSON
+//	IB_RIG_BARONS=N                    seed N league test barons, which the computer plays
+//	                                   and which act against the other planets every day
+//	                                   (internal/game/ai_league.go)
+//	IB_RIG_TRAFFIC=1                   print every strike, bid and deal this board has out,
+//	                                   how the latest ones ended, and what each test baron
+//	                                   has received, as JSON
 //	IB_RIG_STATUS=HANDLE               print the realm's strikes in flight (and group
 //	                                   strikes not yet left), how each one ended, and
 //	                                   its events, as JSON
 
-var rigHookVars = []string{"IB_RIG_REALM", "IB_RIG_ATTACK", "IB_RIG_GROUP", "IB_RIG_TERROR", "IB_RIG_SPYGUY", "IB_RIG_GOOIE", "IB_RIG_THREATS", "IB_RIG_STATUS"}
+var rigHookVars = []string{"IB_RIG_REALM", "IB_RIG_ATTACK", "IB_RIG_GROUP", "IB_RIG_TERROR", "IB_RIG_SPYGUY", "IB_RIG_GOOIE", "IB_RIG_THREATS", "IB_RIG_BARONS", "IB_RIG_TRAFFIC", "IB_RIG_STATUS"}
 
 // rigForce is what every rig strike commits, per realm.
 var rigForce = game.AttackForce{Troopers: 500_000, Tanks: 5000}
@@ -234,6 +240,24 @@ func runRigHook(cfg game.Config, name, value string) error {
 			out.Threats = append(out.Threats, row{t.FromBoard, t.Kind, t.At, game.ThreatAt(w.HeardAt(t)), w.WatchDays(t.FromBoard)})
 		}
 		return json.NewEncoder(os.Stdout).Encode(out)
+	case "IB_RIG_BARONS":
+		n, err := strconv.Atoi(value)
+		if err != nil || n < 1 || n > game.PlanetSlots {
+			return fmt.Errorf("want a whole number from 1 to %d, not %q", game.PlanetSlots, value)
+		}
+		added, err := w.AddLeagueAIEmpires(n)
+		if err != nil {
+			return err
+		}
+		if added < n {
+			return fmt.Errorf("the planet has room for %d of the %d barons; none were added", added, n)
+		}
+		if err := store.Save(w, cfg); err != nil {
+			return err
+		}
+		fmt.Printf("%d league test baron(s) added to %s\n", added, cfg.BoardID)
+	case "IB_RIG_TRAFFIC":
+		return json.NewEncoder(os.Stdout).Encode(rigTraffic(w))
 	case "IB_RIG_STATUS":
 		e := w.FindByOwner(value)
 		if e == nil {
@@ -291,4 +315,79 @@ func ownsStrike(s game.InFlightStrike, handle string) bool {
 		}
 	}
 	return false
+}
+
+// rigItem is one strike, bid or deal, out or ended.
+type rigItem struct {
+	ID    int    `json:"id"`
+	Kind  string `json:"kind"`
+	Board string `json:"board"`
+	Day   int    `json:"day"` // the game day it left, or ended
+	Op    string `json:"op,omitempty"`
+	Timer bool   `json:"timer"`
+}
+
+type rigBaron struct {
+	Name   string   `json:"name"`
+	Alive  bool     `json:"alive"`
+	Mail   int      `json:"mail"`    // messages held from other planets
+	Land   int      `json:"pending"` // regions won and not yet placed
+	Events []string `json:"events"`
+}
+
+type rigTrafficReport struct {
+	GameDay int `json:"game_day"`
+	// LastID is the newest ID given out. Every ID from 1 to it is a group attack
+	// still forming, an item in flight, or an item that ended.
+	LastID   int            `json:"last_id"`
+	Forming  []int          `json:"forming"`
+	InFlight []rigItem      `json:"in_flight"`
+	Ends     []rigItem      `json:"ends"` // the latest only (World.StrikeEnds is bounded)
+	Watchers map[string]int `json:"watchers_here"`
+	Barons   []rigBaron     `json:"barons"`
+}
+
+// rigTraffic gathers what IB_RIG_TRAFFIC prints. Op names the variant of a kind
+// that has several, so a run can show that each one crossed.
+func rigTraffic(w *game.World) rigTrafficReport {
+	out := rigTrafficReport{GameDay: w.GameDay, LastID: w.NextAttackID,
+		Forming: []int{}, InFlight: []rigItem{}, Ends: []rigItem{}, Barons: []rigBaron{}, Watchers: w.SpyGuys}
+	for _, g := range w.GroupAttacks {
+		out.Forming = append(out.Forming, g.ID)
+	}
+	for _, s := range w.InFlight {
+		it := rigItem{ID: s.ID, Kind: s.Kind, Board: s.TargetBoard, Day: s.LaunchedDay}
+		switch {
+		case s.Kind == "terror":
+			it.Op = s.TerrorOp.String()
+		case s.Kind == "special":
+			it.Op = game.SpecialOpLabel(s.Op)
+		case s.Whole:
+			it.Op = "group, whole planet"
+		case s.Group && len(s.Contributors) > 1:
+			it.Op = "group, joined"
+		case s.Group:
+			it.Op = "group"
+		}
+		out.InFlight = append(out.InFlight, it)
+	}
+	for _, e := range w.StrikeEnds {
+		out.Ends = append(out.Ends, rigItem{ID: e.ID, Kind: e.Kind, Board: e.TargetBoard, Day: e.Day, Timer: e.Timer})
+	}
+	for _, e := range w.Empires {
+		if !e.LeagueAI {
+			continue
+		}
+		b := rigBaron{Name: e.Name, Alive: e.Alive, Land: e.PendingRegions, Events: []string{}}
+		for _, m := range e.Mail {
+			if m.FromBoard != "" && m.FromBoard != w.Config.BoardID && !m.Sent {
+				b.Mail++
+			}
+		}
+		for _, ev := range e.Events {
+			b.Events = append(b.Events, ev.Text)
+		}
+		out.Barons = append(out.Barons, b)
+	}
+	return out
 }

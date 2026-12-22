@@ -87,15 +87,13 @@ func (w *World) addAIEmpire(name string) *Empire {
 // played between the boards' human realms, and a computer baron would take a
 // share of the planet's standing in a league it cannot be held accountable in.
 // The guard is here rather than only in the editor so no path — reset, seeding,
-// or a later injection — can slip one in.
+// or a later injection — can slip one in. A test that wants barons on a league
+// board asks for them by name, with AddLeagueAIEmpires.
 func (w *World) AddAIEmpires(n int) int {
 	if w.Config.IBBS {
 		return 0
 	}
-	used := make(map[string]bool, len(w.Empires))
-	for _, e := range w.Empires {
-		used[strings.ToLower(e.Name)] = true
-	}
+	used := w.empireNames()
 	added := 0
 	for added < n {
 		name, ok := w.newAIName(used)
@@ -109,6 +107,15 @@ func (w *World) AddAIEmpires(n int) int {
 		added++
 	}
 	return added
+}
+
+// empireNames is the set of names in use, lowercased, dead realms included.
+func (w *World) empireNames() map[string]bool {
+	used := make(map[string]bool, len(w.Empires))
+	for _, e := range w.Empires {
+		used[strings.ToLower(e.Name)] = true
+	}
+	return used
 }
 
 func (w *World) newEmpire(name, owner string, cfg Config, day int) *Empire {
@@ -195,7 +202,7 @@ func startMix(n int) RegionMix {
 func (w *World) HumanCount() int {
 	n := 0
 	for _, e := range w.Empires {
-		if e.Owner != "" {
+		if !e.IsAI() {
 			n++
 		}
 	}
@@ -387,8 +394,8 @@ func (w *World) removeDeadHusks() {
 // Governed by Config.IdleDaysRemove: 0 disables realm removal entirely. Nothing
 // is collected until today is more than UnplayedRealmGraceDays past StartedDate.
 //
-// Only human realms are eligible: AI barons are driven by aiPlay and always have
-// LastPlayed set, and an empty Owner is what marks a baron as AI.
+// Only human realms are eligible: AI barons (IsAI) are driven by aiPlay and always
+// have LastPlayed set.
 //
 // The timing works because onboarding runs AFTER maintenance in the login flow
 // (internal/play): a realm created today survives to its first turn, and it is
@@ -418,7 +425,7 @@ func (w *World) removeUnplayedEmpires(today string) {
 		return
 	}
 	w.dropEmpires(func(e *Empire) bool {
-		return e.Owner != "" && e.LastPlayed == "" && w.GameDay > e.CreatedDay
+		return !e.IsAI() && e.LastPlayed == "" && w.GameDay > e.CreatedDay
 	})
 }
 
@@ -432,8 +439,7 @@ func (w *World) removeUnplayedEmpires(today string) {
 // Land Creation allowance: allowances are per-empire, so there is no shared pool
 // for it to go back to.
 //
-// AI barons are exempt — they are played by aiPlay every day by definition, and
-// an empty Owner is what marks a baron as AI.
+// AI barons are exempt — they are played by aiPlay every day by definition.
 // `today` is the REAL date maintenance is running for, not the game clock: a
 // human's LastPlayed is stamped with the real date they played, so "unplayed for
 // N days" is measured in real days away from the board. The two can differ,
@@ -449,7 +455,7 @@ func (w *World) removeIdleEmpires(today string) {
 	}
 	limit := cutoff.AddDate(0, 0, -days).Format("2006-01-02")
 	w.dropEmpires(func(e *Empire) bool {
-		if e.Owner != "" && e.LastPlayed != "" && e.LastPlayed < limit {
+		if !e.IsAI() && e.LastPlayed != "" && e.LastPlayed < limit {
 			w.postNews(fmt.Sprintf("%s has been abandoned by its ruler and fades from the map.", e.Name))
 			return true
 		}
@@ -499,10 +505,12 @@ func (w *World) FindByUserKey(key string) *Empire {
 	return nil
 }
 
+// AIEmpires is every living realm the computer plays, league test barons
+// included.
 func (w *World) AIEmpires() []*Empire {
 	var r []*Empire
 	for _, e := range w.Empires {
-		if e.Owner == "" && e.Alive {
+		if e.IsAI() && e.Alive {
 			r = append(r, e)
 		}
 	}

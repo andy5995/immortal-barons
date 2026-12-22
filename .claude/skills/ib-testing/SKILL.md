@@ -150,8 +150,8 @@ IB_ADD_AI=3 ./immortal-barons -data ./data
 ```
 
 It adds N barons to the world and exits, printing what it is about to do. It
-refuses on a league board, it takes 1 to 25, and it exits 2 on anything else
-rather than rounding the value.
+refuses on a league board (`IB_RIG_BARONS`, below, is for those), it takes 1 to
+25, and it exits 2 on anything else rather than rounding the value.
 
 **It writes.** The barons are in `world.json` afterwards, holding realm slots and
 taking a turn every daily maintenance until the game is reset. That is the
@@ -211,19 +211,30 @@ the banner is the only thing between them.
 
 ## Founding realms and launching strikes: `IB_RIG_*`
 
-Three more hooks of the same kind, written for the Docker rig and usable on any
-test board. Each does one thing and exits; set one at a time.
+More hooks of the same kind, written for the Docker rig and usable on any test
+board; `cmd/immortal-barons/righooks.go` lists them all. Each does one thing and exits; set one at a time.
 
 ```
 IB_RIG_REALM=alice:Alethia:rich ./immortal-barons -data DIR   # found a realm; :rich arms it
 IB_RIG_ATTACK="alice:Charlie BBS:Carthage" ./immortal-barons -data DIR
 IB_RIG_GROUP="dave:Bravo BBS:Brigantia:alice" ./immortal-barons -data DIR   # dave leads, alice joins
 IB_RIG_TERROR="carol:Bravo BBS:Brigantia:1" ./immortal-barons -data DIR     # 5 agents, op 1-9
+IB_RIG_BARONS=2 ./immortal-barons -data DIR                   # seed league test barons
+IB_RIG_TRAFFIC=1 ./immortal-barons -data DIR                  # everything out or ended, for the whole board: JSON
 IB_RIG_STATUS=alice ./immortal-barons -data DIR               # strikes in flight, how each ended, events: JSON
 ```
 
 They work on league boards, which is the point: a strike is the one
 interplanetary exchange nothing else can start without a terminal.
+
+**League test barons (`IB_RIG_BARONS`) make traffic by themselves.** Each takes
+one interplanetary action a turn, by rotation, from the second turn of the day
+(`internal/game/ai_league.go`). Unlike an ordinary baron each has an owner
+handle, because everything between boards finds a realm by its owner; code that
+tests `Owner == ""` for "the computer plays it" misses them, so use `IsAI`.
+They start rich and armed, so read nothing about balance from them. They need
+the other boards' scores first: seed them, exchange once, and they act from the
+next day's maintenance. `rig barons` is the pass/fail run.
 
 ## Changing game state without the menus
 
@@ -294,9 +305,10 @@ Two traps, both of which fail silently:
 
 - **A line of input ends with `\r`, not `\n`.** The session reads CR; a `\n`
   never terminates the line and the run desyncs with no error.
-- **A league board takes no computer barons.** `AddAIEmpires` refuses while IBBS
-  is on, so create a human realm on each side first, or a packet arrives with
-  nobody to receive it.
+- **A league board takes no ordinary computer barons.** `AddAIEmpires` refuses
+  while IBBS is on, so create a human realm on each side first (or seed league
+  test barons with `IB_RIG_BARONS`), or a packet arrives with nobody to receive
+  it.
 
 **The language picker is still there**, and it is the third trap. A first run
 needs a prelude before any game key:

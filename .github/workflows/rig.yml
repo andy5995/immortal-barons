@@ -101,6 +101,9 @@ jobs:
       - name: gooie (a SpyGuy's intelligence across a lapse)
         run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" gooie
 
+      - name: barons (computer barons use every interplanetary action)
+        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" barons
+
       - name: sbbs rig (node 3 on Synchronet's BinkIT)
         run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" sbbs
 

@@ -51,11 +51,15 @@ larger shift.
 
 ## The hooks
 
-`IB_RIG_REALM`, `IB_RIG_ATTACK`, `IB_RIG_GROUP`, `IB_RIG_TERROR` and
-`IB_RIG_STATUS` (`cmd/immortal-barons/righooks.go`, usage in the `ib-testing`
-guide). They found realms and launch operations through the same World calls
+The `IB_RIG_*` variables (listed in `cmd/immortal-barons/righooks.go`, usage in
+the `ib-testing` guide). They found realms and launch operations through the same World calls
 the menus end in. Prefer a new hook over driving menus, and a deterministic
 launch over anything random: the rig names each operation and checks it.
+
+The `barons` run is the exception: the computer picks what to send, so it checks
+that every ID a board gave out is accounted for (`check_traffic`). A new
+interplanetary action belongs in `aiLeagueOps` (`internal/game/ai_league.go`) and
+in that check's list of variants.
 
 ## Writing a check
 

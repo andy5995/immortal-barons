@@ -41,8 +41,8 @@ func (w *World) aiSpecialize(e *Empire) {
 }
 
 // aiFundSDI puts a little gold into SDI now and then. It only matters against
-// interplanetary missiles, which a board with barons never sees, so this is
-// coverage of the funding and its upkeep rather than a defense. A diplomat
+// interplanetary missiles, which only a league test baron ever meets, so this is
+// mostly coverage of the funding and its upkeep rather than a defense. A diplomat
 // does it, since it is the realm that buys defense.
 func (w *World) aiFundSDI(e *Empire) {
 	if e.aiProfile() != AIProfileDiplomat || w.aiDraw(e, 102, 100) >= AISDIPct {

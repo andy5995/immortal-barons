@@ -11,6 +11,7 @@ Immortal Barons ChangeLog
   * mods: a same-planet missile misfire is reported in the planet news
   * mods: capture_regions never takes waste, which the captor got back as clean
     land, and is a share of the regions held before the attack
+  * Expanded test coverage of inter-BBS play
 
 2026-12-20 (v0.3.1)
   * Updating from v0.1.0 or later needs no game reset
