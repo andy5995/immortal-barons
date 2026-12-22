@@ -292,3 +292,24 @@ func TestEnsureRealmIDsSettlesALegacyWorld(t *testing.T) {
 		t.Errorf("carol holds %d agents, want her 5 back on top of 50", carol.Agents)
 	}
 }
+
+// A Gooie Kablooie's creator is the realm that began it, not the next one its
+// caller founds. One saved before the record held a realm is matched by handle.
+func TestAGooieKeepsItsOwnCreator(t *testing.T) {
+	w, old := identityWorld(t)
+	must(t, w.StartAnnihilator(old, "far"))
+	d := w.Annihilator
+	if w.SenderRealm(d.Creator, d.Realm) != old {
+		t.Fatal("the weapon does not name the realm that began it")
+	}
+	d.Realm = 0
+	w.EnsureRealmIDs()
+	if d.Realm != old.RealmID {
+		t.Errorf("an older record settled on realm %d, want %d", d.Realm, old.RealmID)
+	}
+	w.RemoveEmpire(old)
+	w.AddHuman("alice", "Alethia II")
+	if e := w.SenderRealm(d.Creator, d.Realm); e != nil {
+		t.Errorf("the weapon names %s as its creator", e.Name)
+	}
+}

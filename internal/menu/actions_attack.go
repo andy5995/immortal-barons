@@ -897,7 +897,7 @@ func startAnnihilator(s session.Session, w *ctx) Result {
 func showAnnihilator(s session.Session, w *ctx, d *game.Annihilator) {
 	creator := d.Creator
 	w.Read(func() {
-		if e := w.World.FindByOwner(d.Creator); e != nil {
+		if e := w.World.SenderRealm(d.Creator, d.Realm); e != nil {
 			creator = e.Name
 		}
 	})

@@ -145,6 +145,9 @@ func (w *World) EnsureRealmIDs() {
 			settle(f.Contributors[j].Owner, &f.Contributors[j].Realm, f.LaunchedDay)
 		}
 	}
+	if d := w.Annihilator; d != nil {
+		settle(d.Creator, &d.Realm, d.StartedDay)
+	}
 	for _, g := range w.GroupAttacks {
 		for j := range g.Contributors {
 			settle(g.Contributors[j].Owner, &g.Contributors[j].Realm, w.GameDay)

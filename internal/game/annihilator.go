@@ -18,7 +18,10 @@ type Annihilator struct {
 	Creator     string // owner handle of the baron who started it
 	CostMillion int    // total funding needed, in millions of gold
 	PaidMillion int    // raised so far
-	StartedDay  int
+	// Realm is the creator's RealmID on the builder's own board, so a realm
+	// founded later under the same handle is not named as the creator.
+	Realm      int `json:",omitempty"`
+	StartedDay int
 	// Funded and Launched are explicit rather than inferred from their day
 	// fields: day 0 is a real game day, so a zero FundedDay cannot mean "not
 	// funded yet".
@@ -162,6 +165,7 @@ func (w *World) StartAnnihilator(e *Empire, board string) error {
 	w.Annihilator = &Annihilator{
 		TargetBoard: board,
 		Creator:     e.Owner,
+		Realm:       e.RealmID,
 		CostMillion: w.AnnihilatorQuote(board),
 		StartedDay:  w.GameDay,
 		Intact:      100,
