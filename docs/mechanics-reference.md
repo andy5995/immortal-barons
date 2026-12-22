@@ -5772,8 +5772,12 @@ own damage bands:
 So an arriving nuclear strike ruins a wider band than the local one
 (`7 + Random(3) - Random(3)`), and an arriving chemical strike is a
 population weapon alone where the local one ruins land, gasses a flat fifth and
-breaks morale and support. There is **no interplanetary biological strike** at
-all: the menu has none and `game/ipreport.dat` carries no line for one.
+breaks morale and support. (`whatsnew.doc` lists "InterPlanetary Chemical
+Missiles" among the strikes that make waste; the routine never touches land,
+and a victim's capture agrees: its waste after an arriving nuke and chemical
+strike is the nukes' share alone.) There is **no interplanetary biological
+strike** at all: the menu has none and `game/ipreport.dat` carries no line for
+one.
 
 The outcome lines come from that file — the planet's news line and the reader's
 own event line, in pairs, for each of the four nuclear outcomes, four chemical,
