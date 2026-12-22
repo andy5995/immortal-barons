@@ -227,7 +227,7 @@ func (w *World) refApplyAttackResult(res AttackResult, spy *SpyReport) {
 		if e == nil {
 			continue
 		}
-		back := survivorFor(res.Survivors, c.Owner)
+		back := survivorFor(res.Survivors, c)
 		e.Troopers += back.Troopers
 		e.Jets += back.Jets
 		e.Tanks += back.Tanks

@@ -323,6 +323,7 @@ func (w *World) SendSpecialOp(e *Empire, targetBoard, targetEmpire string, op Sp
 		TargetEmpire: targetEmpire,
 		LaunchedDay:  w.GameDay,
 		Owner:        e.Owner,
+		Realm:        e.RealmID,
 		Op:           op,
 	})
 	p := w.outboxFor(targetBoard)

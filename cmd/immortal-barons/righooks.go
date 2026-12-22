@@ -276,13 +276,13 @@ func runRigHook(cfg game.Config, name, value string) error {
 			Events   []string `json:"events"`
 		}{GameDay: w.GameDay, Ends: []end{}}
 		for _, s := range w.InFlight {
-			if ownsStrike(s, e.Owner) {
+			if s.SentBy(e) {
 				st.InFlight++
 			}
 		}
 		for _, g := range w.GroupAttacks {
 			for _, c := range g.Contributors {
-				if c.Owner == e.Owner {
+				if c.From(e) {
 					st.InFlight++
 					break
 				}
@@ -301,20 +301,6 @@ func runRigHook(cfg game.Config, name, value string) error {
 		return json.NewEncoder(os.Stdout).Encode(st)
 	}
 	return nil
-}
-
-// ownsStrike reports whether handle sent s or committed forces to it, so a
-// realm's count is its own strikes and not every one this board has out.
-func ownsStrike(s game.InFlightStrike, handle string) bool {
-	if s.Owner == handle {
-		return true
-	}
-	for _, c := range s.Contributors {
-		if c.Owner == handle {
-			return true
-		}
-	}
-	return false
 }
 
 // rigItem is one strike, bid or deal, out or ended.

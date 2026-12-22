@@ -303,7 +303,12 @@ func priorRealmNames(former string, prior []string) []string {
 //
 // The trading market is keyed by realm name too, and leaks the same way: the
 // goods a dead realm had escrowed there, and the sale gold it had not been paid,
-// would go to whoever claims the name next.
+// would go to whoever claims the name next. So are the trade deals it sent that
+// nobody has answered: a refusal would bring the goods home to that successor.
+//
+// What the realm has out on another planet needs nothing here: it is matched by
+// RealmID and finds nobody. Its detachments in group attacks still assembling
+// are withdrawn.
 //
 // The departing realm's SLOT is freed here too, and the next realm founded may
 // take it — nothing waits for a reset. That is safe only because everything a
@@ -333,6 +338,8 @@ func (w *World) dropEmpires(gone func(*Empire) bool) {
 		w.forgetMarketPosition(e.Name)
 		w.forgetLocalSpyReports(e.Name)
 		w.returnPendingDeals(e)
+		w.forgetSentDeals(e.Name)
+		w.withdrawFromAttacks(e)
 	}
 }
 
@@ -341,12 +348,13 @@ func (w *World) dropEmpires(gone func(*Empire) bool) {
 // passed DiedDay, which is what stops an owner re-onboarding the same day.
 //
 // Every death goes through here — conquest, a Gooie Kablooie, starvation,
-// and abdication — so whatever a future death has to do besides setting these
-// two fields is added in one place. Abdication reaches it through Abdicate,
-// which adds the news line.
+// and abdication — so whatever a death has to do is in one place: its forces
+// leave the group attacks still assembling at once, not when the husk is swept.
+// Abdication reaches it through Abdicate, which adds the news line.
 func (w *World) Kill(e *Empire) {
 	e.Alive = false
 	e.DiedDay = w.GameDay
+	w.withdrawFromAttacks(e)
 }
 
 // Abdicate ends e at its baron's own request and tells the planet. The news

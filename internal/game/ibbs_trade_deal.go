@@ -53,7 +53,7 @@ var ErrEmptyTradeDeal = errors.New("A trade deal must ship something.")
 // paid for and already taken off the sender.
 type IPTradeDeal struct {
 	// ID matches the deal to its InFlight entry on the sending board, and the
-	// receipt echoes it back. Zero for a deal sent before Protocol 5.
+	// receipt echoes it back.
 	ID         int `json:",omitempty"`
 	FromBoard  string
 	FromEmpire string
@@ -177,7 +177,7 @@ func (w *World) SendIPTradeDeal(from *Empire, toBoard, toEmpire string, goods Tr
 	})
 	w.InFlight = append(w.InFlight, InFlightStrike{
 		ID: id, Kind: "deal", TargetBoard: toBoard, TargetEmpire: toEmpire,
-		LaunchedDay: w.GameDay, Owner: from.Owner, Goods: &goods, Carriers: need,
+		LaunchedDay: w.GameDay, Owner: from.Owner, Realm: from.RealmID, Goods: &goods, Carriers: need,
 	})
 	return nil
 }
@@ -223,50 +223,38 @@ type IPTradeReceipt struct {
 // applyTradeReceipt files a returning receipt on its sender's recap. board is
 // the board the shipment went to.
 func (w *World) applyTradeReceipt(board string, r IPTradeReceipt) {
-	var from *Empire
-	var carriers int
-	var goods *TradeBasket
-	if r.ID != 0 {
-		sent, waiting := w.takeInFlight(r.ID)
-		if !waiting {
-			// Already given back by the lost-packet timer, or a duplicate
-			// packet: crediting now would pay twice (see applyTradeFill). A
-			// delivered deal now sits on both planets, so the sender hears of it.
-			if from := w.FindByNameOrFormer(r.FromEmpire); from != nil && from.Alive && r.Delivered {
-				from.addEvent(say("Word came late from {board}: your trade deal reached {who} after all.",
-					"board", board, "who", r.ToEmpire))
-			}
-			return
+	sent, waiting := w.takeInFlight(r.ID)
+	if !waiting {
+		// Already given back by the lost-packet timer, or a duplicate
+		// packet: crediting now would pay twice (see applyTradeFill). A
+		// delivered deal now sits on both planets, so the sender hears of it.
+		if from := w.FindByNameOrFormer(r.FromEmpire); from != nil && from.Alive && r.Delivered {
+			from.addEvent(say("Word came late from {board}: your trade deal reached {who} after all.",
+				"board", board, "who", r.ToEmpire))
 		}
-		from, carriers, goods = w.FindByOwner(sent.Owner), sent.Carriers, sent.Goods
-	} else {
-		// A deal sent before Protocol 5 has no InFlight entry to match.
-		// Not remoteTarget: its empty-name fallback picks the board's top realm.
-		from, carriers = w.FindByNameOrFormer(r.FromEmpire), TradeDealCarriers(r.Goods)
+		return
 	}
-	if from == nil || !from.Alive {
+	from := w.homeFor(sent.Owner, sent.Realm)
+	if from == nil {
 		return
 	}
 	if r.Delivered {
 		// IB's own: the original never returns an interplanetary deal's carriers
 		// (only send_trade_offer writes the field), while a local deal gets them
 		// back on accept. IB treats the delivered receipt as that accept.
-		from.Carriers += carriers
+		from.Carriers += sent.Carriers
 		from.addEvent(say("Your trade deal reached {who} of {board}: {goods}.",
 			"who", r.ToEmpire, "board", board, "goods", describeBasket(r.Goods)))
 		return
 	}
-	if goods != nil {
-		// IB's own: a local deal whose target is gone comes home (returnDeal), so
-		// this one does too. A deal sent before Protocol 5 has no record to return.
-		w.addBasket(from, *goods)
-		from.Carriers += carriers
+	// IB's own: a local deal whose target is gone comes home (returnDeal), so
+	// this one does too.
+	if sent.Goods != nil {
+		w.addBasket(from, *sent.Goods)
+		from.Carriers += sent.Carriers
 		from.addEvent(say("Your trade deal to {who} of {board} found no such realm there, and your trade fleet has brought the goods home.",
 			"who", r.ToEmpire, "board", board))
-		return
 	}
-	from.addEvent(say("Your trade deal to {who} of {board} was lost: no such realm is left there to take it.",
-		"who", r.ToEmpire, "board", board))
 }
 
 // describeBasket lists a basket's contents for an event line, in the canonical

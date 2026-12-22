@@ -51,6 +51,13 @@ func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
 	// exactly as they do after a Regular Attack (#58), and the result arrives
 	// while they are not in a session. The menu asks at the start of their next
 	// turn (menu.spoilsStage).
+	//
+	// A contributor whose realm has ended since gets nothing, and its share is
+	// lost with it rather than passed to the others.
+	if w.sendersGone(sent) {
+		w.postNews(orphanNews(strikeTarget(sent, res).English()))
+		return
+	}
 	shares := splitSpoils(sent.Contributors, res.LandTaken)
 	// The units a mod's effects captured from the defenders, split the same way
 	// the land is; each count is held to what the rules allow and a realm can
@@ -60,11 +67,11 @@ func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
 		unitShares[u] = splitSpoils(sent.Contributors, n)
 	}
 	for i, c := range sent.Contributors {
-		e := w.FindByOwner(c.Owner)
+		e := w.homeFor(c.Owner, c.Realm)
 		if e == nil {
 			continue
 		}
-		back := survivorFor(res.Survivors, c.Owner).within(c.AttackForce)
+		back := survivorFor(res.Survivors, c).within(c.AttackForce)
 		e.creditForce(back)
 		land := 0
 		if shares != nil {
@@ -87,7 +94,7 @@ func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
 					*g.Count(e) = addUnits(*g.Count(e), got[u])
 				}
 			}
-			seized := survivorFor(res.Seized, c.Owner)
+			seized := survivorFor(res.Seized, c)
 			report = lines(report, sentences(took,
 				unitsTaken(got, short[int], msgid("You also captured {units} from the defenders.")),
 				unitsTaken(seizedOf(c.AttackForce, seized), short[int], msgid("The defenders captured {units} of your returning force.")),
@@ -107,7 +114,7 @@ func (w *World) applyAttackResult(res AttackResult, spy *SpyReport) {
 // 0x04b38a) files recap entries and never calls the news writer, and IB posted
 // "Our terror op on …" to the planet until #285.
 func (w *World) applyTerrorResult(sent InFlightStrike, res AttackResult, spy *SpyReport) {
-	e := w.FindByOwner(sent.Owner)
+	e := w.homeFor(sent.Owner, sent.Realm)
 	if e == nil {
 		return
 	}
@@ -153,9 +160,6 @@ func terrorReturnReport(sent InFlightStrike, res AttackResult) Msg {
 	return say("Your {op} against {who} of {board} was turned away.", "op", op, "who", res.TargetEmpire, "board", res.TargetBoard)
 }
 
-// survivorFor picks one owner's returning detachment out of the result. An owner
-// the target board did not answer for gets nothing back, which is the safe
-// reading: the alternative is inventing units.
 // within holds each figure of a returning force to 0..what was sent. The
 // result packet is written by the defending board, and only the sender knows
 // what left home: no more can come back than went out.
@@ -163,9 +167,16 @@ func (f AttackForce) within(sent AttackForce) AttackForce {
 	return f.perTypeWith(sent, func(n, most int) int { return min(max(n, 0), max(most, 0)) })
 }
 
-func survivorFor(cs []Contribution, owner string) AttackForce {
+// survivorFor picks one contributor's returning detachment out of the result.
+// One the target board did not answer for gets nothing back, which is the safe
+// reading: the alternative is inventing units.
+func survivorFor(cs []Contribution, sent Contribution) AttackForce {
 	for _, c := range cs {
-		if c.Owner == owner {
+		same := c.Realm == sent.Realm
+		if c.Realm == 0 || sent.Realm == 0 { // not recorded on one side
+			same = c.Owner == sent.Owner
+		}
+		if same {
 			return c.AttackForce
 		}
 	}
@@ -394,11 +405,11 @@ func (w *World) returnNews(sent InFlightStrike, res AttackResult) string {
 // news. A strike has one contributor; a realm that has since fallen leaves only
 // the handle, so the line still names somebody rather than reading as nobody.
 func strikeSender(w *World, sent InFlightStrike) string {
-	owner := sent.Owner
+	owner, realm := sent.Owner, sent.Realm
 	if owner == "" && len(sent.Contributors) > 0 {
-		owner = sent.Contributors[0].Owner
+		owner, realm = sent.Contributors[0].Owner, sent.Contributors[0].Realm
 	}
-	if e := w.FindByOwner(owner); e != nil {
+	if e := w.SenderRealm(owner, realm); e != nil {
 		return e.Name
 	}
 	if owner == "" {
@@ -413,7 +424,7 @@ func strikeSender(w *World, sent InFlightStrike) string {
 // The target's board wrote the report as one sentence naming the target and its
 // own board, and it is printed as it stands.
 func (w *World) applySpecialOpResult(sent InFlightStrike, res AttackResult) {
-	e := w.FindByOwner(sent.Owner)
+	e := w.homeFor(sent.Owner, sent.Realm)
 	if e == nil {
 		return
 	}

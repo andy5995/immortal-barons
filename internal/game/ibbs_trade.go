@@ -109,7 +109,7 @@ func (w *World) SendTradeBid(e *Empire, targetBoard, seller, good string, qty, p
 	// (ReturnLostForces) covers it without a second mechanism.
 	w.InFlight = append(w.InFlight, InFlightStrike{
 		ID: id, Kind: "trade", TargetBoard: targetBoard, TargetEmpire: seller,
-		LaunchedDay: w.GameDay, Owner: e.Owner,
+		LaunchedDay: w.GameDay, Owner: e.Owner, Realm: e.RealmID,
 		Gold: cost, Good: good, Qty: qty, Price: price,
 	})
 	return id, nil
@@ -181,7 +181,7 @@ func (w *World) applyTradeFill(f IPTradeFill) {
 		// attack path guards (applyAttackResult).
 		return
 	}
-	e := w.FindByOwner(sent.Owner)
+	e := w.homeFor(sent.Owner, sent.Realm)
 	if e == nil {
 		return
 	}

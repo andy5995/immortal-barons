@@ -154,7 +154,7 @@ func ipPendingBids(s session.Session, w *ctx) Result {
 		}
 		today = w.Today
 		for _, f := range w.World.InFlight {
-			if f.Kind == "trade" && f.Owner == p.Owner {
+			if f.Kind == "trade" && f.SentBy(p) {
 				left, _ := w.World.LostForcesDaysLeft(f)
 				rows = append(rows, row{f.TargetBoard, f.TargetEmpire, f.Good, f.Qty, f.Gold, left, f.Held})
 				total += f.Gold
@@ -196,7 +196,7 @@ func ipPendingDeals(s session.Session, w *ctx) Result {
 		}
 		today = w.Today
 		for _, f := range w.World.InFlight {
-			if f.Kind == "deal" && f.Owner == p.Owner && f.Goods != nil {
+			if f.Kind == "deal" && f.SentBy(p) && f.Goods != nil {
 				left, _ := w.World.LostForcesDaysLeft(f)
 				rows = append(rows, row{f.TargetBoard, f.TargetEmpire, *f.Goods, left, f.Held})
 			}
@@ -252,7 +252,7 @@ func tradingHeader(w *ctx) string {
 	}
 	gold = p.Gold
 	for _, f := range w.World.InFlight {
-		if f.Kind == "trade" && f.Owner == p.Owner {
+		if f.Kind == "trade" && f.SentBy(p) {
 			held += f.Gold
 		}
 	}

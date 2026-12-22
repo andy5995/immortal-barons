@@ -643,6 +643,11 @@ Contribution  { "Owner": "andy", "Troopers": 90000, "Jets": 0, "Tanks": 1000,
                 // (50 + morale/1.75), both fixed when the strike left (#404).
                 // The original's record carries neither. Absent reads as a
                 // flat 400 and 100.
+                //
+                // Realm is the baron's Empire.RealmID on the sending board.
+                // The target only sends it back, in Survivors and Seized,
+                // where the sending board matches it to the realm (#436).
+                // Absent, the match is by Owner. Rides Protocol 9.
 
 AttackResult  { "ID": 1, "TargetBoard": "BravoBBS", "TargetEmpire": "Victim",
                 "LandTaken": 12, "Won": true, "Kind": "Normal Attack",
@@ -780,8 +785,6 @@ broadcast, is applied payload by payload:
   receipt echoes the deal's `ID` (Protocol 5), and the same rule applies: with
   nothing waiting on that ID, the lost-forces timer has already returned the
   deal, and the receipt pays nothing.
-  A receipt with no `ID` answers a deal sent before Protocol 5 and is matched by
-  the sender's realm name.
 - **Recon requests** are answered from live figures.
 - **IP messages** are delivered to the mailboxes they name.
 - **Time checks** naming this board are echoed back untouched; one of this

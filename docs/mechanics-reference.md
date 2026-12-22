@@ -4480,8 +4480,8 @@ What cannot be rewritten is what has already left the board, and two things
 cover it:
 
 - **Committed interplanetary forces find their way home regardless.**
-  `InFlightStrike` and `GroupAttack` record their contributors by OWNER HANDLE,
-  not by realm name.
+  `InFlightStrike` and `GroupAttack` record their contributors by
+  `Empire.RealmID`, not by realm name.
 - **A packet addressed to the old name still lands.** `remoteTarget` and the
   inbound trade path resolve through `FindByNameOrFormer`, so an attack,
   message, recon request, special op or market bid sent before the rename
@@ -5223,6 +5223,24 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   Return Recieved - Packet Deleted" (BRE.OVR 0x04115f) — and `reset.hlp`'s
   "Days for Lost Attacks" entry states the rule in prose: a late return is
   processed as though the assault was never made.
+
+  **What comes home goes to the realm that sent it, or to nobody** (#436).
+  Every realm has a number of its own (`Empire.RealmID`), never reused within a
+  game. Whatever a realm has out on another planet records it: strikes, terror
+  ops, Special Operations, trade bids and trade deals. A realm that has died or
+  been removed gets nothing back, by a result or by the lost-forces timer, and a
+  new realm under the same handle or name gets nothing of the old one's. In a
+  group strike a gone contributor's share of the survivors and the land is lost,
+  not passed to the others. When no contributor is left the planet's news says
+  the strike has no realm to come home to. In a world saved before realms were
+  numbered, an item is taken to be the present handle holder's unless that realm
+  was founded on a later day than the item left.
+
+  **A realm that ends leaves the group attacks still assembling** at once,
+  however it ended (`World.Kill`, `dropEmpires`), and its detachment is lost. A
+  party with nobody left in it is called off, and a target planet watching with a
+  SpyGuy reads that in its news and loses the entry from its Incoming list. The
+  trade deals it had pending with its neighbors go too, goods and all.
 
   **News.** BRE keeps six returning-strike lines (`game/ipnews.dat`'s
   `IP-RET-INDIV`, `-GROUPSINGLE`, `-GROUPBBS`, each with a win and a loss form,

@@ -79,7 +79,7 @@ func forceRow(s session.Session, w *ctx, board, empire string, cs []game.Contrib
 	}
 	r := gaRow{by: "?", planet: board, target: empire}
 	if len(cs) > 0 {
-		if creator := w.FindByOwner(cs[0].Owner); creator != nil {
+		if creator := w.SenderRealm(cs[0].Owner, cs[0].Realm); creator != nil {
 			r.by = creator.Letter()
 		}
 	}

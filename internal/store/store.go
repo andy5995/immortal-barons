@@ -469,6 +469,9 @@ func repair(w *game.World, cfg game.Config) {
 	w.RetireAIBarons()
 	loadLeagueNodes(w, cfg)
 	loadLeagueKeys(w, cfg)
+	// Last: it may call off a group attack, and the notice to the target needs
+	// the roster to be addressed.
+	w.EnsureRealmIDs()
 }
 
 // NodeListFile is the league roster filename. The clone isn't binary-compatible

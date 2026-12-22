@@ -38,8 +38,8 @@ var (
 //
 // Nothing needs holding against a packet already in the air, which is where
 // this differs from a realm rename: every interplanetary answer is matched to
-// the LOCAL record it belongs to (by strike or bid id) and the handle is read
-// off that record, never off the packet.
+// the LOCAL record it belongs to (by strike or bid id) and to the realm that
+// record names (RealmID), never to a handle in the packet.
 func (w *World) RenameOwner(e *Empire, newHandle string) error {
 	h := OwnerKey(newHandle)
 	switch {
@@ -59,28 +59,35 @@ func (w *World) RenameOwner(e *Empire, newHandle string) error {
 	// The key belonged to the old account; the new owner's next keyed login
 	// adopts theirs.
 	e.UserKey = ""
-	w.rewriteOwner(old, h)
+	w.rewriteOwner(e, old, h)
 	return nil
 }
 
-// rewriteOwner repoints every stored reference to caller handle `old` at `h`.
+// rewriteOwner repoints every stored reference to e's old handle at `h`. What
+// an earlier realm under that handle still has out is not e's, and keeps it.
 // Prose (events, news, mail) is left as written, as rewriteRealmName leaves it:
 // it records what was said at the time and resolves nothing.
-func (w *World) rewriteOwner(old, h string) {
+func (w *World) rewriteOwner(e *Empire, old, h string) {
 	swap := func(s *string) {
 		if *s == old {
 			*s = h
 		}
 	}
+	swapSent := func(s *string, realm int) {
+		if realm == 0 || realm == e.RealmID {
+			swap(s)
+		}
+	}
 	for i := range w.GroupAttacks {
 		for j := range w.GroupAttacks[i].Contributors {
-			swap(&w.GroupAttacks[i].Contributors[j].Owner)
+			swapSent(&w.GroupAttacks[i].Contributors[j].Owner, w.GroupAttacks[i].Contributors[j].Realm)
 		}
 	}
 	for i := range w.InFlight {
-		swap(&w.InFlight[i].Owner)
-		for j := range w.InFlight[i].Contributors {
-			swap(&w.InFlight[i].Contributors[j].Owner)
+		f := &w.InFlight[i]
+		swapSent(&f.Owner, f.Realm)
+		for j := range f.Contributors {
+			swapSent(&f.Contributors[j].Owner, f.Contributors[j].Realm)
 		}
 	}
 	// This planet's own weapon only. Incoming is another planet's, and its
@@ -89,7 +96,7 @@ func (w *World) rewriteOwner(old, h string) {
 	if w.Annihilator != nil {
 		swap(&w.Annihilator.Creator)
 	}
-	for _, e := range w.Empires {
-		swap(&e.CoordinatorVote)
+	for _, v := range w.Empires {
+		swap(&v.CoordinatorVote)
 	}
 }

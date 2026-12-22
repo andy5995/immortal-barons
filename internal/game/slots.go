@@ -161,9 +161,10 @@ func (w *World) EnsureSlots() {
 	w.sortEmpires()
 }
 
-// insertEmpire adds e to Empires in slot order. A freed slot is reused, so
+// insertEmpire adds a new realm to Empires in slot order and numbers it. A freed slot is reused, so
 // appending alone would list a new [A] after [B].
 func (w *World) insertEmpire(e *Empire) {
+	e.RealmID = w.nextRealmID()
 	w.Empires = append(w.Empires, e)
 	w.sortEmpires()
 }

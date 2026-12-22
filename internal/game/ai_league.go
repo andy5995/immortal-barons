@@ -226,7 +226,7 @@ func (w *World) aiLeagueGroup(e *Empire, boards []string, round int) error {
 		return err
 	}
 	for _, g := range w.GroupAttacks {
-		in := slices.ContainsFunc(g.Contributors, func(c Contribution) bool { return c.Owner == e.Owner })
+		in := slices.ContainsFunc(g.Contributors, func(c Contribution) bool { return c.From(e) })
 		if !in && !g.Due(timeNow(), w.GameDay) {
 			return w.JoinGroupAttack(e, g.ID, f)
 		}

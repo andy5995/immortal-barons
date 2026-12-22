@@ -23,14 +23,7 @@ func (w *World) tellReturnBystanders(sent InFlightStrike, res AttackResult) {
 	if sent.Group {
 		return
 	}
-	w.tellBystanders(w.bystanderReturnReport(sent, res), func(e *Empire) bool {
-		for _, c := range sent.Contributors {
-			if c.Owner == e.Owner {
-				return true
-			}
-		}
-		return false
-	})
+	w.tellBystanders(w.bystanderReturnReport(sent, res), sent.SentBy)
 }
 
 // tellBystanders files m with every bystander as an event.
@@ -86,7 +79,7 @@ func (w *World) bystanderReturnReport(sent InFlightStrike, res AttackResult) Msg
 	var committed, back AttackForce
 	for _, c := range sent.Contributors {
 		committed = committed.plus(c.AttackForce)
-		back = back.plus(survivorFor(res.Survivors, c.Owner).within(c.AttackForce))
+		back = back.plus(survivorFor(res.Survivors, c).within(c.AttackForce))
 	}
 	head := say("{kind} by {who} against {target}: {result}",
 		"kind", say(res.Kind), "who", strikeSender(w, sent),

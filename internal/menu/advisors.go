@@ -71,7 +71,7 @@ func gatherAdvisorData(w *ctx) advisorData {
 		d.foodEaten = w.FoodDue(&d.p)
 		d.foodAtCap = w.FoodUpkeepAtCapacity(&d.p)
 		d.income = w.IncomeThisTurn(&d.p).Gold()
-		d.away = w.ForcesAway(d.p.Owner)
+		d.away = w.ForcesAway(&d.p)
 		for _, e := range w.Empires {
 			if e.Alive {
 				d.worldIncome += w.IncomeThisTurn(e).Gold()

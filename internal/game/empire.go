@@ -208,7 +208,10 @@ type Empire struct {
 	// CreatedDay it means the same on every board, which is what lets Dupe
 	// Checking tell which of a baron's two realms is the newer. Empty on a realm
 	// founded before the field existed.
-	Founded    string `json:",omitempty"`
+	Founded string `json:",omitempty"`
+	// RealmID tells this realm from every other the planet has held, including
+	// an earlier one under the same handle or name (realm_identity.go).
+	RealmID    int `json:",omitempty"`
 	LastPlayed string
 	// LastActive is the unix time of this baron's most recent menu action, and
 	// feeds only the online indicator on the roster screens. Zeroed on a clean

@@ -3,6 +3,7 @@ package game
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -403,4 +404,12 @@ func (w *World) returnPendingDeals(e *Empire) {
 		}
 	}
 	e.TradeDeals = nil
+}
+
+// forgetSentDeals removes the unanswered deals a departed realm sent, with the
+// goods in them. Called from dropEmpires; see the reasoning there.
+func (w *World) forgetSentDeals(name string) {
+	for _, e := range w.Empires {
+		e.TradeDeals = slices.DeleteFunc(e.TradeDeals, func(d TradeDeal) bool { return d.From == name })
+	}
 }

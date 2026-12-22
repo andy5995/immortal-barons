@@ -117,6 +117,11 @@ type Contribution struct {
 	// at 100%.
 	TankPct   int `json:",omitempty"`
 	MoralePct int `json:",omitempty"`
+	// Realm is the contributor's Empire.RealmID on its own board, which the
+	// target sends back with the survivors. Owner alone cannot say whose they
+	// are: a removed realm's handle may belong to a new realm by then, and a
+	// sysop can change a handle while the force is away. Zero was not recorded.
+	Realm int `json:",omitempty"`
 }
 
 // legacyTankPct is a tank's flat value in a contribution recorded before
@@ -126,7 +131,7 @@ const legacyTankPct = 400
 // newContribution is e's detachment f, with e's technology, HeadQuarters and
 // morale fixed as they stand now.
 func newContribution(e *Empire, f AttackForce) Contribution {
-	c := Contribution{Owner: e.Owner, AttackForce: f}
+	c := Contribution{Owner: e.Owner, Realm: e.RealmID, AttackForce: f}
 	c.stamp(e)
 	return c
 }
@@ -265,13 +270,13 @@ func DepartureAfter(now time.Time, hours int) time.Time {
 	return now.Add(time.Duration(hours) * time.Hour)
 }
 
-// ForcesAway is owner's forces committed to interplanetary attacks, whether
+// ForcesAway is e's forces committed to interplanetary attacks, whether
 // waiting with a group party or in flight. They have left the army but are still the realm's.
-func (w *World) ForcesAway(owner string) AttackForce {
+func (w *World) ForcesAway(e *Empire) AttackForce {
 	var away AttackForce
 	add := func(cs []Contribution) {
 		for _, c := range cs {
-			if c.Owner != owner {
+			if !c.From(e) {
 				continue
 			}
 			for _, g := range MilitaryGoods {
@@ -509,7 +514,8 @@ type InFlightStrike struct {
 	// saved before it was recorded, whose report leaves the date out.
 	Launched     time.Time      `json:",omitempty"`
 	Contributors []Contribution // an attack's detachments, by owner
-	Owner        string         // a terror op's sender
+	Owner        string         // the sender of anything but an attack
+	Realm        int            `json:",omitempty"` // that sender's Empire.RealmID
 	Agents       int            // a terror op's committed agents
 	// TerrorOp is which terrorist operation went out, so the returning report can
 	// name it even when the far board answers with none (#165). SpecialOp's own
@@ -726,7 +732,7 @@ func (w *World) JoinGroupAttack(e *Empire, id int, f AttackForce) error {
 func (g *GroupAttack) addContribution(e *Empire, f AttackForce) {
 	for i := range g.Contributors {
 		c := &g.Contributors[i]
-		if c.Owner == e.Owner {
+		if c.From(e) {
 			c.AttackForce = c.plus(f)
 			c.stamp(e)
 			return
@@ -751,10 +757,9 @@ func (w *World) LaunchDueGroupAttacksAt(now time.Time) {
 			remaining = append(remaining, ga)
 			continue
 		}
-		// Morale and HeadQuarters as they stand when the force leaves (#404). A
-		// contributor whose realm is gone keeps the values of their last join.
+		// Morale and HeadQuarters as they stand when the force leaves (#404).
 		for i := range ga.Contributors {
-			if e := w.FindByOwner(ga.Contributors[i].Owner); e != nil {
+			if e := w.SenderRealm(ga.Contributors[i].Owner, ga.Contributors[i].Realm); e != nil {
 				ga.Contributors[i].stampReadiness(e)
 			}
 		}
@@ -1385,7 +1390,7 @@ func lostForceNews(w *World, f InFlightStrike) string {
 	}
 	who := "A realm"
 	if len(f.Contributors) > 0 {
-		if e := w.FindByOwner(f.Contributors[0].Owner); e != nil {
+		if e := w.SenderRealm(f.Contributors[0].Owner, f.Contributors[0].Realm); e != nil {
 			who = e.Name
 		}
 	}
@@ -1432,7 +1437,7 @@ func (w *World) ReturnLostForces(held map[string]bool) int {
 		recovered++
 		w.noteStrikeEnded(f, true)
 		if f.Kind == "trade" {
-			if e := w.FindByOwner(f.Owner); e != nil {
+			if e := w.homeFor(f.Owner, f.Realm); e != nil {
 				w.creditGold(e, f.Gold, say("a bid that never came home"))
 				e.addEvent(say("No word came back from {board}. Your bid for {n} {good} was abandoned and the gold returned.",
 					"board", f.TargetBoard, "n", f.Qty, "good", say(f.Good)))
@@ -1440,7 +1445,7 @@ func (w *World) ReturnLostForces(held map[string]bool) int {
 			continue
 		}
 		if f.Kind == "deal" {
-			if e := w.FindByOwner(f.Owner); e != nil && f.Goods != nil {
+			if e := w.homeFor(f.Owner, f.Realm); e != nil && f.Goods != nil {
 				w.addBasket(e, *f.Goods)
 				e.Carriers += f.Carriers
 				e.addEvent(say("No word came back from {board}. Your trade deal to {who} has come home: {goods}.",
@@ -1449,7 +1454,7 @@ func (w *World) ReturnLostForces(held map[string]bool) int {
 			continue
 		}
 		if f.Kind == "terror" {
-			if e := w.FindByOwner(f.Owner); e != nil {
+			if e := w.homeFor(f.Owner, f.Realm); e != nil {
 				e.Agents += f.Agents
 				e.addEvent(sayN("No word came back from {board}. Your {op} against {target} has come home: {n} agent.",
 					"No word came back from {board}. Your {op} against {target} has come home: {n} agents.", "n",
@@ -1463,20 +1468,24 @@ func (w *World) ReturnLostForces(held map[string]bool) int {
 		// baron is told the strike was never heard of again rather than left
 		// waiting on a report that is not coming.
 		if f.Kind == "special" {
-			if e := w.FindByOwner(f.Owner); e != nil {
+			if e := w.homeFor(f.Owner, f.Realm); e != nil {
 				e.addEvent(say("No word came back from {board}. Your {op} against {target} is presumed lost.",
 					"board", f.TargetBoard, "op", say(SpecialOpLabel(f.Op)), "target", strikeAim(f)))
 			}
 			continue
 		}
 		for _, c := range f.Contributors {
-			e := w.FindByOwner(c.Owner)
+			e := w.homeFor(c.Owner, c.Realm)
 			if e == nil {
 				continue
 			}
 			e.creditForce(c.AttackForce)
 			e.addEvent(say("No word came back from {board}. Your force sent against {target} has come home: {units}.",
 				"board", f.TargetBoard, "target", strikeAim(f), "units", unitList(attackUnits(c.AttackForce), comma[int])))
+		}
+		if w.sendersGone(f) {
+			w.postNews(orphanNews(strikeTarget(f, AttackResult{TargetBoard: f.TargetBoard}).English()))
+			continue
 		}
 		w.postNews(lostForceNews(w, f))
 	}
@@ -1661,7 +1670,7 @@ func (w *World) remoteSeize(won bool, res *AttackResult, defenders []*Empire) {
 		if t.isZero() {
 			continue
 		}
-		res.Seized = append(res.Seized, Contribution{Owner: res.Survivors[i].Owner, AttackForce: forceOfCounts(t)})
+		res.Seized = append(res.Seized, Contribution{Owner: res.Survivors[i].Owner, Realm: res.Survivors[i].Realm, AttackForce: forceOfCounts(t)})
 		for j := range t {
 			total[j] += int64(t[j]) // int64: contributors near MaxUnits wrap a 32-bit int
 		}

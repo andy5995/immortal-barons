@@ -124,6 +124,7 @@ func (w *World) SendTerror(e *Empire, targetBoard, targetEmpire string, agents i
 		TargetEmpire: targetEmpire,
 		LaunchedDay:  w.GameDay,
 		Owner:        e.Owner,
+		Realm:        e.RealmID,
 		Agents:       agents,
 		TerrorOp:     op,
 	})

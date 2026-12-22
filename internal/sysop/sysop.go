@@ -297,19 +297,19 @@ func what(f game.InFlightStrike) string {
 // owners names who sent an item by realm, falling back to the handle when the
 // realm is gone.
 func owners(w *game.World, f game.InFlightStrike) string {
-	name := func(owner string) string {
-		if e := w.FindByOwner(owner); e != nil {
+	name := func(owner string, realm int) string {
+		if e := w.SenderRealm(owner, realm); e != nil {
 			return e.Name
 		}
 		return owner
 	}
 	if f.Kind != "attack" {
-		return name(f.Owner)
+		return name(f.Owner, f.Realm)
 	}
 	seen := map[string]bool{}
 	var names []string
 	for _, c := range f.Contributors {
-		if n := name(c.Owner); !seen[n] {
+		if n := name(c.Owner, c.Realm); !seen[n] {
 			seen[n] = true
 			names = append(names, n)
 		}

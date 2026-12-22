@@ -42,6 +42,7 @@ func leagueBoard(t *testing.T) game.Config {
 	}
 	w.GameDay = 10
 	e := w.AddHuman("alice", "Alethia")
+	e.CreatedDay = 1
 	w.InFlight = []game.InFlightStrike{{ID: 7, Kind: "terror", TargetBoard: "Far BBS",
 		TargetEmpire: "Rome", Owner: e.Owner, Agents: 5, LaunchedDay: 9, TerrorOp: game.TerrorOpSpy}}
 	w.LastPacketFrom = map[string]string{"Far BBS": game.StoredStamp(time.Now().Add(-49 * time.Hour))}

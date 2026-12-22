@@ -72,6 +72,7 @@ Contribution:
   Tech `json:",omitempty"`
   TankPct `json:",omitempty"`
   MoralePct `json:",omitempty"`
+  Realm `json:",omitempty"`
 AttackForce:
   Troopers
   Jets

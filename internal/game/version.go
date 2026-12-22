@@ -108,7 +108,8 @@ const Version = "0.3.2-dev"
 // the rest of the league holds back. RemoteScore.Letter (#332) is signed under
 // the same number: every score carries it, and it picks the realm an attack or
 // a message goes to. LeagueConfig.WeaponsOff (#362), Packet.Settings (#418) and
-// LeagueReset.ModsSerial (#425) ride it too.
+// LeagueReset.ModsSerial (#425) ride it too, and so does Contribution.Realm
+// (#436).
 const Protocol = 9
 
 // SpeaksOurProtocol reports whether a packet's format is one this build can

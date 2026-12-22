@@ -350,6 +350,9 @@ type World struct {
 	// none of them shows a number at all.
 	NextAttackID int
 
+	// LastRealmID is the newest Empire.RealmID given out.
+	LastRealmID int `json:",omitempty"`
+
 	// StrikeEnds records how the most recent strikes from here ended: by a
 	// result or by the lost-forces timer (#393).
 	StrikeEnds []StrikeEnd `json:",omitempty"`
@@ -886,7 +889,7 @@ func (w *World) NetWorth(e *Empire) int {
 			}
 		}
 	}
-	away := w.ForcesAway(e.Owner)
+	away := w.ForcesAway(e)
 	for _, g := range MilitaryGoods {
 		if g.Force != nil {
 			thou += int64(*g.Force(&away)) * w.unit(g).NetWorth
