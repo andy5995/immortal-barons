@@ -501,6 +501,44 @@ func TestANewCoordinatorCanChangeTheMods(t *testing.T) {
 	}
 }
 
+// A board that takes over as Coordinator can freeze, thaw and reset the league,
+// though its own packet numbers are lower than the orders of the one before it.
+func TestANewCoordinatorsOrdersAreTaken(t *testing.T) {
+	old, next := freezePair(t)
+	old.OutSeq = 900
+	member := NewWorldSeed(next.Config, 1)
+	member.Config.BoardID = "CharlieBBS"
+	member.LeagueNodes, member.CoordPub = next.LeagueNodes, next.CoordPub
+	for _, p := range []Packet{
+		leagueResetOrder(t, old, "BravoBBS", nil, nil),
+		declare(t, old, true, "hold", "BravoBBS"),
+	} {
+		next.receive(p)
+		member.receive(p)
+	}
+	next.LeagueNodes = []LeagueNode{{Number: 1, Name: "BravoBBS"}, {Number: 3, Name: "CharlieBBS"}}
+	member.LeagueNodes, next.CoordKey = next.LeagueNodes, old.CoordKey
+
+	thaw := declare(t, next, false, "", "CharlieBBS")
+	member.receive(thaw)
+	if member.Frozen {
+		t.Fatal("the member stayed frozen after the new Coordinator's thaw")
+	}
+	was := member.LeagueGame
+	reset := leagueResetOrder(t, next, "CharlieBBS", nil, nil)
+	member.AddHuman("alice", "Alethia")
+	member.receive(reset)
+	if member.LeagueGame <= was || member.LeagueGame != next.LeagueGame || len(member.Empires) != 0 {
+		t.Errorf("after the new Coordinator's reset the member plays game %d with %d realms; want game %d, above %d, with none",
+			member.LeagueGame, len(member.Empires), next.LeagueGame, was)
+	}
+	// A board that has just joined resets for the order's first packet only,
+	// which it knows by its number.
+	if reset.Seq != reset.Reset.Game {
+		t.Errorf("the reset order went out in packet %d for game %d, want one number", reset.Seq, reset.Reset.Game)
+	}
+}
+
 func TestLeagueModsAreRefusedWhileFrozen(t *testing.T) {
 	lc, _ := freezePair(t)
 	declare(t, lc, true, "hold", "BravoBBS")

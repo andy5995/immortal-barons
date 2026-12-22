@@ -71,8 +71,9 @@ func (w *World) DeclareLeagueFreeze(frozen bool, message string) error {
 	}
 	// The serial is the order's own packet number. It comes from the packet
 	// ledger, which no reset touches, so it keeps rising when the Coordinator's
-	// board resets and every member still sees each new order as newer.
-	p := Packet{FromBoard: w.Config.BoardID, Date: w.LastMaintDate, Seq: w.NextSeq(), Game: w.LeagueGame}
+	// board resets and every member still sees each new order as newer. It is
+	// raised past an earlier Coordinator's orders too (nextOrderSeq).
+	p := Packet{FromBoard: w.Config.BoardID, Date: w.LastMaintDate, Seq: w.nextOrderSeq(), Game: w.LeagueGame}
 	f := &LeagueFreeze{Serial: p.Seq, Frozen: frozen, Message: message}
 	p.Freeze = f
 	if err := w.SignAsCoordinator(&p); err != nil {

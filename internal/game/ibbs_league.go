@@ -826,7 +826,7 @@ func (w *World) DeclareLeagueReset(onDate, announcement string, rules *Rules, mo
 	if w.Frozen {
 		return ErrLeagueFrozen
 	}
-	seq := w.NextSeq()
+	seq := w.nextOrderSeq()
 	r := &LeagueReset{OnDate: onDate, Announced: announcement, Mods: mods, Game: seq}
 	p := Packet{FromBoard: w.Config.BoardID, Date: w.LastMaintDate, Seq: seq, Game: seq, Reset: r}
 	if err := w.SignAsCoordinator(&p); err != nil {

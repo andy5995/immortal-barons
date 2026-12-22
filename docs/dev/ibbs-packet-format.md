@@ -774,7 +774,9 @@ reset or freeze order is judged by its own number rather than by packet order
 (#398): a late reset is carried out when its `Game` is above this board's, and
 a late freeze when its `Serial` is above both the last one applied and the
 board's game. A reset that arrives while the board is frozen waits for the
-thaw.
+thaw. A new Coordinator's packet count may be below the orders of the one before
+it, so it raises its `Seq` past every order it knows of before it sends a reset,
+freeze or mods order (`nextOrderSeq`).
 
 Processing (`World.ApplyPacket`). A packet addressed to this board, or a
 broadcast, is applied payload by payload:

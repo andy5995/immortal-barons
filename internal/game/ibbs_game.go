@@ -47,6 +47,20 @@ func (w *World) adoptLeagueGame(p Packet, knew, orders bool) {
 	}
 }
 
+// nextOrderSeq is the packet number for a Coordinator's reset, freeze or mods
+// order, which also numbers the order itself. Packet numbers are each board's
+// own, so a board that has taken over as Coordinator may be far below the
+// orders of the one before it, and every board would ignore its orders as old.
+// Its count is raised past every order it knows of first.
+func (w *World) nextOrderSeq() uint64 {
+	last := max(w.LeagueGame, w.LeagueModsSerial, w.FreezeSerial)
+	if q := w.PendingLeagueReset; q != nil {
+		last = max(last, q.Game, q.ModsSerial)
+	}
+	w.OutSeq = max(w.OutSeq, last)
+	return w.NextSeq()
+}
+
 // newerThan reports whether order r replaces one for the given game and mods.
 func (r *LeagueReset) newerThan(game, serial uint64) bool {
 	return r.Game > game || r.Game == game && r.ModsSerial > serial
@@ -228,14 +242,8 @@ func (w *World) DeclareLeagueMods(rules *Rules, mods []ModRef) error {
 	if w.LeagueResetOrder != nil {
 		r = *w.LeagueResetOrder
 	}
-	p := Packet{FromBoard: w.Config.BoardID, Date: w.LastMaintDate, Seq: w.NextSeq(), Game: w.LeagueGame}
-	// The packet number, like a freeze's, unless a Coordinator before this one
-	// was already past it: packet numbers are each board's own.
-	last := w.LeagueModsSerial
-	if q := w.PendingLeagueReset; q != nil && q.Game == w.LeagueGame {
-		last = max(last, q.ModsSerial)
-	}
-	r.Game, r.Mods, r.ModsSerial = w.LeagueGame, mods, max(p.Seq, last+1)
+	p := Packet{FromBoard: w.Config.BoardID, Date: w.LastMaintDate, Seq: w.nextOrderSeq(), Game: w.LeagueGame}
+	r.Game, r.Mods, r.ModsSerial = w.LeagueGame, mods, p.Seq
 	p.Reset = &r
 	if err := w.SignAsCoordinator(&p); err != nil {
 		return err

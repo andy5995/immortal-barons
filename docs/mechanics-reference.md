@@ -7879,7 +7879,9 @@ just joined had its packets discarded by its peers, so it was removed.
 was written in (`Packet.Game`), and every board knows the one it is playing
 (`World.LeagueGame`, kept in the packet ledger, which no reset erases). The
 number is the packet number of the Coordinator's reset order, so it is the
-same on every board and rises with each reset.
+same on every board and rises with each reset. Packet numbers are each board's
+own, so a board that takes over as Coordinator first raises its count past every
+reset, freeze and mods order it knows of (`nextOrderSeq`).
 
 - A packet from an **earlier** game is set aside whole and the sysop told. On
   the Coordinator it also queues the reset order for the sender again, once a
