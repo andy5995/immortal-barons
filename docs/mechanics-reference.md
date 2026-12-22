@@ -908,8 +908,8 @@ resumed after a boot or a dropped connection goes on past the Attack Menu.
   menu. Savings are then spent by an answer the player gave rather than by a
   purchase that reached past what they were holding. The same offer covers every
   other quoted price that can outrun the purse (covert ops, the three
-  interplanetary ops, attacks, trade deals); buying regions keeps its own
-  refusal.
+  interplanetary ops, attacks, trade deals, bids on an allied market); buying
+  regions keeps its own refusal.
 
   The attacker also gains **`Random(900)` Score**. Empire field +0x286 is the
   Score: it is written by eight aggressive actions and read by the empire status
@@ -5227,8 +5227,12 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   score, and under a mod the regions a missile captured and what it cost the realm
   that fired it. `World.GivenUp` holds each item the timer gave up for `LateResultDays`
   (30) game days, at most `MaxGivenUp` (500) of them, and an item leaves it with
-  its result, so a second copy of a result does nothing. A trade bid is not held:
-  its gold is already back, and a late fill pays nothing. A result that matches
+  its result, so a second copy of a result does nothing. A trade bid's gold
+  came home, but the seller sold the goods and was paid, so the goods of a
+  late fill wait (`Empire.LateFills`) until the buyer's next turn. The game then
+  asks once whether to pay the price bid, and offers the bank to a buyer short of
+  gold in hand. A no, or still falling short, loses the goods. A late refusal
+  pays nothing. A result that matches
   nothing in flight and nothing given up is ignored, and only the sysop is told.
   The same goes for an answer from a board the item was not sent to.
 

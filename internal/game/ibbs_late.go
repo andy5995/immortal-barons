@@ -8,19 +8,16 @@ import "slices"
 // applied from that record, once: the captured land, the report and whatever
 // else an answer in time would have brought. The forces are home in full by
 // then, so nothing is credited to them a second time and nothing is taken back
-// for the units that died. IB's own choice; the original deletes a late return
-// (docs/mechanics-reference.md).
+// for the units that died. A trade bid's gold came home, so the
+// buyer is asked to pay for a late fill (holdLateFill). IB's own choice; the
+// original deletes a late return (docs/mechanics-reference.md).
 
 // late reports whether f's result, if it is being applied now, comes after the
 // lost-forces timer gave f up.
 func (f InFlightStrike) late() bool { return f.GivenUpDay > 0 }
 
-// noteGivenUp keeps f, given up today, for a late result. A trade bid is not
-// kept: its gold is back, and a late fill pays nothing.
+// noteGivenUp keeps f, given up today, for a late result.
 func (w *World) noteGivenUp(f InFlightStrike) {
-	if f.Kind == "trade" {
-		return
-	}
 	f.GivenUpDay = w.GameDay
 	w.GivenUp = append(w.GivenUp, f)
 	if over := len(w.GivenUp) - MaxGivenUp; over > 0 {

@@ -89,7 +89,7 @@ func browseRemoteMarket(s session.Session, w *ctx, board string) {
 	}
 	r := rows[pick-1]
 	var gold int64
-	w.Read(func() { gold = w.Player().Gold })
+	w.Read(func() { gold = w.Player().Gold + w.Player().Bank })
 	most := r.Qty
 	// See marketBuy: a zero-priced listing is a giveaway, not something nobody
 	// can afford.
@@ -113,6 +113,9 @@ func browseRemoteMarket(s session.Session, w *ctx, board string) {
 	if !AskYesNo(s, "Send the bid?", true) {
 		return
 	}
+	if !affordOrBank(s, w, cost, game.ErrCantAfford) {
+		return
+	}
 	err := w.mutatePlayer(func(p *game.Empire) error {
 		_, e := w.World.SendTradeBid(p, board, r.Realm, r.Good, qty, r.Price)
 		return e
@@ -122,6 +125,32 @@ func browseRemoteMarket(s session.Session, w *ctx, board string) {
 		return
 	}
 	ok(s, "Your bid is away. If %s no longer offers it at that price, your gold comes back.", r.Realm)
+}
+
+// lateFillStage asks for the gold owed on goods that arrived after their bid had
+// been given up and refunded (game.LateFill). Each is asked about once: a no, or
+// gold that still falls short after the bank, gives the goods up, since the
+// seller has already sold them.
+func lateFillStage(s session.Session, w *ctx) {
+	var waiting []game.LateFill
+	if !withPlayer(w, func(p *game.Empire) { waiting = append(waiting, p.LateFills...) }) {
+		return
+	}
+	for _, l := range waiting {
+		fmt.Fprintf(s, "\n%s\n", hiNums(WrapIndented(fmt.Sprintf(
+			tr(s, "%s %s from your bid on %s are waiting, for %s gold. If you do not pay for them now, they are lost."),
+			comma(l.Qty), tr(s, l.Good), l.Board, comma(l.Cost())), "")))
+		pay := AskYesNo(s, "Pay for them?", true) && affordOrBank(s, w, l.Cost(), game.ErrCantAfford)
+		err := w.mutatePlayer(func(p *game.Empire) error { return w.World.SettleLateFill(p, l, pay) })
+		switch {
+		case err != nil:
+			fail(s, err)
+		case pay:
+			ok(s, "%s %s are yours.", comma(l.Qty), tr(s, l.Good))
+		default:
+			ok(s, "The goods are lost.")
+		}
+	}
 }
 
 // An allied planet's market carries a realm column the local one does not, so it

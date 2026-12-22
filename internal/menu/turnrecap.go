@@ -98,7 +98,8 @@ func openTurnRecap(s session.Session, w *ctx) {
 	reviewTradeDeals(s, w)   // pending trade-deal barters (accept/decline)
 	reviewTreatyOffers(s, w) // pending treaty offers, with proposer stats
 	showTurnEvents(s, w)
-	spoilsStage(s, w) // parked untyped land still needs its region types
+	lateFillStage(s, w) // goods waiting for their late bid to be paid
+	spoilsStage(s, w)   // parked untyped land still needs its region types
 }
 
 // eventLog is the Messages menu's Event Log: the turn-start recap, shown on

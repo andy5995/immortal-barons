@@ -256,6 +256,11 @@ type Empire struct {
 	// (+0xBA) out. The fallen-realm checks do count it (landless).
 	PendingRegions int `json:"pendingRegions,omitempty"`
 
+	// LateFills are bids on allied markets that filled after the lost-forces
+	// timer had returned their gold. The goods wait here until the owner says, at
+	// the start of their next turn, whether to pay for them (SettleLateFill).
+	LateFills []LateFill `json:",omitempty"`
+
 	// CoordinatorVote is the owner handle this baron votes for as the BBS
 	// Coordinator (the elected player who gets the Coordinator menu). Changeable
 	// any time from the System menu.

@@ -159,10 +159,64 @@ func TestInterplanetaryBidRefundedWhenThePacketIsLost(t *testing.T) {
 	if buyer.Gold != goldBefore {
 		t.Errorf("gold = %d, want the full %d returned", buyer.Gold, goldBefore)
 	}
-	// ...and a late answer must not pay a second time.
-	bw.applyTradeFill(answerer{board: "Bravo"}, IPTradeFill{ID: 1, Filled: true, Good: "Tank", Qty: 40})
-	if buyer.Tanks != 0 {
-		t.Errorf("a late answer handed over %d tanks after the refund", buyer.Tanks)
+}
+
+// A bid filled after its gold came home holds the goods until the buyer pays:
+// the seller was paid when it filled. A second copy does nothing.
+func TestALateFillWaitsForItsPayment(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		stock int // what the seller still lists when the bid lands
+		qty   int
+		cost  int64
+	}{{"whole", 100, 40, 20_000}, {"partial", 30, 30, 15_000}} {
+		t.Run(c.name, func(t *testing.T) {
+			bw, buyer, sw, seller := twoTradingBoards(t, 100, 500)
+			if _, err := bw.SendTradeBid(buyer, "Bravo", "Redlands", "Tank", 40, 500); err != nil {
+				t.Fatal(err)
+			}
+			if err := sw.SetMarketListing(seller, "Tank", c.stock, 500); err != nil {
+				t.Fatal(err)
+			}
+			fill := sw.receive(bw.Outbox[len(bw.Outbox)-1])
+			giveUp(t, bw)
+			gold := buyer.Gold
+			bw.receive(fill)
+			bw.receive(fill)
+			want := LateFill{Board: "Bravo", Good: "Tank", Qty: c.qty, Price: 500}
+			if len(buyer.LateFills) != 1 || buyer.LateFills[0] != want || buyer.Gold != gold || buyer.Tanks != 0 {
+				t.Fatalf("waiting %+v, gold %d, tanks %d; want %+v, %d and none", buyer.LateFills, buyer.Gold, buyer.Tanks, want, gold)
+			}
+			buyer.Gold = c.cost - 1
+			if err := bw.SettleLateFill(buyer, want, true); err != ErrCantAfford || len(buyer.LateFills) != 1 {
+				t.Fatalf("one gold short: err %v, %d waiting; want ErrCantAfford and 1", err, len(buyer.LateFills))
+			}
+			buyer.Gold = c.cost + 1
+			for range 2 { // the second is another session answering the same question
+				must(t, bw.SettleLateFill(buyer, want, true))
+			}
+			if buyer.Gold != 1 || buyer.Tanks != c.qty || len(buyer.LateFills) != 0 {
+				t.Errorf("gold %d, tanks %d, %d waiting; want 1, %d, none", buyer.Gold, buyer.Tanks, len(buyer.LateFills), c.qty)
+			}
+		})
+	}
+}
+
+// A refusal that comes after the gold is home pays nothing more.
+func TestALateRefusalRefundsNothing(t *testing.T) {
+	bw, buyer, sw, seller := twoTradingBoards(t, 100, 500)
+	if _, err := bw.SendTradeBid(buyer, "Bravo", "Redlands", "Tank", 40, 500); err != nil {
+		t.Fatal(err)
+	}
+	if err := sw.SetMarketListing(seller, "Tank", 100, 600); err != nil {
+		t.Fatal(err)
+	}
+	answer := sw.receive(bw.Outbox[len(bw.Outbox)-1])
+	giveUp(t, bw)
+	gold := buyer.Gold
+	bw.receive(answer)
+	if buyer.Gold != gold || buyer.Tanks != 0 {
+		t.Errorf("gold %d, tanks %d; want %d and none", buyer.Gold, buyer.Tanks, gold)
 	}
 }
 

@@ -2,6 +2,7 @@ package game
 
 import (
 	"errors"
+	"slices"
 )
 
 // Interplanetary trading — IB's own, not the original's. BRE never let a baron
@@ -176,9 +177,9 @@ func (w *World) resolveRemoteTradeBid(b IPTradeBid) IPTradeFill {
 func (w *World) applyTradeFill(from answerer, f IPTradeFill) {
 	sent, waiting := w.takeAnswered(from, f.ID, "trade")
 	if !waiting {
-		// Already refunded by the lost-packet timer, or a duplicate packet.
-		// Crediting now would pay twice, which is the same trap the returning
-		// attack path guards (applyAttackResult).
+		// A duplicate packet, or one too late to match. Crediting now would pay
+		// twice, which is the same trap the returning attack path guards
+		// (applyAttackResult).
 		return
 	}
 	e := w.homeFor(sent.Owner, sent.Realm)
@@ -186,11 +187,14 @@ func (w *World) applyTradeFill(from answerer, f IPTradeFill) {
 		return
 	}
 	if f.Filled && f.Qty > 0 {
-		w.giveGood(e, f.Good, f.Qty)
-		e.addEvent(say("Your bid on {board} came home with {n} {good}.",
-			"board", sent.TargetBoard, "n", comma(f.Qty), "good", say(f.Good)))
+		if sent.late() {
+			w.holdLateFill(e, sent, f)
+		} else {
+			w.deliverFill(e, LateFill{Board: sent.TargetBoard, Good: f.Good, Qty: f.Qty})
+		}
 	}
-	if f.Gold > 0 {
+	// A bid given up had all its gold back then.
+	if f.Gold > 0 && !sent.late() {
 		w.creditGold(e, f.Gold, say("an unfilled interplanetary bid"))
 	}
 	if f.Reason != nil {
@@ -199,6 +203,60 @@ func (w *World) applyTradeFill(from answerer, f IPTradeFill) {
 	if !f.Filled {
 		e.addEvent(say("Your bid on {board} was not filled; the gold is back in your treasury.", "board", sent.TargetBoard))
 	}
+}
+
+// LateFill is goods bought on another planet whose gold came home before they
+// did. Price is what was bid for each.
+type LateFill struct {
+	Board string
+	Good  string
+	Qty   int
+	Price int
+}
+
+// Cost is what the goods were bought for.
+func (l LateFill) Cost() int64 { return TradeBidCost(l.Qty, l.Price) }
+
+// holdLateFill sets aside the goods of a bid filled after the lost-forces timer
+// returned its gold. The seller was paid when it filled, so the buyer still
+// owes for them, and is asked when there is somebody to ask. Handing them over
+// unpaid would make every purchase free on a link slower than the timer. A
+// giveaway owes nothing and is delivered at once.
+func (w *World) holdLateFill(e *Empire, sent InFlightStrike, f IPTradeFill) {
+	l := LateFill{Board: sent.TargetBoard, Good: f.Good, Qty: f.Qty, Price: sent.Price}
+	if l.Cost() <= 0 {
+		w.deliverFill(e, l)
+		return
+	}
+	e.LateFills = append(e.LateFills, l)
+	e.addEvent(say("Your bid on {board} was filled after its gold came back. {n} {good} are waiting for you, and {gold} gold is owed for them.",
+		"board", l.Board, "n", comma(l.Qty), "good", say(l.Good), "gold", comma(l.Cost())))
+}
+
+// deliverFill hands over what a filled bid bought.
+func (w *World) deliverFill(e *Empire, l LateFill) {
+	w.giveGood(e, l.Good, l.Qty)
+	e.addEvent(say("Your bid on {board} came home with {n} {good}.",
+		"board", l.Board, "n", comma(l.Qty), "good", say(l.Good)))
+}
+
+// SettleLateFill answers for goods waiting in e.LateFills: paid for from gold in
+// hand and handed over, or given up. l is the entry the player was shown; one
+// that is no longer there was answered in another session, and nothing happens.
+func (w *World) SettleLateFill(e *Empire, l LateFill, pay bool) error {
+	i := slices.Index(e.LateFills, l)
+	if i < 0 {
+		return nil
+	}
+	if pay {
+		if e.Gold < l.Cost() {
+			return ErrCantAfford
+		}
+		e.Gold -= l.Cost()
+		w.giveGood(e, l.Good, l.Qty)
+	}
+	e.LateFills = slices.Delete(e.LateFills, i, i+1)
+	return nil
 }
 
 // ExportMarket is this board's market as the other planets should see it, for

@@ -89,7 +89,7 @@ func TestALateReportTellsTheModsCostApart(t *testing.T) {
 func TestLateAnswersToOtherItems(t *testing.T) {
 	for _, c := range awayCases[2:] {
 		if c.name == "trade bid" {
-			continue // its gold is back, and a late fill pays nothing
+			continue // TestALateFillWaitsForItsPayment
 		}
 		t.Run(c.name, func(t *testing.T) {
 			w, e := identityWorld(t)
