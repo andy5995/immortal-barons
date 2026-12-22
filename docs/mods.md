@@ -293,7 +293,8 @@ the Sabre's dial lands, its backfire and the score. Every board in a league
 plays the same mods.
 
 Apart from those limits, any kind may use any effect, except that only the four battle kinds (`conventional.won`, `conventional.lost`, `ip.attack.won` and `ip.attack.lost`) can capture units. The effects are `waste`, `destroy` and
-`capture_regions` (a percent of the regions), `people`, one `kill_<unit>` for each
+`capture_regions` (a percent of the regions, never taking waste; all three
+percents are of the regions held before the attack), `people`, one `kill_<unit>` for each
 unit, `food`, `morale`, `support` and `hq`. In the attacker table, `capture_regions`
 gives the target that share of the attacker's regions. Captured regions arrive
 untyped for a player, who chooses the types at the start of the next turn, and

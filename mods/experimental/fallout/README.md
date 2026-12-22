@@ -20,7 +20,7 @@ What a nuke does to the realm it hits.
 | --- | --- | --- | --- |
 | Regions turned to waste | `[7, 3, 3]` | `[5, 3, 3]` | 3-7% |
 | Regions destroyed | none | `[2, 3, 3]` | 0-4% |
-| Regions captured by the attacker | none | `[1, 4, 4]` | 0-4% |
+| Regions captured by the attacker, waste aside | none | `[1, 4, 4]` | 0-4% |
 | People killed | none | `[2, 3, 3]` | 0-4% |
 | Jets killed | none | `[2, 3, 3]` | 0-4% |
 | Tanks killed | none | `[2, 3, 3]` | 0-4% |

@@ -225,10 +225,8 @@ func (w *World) spreadWaste(e *Empire) {
 		return
 	}
 	n := int(int64(e.Regions.Waste) * int64(pct) / 100)
-	waste := e.Regions.Waste
-	e.Regions.Waste = 0
-	ruined := e.Regions.remove(n).Total()
-	e.Regions.Waste = waste + ruined
+	ruined := e.Regions.removeProductive(n).Total()
+	e.Regions.Waste += ruined
 	e.syncLand()
 	e.LastWasteSpread = ruined
 }

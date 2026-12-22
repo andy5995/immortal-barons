@@ -367,6 +367,15 @@ func (w *World) share(row *attackKindRow, key string, n int, r, base Roll) int {
 	return pctOf(n, pct)
 }
 
+// captureLand takes n of victim's productive regions, in proportion across
+// their types, and returns how many. Waste is never taken: the captor receives
+// untyped land it types itself, so captured waste would come back clean.
+func captureLand(victim *Empire, n int) int {
+	taken := victim.Regions.removeProductive(n).Total()
+	victim.syncLand()
+	return taken
+}
+
 // applySet runs one effect set against victim; other is the realm a capture
 // goes to. It returns what the set took.
 func (w *World) applySet(fx EffectSet, row *attackKindRow, victim, other *Empire, coastal bool, cx *captureCtx) AttackLoss {
@@ -375,18 +384,20 @@ func (w *World) applySet(fx EffectSet, row *attackKindRow, victim, other *Empire
 	if fx.IsZero() && fx.Morale.keepsAll() && fx.Support.keepsAll() {
 		return l
 	}
+	// Every land percent is of the regions the realm held before this set
+	// ran, so an earlier effect does not shrink a later one's share.
+	land := victim.Land
 	if !fx.Waste.IsZero() {
 		l.Waste = ruinToWasteCapped(victim, w.roll(fx.Waste), row.WasteCap)
 	}
 	if !fx.Destroy.IsZero() {
-		l.Destroyed = victim.Regions.remove(pctOf(victim.Land, w.roll(fx.Destroy))).Total()
+		l.Destroyed = victim.Regions.remove(pctOf(land, w.roll(fx.Destroy))).Total()
 		if l.Destroyed > 0 {
 			victim.syncLand()
 		}
 	}
 	if !fx.Capture.IsZero() {
-		l.Captured = victim.Regions.remove(pctOf(victim.Land, w.roll(fx.Capture))).Total()
-		victim.syncLand()
+		l.Captured = captureLand(victim, pctOf(land, w.roll(fx.Capture)))
 		// With no receiving realm here (other is nil) the land is carried to
 		// its new owner on another board. With coastal set, the caller places
 		// it with the battle's own capture.

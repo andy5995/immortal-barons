@@ -146,7 +146,7 @@ func TestModdedNuclearHitsTurretsAndCapturesLand(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Waste comes first (70 of 1000 on this seed), then the capture takes 5% of
-	// the 1000 spread over every type, waste included, so 3 of the 70 go with it.
+	// the 1000 held before the strike, all from the 930 that are not waste.
 	if a.PendingRegions != 50 {
 		t.Errorf("captured %d regions, want 50", a.PendingRegions)
 	}
@@ -156,8 +156,8 @@ func TestModdedNuclearHitsTurretsAndCapturesLand(t *testing.T) {
 	if d.Land != 950 {
 		t.Errorf("land %d, want 950", d.Land)
 	}
-	if d.Regions.Waste != 67 {
-		t.Errorf("waste %d, want 67", d.Regions.Waste)
+	if d.Regions.Waste != 70 {
+		t.Errorf("waste %d, want 70", d.Regions.Waste)
 	}
 	want := "Nuclear strike landed! 70 enemy regions were laid waste.\nTheir other losses: 60 Turrets.\nYou captured 50 of the enemy's regions."
 	if report != want {

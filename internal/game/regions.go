@@ -93,6 +93,16 @@ func (r *RegionMix) remove(n int) RegionMix {
 	return result
 }
 
+// removeProductive is remove over every type but Waste, which it leaves as it
+// is. Caller must then resync Empire.Land.
+func (r *RegionMix) removeProductive(n int) RegionMix {
+	waste := r.Waste
+	r.Waste = 0
+	removed := r.remove(n)
+	r.Waste = waste
+	return removed
+}
+
 // defaultRegionMix distributes `land` regions across types using the same
 // proportions a new empire starts with (Coastal 40%, Agricultural 25%,
 // Urban 10%, Mountain 10%, Desert 5%, River 10%), giving any rounding

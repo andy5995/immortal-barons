@@ -50,7 +50,7 @@ var AttackFields = func() []AttackField {
 		{Key: "destroy", Roll: func(s *EffectSet) *Roll { return &s.Destroy },
 			Desc: "Percent of the realm's regions destroyed outright."},
 		{Key: "capture_regions", Roll: func(s *EffectSet) *Roll { return &s.Capture },
-			Desc: "Percent of the realm's regions taken by the other side, as land it types at the start of its next turn."},
+			Desc: "Percent of the realm's regions taken by the other side as land it types at the start of its next turn. Waste is never taken."},
 		{Key: keyPeople, Roll: func(s *EffectSet) *Roll { return &s.People },
 			Desc: "Percent of the realm's people killed."},
 	}
