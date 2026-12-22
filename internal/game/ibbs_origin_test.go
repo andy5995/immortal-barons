@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -376,5 +377,75 @@ func TestOrdersRefusedOnlyWhenNoted(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(w.SysopNotices, "\n"), "claimed to carry League Coordinator orders") {
 		t.Error("refused orders reported without a sysop notice")
+	}
+}
+
+// A board with a good key cannot act in another board's name: an item's board
+// is the one that signed the packet, whatever the item says.
+func TestABoardCannotSignForAnother(t *testing.T) {
+	malloryPub, mallorySec, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := signedBoard(t, "Home", "Mallory", malloryPub)
+	w.Config.IPTrading = true
+	w.SetPlanetRelationWith("Ally", PlanetAllied)
+	seller := w.AddHuman("seller", "Sellers")
+	seller.Protection, seller.Tanks = 0, 100
+	must(t, w.SetMarketListing(seller, "Tank", 50, 500))
+
+	sender := NewWorldSeed(Config{BoardID: "Mallory"}, 1)
+	sender.BoardKey = mallorySec
+	sender.Outbox = []Packet{{FromBoard: "Mallory", ToBoard: "Home",
+		TradeBids:  []IPTradeBid{{ID: 1, FromBoard: "Ally", FromEmpire: "Innocent", Seller: "Sellers", Good: "Tank", Qty: 10, Price: 500}},
+		IPMessages: []IPMessage{{FromBoard: "Ally", FromEmpire: "Innocent", ToEmpire: "Sellers", Body: "hello"}}}}
+	sender.StampOutbox()
+	reply := w.receive(sender.Outbox[0])
+
+	if len(reply.TradeFills) != 1 || reply.TradeFills[0].Filled {
+		t.Errorf("a bid in an ally's name was answered %+v, want one refusal", reply.TradeFills)
+	}
+	if len(seller.Mail) != 1 || seller.Mail[0].FromBoard != "Mallory" {
+		t.Errorf("mail = %+v, want one message from Mallory", seller.Mail)
+	}
+}
+
+// Every item type that names a board gets the packet's, so a new one that
+// stampItemBoards does not know fails here.
+func TestEveryItemComesFromThePacketsBoard(t *testing.T) {
+	p := Packet{FromBoard: "Mallory"}
+	v := reflect.ValueOf(&p).Elem()
+	var named []func() (string, string)
+	for i := range v.NumField() {
+		f := v.Field(i)
+		item := f
+		switch {
+		case f.Kind() == reflect.Slice && f.Type().Elem().Kind() == reflect.Struct:
+			f.Set(reflect.MakeSlice(f.Type(), 1, 1))
+			item = f.Index(0)
+		case f.Kind() == reflect.Pointer && f.Type().Elem().Kind() == reflect.Struct:
+			f.Set(reflect.New(f.Type().Elem()))
+			item = f.Elem()
+		default:
+			continue
+		}
+		for j := range item.NumField() {
+			sf := item.Type().Field(j)
+			if sf.Type.Kind() == reflect.String && strings.HasSuffix(sf.Name, "Board") {
+				item.Field(j).SetString("Ally")
+				named = append(named, func() (string, string) {
+					return v.Type().Field(i).Name + "." + sf.Name, item.Field(j).String()
+				})
+			}
+		}
+	}
+	p.stampItemBoards()
+	for _, n := range named {
+		if field, got := n(); got != "Mallory" {
+			t.Errorf("%s = %q, want the packet's board", field, got)
+		}
+	}
+	if len(named) < 12 {
+		t.Errorf("only %d item types name a board; the walk missed some", len(named))
 	}
 }

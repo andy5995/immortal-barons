@@ -297,6 +297,9 @@ map of it, not a second definition.
                                      // increments), Protocol and Ruleset.
                                      // Signature IS covered, so a coordinator order cannot be
                                      // lifted out of one packet and grafted into another.
+                                     // The board named on an item (a strike, a bid, a message)
+                                     // is replaced on arrival by the packet's FromBoard
+                                     // (stampItemBoards), so a board cannot act as another.
   "League": 42,                     // league number; a board in two leagues ignores the other's.
                                      // ReadInbound skips a packet only when the reader's own number
                                      // and the packet's are BOTH non-zero and differ, so 0 on either

@@ -668,6 +668,7 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	claimsOrders := CarriesCoordinatorOrders(p)
 	orders := w.fromCoordinator(p) && w.VerifyCoordinatorOrders(p)
 	scrubPacket(&p)
+	p.stampItemBoards()
 	w.adoptLeagueGame(p, knew, orders)
 	// A packet that arrived behind a later one from the same board still
 	// carries its strikes, trades and mail, but its state is older than what is

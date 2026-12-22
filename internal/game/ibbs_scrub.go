@@ -76,6 +76,51 @@ func scrubPacket(p *Packet) {
 	scrubValue(reflect.ValueOf(p).Elem(), false)
 }
 
+// stampItemBoards makes every item in p come from the board that sent p. An item
+// names its own board, and the origin check proves only the packet's: a board
+// with a good key could otherwise strike, bid or write in another board's name.
+// Every item is written by the board whose packet it rides, so the two names
+// differ only when one is false. TestEveryItemComesFromThePacketsBoard fails
+// for an item type this misses.
+func (p *Packet) stampItemBoards() {
+	for i := range p.Attacks {
+		p.Attacks[i].FromBoard = p.FromBoard
+	}
+	for i := range p.Terrors {
+		p.Terrors[i].FromBoard = p.FromBoard
+	}
+	for i := range p.SpecialOps {
+		p.SpecialOps[i].FromBoard = p.FromBoard
+	}
+	for i := range p.Results {
+		p.Results[i].TargetBoard = p.FromBoard
+	}
+	for i := range p.Recon {
+		p.Recon[i].FromBoard = p.FromBoard
+	}
+	for i := range p.ReconReports {
+		p.ReconReports[i].Board = p.FromBoard
+	}
+	for i := range p.IPMessages {
+		p.IPMessages[i].FromBoard = p.FromBoard
+	}
+	for i := range p.SpyGuys {
+		p.SpyGuys[i].FromBoard = p.FromBoard
+	}
+	for i := range p.Threats {
+		p.Threats[i].FromBoard = p.FromBoard
+	}
+	for i := range p.TradeBids {
+		p.TradeBids[i].FromBoard = p.FromBoard
+	}
+	for i := range p.TradeDeals {
+		p.TradeDeals[i].FromBoard = p.FromBoard
+	}
+	if p.Annihilator != nil {
+		p.Annihilator.FromBoard = p.FromBoard
+	}
+}
+
 // scrubValue cleans v in place and reports whether it changed anything.
 // multiline is set for the string a `scrub:"multiline"` field holds.
 func scrubValue(v reflect.Value, multiline bool) bool {
