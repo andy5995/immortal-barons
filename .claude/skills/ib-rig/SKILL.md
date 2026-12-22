@@ -88,6 +88,11 @@ in that check's list of variants.
   `expect_returned`. Then add an operation launched AFTER the loss and check
   that one strictly. `expect_returned` fails on any timer end for that target,
   not only the last, so a stray earlier one cannot hide behind a later result.
+- **Every realm on a planet hears of a neighbor's strike** (`ibbs_bystander.go`),
+  so a target's name in a realm's events does not make the strike that realm's.
+- **A broken build must have been built.** When proving a check with an altered
+  copy of the game, confirm the build succeeded: a failed one leaves the old
+  binary in place, and the run passes for that reason.
 - **Timing runs are not order runs.** The lost-forces timer is 3 days and a
   relayed strike crosses four hops; a run that delays hops must lengthen it
   (`RIG_LOST_FORCES_DAYS`) or the timer, not the delivery order, decides it.

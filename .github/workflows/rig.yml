@@ -98,11 +98,17 @@ jobs:
       - name: reordered delivery (half the files arrive late)
         run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" binkd-reorder
 
+      - name: late results (they arrive after the forces were given up)
+        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" binkd-late
+
       - name: gooie (a SpyGuy's intelligence across a lapse)
         run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" gooie
 
       - name: barons (computer barons use every interplanetary action)
         run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" barons
+
+      - name: barons with mods (the Coordinator changes them mid-game)
+        run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" barons-mods
 
       - name: sbbs rig (node 3 on Synchronet's BinkIT)
         run: docker run --rm --init -v "$RUNNER_TEMP/ib-bin:/ib/bin:ro" -v "$PWD/docker/rig:/ib/rig:ro" "${{ steps.img.outputs.ref }}" sbbs

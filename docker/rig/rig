@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# rig binkd | binkd-lossy | binkd-resend | binkd-ledger | binkd-restore | binkd-dup | binkd-reorder | gooie | barons | sbbs | nova | all
+# rig binkd | binkd-lossy | binkd-resend | binkd-ledger | binkd-restore | binkd-dup | binkd-reorder | binkd-late | gooie | barons | barons-mods | sbbs | nova | all
 # Runs the integration rigs inside the container. Exit status is non-zero on
 # any failure; each rig has a hard time limit.
 set -uo pipefail
@@ -72,6 +72,10 @@ barons)
 	# another board can reach it.
 	RIG_SCENARIO=barons RIG_NO_LOCAL_ATTACKS=1 run_bounded "$BINKD_LIMIT" binkd_rig
 	;;
+barons-mods)
+	# The same league, whose Coordinator changes its mods twice during the game.
+	RIG_MODS=1 RIG_SCENARIO=barons RIG_NO_LOCAL_ATTACKS=1 run_bounded "$BINKD_LIMIT" binkd_rig
+	;;
 sbbs)
 	# The binkd rig with node 3 on Synchronet's BinkIT instead of binkd.
 	RIG_SBBS=1 run_bounded "$BINKD_LIMIT" binkd_rig
@@ -79,6 +83,11 @@ sbbs)
 binkd-dup)
 	# Every delivered file arrives twice; each strike must still end once.
 	RIG_MANGLE=dup run_bounded "$BINKD_LIMIT" binkd_rig
+	;;
+binkd-late)
+	# Results reach node 1 after the lost-forces timer, one of them for a realm
+	# that has been removed.
+	RIG_SCENARIO=late run_bounded "$BINKD_LIMIT" binkd_rig
 	;;
 binkd-reorder)
 	# Half the deliveries arrive after files that left later than they did. A
@@ -94,13 +103,15 @@ all)
 	"$0" binkd-restore || exit 1
 	"$0" binkd-dup || exit 1
 	"$0" binkd-reorder || exit 1
+	"$0" binkd-late || exit 1
 	"$0" gooie || exit 1
 	"$0" barons || exit 1
+	"$0" barons-mods || exit 1
 	"$0" sbbs || exit 1
 	run_bounded "$NOVA_LIMIT" nova_rig || exit 1
 	;;
 *)
-	echo "usage: rig binkd|binkd-lossy|binkd-resend|binkd-ledger|binkd-restore|binkd-dup|binkd-reorder|gooie|barons|sbbs|nova|all" >&2
+	echo "usage: rig binkd|binkd-lossy|binkd-resend|binkd-ledger|binkd-restore|binkd-dup|binkd-reorder|binkd-late|gooie|barons|barons-mods|sbbs|nova|all" >&2
 	exit 2
 	;;
 esac

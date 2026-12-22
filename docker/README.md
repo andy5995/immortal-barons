@@ -80,6 +80,13 @@ timer is set to 10 days, since a relayed strike crosses four delayed hops and
 this run is about order rather than the timer. Same checks as binkd-dup, less
 the duplicates.
 
+**binkd-late**. A result that comes after the lost-forces timer (#392, #436).
+Two realms on node 1 strike a small realm on node 3, and the files that reach
+node 1 are then held until the timer sends the forces home. While they are held,
+one of the two realms is removed and its caller founds a new one. The files are
+then delivered. It passes when the realm that stayed gets the land and one
+report, with no second army, and the new realm gets nothing of the old one's.
+
 **gooie**. The Incoming view's intelligence (#6, #405), with no strikes: node 2
 posts a SpyGuy on node 1, which builds a Gooie Kablooie aimed at node 2. Node 2
 must hold a report with no hour while it is being paid for, one with a launch
@@ -109,6 +116,16 @@ World seeds differ from run to run. A Gooie Kablooie
 is left to the gooie run. What each baron decided is in its board's
 `ai-trace.log`. `RIG_DROP=1` loses node 3's files partway, and the run must then
 fail by the timer.
+
+**barons-mods**. The barons run, whose Coordinator changes the league's mods
+twice with `-league-mods`: a mod on the first day of play, then a new version of
+it and a second mod on the fourth, with packets in transit both times. The first
+mod's missiles capture regions and cost the realm that fires them (#422, #425).
+It passes on the barons checks, plus:
+
+- every board ends on the new version of both mods
+- no board held a packet over the change
+- a missile brought captured regions home, and one cost the realm that fired it
 
 **sbbs**. The binkd run with node 3 on Synchronet instead of binkd: a
 services-only `sbbs` runs BinkIT's binkp listener and BinkIT makes node 3's

@@ -110,8 +110,8 @@ maint_all() { # DAY
 			timeout 60 "$IB" -maint -data "${BOARD_DATA[i]}" -detailed
 		) >>"$d/maint.log" 2>&1 && continue
 		# -maint exits 1 to alarm the sysop about a new fault. A run that loses
-		# packets on purpose raises one for the lost packets, which is expected.
-		[ -n "${RIG_DROP:-}" ] && tail -1 "$d/maint.log" | grep -qE '^immortal-barons -maint: .*(never confirmed as arrived|never arrived, even sent)' && continue
+		# or holds packets on purpose raises one for them, which is expected.
+		[ -n "${RIG_DROP:-}${HOLDING:-}" ] && tail -1 "$d/maint.log" | grep -qE '^immortal-barons -maint: .*(never confirmed as arrived|never arrived, even sent)' && continue
 		die "board $((i + 1)) -maint failed (day $day); see $d/maint.log: $(tail -5 "$d/maint.log")"
 	done
 }
@@ -193,6 +193,18 @@ mangle_inbound() {
 		esac
 	done
 }
+# While HOLDING is set, everything the mailers bring node 1 is put aside before
+# its game reads it (the late run). HELD counts the files.
+HOLDING=
+HELD=0
+hold_inbound() {
+	local f d=${BOARD_DIR[0]}
+	mkdir -p "$d/held"
+	for f in "$d"/in/* "$d"/in-ns/*; do
+		[ -f "$f" ] && mv "$f" "$d/held/" && HELD=$((HELD + 1))
+	done
+	return 0
+}
 poll_all() {
 	local i d f
 	if ((DROPPING)) && [ "${RIG_DROP:-}" = results ]; then
@@ -220,6 +232,7 @@ poll_all() {
 			log "  binkd poll from board $((i + 1)) exited $? (see $d/binkd-poll.log)"
 	done
 	((MANGLING)) && mangle_inbound
+	[ -n "$HOLDING" ] && hold_inbound
 	return 0
 }
 
@@ -317,6 +330,12 @@ binkd_rig() {
 
 	if [ "${RIG_SCENARIO:-}" = gooie ]; then
 		gooie_scenario "$day"
+		log "binkd rig passed"
+		return 0
+	fi
+
+	if [ "${RIG_SCENARIO:-}" = late ]; then
+		late_scenario "$W" "$day"
 		log "binkd rig passed"
 		return 0
 	fi
@@ -486,11 +505,149 @@ gooie_scenario() {
 	echo "  all three boards pass -league-check"
 }
 
+# late_scenario DIR DAY  -- a result that comes after the lost-forces timer (#392)
+# and a realm removed while its force is away (#436). Alethia and Dacia each
+# strike a small realm on node 3, and node 1's incoming files are held until the
+# timer has sent both forces home. Meanwhile Dacia is removed and its caller
+# founds a new realm. When the files arrive, Alethia must get the land and one
+# report and no second army, and the new realm nothing.
+late_scenario() {
+	local W=$1 day=$2 before after new i
+	hook() { # BOARD_INDEX ENV
+		IB_CLOCK_OFFSET=$RIG_OFFSET env "$2" "$IB" -data "${BOARD_DATA[$1]}" >/dev/null 2>"$W/hook.err" || die "$2: $(tail -1 "$W/hook.err")"
+	}
+	log "day $day: founding a small realm on node 3"
+	hook 2 "IB_RIG_REALM=erin:Hamlet"
+	exchange "$day"
+	exchange "$day"
+	log "Alethia and Dacia strike Hamlet; node 1's incoming files are held from here"
+	hook 0 "IB_RIG_ATTACK=alice:Charlie BBS:Hamlet"
+	hook 0 "IB_RIG_ATTACK=dave:Charlie BBS:Hamlet"
+	HOLDING=1
+	exchange "$day"
+	exchange "$day"
+	log "Dacia is removed, and its caller founds New Dacia"
+	hook 0 "IB_RIG_REMOVE=dave"
+	hook 0 "IB_RIG_REALM=dave:New Dacia"
+	new=$(status_of "${BOARD_DATA[0]}" dave) || die "status for dave failed"
+	for i in 1 2 3 4; do
+		day=$((day + 1))
+		log "day $day: exchange x2"
+		exchange "$day"
+		exchange "$day"
+		strikes_home "${BOARD_DATA[0]}" alice && break
+	done
+	before=$(status_of "${BOARD_DATA[0]}" alice) || die "status for alice failed"
+	((HELD > 0)) || die "no files were held, so this run tested nothing"
+	log "releasing $HELD held file(s)"
+	HOLDING=
+	for i in "${BOARD_DIR[0]}"/held/*; do release "$i" "${BOARD_DIR[0]}/in"; done
+	exchange "$day"
+	exchange "$day"
+	after=$(status_of "${BOARD_DATA[0]}" alice) || die "status for alice failed"
+	log "checking"
+	python3 - "$before" "$after" "$new" "$(status_of "${BOARD_DATA[0]}" dave)" <<'PY' || exit 1
+import json, sys
+before, after, new, dave = map(json.loads, sys.argv[1:])
+def fail(why):
+    sys.exit(f"RIG FAILED: {why}")
+def reports(st):
+    return [e for e in st["events"] if "Normal Attack Results" in e and "Hamlet" in e]
+if before["in_flight"] or not any(e["timer"] for e in before["ends"]):
+    fail(f"Alethia's strike did not end by the timer: {before}")
+if reports(before) or before["pending"]:
+    fail(f"Alethia had a result before the files were released: {before}")
+if before["troopers"] != 1_000_000:
+    fail(f"the timer left Alethia {before['troopers']} troopers, want the 1000000 it had")
+if len(reports(after)) != 1:
+    fail(f"Alethia has {len(reports(after))} reports of its strike, want 1: {after['events']}")
+if after["pending"] <= 0:
+    fail(f"the late result brought Alethia no land: {after['events']}")
+if after["troopers"] != before["troopers"]:
+    fail(f"the late result changed Alethia's troopers from {before['troopers']} to {after['troopers']}")
+# Every realm on the planet hears of Alethia's strike; only the old realm's own
+# report, or a line naming it, would be out of place here.
+if dave["troopers"] != new["troopers"] or dave["pending"] or reports(dave) or any("Dacia" in e for e in dave["events"]):
+    fail(f"the new realm got something of the old one's: {dave}")
+print(f"  Alethia: home by the timer, then one late report, {after['pending']} regions and no second army")
+print("  New Dacia: nothing of the removed realm's strike")
+PY
+	local RIG_OPS=()
+	check_binkd "$W"
+}
+
+# coordinator_mods VERSION CAPTURE NAME...  -- node 1 writes the rig-missiles mod
+# as VERSION, whose missiles from another planet capture CAPTURE percent of the
+# target's regions and cost the firing realm people, lists the mods NAME... in
+# its config.json, and puts them into the league's game with -league-mods.
+coordinator_mods() {
+	local version=$1 capture=$2 d=${BOARD_DATA[0]} m kind
+	shift 2
+	for m in rig-missiles rig-tanks; do
+		mkdir -p "$d/mods/$m"
+		printf 'name = "%s"\nversion = "%s"\nmod_api = 1\nlicense = "CC0-1.0"\n' "$m" "$version" >"$d/mods/$m/mod.toml"
+	done
+	printf '[units.tank]\nbuild_cost = 300\n' >"$d/mods/rig-tanks/values.toml"
+	for kind in ip.nuclear ip.chemical; do
+		printf '[attacks.%s.target]\ncapture_regions = %d\n[attacks.%s.attacker]\npeople = 2\n' "$kind" "$capture" "$kind"
+	done >"$d/mods/rig-missiles/values.toml"
+	python3 - "$d/config.json" "$@" <<'PY' || die "could not list the mods"
+import json, sys
+path, *mods = sys.argv[1:]
+with open(path) as f:
+    cfg = json.load(f)
+cfg["Mods"] = mods
+with open(path, "w") as f:
+    json.dump(cfg, f)
+PY
+	IB_CLOCK_OFFSET=$RIG_OFFSET "$IB" -data "$d" -league-mods >"${BOARD_DIR[0]}/league-mods.out" 2>&1 ||
+		die "-league-mods failed: $(tail -3 "${BOARD_DIR[0]}/league-mods.out")"
+	log "the Coordinator sent the mods $* (version $version)"
+}
+
+# check_mods DIR...  -- the mods reached every board, no packet was held over
+# them, and a missile brought land home and cost the realm that fired it.
+check_mods() {
+	python3 - "$@" <<'PY' || exit 1
+import json, os, re, sys
+
+def fail(why):
+    sys.exit(f"RIG FAILED: {why}")
+
+took = paid = 0
+for n, d in enumerate(sys.argv[1:], 1):
+    with open(os.path.join(d, "data/world.json")) as f:
+        mods = [(m["Name"], m["Version"]) for m in json.load(f).get("Mods") or []]
+    if mods != [("rig-missiles", "2"), ("rig-tanks", "2")]:
+        fail(f"board {n} plays {mods}, want version 2 of rig-missiles and rig-tanks")
+    with open(os.path.join(d, "data/packets.log")) as f:
+        lines = f.read().splitlines()
+    with open(os.path.join(d, "packets.before-mods")) as f:
+        held = [l for l in lines[int(f.read()):] if ": held" in l]
+    if held:
+        fail(f"board {n} held {len(held)} packet(s) after the mods changed, the first: {held[0]}")
+    told = set()
+    with open(os.path.join(d, "traffic.jsonl")) as f:
+        for line in f:
+            told.update(e for b in json.loads(line)["barons"] for e in b["events"])
+    missiles = [e for e in told if re.search(r"You captured [1-9][\d,]* of .*'s regions", e)]
+    took += len(missiles)
+    paid += sum(1 for e in missiles if re.search(r"Your own losses: [1-9][\d,]* people", e))
+if not took:
+    fail("no missile brought captured regions home on any board")
+if not paid:
+    fail("no missile cost the realm that fired it on any board")
+print(f"  every board plays version 2 of both mods, no packet was held, and {took} missile report(s) brought regions home, {paid} at a cost to the realm that fired")
+PY
+}
+
 # barons_scenario DIR DAY  -- a league played by the computer: two test barons on
 # each board run every kind of interplanetary action by rotation
 # (internal/game/ai_league.go), and check_traffic then accounts for all of it.
 # What each baron decided is in its board's ai-trace.log. RIG_DROP=1 loses
-# node 3's files from the third day on, and the run must then fail.
+# node 3's files from the third day on, and the run must then fail. With
+# RIG_MODS=1 the Coordinator puts a mod into the game on the first day, and on the
+# fourth a new version of it and a second mod, with packets in transit each time.
 barons_scenario() {
 	local W=$1 day=$2 i pass last=$(($2 + BARON_DAYS - 1)) first=$2
 	log "day $day: two test barons on every board, and a realm too small to hold one off"
@@ -503,6 +660,12 @@ barons_scenario() {
 	for (( ; day <= last; day++)); do
 		log "day $day: exchange x2"
 		[ -n "${RIG_DROP:-}" ] && ((day == first + 2)) && DROPPING=1
+		if [ -n "${RIG_MODS:-}" ] && ((day == first)); then
+			for i in 0 1 2; do wc -l <"${BOARD_DATA[i]}/packets.log" >"${BOARD_DIR[i]}/packets.before-mods"; done
+			coordinator_mods 1 10 rig-missiles
+		elif [ -n "${RIG_MODS:-}" ] && ((day == first + 3)); then
+			coordinator_mods 2 20 rig-missiles rig-tanks
+		fi
 		for pass in 1 2; do
 			exchange "$day"
 			for i in 0 1 2; do
@@ -513,6 +676,7 @@ barons_scenario() {
 	done
 	log "checking"
 	check_traffic "${BOARD_DIR[@]}"
+	[ -n "${RIG_MODS:-}" ] && check_mods "${BOARD_DIR[@]}"
 	local RIG_OPS=() # no fixed operations in this run, only check_binkd's other checks
 	check_binkd "$W"
 }

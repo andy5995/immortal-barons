@@ -23,6 +23,7 @@ import (
 // realm name with a colon in it cannot be given here.
 //
 //	IB_RIG_REALM=HANDLE:REALM[:rich]   found a realm (rich: an army, agents and gold to strike with)
+//	IB_RIG_REMOVE=HANDLE               remove the realm, as abdicating does
 //	IB_RIG_ATTACK=HANDLE:BOARD:TARGET  launch a Normal Attack of 500,000 troopers and 5,000 tanks
 //	IB_RIG_GROUP=HANDLE:BOARD:TARGET[:JOINER...]
 //	                                   form a group strike leaving in 12 hours, the
@@ -45,9 +46,9 @@ import (
 //	                                   has received, as JSON
 //	IB_RIG_STATUS=HANDLE               print the realm's strikes in flight (and group
 //	                                   strikes not yet left), how each one ended, and
-//	                                   its events, as JSON
+//	                                   its events, troopers and unplaced land, as JSON
 
-var rigHookVars = []string{"IB_RIG_REALM", "IB_RIG_ATTACK", "IB_RIG_GROUP", "IB_RIG_TERROR", "IB_RIG_SPYGUY", "IB_RIG_GOOIE", "IB_RIG_THREATS", "IB_RIG_BARONS", "IB_RIG_TRAFFIC", "IB_RIG_STATUS"}
+var rigHookVars = []string{"IB_RIG_REALM", "IB_RIG_REMOVE", "IB_RIG_ATTACK", "IB_RIG_GROUP", "IB_RIG_TERROR", "IB_RIG_SPYGUY", "IB_RIG_GOOIE", "IB_RIG_THREATS", "IB_RIG_BARONS", "IB_RIG_TRAFFIC", "IB_RIG_STATUS"}
 
 // rigForce is what every rig strike commits, per realm.
 var rigForce = game.AttackForce{Troopers: 500_000, Tanks: 5000}
@@ -102,6 +103,16 @@ func runRigHook(cfg game.Config, name, value string) error {
 			return err
 		}
 		fmt.Printf("realm %q founded for %s on %s\n", f[1], f[0], cfg.BoardID)
+	case "IB_RIG_REMOVE":
+		e := w.FindByOwner(value)
+		if e == nil {
+			return fmt.Errorf("no realm for %q", value)
+		}
+		w.RemoveEmpire(e)
+		if err := store.Save(w, cfg); err != nil {
+			return err
+		}
+		fmt.Printf("%s's realm %q removed from %s\n", value, e.Name, cfg.BoardID)
 	case "IB_RIG_ATTACK":
 		if len(f) != 3 {
 			return fmt.Errorf("want HANDLE:BOARD:TARGET, not %q", value)
@@ -274,7 +285,9 @@ func runRigHook(cfg game.Config, name, value string) error {
 			InFlight int      `json:"in_flight"`
 			Ends     []end    `json:"ends"`
 			Events   []string `json:"events"`
-		}{GameDay: w.GameDay, Ends: []end{}}
+			Troopers int      `json:"troopers"`
+			Pending  int      `json:"pending"` // regions won and not yet placed
+		}{GameDay: w.GameDay, Ends: []end{}, Troopers: e.Troopers, Pending: e.PendingRegions}
 		for _, s := range w.InFlight {
 			if s.SentBy(e) {
 				st.InFlight++
