@@ -427,6 +427,7 @@ func (w *World) StampOutbox() {
 		w.Outbox[i].Version = VersionString()
 		w.Outbox[i].Protocol = Protocol
 		w.Outbox[i].Ruleset = w.RulesetFingerprint()
+		w.Outbox[i].Settings = w.Config.RulesetFingerprint()
 		w.Outbox[i].FromNode = w.NodeNumber(w.Config.BoardID)
 		// A node number already set (a reply, from its sender's packet) stands
 		// when the roster cannot place the name; clearing it would send the

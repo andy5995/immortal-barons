@@ -293,6 +293,17 @@ func (w *World) RulesetDivergent(p Packet) bool {
 	return !w.withinRulesetGrace(p.Ruleset)
 }
 
+// ModsDiffer reports whether a packet held for its rules states the league's
+// settings, which leaves the mods as what differs. False when either side's
+// settings are unknown.
+func (w *World) ModsDiffer(p Packet) bool {
+	league := w.LeagueSettings
+	if w.IsLeagueCoordinator() {
+		league = w.Config.RulesetFingerprint()
+	}
+	return league != "" && p.Settings == league && p.Ruleset != w.leagueRulesetFingerprint()
+}
+
 // RulesetGraceDays is how long a packet stating the PREVIOUS league ruleset is
 // still applied after a change. Without it a rules change destroys the traffic
 // already in flight when it lands: those packets state the rules they were

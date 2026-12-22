@@ -7311,7 +7311,10 @@ than reading as unknown.
 The board being held is told as well, once per run, by the same plain-text bounce
 that answers a packet from a board below the league's version floor (#187). It is
 the only board that can fix the fault, and it cannot see another board's held
-directory.
+directory. Each packet also states a fingerprint of the settings alone, so when
+the held board has the league's settings, the bounce and the holding board's log
+say that the mods differ and point at `AcceptLeagueScripts` and the held board's
+own `planetary.log`. Otherwise they point at the Coordinator's ruleset.
 
 Once a later packet from that board is accepted stating the league's rules, the
 board is back in step: its old held packets stay held until they expire, but

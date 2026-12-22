@@ -128,6 +128,10 @@ type Packet struct {
 	// happily. The gate stops a board that is misconfigured — the case #264 was
 	// filed for — and nothing here pretends it stops one that is lying.
 	Ruleset string `json:",omitempty"`
+	// Settings fingerprints the league settings the sender plays by without its
+	// mods, which Ruleset combines. A board that holds a packet reads from it
+	// whether the settings or the mods differ (World.ModsDiffer).
+	Settings string `json:",omitempty"`
 	// Seq numbers this board's outbound packets so the far side can spot one it
 	// has already applied, and Signature authenticates the parts only the
 	// Coordinator may author (#53).
@@ -705,6 +709,9 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 		}
 		if !late {
 			w.NoteBoardRuleset(p.FromBoard, p.Ruleset)
+			if p.Settings != "" && w.senderIsCoordinator(p) {
+				w.LeagueSettings = p.Settings
+			}
 		}
 	}
 	// A bounce carries no payload, so there is nothing to apply and nothing to
@@ -933,10 +940,17 @@ func (w *World) bounceVersion(p Packet) Packet {
 // is invented, and it goes out once per board per run — a divergent board sends
 // a whole run's traffic, and one bounce per file would bury the line that
 // matters.
+//
+// It names the side of the rules that differs: the ruleset broadcast carries
+// settings and no mods, so it cannot help a board that plays the wrong mods.
 func (w *World) BounceRuleset(p Packet) Packet {
+	notice := "your packets are being held here: the league rules your board is playing by are not the ones the League Coordinator sent. Take the Coordinator's ruleset, which goes out on every planetary run, and anything you send afterward is applied"
+	if w.ModsDiffer(p) {
+		notice = "your packets are being held here: your board has the league's settings, but the mods it is playing are not the league's. The League Coordinator sends the league's mods to a board whose packets it holds. If your board refused them, its planetary.log says why; mods with scripts need AcceptLeagueScripts Yes in its bbs.cfg. Anything you send once your board plays the league's mods is applied"
+	}
 	return Packet{
 		FromBoard: w.Config.BoardID, ToBoard: p.FromBoard, ToNode: p.FromNode, Date: w.LastMaintDate,
-		Notice: "your packets are being held here: the league rules your board is playing by are not the ones the League Coordinator sent. Take the Coordinator's ruleset, which goes out on every planetary run, and anything you send afterward is applied",
+		Notice: notice,
 	}
 }
 
@@ -979,9 +993,13 @@ func (w *World) BeginRun() {
 // reverse case — this board being the one behind after a ruleset change, so
 // boards that adopted first look divergent — clears itself, because held packets
 // are re-checked on every run.
+//
+// p is the held packet. When only its mods differ, the notice points at them
+// instead of the ruleset (ModsDiffer).
 // Returns whether this is the first hold from that board this run, which is
 // what decides whether a bounce goes back to it (see World.BounceRuleset).
-func (w *World) NoteRulesetHold(board string) bool {
+func (w *World) NoteRulesetHold(p Packet) bool {
+	board := p.FromBoard
 	// Keyed by REASON as well as board: heldNoted is shared with
 	// NoteProtocolHold, and a bare board key would have whichever hold fired
 	// first silence the other for the rest of the run.
@@ -993,6 +1011,10 @@ func (w *World) NoteRulesetHold(board string) bool {
 		return false
 	}
 	w.heldNoted[key] = true
+	if w.ModsDiffer(p) {
+		w.noteSysop("Packets from %s are being held: it has the league's settings, but the mods it is playing are not the league's. The League Coordinator sends the league's mods to a board whose packets it holds. If that board refused them, its own planetary.log says why; mods with scripts need AcceptLeagueScripts Yes in its bbs.cfg. The packets already held expire on the ordinary held-packet timer.", board)
+		return true
+	}
 	w.noteSysop("Packets from %s are being held: the rules it is playing by are not the league's. Its traffic flows again once it takes the Coordinator's ruleset, which goes out on every planetary run; the packets already held expire on the ordinary held-packet timer.", board)
 	return true
 }

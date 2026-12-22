@@ -299,6 +299,11 @@ type World struct {
 	PrevLeagueRuleset string `json:",omitempty"`
 	PrevRulesetAt     string `json:",omitempty"`
 
+	// LeagueSettings is the fingerprint of the league's settings without its
+	// mods, as the Coordinator last stated it (Packet.Settings). Empty until a
+	// packet from the Coordinator has been applied.
+	LeagueSettings string `json:",omitempty"`
+
 	// BoardRuleset records the fingerprint of the league rules each board last
 	// said it was PLAYING BY, which is not the same question as which rules the
 	// Coordinator last sent: a board that missed a broadcast, or whose sysop

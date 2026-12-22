@@ -958,7 +958,7 @@ func reportRulesHolds(w *game.World, result *InboundResult) {
 		// played the league's rules has no applied packet to learn it from, and
 		// BBSINFO would report the one board this is about as "unknown".
 		w.NoteBoardRuleset(board, p.Ruleset)
-		if first := w.NoteRulesetHold(board); first {
+		if first := w.NoteRulesetHold(p); first {
 			// The board at fault is the only one that can fix it, and it cannot
 			// see this board's held directory (#187). On the Coordinator of a
 			// modded game, the league's mods go with the notice (#402).

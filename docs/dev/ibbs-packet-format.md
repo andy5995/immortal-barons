@@ -265,6 +265,9 @@ map of it, not a second definition.
                                      // by (#264). A gate: a packet whose rules are not
                                      // the league's is HELD. Outside the origin
                                      // signature, like Protocol — see Packet.Ruleset
+  "Settings": "9c1e07d4",           // the same fingerprint without the sender's mods.
+                                     // Equal to the league's on a held packet, it says
+                                     // the mods are what differs
   "LeagueConfig": LeagueConfig,     // coordinator's ruleset (signed)
   "LeagueNodes": [ LeagueNode ],    // coordinator's roster (signed, #64)
   "Reset": LeagueReset,             // coordinator's reset order (signed, #65):

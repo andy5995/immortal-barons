@@ -646,6 +646,13 @@ Once your board accepts new traffic from it stating your rules (a bounce
 counts), the bounces and notices stop, and its old packets wait out the timer
 quietly.
 
+When the board has your settings but plays other mods, the bounce and your log
+say so instead. Your ruleset does not carry mods. Your board sends the league's
+mods to a board whose packets it holds, so look at the reason that board gives
+in its own `planetary.log`. The usual one is a mod with scripts on a board
+without [`AcceptLeagueScripts Yes`](bbs-cfg.md#acceptleaguescripts). See
+[Mods](mods.md#in-a-league).
+
 Changing the rules yourself costs nothing either way. Boards adopt on their own
 next run, so for a day the ones that have adopted look divergent to the ones that
 have not; those packets state the rules that are about to be the league's and go

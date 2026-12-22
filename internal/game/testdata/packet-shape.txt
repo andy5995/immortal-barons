@@ -27,6 +27,7 @@ Packet:
   Notice `json:",omitempty"`
   Version `json:",omitempty"`
   Ruleset `json:",omitempty"`
+  Settings `json:",omitempty"`
   Seq
   Signature
   Game `json:",omitempty"`
