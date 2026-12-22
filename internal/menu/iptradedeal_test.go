@@ -199,7 +199,7 @@ func TestBidsOutSaysWhenTheGoldComesHome(t *testing.T) {
 	// host's midnight four days on. Wrapping folds the stamp's double space.
 	due := time.Date(now.Year(), now.Month(), now.Day()+4, 0, 0, 0, 0, now.Location())
 	out := strings.Join(strings.Fields(stripANSI(f.out.String())), " ")
-	for _, want := range []string{"Bids Awaiting an Answer", "40 Tank from Seller of Far BBS",
+	for _, want := range []string{"Bids Awaiting an Answer", "40 Tanks from Seller of Far BBS",
 		"Returns after: " + strings.Join(strings.Fields(game.Stamp(due, time.UTC)), " ")} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, f.out.String())

@@ -1440,8 +1440,8 @@ func (w *World) ReturnLostForces(held map[string]bool) int {
 		if f.Kind == "trade" {
 			if e := w.homeFor(f.Owner, f.Realm); e != nil {
 				w.creditGold(e, f.Gold, say("a bid that never came home"))
-				e.addEvent(say("No word came back from {board}. Your bid for {n} {good} was abandoned and the gold returned.",
-					"board", f.TargetBoard, "n", f.Qty, "good", say(f.Good)))
+				e.addEvent(say("No word came back from {board}. Your bid for {goods} was abandoned and the gold returned.",
+					"board", f.TargetBoard, "goods", CountedGood(f.Good, f.Qty)))
 			}
 			continue
 		}

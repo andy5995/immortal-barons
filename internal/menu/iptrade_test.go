@@ -18,9 +18,9 @@ func TestLateFillStage(t *testing.T) {
 		tanks           int
 		goldAfter, left int64
 	}{
-		{"paid from gold in hand", 25_000, 100, []step{{"40 Tank from your bid on Bravo", "y"}, {"are yours", " "}}, 40, 5_000, 100},
+		{"paid from gold in hand", 25_000, 100, []step{{"from your bid on Bravo are waiting: 40 Tanks, for 20,000 gold", "y"}, {"You paid for 40 Tanks", " "}}, 40, 5_000, 100},
 		{"declined", 25_000, 100, []step{{"Pay for them?", "n"}, {"The goods are lost", " "}}, 0, 25_000, 100},
-		{"paid after a withdrawal", 5_000, 50_000, []step{{"Pay for them?", "y"}, {"Withdraw 15,000 gold", "1"}, {"are yours", " "}}, 40, 0, 35_000},
+		{"paid after a withdrawal", 5_000, 50_000, []step{{"Pay for them?", "y"}, {"Withdraw 15,000 gold", "1"}, {"You paid for 40 Tanks", " "}}, 40, 0, 35_000},
 		{"the bank turned down", 5_000, 50_000, []step{{"Pay for them?", "y"}, {"Withdraw 15,000 gold", "0"}, {"The goods are lost", " "}}, 0, 5_000, 50_000},
 	} {
 		t.Run(c.name, func(t *testing.T) {

@@ -108,7 +108,7 @@ func browseRemoteMarket(s session.Session, w *ctx, board string) {
 	}
 	cost := game.TradeBidCost(qty, r.Price)
 	fmt.Fprintf(s, "\n%s\n", hiNums(fmt.Sprintf(
-		tr(s, "Bidding %s gold for %s %s from %s."), comma(cost), comma(qty), tr(s, r.Good), r.Realm)))
+		tr(s, "Bidding %s gold for %s from %s."), comma(cost), countedGood(s, r.Good, qty), r.Realm)))
 	okNoPause(s, "The gold is held until the answer comes back.")
 	if !AskYesNo(s, "Send the bid?", true) {
 		return
@@ -138,15 +138,15 @@ func lateFillStage(s session.Session, w *ctx) {
 	}
 	for _, l := range waiting {
 		fmt.Fprintf(s, "\n%s\n", hiNums(WrapIndented(fmt.Sprintf(
-			tr(s, "%s %s from your bid on %s are waiting, for %s gold. If you do not pay for them now, they are lost."),
-			comma(l.Qty), tr(s, l.Good), l.Board, comma(l.Cost())), "")))
+			tr(s, "The goods from your bid on %s are waiting: %s, for %s gold. If you do not pay for them now, they are lost."),
+			l.Board, countedGood(s, l.Good, l.Qty), comma(l.Cost())), "")))
 		pay := AskYesNo(s, "Pay for them?", true) && affordOrBank(s, w, l.Cost(), game.ErrCantAfford)
 		err := w.mutatePlayer(func(p *game.Empire) error { return w.World.SettleLateFill(p, l, pay) })
 		switch {
 		case err != nil:
 			fail(s, err)
 		case pay:
-			ok(s, "%s %s are yours.", comma(l.Qty), tr(s, l.Good))
+			ok(s, "You paid for %s.", countedGood(s, l.Good, l.Qty))
 		default:
 			ok(s, "The goods are lost.")
 		}
@@ -197,8 +197,8 @@ func ipPendingBids(s session.Session, w *ctx) Result {
 	fmt.Fprintf(s, "\n%s%s%s\n", ansi.FgBrightCyan, tr(s, "Bids Awaiting an Answer"), ansi.Reset)
 	now := game.Now()
 	for _, r := range rows {
-		fmt.Fprintf(s, "  %s%s %s%s from %s of %s — %s%s gold held%s\n",
-			ansi.FgBrightWhite, comma(r.qty), tr(s, r.good), ansi.Reset, r.seller, r.board,
+		fmt.Fprintf(s, "  %s%s%s from %s of %s — %s%s gold held%s\n",
+			ansi.FgBrightWhite, countedGood(s, r.good, r.qty), ansi.Reset, r.seller, r.board,
 			ansi.FgBrightYellow, comma(r.gold), ansi.Reset)
 		fmt.Fprintf(s, "%s\n", hiNums(WrapIndented(tradeReturn(s, w, now, today, r.left, r.held), "    ")))
 	}

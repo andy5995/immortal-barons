@@ -184,6 +184,24 @@ func GoodByName(name string) *Good {
 	return nil
 }
 
+// CountedGood names n of a good, which may come under either of its names:
+// "1 Tank", "40 Tanks", with the figure grouped.
+func CountedGood(name string, n int) Msg {
+	if g := GoodByName(name); g != nil {
+		return counted(g, comma(n))
+	}
+	return say("{n} {good}", "n", comma(n), "good", name)
+}
+
+// pluralGood is the plural of a good stored under either of its names, for a
+// sentence that gives no count.
+func pluralGood(name string) Msg {
+	if g := GoodByName(name); g != nil {
+		return say(g.Plural)
+	}
+	return say(name)
+}
+
 // marketField returns a pointer to e's inventory count for a market good, or
 // nil if the good is not tradeable.
 func marketField(e *Empire, good string) *int {

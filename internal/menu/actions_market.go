@@ -146,7 +146,7 @@ func marketBuy(s session.Session, w *ctx, good string) {
 	p := w.Player()
 	sellers := w.MarketSellers(good, p.Name)
 	if len(sellers) == 0 {
-		fail(s, fmt.Errorf(tr(s, "Nobody is selling %s right now."), tr(s, good)))
+		fail(s, fmt.Errorf(tr(s, "Nobody is selling %s right now."), tr(s, game.GoodByName(good).Plural)))
 		return
 	}
 	fmt.Fprintf(s, "\n%s%-4s%-16s%12s %10s%s\n", ansi.FgBrightWhite,
@@ -180,7 +180,7 @@ func marketBuy(s session.Session, w *ctx, good string) {
 			max = afford
 		}
 	}
-	n := promptSuggested(s, fmt.Sprintf(tr(s, "Buy how many %s"), tr(s, good)), 0, max)
+	n := promptSuggested(s, fmt.Sprintf(tr(s, "Buy how many %s"), tr(s, game.GoodByName(good).Plural)), 0, max)
 	if n <= 0 {
 		return
 	}
@@ -195,7 +195,12 @@ func marketBuy(s session.Session, w *ctx, good string) {
 		fail(s, buyErr)
 		return
 	}
-	okNoPause(s, "%d %s bought.", n, tr(s, good))
+	okNoPause(s, "%s bought.", countedGood(s, good, n))
+}
+
+// countedGood is a number of a good in the reader's language: "40 Tanks".
+func countedGood(s session.Session, good string, n int) string {
+	return game.CountedGood(good, n).In(sessionLang(s))
 }
 
 // marketDisplayName is a good's name as the market lists it: the two goods that

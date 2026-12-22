@@ -142,9 +142,9 @@ func (w *World) resolveRemoteTradeBid(b IPTradeBid) IPTradeFill {
 	case seller == nil || !seller.Alive:
 		fill.Reason = optMsg(say("{who} is no longer on our planet.", "who", b.Seller))
 	case have <= 0:
-		fill.Reason = optMsg(say("{who} no longer offers {good}.", "who", b.Seller, "good", say(b.Good)))
+		fill.Reason = optMsg(say("{who} no longer offers {good}.", "who", b.Seller, "good", pluralGood(b.Good)))
 	case w.MarketPrice(realm, b.Good) != b.Price:
-		fill.Reason = optMsg(say("{who} has repriced its {good} since you were quoted.", "who", b.Seller, "good", say(b.Good)))
+		fill.Reason = optMsg(say("{who} has repriced its {good} since you were quoted.", "who", b.Seller, "good", pluralGood(b.Good)))
 	}
 	if fill.Reason != nil {
 		fill.Gold = TradeBidCost(b.Qty, b.Price)
@@ -162,8 +162,8 @@ func (w *World) resolveRemoteTradeBid(b IPTradeBid) IPTradeFill {
 	// business between two realms, and putting every one on the news both fills
 	// the paper on a trading planet and tells every rival what a realm is
 	// stocking up on.
-	seller.addEvent(say("{who} of {board} bought {n} {good} from your market for {gold} gold.",
-		"who", b.FromEmpire, "board", b.FromBoard, "n", comma(qty), "good", say(b.Good), "gold", comma(paid)))
+	seller.addEvent(say("{who} of {board} bought {goods} from your market for {gold} gold.",
+		"who", b.FromEmpire, "board", b.FromBoard, "goods", CountedGood(b.Good, qty), "gold", comma(paid)))
 	fill.Filled = true
 	fill.Good, fill.Qty = b.Good, qty
 	fill.Gold = TradeBidCost(b.Qty-qty, b.Price) // the unfilled remainder
@@ -229,15 +229,15 @@ func (w *World) holdLateFill(e *Empire, sent InFlightStrike, f IPTradeFill) {
 		return
 	}
 	e.LateFills = append(e.LateFills, l)
-	e.addEvent(say("Your bid on {board} was filled after its gold came back. {n} {good} are waiting for you, and {gold} gold is owed for them.",
-		"board", l.Board, "n", comma(l.Qty), "good", say(l.Good), "gold", comma(l.Cost())))
+	e.addEvent(say("Your bid on {board} was filled after its gold came back. The goods are waiting for you: {goods}, for {gold} gold.",
+		"board", l.Board, "goods", CountedGood(l.Good, l.Qty), "gold", comma(l.Cost())))
 }
 
 // deliverFill hands over what a filled bid bought.
 func (w *World) deliverFill(e *Empire, l LateFill) {
 	w.giveGood(e, l.Good, l.Qty)
-	e.addEvent(say("Your bid on {board} came home with {n} {good}.",
-		"board", l.Board, "n", comma(l.Qty), "good", say(l.Good)))
+	e.addEvent(say("Your bid on {board} came home with {goods}.",
+		"board", l.Board, "goods", CountedGood(l.Good, l.Qty)))
 }
 
 // SettleLateFill answers for goods waiting in e.LateFills: paid for from gold in
