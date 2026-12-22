@@ -54,6 +54,8 @@ CALL_PATTERNS = [
     # The bank's deposit/withdraw prompt: money() hands its first argument
     # straight to promptSuggested, so the caller writes the msgid.
     re.compile(r'\bmoney\(' + STR),
+    # Game Setup's names of the weapons that are switched off.
+    re.compile(r'\bweaponName\{[^,}]+,\s*' + STR),
     re.compile(r'\btitled\(' + STR),  # bulletin page headings not drawn from a table
     re.compile(r'\b(?:Label|Title):\s*' + STR),
     re.compile(r'\bEcho:\s*' + STR),
@@ -125,6 +127,45 @@ PLURAL_PATTERN = re.compile(r'\bplural\(s,.*?' + STR + r',\s*' + STR + r'\)')
 # its template holds other values too.
 PLURALOF_PATTERN = re.compile(r'\bpluralOf\(s,\s*' + STR + r',\s*' + STR)
 
+# Game Setup's and the news totals' own helpers, whose labels are arguments in
+# known places. A pair() runs over two lines and its values hold commas and
+# strings of their own, so the arguments are split rather than matched.
+LABEL_CALLS = {"row": (0,), "offRow": (0,), "group": (0,), "pair": (0, 2),
+               "countOr": (1,), "daysOr": (1,)}
+LABEL_CALL = re.compile(r'\b(' + "|".join(LABEL_CALLS) + r')\(')
+
+def call_args(src, start):
+    """The arguments of the call whose opening bracket ends at start."""
+    args, depth, cur, i = [], 0, start, start
+    while i < len(src):
+        c = src[i]
+        if c == '"':
+            i = re.compile(STR).match(src, i).end()
+            continue
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            if depth == 0:
+                return args + [src[cur:i].strip()]
+            depth -= 1
+        elif c == "," and depth == 0:
+            args.append(src[cur:i].strip())
+            cur = i + 1
+        i += 1
+    return args
+
+def label_args(src):
+    """The literal labels passed to LABEL_CALLS, with where each call starts."""
+    for m in LABEL_CALL.finditer(src):
+        if src[src.rfind("\n", 0, m.start()) + 1:m.start()].lstrip().startswith("//"):
+            continue
+        args = call_args(src, m.end())
+        for n in LABEL_CALLS[m.group(1)]:
+            lit = re.fullmatch(STR, args[n]) if n < len(args) else None
+            # A row() that takes a format rather than a label is not one.
+            if lit and "%" not in lit.group(1):
+                yield lit.group(1), m.start()
+
 def go_files(*subdirs):
     for sub in subdirs:
         for path in glob.glob(os.path.join(ROOT, sub, "**", "*.go"), recursive=True):
@@ -159,6 +200,11 @@ def extract():
             if not rel.startswith("cmd"):
                 for m in ERR_PATTERN.finditer(line):
                     add(m.group(1), f"{rel}:{n}")
+    for path in go_files("internal/menu"):
+        rel = os.path.relpath(path, ROOT)
+        src = open(path, encoding="utf-8").read()
+        for label, at in label_args(src):
+            add(label, f"{rel}:{src.count(chr(10), 0, at) + 1}")
     # The help browser's category names: it translates them through
     # tr(s, help.CategoryName(c)), which reads the map, so the map's own values
     # are the msgids. All reached the browser untranslated until this was added.
