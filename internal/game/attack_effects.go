@@ -190,7 +190,7 @@ var attackKinds = []attackKindRow{
 	{Kind: EffectChemical, Weapon: msgid("chemical strike"), ScoreRoll: ChemScoreRoll, MoraleRounded: true,
 		NamesWaste: true, NamesPeople: true, NamesMorale: true,
 		Headline: func(from string, l AttackLoss) (Msg, string) {
-			return say("{from}'s chemical strike laid waste to {n} of your regions and killed {people} of your people; famine follows.",
+			return say("{from}'s chemical strike laid waste to {n} of your regions and killed {people} of your people.",
 					"from", from, "n", comma(l.Waste), "people", comma(l.People)),
 				fmt.Sprintf("Chemical strike landed! %s enemy regions were laid waste and %s of their people killed; their morale and support are broken.", numfmt.Comma(l.Waste), numfmt.Comma(l.People))
 		}},
@@ -198,7 +198,7 @@ var attackKinds = []attackKindRow{
 		NamesPeople: true, NamesTroopers: true, NamesMorale: true,
 		Headline: func(from string, l AttackLoss) (Msg, string) {
 			t := l.Units[KillIndex(Trooper)]
-			return say("{from}'s plague killed {troopers} of your troopers and {people} of your people; famine follows.",
+			return say("{from}'s plague killed {troopers} of your troopers and {people} of your people.",
 					"from", from, "troopers", comma(t), "people", comma(l.People)),
 				fmt.Sprintf("Biological strike landed! The plague killed %s enemy troopers and %s civilians, and took half their morale with it.", numfmt.Comma(t), numfmt.Comma(l.People))
 		}},

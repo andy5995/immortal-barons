@@ -38,7 +38,7 @@ func refChemical(w *World, a, d *Empire) (string, error) {
 	d.Morale = roundDiv(d.Morale*ChemMoraleKeepNum, ChemMoraleKeepDen)
 	d.Support = roundDiv(d.Support*StrikeSupportKeepNum, StrikeSupportKeepDen)
 	addScore(a, w.rng.Intn(ChemScoreRoll))
-	d.addEvent(say("{from}'s chemical strike laid waste to {n} of your regions and killed {people} of your people; famine follows.",
+	d.addEvent(say("{from}'s chemical strike laid waste to {n} of your regions and killed {people} of your people.",
 		"from", a.Name, "n", comma(regions), "people", comma(people)))
 	w.postStrikeNews(a, d, "chemical")
 	return fmt.Sprintf("Chemical strike landed! %s enemy regions were laid waste and %s of their people killed; their morale and support are broken.", numfmt.Comma(regions), numfmt.Comma(people)), nil
@@ -58,7 +58,7 @@ func refBiological(w *World, a, d *Empire) (string, error) {
 	d.Troopers -= troops
 	d.Morale /= BioMoraleDivisor
 	d.Support = roundDiv(d.Support*StrikeSupportKeepNum, StrikeSupportKeepDen)
-	d.addEvent(say("{from}'s plague killed {troopers} of your troopers and {people} of your people; famine follows.",
+	d.addEvent(say("{from}'s plague killed {troopers} of your troopers and {people} of your people.",
 		"from", a.Name, "troopers", comma(troops), "people", comma(people)))
 	w.postStrikeNews(a, d, "biological")
 	return fmt.Sprintf("Biological strike landed! The plague killed %s enemy troopers and %s civilians, and took half their morale with it.", numfmt.Comma(troops), numfmt.Comma(people)), nil
