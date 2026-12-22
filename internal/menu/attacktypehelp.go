@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/andy5995/immortal-barons/internal/ansi"
+	"github.com/andy5995/immortal-barons/internal/game"
 	"github.com/andy5995/immortal-barons/internal/session"
 )
 
@@ -28,6 +29,7 @@ import (
 type attackTypeTopic struct {
 	name string
 	body string
+	op   game.SpecialOp // on the Special Operations topics, the one described
 }
 
 // The three topics, in the original's order. The figures are IB's, and the

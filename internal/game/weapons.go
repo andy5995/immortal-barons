@@ -49,9 +49,9 @@ func (o WeaponsOff) Strike(kind EffectKind) bool {
 	return false
 }
 
-// specialOpDisabled is the refusal for a Special Operation the sysop's settings
+// SpecialOpDisabled is the refusal for a Special Operation the sysop's settings
 // take out of the game, or nil when op may be sent.
-func (w *World) specialOpDisabled(op SpecialOp) error {
+func (w *World) SpecialOpDisabled(op SpecialOp) error {
 	switch {
 	case isMissileOp(op) && !w.Config.MissileOps:
 		return ErrMissileOpsDisabled

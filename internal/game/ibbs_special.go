@@ -263,7 +263,7 @@ func (w *World) SendBombingRuns(e *Empire, targetBoard string, op SpecialOp, run
 func (w *World) SendSpecialOp(e *Empire, targetBoard, targetEmpire string, op SpecialOp, dial int) error {
 	// The menu hides an op the settings turn off; the engine refuses it too, so
 	// no other caller can send one.
-	if err := w.specialOpDisabled(op); err != nil {
+	if err := w.SpecialOpDisabled(op); err != nil {
 		return err
 	}
 	if isMissileOp(op) {

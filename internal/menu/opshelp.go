@@ -1,6 +1,9 @@
 package menu
 
-import "github.com/andy5995/immortal-barons/internal/session"
+import (
+	"github.com/andy5995/immortal-barons/internal/game"
+	"github.com/andy5995/immortal-barons/internal/session"
+)
 
 // opshelp.go — the (?) Help browsers on the two InterPlanetary submenus.
 //
@@ -44,13 +47,13 @@ var terrorOpTopics = []attackTypeTopic{
 // of them "recorded but not yet built", copied from a stale comment in tree.go
 // -- the captures show them landing and reporting.
 var ipSpecialOpTopics = []attackTypeTopic{
-	{name: "Bomb Food Market", body: "Aimed at the target planet's food market, not at one realm: a run that lands burns a fifth to nearly all of the supply it holds. Two runs in three of any of the four bombing operations are driven off before they land and do nothing."},
-	{name: "Bomb Trading Market", body: "Destroys a few percent of everything listed on the target planet's trading market; the gold owed to sellers is not touched. Worth nothing against a planet selling nothing, and it can be driven off before it lands."},
-	{name: "Bomb Trade Routes", body: "Aimed at the trade deals in transit across the target planet. A run that is not driven off still misses some deals, and takes a few percent of the goods, gold included, from each deal it hits."},
-	{name: "Undermine Investments", body: "Trims a few percent off every investment in the target planet's bank that is due within three days, principal and return alike. It can be driven off before it lands, and a planet holding no investments loses nothing."},
-	{name: "Nuclear Assault", body: "A nuclear missile at a realm on another planet. One of each missile per game day. The target's SDI may stop it, and so may a large turret force. An arriving strike ruins a wider swath than a neighbor's does."},
-	{name: "Chemical Bombing", body: "A chemical missile at a realm on another planet. It kills population rather than ruining land. A large tank force may bring it down."},
-	{name: "S3-Sabre", body: "A variable-return missile: what it destroys depends on a dial. A large trooper army may bring it down. It can backfire, which costs you nothing but opens new land for the realm you aimed at. Whether you are asked for that dial is a setting your sysop chooses."},
+	{name: "Bomb Food Market", op: game.OpBombFood, body: "Aimed at the target planet's food market, not at one realm: a run that lands burns a fifth to nearly all of the supply it holds. Two runs in three of any of the four bombing operations are driven off before they land and do nothing."},
+	{name: "Bomb Trading Market", op: game.OpBombMarket, body: "Destroys a few percent of everything listed on the target planet's trading market; the gold owed to sellers is not touched. Worth nothing against a planet selling nothing, and it can be driven off before it lands."},
+	{name: "Bomb Trade Routes", op: game.OpBombRoutes, body: "Aimed at the trade deals in transit across the target planet. A run that is not driven off still misses some deals, and takes a few percent of the goods, gold included, from each deal it hits."},
+	{name: "Undermine Investments", op: game.OpUndermine, body: "Trims a few percent off every investment in the target planet's bank that is due within three days, principal and return alike. It can be driven off before it lands, and a planet holding no investments loses nothing."},
+	{name: "Nuclear Assault", op: game.OpNuclear, body: "A nuclear missile at a realm on another planet. One of each missile per game day. The target's SDI may stop it, and so may a large turret force. An arriving strike ruins a wider swath than a neighbor's does."},
+	{name: "Chemical Bombing", op: game.OpChemical, body: "A chemical missile at a realm on another planet. It kills population rather than ruining land. A large tank force may bring it down."},
+	{name: "S3-Sabre", op: game.OpSabre, body: "A variable-return missile: what it destroys depends on a dial. A large trooper army may bring it down. It can backfire, which costs you nothing but opens new land for the realm you aimed at. Whether you are asked for that dial is a setting your sysop chooses."},
 	{name: "Send SpyGuy", body: "Posts a watcher on another planet for a number of days you pay for. He gathers no intelligence; he reports the group attacks and Gooie Kablooies being readied against your planet, as planet news."},
 }
 
@@ -59,7 +62,15 @@ func showTerrorOpHelp(s session.Session, w *ctx) Result {
 	return Stay
 }
 
+// showIPSpecialOpHelp leaves out the operations the sysop has switched off, as
+// the menu does. One whose launches are spent for the day keeps its topic.
 func showIPSpecialOpHelp(s session.Session, w *ctx) Result {
-	showTopicHelp(s, ipSpecialOpTopics)
+	var topics []attackTypeTopic
+	for _, t := range ipSpecialOpTopics {
+		if t.op == "" || w.World.SpecialOpDisabled(t.op) == nil {
+			topics = append(topics, t)
+		}
+	}
+	showTopicHelp(s, topics)
 	return Stay
 }

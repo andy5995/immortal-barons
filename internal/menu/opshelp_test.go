@@ -3,6 +3,8 @@ package menu
 import (
 	"strings"
 	"testing"
+
+	"github.com/andy5995/immortal-barons/internal/game"
 )
 
 // Both InterPlanetary submenus gained a (?) Help browser (IB's own divergence:
@@ -27,7 +29,7 @@ func TestTerrorOpHelpBrowsesEveryOp(t *testing.T) {
 
 func TestIPSpecialOpHelpBrowsesEveryOp(t *testing.T) {
 	f := &fakeSession{keys: []rune("\r")}
-	if got := showIPSpecialOpHelp(f, &ctx{}); got != Stay {
+	if got := showIPSpecialOpHelp(f, newWorld()); got != Stay {
 		t.Errorf("help returned %v, want Stay", got)
 	}
 	out := stripANSI(f.out.String())
@@ -72,6 +74,36 @@ func TestOpHelpTopicsMatchTheMenus(t *testing.T) {
 		for op := range ops {
 			if !topics[op] {
 				t.Errorf("%s: menu item %q has no help topic", tc.what, op)
+			}
+		}
+	}
+}
+
+// An operation the sysop has switched off leaves the help as it leaves the menu.
+func TestIPSpecialOpHelpLeavesOutWhatIsOff(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		off  func(*game.Config)
+		gone []string
+		kept []string
+	}{
+		{"one weapon", func(c *game.Config) { c.WeaponsOff.Nuclear = true }, []string{"Nuclear Assault"}, []string{"Chemical Bombing", "Bomb Food Market"}},
+		{"Sabre Handling None", func(c *game.Config) { c.SabreHandling = game.SabreNone }, []string{"S3-Sabre"}, []string{"Nuclear Assault"}},
+		{"the bombing group", func(c *game.Config) { c.BombingOps = false }, []string{"Bomb Food Market", "Undermine Investments"}, []string{"S3-Sabre", "Send SpyGuy"}},
+	} {
+		w := newWorld()
+		c.off(&w.Config)
+		f := &fakeSession{keys: []rune("\r")}
+		showIPSpecialOpHelp(f, w)
+		out := stripANSI(f.out.String())
+		for _, n := range c.gone {
+			if strings.Contains(out, n) {
+				t.Errorf("%s: the help still lists %q", c.name, n)
+			}
+		}
+		for _, n := range c.kept {
+			if !strings.Contains(out, n) {
+				t.Errorf("%s: the help lost %q", c.name, n)
 			}
 		}
 	}
