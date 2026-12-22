@@ -11,11 +11,10 @@ Uw rijk heeft twee stemmingen, elk een getal van 0 tot 100. Steun van het
 volk is wat uw volk van u vindt. Militair moreel is wat uw leger van u
 vindt.
 
-Beide beginnen op 100 wanneer u uw rijk sticht. Militair moreel stijgt nooit
-gratis. Het daalt wanneer u tekortschiet, en de enige weg omhoog is ervoor
-te betalen bij het onderhoud van elke beurt. De steun van het volk stijgt
-ook vanzelf elke beurt zolang uw belasting laag is. Zie Belastingen, steun
-en oproer.
+Both start at 100 when you create your realm. Military Morale never rises
+for free. It falls when you go short, and the only way back up is to pay for
+it at the maintenance stage each turn. Popular Support also rises by itself
+each turn while your tax rate is low. See Taxes, Support, and Riots.
 
 ## Wat ze doen
 
@@ -40,8 +39,8 @@ moreel ook aangeeft.
 Auto-Pay Maintenance pays your bills without asking only while **both**
 numbers read exactly 100, you hold no Waste regions, and you have the gold
 to pay in full. If any of these fails, you answer the maintenance prompts by
-hand that turn. Turning off Show Waste Decon Prompt in Preferences removes
-the Waste condition.
+hand that turn. Waste does not count on a turn when Auto-Pay Decon pays to
+clean it, or when Show Waste Decon Prompt is off in Preferences.
 
 ## Wat ze verlaagt
 

@@ -16,8 +16,9 @@ custa a mesma manutenção de qualquer outra região e não lhe rende nada. Um
 reino que leva vários ataques e os ignora acaba pagando por regiões que não
 trabalham.
 
-Limpá-la se chama descontaminação, e ela é oferecida durante a manutenção
-sempre que você tiver alguma. Valem dois limites:
+Cleaning it up is called decontamination. It is offered during maintenance
+whenever you hold any, and you can also choose Decontaminate Waste on the
+Spending menu. The two share the same limits:
 
 - Você pode limpar **um quinto da sua terra devastada por turno**, mas nunca
   menos de **10 regiões** e nunca mais do que você realmente tem. Uma
@@ -28,10 +29,16 @@ sempre que você tiver alguma. Valem dois limites:
 
 Pagar parte da conta limpa parte da região devastada.
 
-With Auto-Pay Maintenance on, holding waste means you answer every
-maintenance prompt by hand. To avoid that, turn off Show Waste Decon Prompt
-in Preferences: you are then never offered decontamination, maintenance is
-paid without asking, and your waste stays until you turn the prompt back on.
+Auto-Pay Decon in Preferences cleans a full turn's share during maintenance
+without asking you. It pays only when the cost is within the limit you set,
+as a percent of the gold you hold when maintenance starts, and you can still
+pay your upkeep. A new realm starts with the limit at 5%.
+
+When the cost is over the limit, or Auto-Pay Decon is off, you are
+asked. You then answer every maintenance prompt by hand, even with Auto-Pay
+Maintenance on.  To avoid that, turn off Show Waste Decon Prompt in
+Preferences. On those turns your waste stays as it is, and you can clean it
+from the Spending menu.
 
 As regiões limpas não têm tipo até você dar um. Pedem que você as distribua
 entre os tipos de região, do mesmo jeito que distribui as regiões que

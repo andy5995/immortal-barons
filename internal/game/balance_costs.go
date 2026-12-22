@@ -457,6 +457,9 @@ const (
 	WasteDecontamDivisor  = 5  // 20% of the waste pile per turn
 	WasteDecontamFloor    = 10 // ...but at least this many
 	WasteDecontamPriceDiv = 2  // region price divided by this, before technology
+	// AutoDeconDefaultPct is IB's own playtest knob (#395): the share of gold in
+	// hand a new realm lets a turn's cleaning cost before it is asked about it.
+	AutoDeconDefaultPct = 5
 
 	// Chemical strike. BINARY-VERIFIED (BRE.OVR launch_chemical_attack, unit
 	// ovr_00e809 +0x25f0). Like the nuclear missile it is priced off the target
@@ -794,3 +797,7 @@ const (
 	ArmyDesertRate   = 25 // % of the army that deserts at full non-payment
 	RegionRevoltRate = 15 // % of land that revolts at full non-payment
 )
+
+// AutoDeconPcts are the limits the Auto-Pay Decon preference offers, as percent
+// of gold in hand, in the order the menu steps through them. IB's own (#395).
+var AutoDeconPcts = [...]int{AutoDeconDefaultPct, 10, 25}

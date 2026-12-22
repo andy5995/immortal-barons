@@ -16,8 +16,9 @@ arrives clean, and you choose its type like any other conquered region.
 которая получает удар за ударом и не разбирает завалы, в итоге платит за
 регионы, которые не работают.
 
-Расчистка называется дезактивацией и предлагается во время обслуживания,
-пока у вас есть пустошь. Действуют два ограничения:
+Cleaning it up is called decontamination. It is offered during maintenance
+whenever you hold any, and you can also choose Decontaminate Waste on the
+Spending menu. The two share the same limits:
 
 - За ход можно очистить **пятую часть пустоши**, но не менее **10 регионов**
   и не больше, чем у вас есть. Большой завал разбирается за несколько ходов,
@@ -27,10 +28,16 @@ arrives clean, and you choose its type like any other conquered region.
 
 Оплатив часть счёта, вы очистите часть пустоши.
 
-With Auto-Pay Maintenance on, holding waste means you answer every
-maintenance prompt by hand. To avoid that, turn off Show Waste Decon Prompt
-in Preferences: you are then never offered decontamination, maintenance is
-paid without asking, and your waste stays until you turn the prompt back on.
+Auto-Pay Decon in Preferences cleans a full turn's share during maintenance
+without asking you. It pays only when the cost is within the limit you set,
+as a percent of the gold you hold when maintenance starts, and you can still
+pay your upkeep. A new realm starts with the limit at 5%.
+
+When the cost is over the limit, or Auto-Pay Decon is off, you are
+asked. You then answer every maintenance prompt by hand, even with Auto-Pay
+Maintenance on.  To avoid that, turn off Show Waste Decon Prompt in
+Preferences. On those turns your waste stays as it is, and you can clean it
+from the Spending menu.
 
 У очищенных регионов нет типа, пока вы его не зададите. Вас попросят
 распределить их по типам регионов — так же, как захваченные регионы.

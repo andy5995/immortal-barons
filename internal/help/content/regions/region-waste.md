@@ -27,11 +27,15 @@ Spending menu. The two share the same limits:
 
 Paying part of the bill cleans part of the waste.
 
-With Auto-Pay Maintenance on, holding waste means you answer every maintenance
-prompt by hand. To avoid that, turn off Show Waste Decon Prompt in
-Preferences: you are then never offered decontamination during maintenance,
-maintenance is paid without asking, and you clean your waste from the Spending
-menu instead.
+Auto-Pay Decon in Preferences cleans a full turn's share during maintenance
+without asking you. It pays only when the cost is within the limit you set, as a
+percent of the gold you hold when maintenance starts, and you can still pay your
+upkeep. A new realm starts with the limit at 5%.
+
+When the cost is over the limit, or Auto-Pay Decon is off, you are asked. You
+then answer every maintenance prompt by hand, even with Auto-Pay Maintenance on.
+To avoid that, turn off Show Waste Decon Prompt in Preferences. On those turns
+your waste stays as it is, and you can clean it from the Spending menu.
 
 Cleaned regions have no type until you give them one. You are asked to share
 them out across region types, the same way you share out regions you have

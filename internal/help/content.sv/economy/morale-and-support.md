@@ -11,11 +11,10 @@ Ditt rike har två sinnesstämningar, var och en ett tal från 0 till
 100. Folkligt stöd är vad ditt folk tycker om dig. Militär moral är vad din
 armé tycker om dig.
 
-Båda börjar på 100 när du grundar ditt rike. Militär moral stiger aldrig
-gratis. Den sjunker när du har för lite, och enda vägen upp igen är att
-betala för det i underhållssteget varje drag. Folkligt stöd stiger också av
-sig själv varje drag medan din skattesats är låg. Se Skatter, stöd och
-upplopp.
+Both start at 100 when you create your realm. Military Morale never rises
+for free. It falls when you go short, and the only way back up is to pay for
+it at the maintenance stage each turn. Popular Support also rises by itself
+each turn while your tax rate is low. See Taxes, Support, and Riots.
 
 ## Vad de gör
 
@@ -38,8 +37,8 @@ oavsett vad moralen visar.
 Auto-Pay Maintenance pays your bills without asking only while **both**
 numbers read exactly 100, you hold no Waste regions, and you have the gold
 to pay in full. If any of these fails, you answer the maintenance prompts by
-hand that turn. Turning off Show Waste Decon Prompt in Preferences removes
-the Waste condition.
+hand that turn. Waste does not count on a turn when Auto-Pay Decon pays to
+clean it, or when Show Waste Decon Prompt is off in Preferences.
 
 ## Vad som sänker dem
 

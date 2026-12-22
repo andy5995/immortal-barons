@@ -11,11 +11,10 @@ Seu reino tem dois humores, cada um um número de 0 a 100. O Apoio Popular é
 o que o seu povo acha de você. A Moral Militar é o que o seu exército acha
 de você.
 
-Os dois começam em 100 quando você funda o reino. A Moral Militar nunca sobe
-de graça. Ela cai quando você deixa faltar alguma coisa, e o único jeito de
-subir é pagar por isso na etapa de manutenção, a cada turno. O Apoio Popular
-também sobe sozinho a cada turno enquanto os seus impostos estão
-baixos. Veja Impostos, Apoio e Tumultos.
+Both start at 100 when you create your realm. Military Morale never rises
+for free. It falls when you go short, and the only way back up is to pay for
+it at the maintenance stage each turn. Popular Support also rises by itself
+each turn while your tax rate is low. See Taxes, Support, and Riots.
 
 ## O que eles fazem
 
@@ -39,8 +38,8 @@ tanques, seja qual for a Moral.
 Auto-Pay Maintenance pays your bills without asking only while **both**
 numbers read exactly 100, you hold no Waste regions, and you have the gold
 to pay in full. If any of these fails, you answer the maintenance prompts by
-hand that turn. Turning off Show Waste Decon Prompt in Preferences removes
-the Waste condition.
+hand that turn. Waste does not count on a turn when Auto-Pay Decon pays to
+clean it, or when Show Waste Decon Prompt is off in Preferences.
 
 ## O que os derruba
 

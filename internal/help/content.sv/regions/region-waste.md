@@ -16,8 +16,9 @@ samma underhåll som alla andra regioner, och ger dig ingenting. Ett rike som
 utsätts för flera anfall och ignorerar dem slutar med att betala för
 regioner som inte gör något.
 
-Att sanera den kallas dekontaminering, och det erbjuds under underhåll så
-länge du äger någon. Två begränsningar gäller:
+Cleaning it up is called decontamination. It is offered during maintenance
+whenever you hold any, and you can also choose Decontaminate Waste on the
+Spending menu. The two share the same limits:
 
 - Du kan sanera **en femtedel av din ödemark varje drag**, men aldrig färre
   än **10 regioner** och aldrig fler än du faktiskt äger. En stor röra tar
@@ -28,10 +29,16 @@ länge du äger någon. Två begränsningar gäller:
 
 Att betala en del av notan sanerar en del av ödemarken.
 
-With Auto-Pay Maintenance on, holding waste means you answer every
-maintenance prompt by hand. To avoid that, turn off Show Waste Decon Prompt
-in Preferences: you are then never offered decontamination, maintenance is
-paid without asking, and your waste stays until you turn the prompt back on.
+Auto-Pay Decon in Preferences cleans a full turn's share during maintenance
+without asking you. It pays only when the cost is within the limit you set,
+as a percent of the gold you hold when maintenance starts, and you can still
+pay your upkeep. A new realm starts with the limit at 5%.
+
+When the cost is over the limit, or Auto-Pay Decon is off, you are
+asked. You then answer every maintenance prompt by hand, even with Auto-Pay
+Maintenance on.  To avoid that, turn off Show Waste Decon Prompt in
+Preferences. On those turns your waste stays as it is, and you can clean it
+from the Spending menu.
 
 Sanerade regioner har ingen typ förrän du ger dem en. Du blir tillfrågad att
 dela ut dem bland regiontyperna, på samma sätt som du delar ut regioner du

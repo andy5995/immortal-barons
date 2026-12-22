@@ -1,6 +1,9 @@
 Immortal Barons ChangeLog
 
 (in-progress:)
+  * New preference: decontaminate without asking when it costs 5% (default),
+    10% or 25% of gold in hand, or less (#395)
+  * Help has a Preferences topic, which (?) on the Preferences menu opens
   * The Spending menu can decontaminate waste, within the turn's allowance
   * A mod can make waste regions spread each turn (#364)
   * A stand-alone game plays each mod as its folder is now, so an edit needs no

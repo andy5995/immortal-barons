@@ -10,11 +10,10 @@ title: 'Moral und Rückhalt'
 Ihr Reich hat zwei Stimmungen, jede eine Zahl von 0 bis 100. Rückhalt ist,
 was Ihr Volk von Ihnen hält. Kampfmoral ist, was Ihr Heer von Ihnen hält.
 
-Beide beginnen bei 100, wenn Sie Ihr Reich gründen. Die Kampfmoral steigt
-nie umsonst. Sie fällt, wenn Sie knapp werden, und der einzige Weg zurück
-nach oben führt darüber, in der Unterhaltsstufe jedes Zuges dafür zu
-bezahlen. Der Rückhalt steigt außerdem jeden Zug von selbst, solange Ihr
-Steuersatz niedrig ist. Siehe Steuern, Zustimmung und Aufstände.
+Both start at 100 when you create your realm. Military Morale never rises
+for free. It falls when you go short, and the only way back up is to pay for
+it at the maintenance stage each turn. Popular Support also rises by itself
+each turn while your tax rate is low. See Taxes, Support, and Riots.
 
 ## Was sie tun
 
@@ -39,8 +38,8 @@ mit Soldaten, Jets und Panzern, was die Moral auch anzeigen mag.
 Auto-Pay Maintenance pays your bills without asking only while **both**
 numbers read exactly 100, you hold no Waste regions, and you have the gold
 to pay in full. If any of these fails, you answer the maintenance prompts by
-hand that turn. Turning off Show Waste Decon Prompt in Preferences removes
-the Waste condition.
+hand that turn. Waste does not count on a turn when Auto-Pay Decon pays to
+clean it, or when Show Waste Decon Prompt is off in Preferences.
 
 ## Was sie senkt
 

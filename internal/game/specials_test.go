@@ -644,3 +644,30 @@ func TestModdedLocalMissiles(t *testing.T) {
 		}
 	}
 }
+
+// Auto-Pay Decon (#395) pays the whole bill or nothing: when it is within the
+// player's percent of gold in hand and what maintenance leaves covers it.
+func TestAutoDeconCost(t *testing.T) {
+	w := NewWorldSeed(DefaultConfig(), 1)
+	e := w.AddHuman("alice", "Avalon")
+	e.Regions.Waste = 50
+	e.syncLand()
+	cost := w.DecontaminateCost(e)
+	for _, tc := range []struct {
+		name       string
+		pct        int
+		gold, left int64
+		want       int64
+	}{
+		{"exactly 5%", 5, cost * 20, cost * 20, cost},
+		{"just over 5%", 5, cost*20 - 1, cost * 19, 0},
+		{"the same bill at 10%", 10, cost*20 - 1, cost * 19, cost},
+		{"maintenance leaves too little", 25, cost * 20, cost - 1, 0},
+		{"off", AutoDeconOff, cost * 1000, cost * 1000, 0},
+	} {
+		e.Prefs.AutoDeconPct = tc.pct
+		if got := w.AutoDeconCost(e, tc.gold, tc.left); got != tc.want {
+			t.Errorf("%s: got %d, want %d", tc.name, got, tc.want)
+		}
+	}
+}

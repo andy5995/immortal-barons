@@ -513,8 +513,8 @@ func BuildMenus() *Menus {
 	messages.DefaultOnEnter = quitOnEnter(messages)
 
 	// Item set and order mirror BRE's Preferences submenu (the three "Visit …
-	// Menu" skip-toggles, then the four behavior toggles). Row 8 and the 'L'
-	// language and 'T' time-zone pickers are IB's own additions.
+	// Menu" skip-toggles, then the four behavior toggles). The rest is IB's own: rows
+	// 8 and 9, the 'L' language and 'T' time-zone pickers, 'N' and '?'.
 	prefRows := []toggleRow{
 		{Key: '1', Name: "Visit Covert Menu", Get: func(w *ctx) *bool { return &w.prefs().VisitCovert }},
 		{Key: '2', Name: "Visit Trading Menu", Get: func(w *ctx) *bool { return &w.prefs().VisitTrading }},
@@ -524,6 +524,7 @@ func BuildMenus() *Menus {
 		{Key: '6', Name: "Auto-Pay Maintenance", Get: func(w *ctx) *bool { return &w.prefs().AutoPayMaint }},
 		{Key: '7', Name: "Auto-Feed Empire", Get: func(w *ctx) *bool { return &w.prefs().AutoFeed }},
 		{Key: '8', Name: "Show Waste Decon Prompt", Get: func(w *ctx) *bool { return &w.prefs().HideDeconPrompt }, Invert: true},
+		{Key: '9', Name: "Auto-Pay Decon, % of Gold", Value: autoDeconValue, Step: func(w *ctx) { w.prefs().StepAutoDecon() }},
 	}
 	prefs.Items = append(toggleItems(prefRows, modPrefLabels), []Item{
 		{Key: 'L', LabelFn: func(w *ctx) string {
@@ -542,9 +543,10 @@ func BuildMenus() *Menus {
 		{Key: 'N', Label: "Change Realm Name", Do: changeRealmName,
 			Hidden: func(w *ctx) bool { return w.Player().FormerName != "" },
 			Dimmed: func(w *ctx) bool { return w.Player().Protection > 0 }},
+		{Key: '?', Label: "Help", Do: showPreferencesHelp},
 		{Key: '0', Label: "Quit", Do: back},
 	}...)
-	// The mods in play add their own yes/no rows after the eight above; the
+	// The mods in play add their own yes/no rows after the nine above; the
 	// Language row and the rest of IB's own follow them.
 	prefGroup := make([]string, len(prefRows))
 	for i, r := range prefRows {

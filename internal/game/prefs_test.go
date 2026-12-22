@@ -73,3 +73,31 @@ func TestEnsurePrefsLeavesARealmThatHasItsOwn(t *testing.T) {
 		t.Error("migration overwrote a realm's own preference with the world's")
 	}
 }
+
+// A realm saved before Auto-Pay Decon (#395) starts on the default limit, unless
+// its player had turned the decontamination prompt off to pay nothing. Off must
+// then survive the next load.
+func TestEnsurePrefsSettlesAutoDecon(t *testing.T) {
+	w := NewWorldSeed(DefaultConfig(), 1)
+	shown := w.AddHuman("alice", "Avalon")
+	hidden := w.AddHuman("bob", "Bravo")
+	shown.Prefs.AutoDeconPct, hidden.Prefs.AutoDeconPct = 0, 0 // as an older save unmarshals
+	hidden.Prefs.HideDeconPrompt = true
+
+	w.EnsurePrefs()
+	hidden.Prefs.HideDeconPrompt = false
+	w.EnsurePrefs()
+
+	if shown.Prefs.AutoDeconPct != 5 || hidden.Prefs.AutoDeconPct != AutoDeconOff {
+		t.Errorf("auto-pay decon = %d and %d, want 5 and off", shown.Prefs.AutoDeconPct, hidden.Prefs.AutoDeconPct)
+	}
+}
+
+func TestStepAutoDeconGoesRound(t *testing.T) {
+	p := DefaultPrefs()
+	for _, want := range []int{10, 25, AutoDeconOff, 5} {
+		if p.StepAutoDecon(); p.AutoDeconPct != want {
+			t.Fatalf("stepped to %d, want %d", p.AutoDeconPct, want)
+		}
+	}
+}

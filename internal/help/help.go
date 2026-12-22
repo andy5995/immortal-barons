@@ -236,6 +236,18 @@ func Topics(category, lang string) []Topic {
 	return out
 }
 
+// TopicAt returns the topic at path, relative to the content directory
+// ("controls/preferences.md"), localized to lang, for a screen that opens its
+// own topic. It reports false when there is none.
+func TopicAt(path, lang string) (Topic, bool) {
+	for _, t := range all {
+		if t.path == path {
+			return localize(t, lang), true
+		}
+	}
+	return Topic{}, false
+}
+
 // Instructions returns the linear "read the manual" sequence: every in-game
 // topic in category + order sequence, each localized to lang, which puts the
 // How to Play overview first as Getting Started's first topic. This is BRE's

@@ -272,14 +272,27 @@ func browseCategory(s session.Session, plain bool, cat, lang string) {
 		if i < 0 {
 			return
 		}
-		page := &linePager{s: s, perPage: pageLines}
-		if page.line("") {
-			for _, line := range strings.Split(topics[i].RenderANSI(78), "\n") {
-				if !page.line(line) {
-					break
-				}
-			}
-			page.finish()
-		}
+		showHelpTopic(s, topics[i])
 	}
+}
+
+// showHelpTopic pages one help topic.
+func showHelpTopic(s session.Session, t help.Topic) {
+	page := &linePager{s: s, perPage: pageLines}
+	if page.line("") {
+		for _, line := range strings.Split(t.RenderANSI(78), "\n") {
+			if !page.line(line) {
+				break
+			}
+		}
+		page.finish()
+	}
+}
+
+// showPreferencesHelp opens the Preferences topic from the menu it describes.
+func showPreferencesHelp(s session.Session, w *ctx) Result {
+	if t, ok := help.TopicAt("controls/preferences.md", playerLang(w)); ok {
+		showHelpTopic(s, t)
+	}
+	return Stay
 }

@@ -1354,6 +1354,10 @@ type toggleRow struct {
 	Get  func(*ctx) *bool
 	// Invert shows Yes when the stored flag is false.
 	Invert bool
+	// Value and Step replace Get on a row with more than two settings: what it
+	// shows, and what choosing it changes.
+	Value func(*ctx) string
+	Step  func(*ctx)
 }
 
 // toggleItems turns a group of Yes/No rows into menu items whose values line up
@@ -1366,6 +1370,14 @@ func toggleItems(rows []toggleRow, extra ...func(*ctx) []string) []Item {
 	}
 	items := make([]Item, 0, len(rows))
 	for _, r := range rows {
+		if r.Value != nil {
+			items = append(items, Item{Key: r.Key, LabelFn: valueRow(group, joinLabels(extra), r.Name, true, r.Value),
+				Do: func(_ session.Session, g *ctx) Result {
+					g.With(func() { r.Step(g) })
+					return Stay
+				}})
+			continue
+		}
 		shown := r.Get
 		if r.Invert {
 			shown = func(g *ctx) *bool { v := !*r.Get(g); return &v }
@@ -1433,16 +1445,32 @@ func joinLabels(fs []func(*ctx) []string) func(*ctx) []string {
 // but share its value column (a mod's preferences), and are measured as
 // written. translate is false for a label that is a mod's own text.
 func onOffRow(group []string, extra func(*ctx) []string, name string, translate bool, get func(*ctx) *bool) func(*ctx) string {
-	return func(g *ctx) string {
-		// BRE shows a bare, right-aligned Yes/No (no brackets), verified against a
-		// live Preferences capture. The words are translated -- they are prose the
-		// player reads, not a key they type; the row is chosen by its number.
+	// BRE shows a bare, right-aligned Yes/No (no brackets), verified against a
+	// live Preferences capture. The words are translated -- they are prose the
+	// player reads, not a key they type; the row is chosen by its number.
+	return valueRow(group, extra, name, translate, func(g *ctx) string {
 		state := toggleNo
 		if *get(g) {
 			state = toggleYes
 		}
+		return i18n.T(playerLang(g), state)
+	})
+}
+
+// autoDeconValue is the limit the Auto-Pay Decon row shows, or Off (#395).
+func autoDeconValue(g *ctx) string {
+	if pct := g.prefs().AutoDeconPct; pct > 0 {
+		return fmt.Sprintf("%d%%", pct)
+	}
+	return i18n.T(playerLang(g), "Off")
+}
+
+// valueRow renders one row of a Yes/No group whose value is whatever get says,
+// in the group's own columns.
+func valueRow(group []string, extra func(*ctx) []string, name string, translate bool, get func(*ctx) string) func(*ctx) string {
+	return func(g *ctx) string {
 		lang := playerLang(g)
-		label, value := name, i18n.T(lang, state)
+		label, value := name, get(g)
 		if translate {
 			label = i18n.T(lang, name)
 		}

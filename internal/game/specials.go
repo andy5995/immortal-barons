@@ -288,6 +288,18 @@ func (w *World) DecontaminateCost(e *Empire) int64 {
 	return int64(w.DecontaminateAllowance(e)) * w.DecontaminatePrice(e)
 }
 
+// AutoDeconCost is what the Auto-Pay Decon preference pays this turn, IB's own
+// (#395): the bill for the whole allowance when that is within the player's
+// percent of gold, their gold in hand before maintenance, and left, what
+// maintenance leaves of it, covers it. Otherwise 0: it never pays part.
+func (w *World) AutoDeconCost(e *Empire, gold, left int64) int64 {
+	cost := w.DecontaminateCost(e)
+	if e.Prefs.AutoDeconPct <= 0 || cost > left || cost*100 > gold*int64(e.Prefs.AutoDeconPct) {
+		return 0
+	}
+	return cost
+}
+
 // Decontaminate spends `gold` on cleaning waste and returns the regions
 // restored. Paying short cleans proportionally less rather than nothing — the
 // original divides the gold given by the full bill and scales the count by it,

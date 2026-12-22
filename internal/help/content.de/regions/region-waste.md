@@ -16,8 +16,9 @@ Unterhalt wie jede andere Region und bringt Ihnen nichts. Ein Reich, das
 mehrere Schläge einsteckt und sie hinnimmt, zahlt am Ende für Regionen, die
 nichts leisten.
 
-Die Beseitigung heißt Dekontamination und wird bei der Wartung angeboten,
-sobald Sie welches halten. Es gelten zwei Grenzen:
+Cleaning it up is called decontamination. It is offered during maintenance
+whenever you hold any, and you can also choose Decontaminate Waste on the
+Spending menu. The two share the same limits:
 
 - Sie können **je Zug ein Fünftel Ihres Ödlands** reinigen, nie weniger als
   **10 Regionen** und nie mehr, als Sie tatsächlich halten. Eine große
@@ -28,10 +29,16 @@ sobald Sie welches halten. Es gelten zwei Grenzen:
 
 Wer einen Teil der Rechnung zahlt, reinigt einen Teil des Ödlands.
 
-With Auto-Pay Maintenance on, holding waste means you answer every
-maintenance prompt by hand. To avoid that, turn off Show Waste Decon Prompt
-in Preferences: you are then never offered decontamination, maintenance is
-paid without asking, and your waste stays until you turn the prompt back on.
+Auto-Pay Decon in Preferences cleans a full turn's share during maintenance
+without asking you. It pays only when the cost is within the limit you set,
+as a percent of the gold you hold when maintenance starts, and you can still
+pay your upkeep. A new realm starts with the limit at 5%.
+
+When the cost is over the limit, or Auto-Pay Decon is off, you are
+asked. You then answer every maintenance prompt by hand, even with Auto-Pay
+Maintenance on.  To avoid that, turn off Show Waste Decon Prompt in
+Preferences. On those turns your waste stays as it is, and you can clean it
+from the Spending menu.
 
 Gereinigte Regionen haben keine Art, bis Sie ihnen eine geben. Sie werden
 gebeten, sie auf die Regionsarten aufzuteilen, genau wie eroberte Regionen.

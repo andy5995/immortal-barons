@@ -307,16 +307,16 @@ func TestPaymentStageBypassesAutoPayOnLowMorale(t *testing.T) {
 	}
 }
 
-// TestPaymentStageBypassesAutoPayOnWaste is the Waste-region twin: any Waste
-// on the books bypasses Auto-Pay's silent total, the same as low
-// support/morale, so the decontamination offer in the manual flow still
+// TestPaymentStageBypassesAutoPayOnWaste is the Waste-region twin: Waste
+// that Auto-Pay Decon does not pay to clean bypasses Auto-Pay's silent total,
+// the same as low support/morale, so the decontamination offer in the manual flow still
 // reaches the player.
 func TestPaymentStageBypassesAutoPayOnWaste(t *testing.T) {
 	f := &fakeSession{keys: []rune("n\r\r\r\r")} // decline bank, accept forces/regions/crown tax, accept the decontamination offer
 	w := newWorld()
 	w.Player().Prefs.AutoPayMaint = true
 	p := w.Player()
-	p.Gold = 1_000_000
+	p.Gold = 100_000 // cleaning costs over 5% of it, so Auto-Pay Decon stands aside
 	p.Regions.Waste = 50
 
 	paymentStage(f, w, BuildMenus().Bank)
@@ -324,6 +324,9 @@ func TestPaymentStageBypassesAutoPayOnWaste(t *testing.T) {
 	out := f.out.String()
 	if !strings.Contains(out, "Maintenance:") {
 		t.Errorf("expected the manual maintenance sequence to run with Waste regions on hand, got:\n%s", out)
+	}
+	if !strings.Contains(stripANSI(out), "will decontaminate") {
+		t.Errorf("the decontamination offer was not made:\n%s", out)
 	}
 	if strings.Contains(out, "Gold paid.") {
 		t.Errorf("auto-pay should bypass its silent total while Waste regions remain:\n%s", out)
@@ -338,7 +341,7 @@ func TestPaymentStageHiddenDeconPromptKeepsAutoPay(t *testing.T) {
 	p := w.Player()
 	p.Prefs.AutoPayMaint = true
 	p.Prefs.HideDeconPrompt = true
-	p.Gold = 1_000_000
+	p.Gold = 100_000 // cleaning costs over 5% of it, so Auto-Pay Decon stands aside
 	p.Regions.Waste = 50
 
 	paymentStage(f, w, BuildMenus().Bank)
@@ -355,6 +358,79 @@ func TestPaymentStageHiddenDeconPromptKeepsAutoPay(t *testing.T) {
 	}
 }
 
+// Auto-Pay Decon (#395) cleans a turn's allowance without asking, on the silent
+// path and in the pay-by-hand sequence alike, and wins over a hidden prompt.
+// The player still chooses the cleaned land's types.
+func TestPaymentStageAutoPaysDecontamination(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		autoPay  bool
+		keys     string
+		want     string
+		mustMiss string
+	}{
+		{"silent", true, "I40\r", "gold paid to decontaminate waste.", "Maintenance:"},
+		// No bank; accept forces, regions and crown tax.
+		{"by hand", false, "n\r\r\rI40\r", "gold set aside to decontaminate waste.", "will decontaminate"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld()
+			p := w.Player()
+			p.Prefs.AutoPayMaint = tc.autoPay
+			p.Prefs.HideDeconPrompt = true
+			p.Support, p.Morale = 100, 100
+			p.Regions = game.RegionMix{Coastal: 1000, Waste: 200}
+			p.Land = p.Regions.Total()
+			p.Gold = 1_000_000_000
+			wantGold := p.Gold - w.World.MaintenanceDue(p) - w.World.DecontaminateCost(p)
+			f := &fakeSession{keys: []rune(tc.keys)}
+
+			paymentStage(f, w, BuildMenus().Bank)
+
+			out := stripANSI(f.out.String())
+			if !strings.Contains(out, tc.want) || strings.Contains(out, tc.mustMiss) {
+				t.Fatalf("want %q and not %q; got:\n%s", tc.want, tc.mustMiss, out)
+			}
+			p = w.Player()
+			if p.Regions.Waste != 160 || p.Regions.Industrial != 40 || p.PendingRegions != 0 || p.Gold != wantGold {
+				t.Errorf("waste = %d, Industrial = %d, pending = %d, gold = %d; want 160, 40, 0, %d",
+					p.Regions.Waste, p.Regions.Industrial, p.PendingRegions, p.Gold, wantGold)
+			}
+		})
+	}
+}
+
+// Auto-Pay Decon leaves the crown tax its gold: one gold short of covering both,
+// the player is asked, and may decline.
+func TestPaymentStageAutoDeconLeavesTheCrownTax(t *testing.T) {
+	w := newWorld()
+	p := w.Player()
+	p.Prefs.AutoPayMaint = false
+	p.Prefs.AutoDeconPct = 25
+	p.Support, p.Morale = 100, 100
+	p.Regions.Waste = 50
+	p.Gold = w.World.MaintenanceDue(p) + w.World.DecontaminateCost(p) - 1
+	// No bank; accept forces and regions, decline the cleaning, pay the Queen,
+	// and go ahead without reconsidering.
+	f := newStepSession([]step{
+		{"visit the bank?", "n"},
+		{"armed forces require", "\r"},
+		{"maintain your regions", "\r"},
+		{"will decontaminate", "0\r"},
+		{"Queen Royale requires", "\r"},
+		{"reconsider?", "n"},
+	})
+
+	paymentStage(f, w, BuildMenus().Bank)
+
+	if err := f.finish(); err != nil {
+		t.Fatal(err)
+	}
+	if p := w.Player(); p.Regions.Waste != 50 || !p.TurnProgress.MaintPaid {
+		t.Errorf("waste = %d, paid = %v; want 50 and maintenance paid", p.Regions.Waste, p.TurnProgress.MaintPaid)
+	}
+}
+
 // Paying the decontamination offer in full cleans a turn's allowance and sends
 // it through the type picker. Cleaned land has no type of its own, so it must
 // land only where the player puts it and not be counted twice.
@@ -362,6 +438,7 @@ func TestPaymentStageDecontaminatesAndAllocates(t *testing.T) {
 	w := newWorld()
 	p := w.Player()
 	p.Prefs.AutoPayMaint = false
+	p.Prefs.AutoDeconPct = game.AutoDeconOff
 	p.Support, p.Morale = 100, 100 // skip both boost prompts
 	p.Regions = game.RegionMix{Coastal: 1000, Waste: 200}
 	p.Land = p.Regions.Total()
@@ -430,6 +507,7 @@ func TestPaymentStageHiddenDeconPromptOnManualPath(t *testing.T) {
 	p := w.Player()
 	p.Prefs.AutoPayMaint = true
 	p.Prefs.HideDeconPrompt = true
+	p.Prefs.AutoDeconPct = game.AutoDeconOff
 	p.Support = 95 // keeps Auto-Pay off this turn
 	p.Gold = 1_000_000_000
 	p.Regions.Waste = 50
@@ -460,6 +538,7 @@ func TestPaymentStageDecontaminationJoinsTheShortfallCheck(t *testing.T) {
 	w := newWorld()
 	p := w.Player()
 	p.Prefs.AutoPayMaint = false
+	p.Prefs.AutoDeconPct = game.AutoDeconOff
 	p.Gold = 100_000_000
 	p.Support, p.Morale = 100, 100 // skip both boost prompts
 	p.Regions.Waste = 50

@@ -55,6 +55,7 @@ func paymentStage(s session.Session, w *ctx, bankMenu *Menu) (summarized bool) {
 	var autoPaySilent bool
 	var waste int
 	var hideDecon bool
+	var autoDecon int64 // what Auto-Pay Decon pays on the silent path (#395)
 	if !withPlayer(w, func(p *game.Empire) {
 		forces = w.ForcesDue(p)
 		regions = w.RegionsDue(p)
@@ -66,16 +67,20 @@ func paymentStage(s session.Session, w *ctx, bankMenu *Menu) (summarized bool) {
 		autoPaySilent = w.World.AutoPayApplies(p)
 		waste = p.Regions.Waste
 		hideDecon = p.Prefs.HideDeconPrompt
+		autoDecon = w.World.AutoDeconCost(p, gold, gold-due)
 	}) {
 		return false
 	}
 
 	if autoPaySilent {
+		var cleaned int
 		if !withPlayer(w, func(p *game.Empire) {
 			w.World.PayForces(p, forces)
 			w.World.PayRegions(p, regions)
 			w.World.PaySDI(p, sdi)
 			w.World.PayCrownTax(p, crown)
+			cleaned = w.World.Decontaminate(p, autoDecon)
+			w.World.ParkUntyped(p, cleaned)
 			p.TurnProgress.MaintPaid = true // record the charge atomically so a later boot can't replay it (#10)
 		}) {
 			return false
@@ -86,7 +91,14 @@ func paymentStage(s session.Session, w *ctx, bankMenu *Menu) (summarized bool) {
 		// does (docs/dev/bre-screens.md).
 		fmt.Fprint(s, "\n")
 		statLine(s, due, "Gold paid.")
-		// Waste reaches the silent path only with Show Waste Decon Prompt off
+		// Cleaned land still needs its types from the player, who has then
+		// answered a prompt since the total, so the food stage does not pause.
+		if cleaned > 0 {
+			statLine(s, autoDecon, "gold paid to decontaminate waste.")
+			allocateDecontaminated(s, w, cleaned)
+			return false
+		}
+		// Otherwise waste gets here only with Show Waste Decon Prompt off
 		// (#342); say it is still there, since nothing was asked about it.
 		statLine(s, waste, "Waste regions, 0 decontaminated.")
 		return true
@@ -138,7 +150,20 @@ func paymentStage(s session.Session, w *ctx, bankMenu *Menu) (summarized bool) {
 		}
 
 		left := gold - forcesGold - regionsGold - sdiGold
-		if hideDecon {
+		var auto int64
+		w.Read(func() {
+			if p := w.Player(); p != nil {
+				// Never out of what the crown tax, still to come, will need, nor
+				// out of an upkeep payment the player has just cut short.
+				auto = w.World.AutoDeconCost(p, gold, min(left, gold-due))
+			}
+		})
+		if auto > 0 {
+			deconGold, deconCost = auto, auto
+			fmt.Fprint(s, "\n")
+			statLine(s, auto, "gold set aside to decontaminate waste.")
+		} else if hideDecon {
+			deconGold, deconCost = 0, 0 // a reconsidered pass may have set them
 			// Spaced like the prompts around it, which each open a line.
 			if waste > 0 {
 				fmt.Fprint(s, "\n")

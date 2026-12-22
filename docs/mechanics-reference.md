@@ -588,10 +588,26 @@ needed for the 100 threshold).
 
 **IB's own: Show Waste Decon Prompt (#342).** A Preferences toggle, on by
 default. On, the waste condition above applies as in BRE. Off, the
-decontamination offer is never made and nothing is cleaned; waste no longer
-bypasses Auto-Pay, and `N Waste regions, 0 decontaminated.` is printed instead
+decontamination offer is never made, and nothing is cleaned unless Auto-Pay
+Decon (below) pays for it; waste no longer bypasses Auto-Pay, and `N Waste regions, 0 decontaminated.` is printed instead
 (under the `Gold paid.` line on the silent path). Support and morale below 100
 still bypass Auto-Pay either way.
+
+**IB's own: Auto-Pay Decon (#395).** A Preferences row that steps through 5%,
+10%, 25% and Off (`AutoDeconPcts`); a new realm starts at 5%. The turn's whole
+allowance is cleaned without asking when both of these hold:
+
+- the bill is at most that percent of gold in hand before maintenance is paid
+  (in the pay-by-hand sequence, after the bank visit)
+- the gold left after all of maintenance, the crown tax included, covers the
+  bill, however little the player gave at the prompts before it
+
+It never pays part of the bill. On a turn it pays, waste does not bypass
+Auto-Pay Maintenance, Show Waste Decon Prompt is ignored, and the cleaned land
+still goes through the region picker. On any other turn it changes nothing, and
+Show Waste Decon Prompt decides as above. The allowance and price are the
+original's. A realm saved before the setting existed gets 5%, or Off if its
+player had turned Show Waste Decon Prompt off (`World.EnsurePrefs`).
 
 **Method — the Auto-Pay line is a better probe than the prompts.** With Auto-Pay
 Maintenance on, BRE collapses the whole sequence into one `N Gold paid.` line.
@@ -4377,7 +4393,8 @@ IB matches all of it.
 
 The Preferences toggles — the three Visit-menu skips, Enter-exits-BUY,
 end-of-turn deposit, Auto-Pay Maintenance, Auto-Feed, and IB's own Show Waste
-Decon Prompt — are one player's own settings, held on `Empire.Prefs`.
+Decon Prompt and Auto-Pay Decon — are one player's own settings, held on
+`Empire.Prefs`.
 
 BRE keeps them the same way, and the disassembly says so outright rather than
 the manual: the Auto-Pay flag is read as `cmp byte [es:di+0x339],0` with `es:di`

@@ -6,7 +6,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: andy 5995\n"
-"POT-Creation-Date: 2026-12-12 05:46-0600\n"
+"POT-Creation-Date: 2026-12-22 12:15-0600\n"
 "PO-Revision-Date: 2026-10-02 16:05-0500\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -286,6 +286,91 @@ msgid ""
 msgstr ""
 "Om du skriver ett tal som är större än maxvärdet ändrar spelet det till "
 "maxvärdet när du trycker Enter. Tryck Enter igen för att godta det."
+
+#. type: Title #
+#: internal/help/content/controls/preferences.md:1
+#: internal/help/content/controls/preferences.md:8
+#, no-wrap
+msgid "Preferences"
+msgstr ""
+
+#. type: Plain text
+#: internal/help/content/controls/preferences.md:12
+msgid ""
+"These are your own settings. Open them with `P` on the Entry menu or the "
+"System Menu, and press an item's key to change it."
+msgstr ""
+
+#. type: Bullet: '- '
+#: internal/help/content/controls/preferences.md:28
+msgid "**Visit Covert Menu** — stop there each turn, if you hold an agent."
+msgstr ""
+
+#. type: Bullet: '- '
+#: internal/help/content/controls/preferences.md:28
+msgid "**Visit Trading Menu** — stop there each turn."
+msgstr ""
+
+#. type: Bullet: '- '
+#: internal/help/content/controls/preferences.md:28
+msgid "**Visit Message Menu** — stop there each turn."
+msgstr ""
+
+#. type: Bullet: '- '
+#: internal/help/content/controls/preferences.md:28
+msgid "**Use Enter To Exit BUY Menu** — Enter leaves the Spending menu."
+msgstr ""
+
+#. type: Bullet: '- '
+#: internal/help/content/controls/preferences.md:28
+msgid "**Deposit gold at End of Turn** — put your gold in the bank."
+msgstr ""
+
+#. type: Bullet: '- '
+#: internal/help/content/controls/preferences.md:28
+msgid ""
+"**Auto-Pay Maintenance** — pay all upkeep without asking, on turns when "
+"nothing needs your attention. See Morale and Support."
+msgstr ""
+
+#. type: Bullet: '- '
+#: internal/help/content/controls/preferences.md:28
+msgid ""
+"**Auto-Feed Empire** — feed everyone without asking, if you have the food."
+msgstr ""
+
+#. type: Bullet: '- '
+#: internal/help/content/controls/preferences.md:28
+msgid "**Show Waste Decon Prompt** — offer to clean waste during maintenance."
+msgstr ""
+
+#. type: Bullet: '- '
+#: internal/help/content/controls/preferences.md:28
+msgid ""
+"**Auto-Pay Decon, % of Gold** — clean waste during maintenance without "
+"asking, when it costs no more than this share of your gold. The choices are "
+"5%, 10%, 25% and Off. See Waste."
+msgstr ""
+
+#. type: Bullet: '- '
+#: internal/help/content/controls/preferences.md:28
+msgid "**Language** — the language of the game's text."
+msgstr ""
+
+#. type: Bullet: '- '
+#: internal/help/content/controls/preferences.md:28
+msgid "**Time Zone** — the clock used for the times you see."
+msgstr ""
+
+#. type: Bullet: '- '
+#: internal/help/content/controls/preferences.md:28
+msgid "**Change Realm Name** — give your realm a new name. See How to Play."
+msgstr ""
+
+#. type: Plain text
+#: internal/help/content/controls/preferences.md:29
+msgid "Mods may add their own choices to the list."
+msgstr ""
 
 #. type: Title #
 #: internal/help/content/controls/turns.md:1
@@ -1628,10 +1713,17 @@ msgstr ""
 
 #. type: Plain text
 #: internal/help/content/economy/morale-and-support.md:17
+#, fuzzy
+#| msgid ""
+#| "Both start at 100 when you found your realm. Military Morale never rises "
+#| "for free. It falls when you go short, and the only way back up is to pay "
+#| "for it at the maintenance stage each turn. Popular Support also rises by "
+#| "itself each turn while your tax rate is low. See Taxes, Support, and "
+#| "Riots."
 msgid ""
-"Both start at 100 when you found your realm. Military Morale never rises for "
-"free. It falls when you go short, and the only way back up is to pay for it "
-"at the maintenance stage each turn. Popular Support also rises by itself "
+"Both start at 100 when you create your realm. Military Morale never rises "
+"for free. It falls when you go short, and the only way back up is to pay for "
+"it at the maintenance stage each turn. Popular Support also rises by itself "
 "each turn while your tax rate is low. See Taxes, Support, and Riots."
 msgstr ""
 "Båda börjar på 100 när du grundar ditt rike. Militär moral stiger aldrig "
@@ -1703,8 +1795,8 @@ msgid ""
 "Auto-Pay Maintenance pays your bills without asking only while **both** "
 "numbers read exactly 100, you hold no Waste regions, and you have the gold "
 "to pay in full. If any of these fails, you answer the maintenance prompts by "
-"hand that turn. Turning off Show Waste Decon Prompt in Preferences removes "
-"the Waste condition."
+"hand that turn. Waste does not count on a turn when Auto-Pay Decon pays to "
+"clean it, or when Show Waste Decon Prompt is off in Preferences."
 msgstr ""
 "Betala underhåll automatiskt betalar dina räkningar utan att fråga bara "
 "medan **båda** talen visar exakt 100, du inte har några Ödemark-regioner, "
@@ -4586,16 +4678,21 @@ msgstr ""
 "regioner som inte gör något."
 
 #. type: Plain text
-#: internal/help/content/regions/region-waste.md:20
+#: internal/help/content/regions/region-waste.md:21
+#, fuzzy
+#| msgid ""
+#| "Cleaning it up is called decontamination, and it is offered during "
+#| "maintenance whenever you hold any. Two limits apply:"
 msgid ""
-"Cleaning it up is called decontamination, and it is offered during "
-"maintenance whenever you hold any. Two limits apply:"
+"Cleaning it up is called decontamination. It is offered during maintenance "
+"whenever you hold any, and you can also choose Decontaminate Waste on the "
+"Spending menu. The two share the same limits:"
 msgstr ""
 "Att sanera den kallas dekontaminering, och det erbjuds under underhåll så "
 "länge du äger någon. Två begränsningar gäller:"
 
 #. type: Bullet: '- '
-#: internal/help/content/regions/region-waste.md:26
+#: internal/help/content/regions/region-waste.md:27
 msgid ""
 "You can clean a **fifth of your waste each turn**, but never fewer than **10 "
 "regions** and never more than you actually hold. A big mess takes several "
@@ -4606,7 +4703,7 @@ msgstr ""
 "drag att röja upp oavsett hur rik du är."
 
 #. type: Bullet: '- '
-#: internal/help/content/regions/region-waste.md:26
+#: internal/help/content/regions/region-waste.md:27
 msgid ""
 "Each cleaned region costs **half the going price of new regions**. A high "
 "technology level cuts that further, down to a quarter."
@@ -4616,21 +4713,31 @@ msgstr ""
 "fjärdedel."
 
 #. type: Plain text
-#: internal/help/content/regions/region-waste.md:28
+#: internal/help/content/regions/region-waste.md:29
 msgid "Paying part of the bill cleans part of the waste."
 msgstr "Att betala en del av notan sanerar en del av ödemarken."
 
 #. type: Plain text
-#: internal/help/content/regions/region-waste.md:33
+#: internal/help/content/regions/region-waste.md:34
 msgid ""
-"With Auto-Pay Maintenance on, holding waste means you answer every "
-"maintenance prompt by hand. To avoid that, turn off Show Waste Decon Prompt "
-"in Preferences: you are then never offered decontamination, maintenance is "
-"paid without asking, and your waste stays until you turn the prompt back on."
+"Auto-Pay Decon in Preferences cleans a full turn's share during maintenance "
+"without asking you. It pays only when the cost is within the limit you set, "
+"as a percent of the gold you hold when maintenance starts, and you can still "
+"pay your upkeep. A new realm starts with the limit at 5%."
 msgstr ""
 
 #. type: Plain text
-#: internal/help/content/regions/region-waste.md:37
+#: internal/help/content/regions/region-waste.md:39
+msgid ""
+"When the cost is over the limit, or Auto-Pay Decon is off, you are asked. "
+"You then answer every maintenance prompt by hand, even with Auto-Pay "
+"Maintenance on.  To avoid that, turn off Show Waste Decon Prompt in "
+"Preferences. On those turns your waste stays as it is, and you can clean it "
+"from the Spending menu."
+msgstr ""
+
+#. type: Plain text
+#: internal/help/content/regions/region-waste.md:43
 msgid ""
 "Cleaned regions have no type until you give them one. You are asked to share "
 "them out across region types, the same way you share out regions you have "
@@ -4641,7 +4748,7 @@ msgstr ""
 "har erövrat."
 
 #. type: Plain text
-#: internal/help/content/regions/region-waste.md:39
+#: internal/help/content/regions/region-waste.md:45
 msgid ""
 "Strategy: decontaminate early. You pay upkeep on waste every turn, and you "
 "can clean only part of it each turn."

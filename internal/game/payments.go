@@ -97,11 +97,13 @@ func (w *World) MaintenanceDue(e *Empire) int64 {
 //
 // The waste condition is waived when the player has turned off Show Waste
 // Decon Prompt, IB's own preference (#342): that turn's waste is left as it is.
+// It is waived too on a turn when Auto-Pay Decon pays for the cleaning (#395).
 func (w *World) AutoPayApplies(e *Empire) bool {
 	return e.Prefs.AutoPayMaint &&
 		e.Gold >= w.MaintenanceDue(e) &&
 		e.Support >= 100 && e.Morale >= 100 &&
-		(e.Regions.Waste <= 0 || e.Prefs.HideDeconPrompt)
+		(e.Regions.Waste <= 0 || e.Prefs.HideDeconPrompt ||
+			w.AutoDeconCost(e, e.Gold, e.Gold-w.MaintenanceDue(e)) > 0)
 }
 
 // PeopleFoodUpkeep is the food the population eats per turn — the first of BRE's

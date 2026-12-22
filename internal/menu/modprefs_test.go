@@ -174,3 +174,10 @@ func TestModPreferenceDescriptionWithAnUnbrokenWordFitsTheScreen(t *testing.T) {
 		}
 	}
 }
+
+// Help on the Preferences menu opens the topic about it, not the browser.
+func TestPreferencesHelpOpensItsOwnTopic(t *testing.T) {
+	runSteps(t, newWorld(), BuildMenus().Prefs,
+		step{"(?) Help", "?"},
+		step{"These are your own settings", ""})
+}

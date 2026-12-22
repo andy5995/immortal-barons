@@ -2077,6 +2077,12 @@ above collapses to two lines in the post-status block, with no prompts at all:
 waste also takes the silent path, and IB adds `N Waste regions, 0
 decontaminated.` under the gold line. BRE has no such preference or line.
 
+**IB divergence (#395):** when Auto-Pay Decon pays, the silent path adds `N gold
+paid to decontaminate waste.` under the gold line, then opens the region picker
+for the cleaned land. The pay-by-hand sequence prints `N gold set aside to
+decontaminate waste.` in place of the offer. The gold line stays maintenance
+only.
+
 That single total is the best arithmetic probe in the game — see the Auto-Pay
 section of the `bre-gather` skill for how to decompose it.
 

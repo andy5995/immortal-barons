@@ -10,11 +10,10 @@ title: 'Боевой дух и поддержка'
 У вашей державы два настроения, каждое — число от 0 до 100. Поддержка народа
 — то, что думает о вас народ. Боевой дух — то, что думает о вас армия.
 
-Оба начинаются со 100, когда вы основываете державу. Боевой дух даром
-никогда не растёт. Он падает, когда вы недодаёте, и единственный путь вверх
-— платить за него на этапе содержания в каждом ходу. Поддержка народа, кроме
-того, растёт сама каждый ход, пока налоговая ставка низкая. См. Налоги,
-поддержка и бунты.
+Both start at 100 when you create your realm. Military Morale never rises
+for free. It falls when you go short, and the only way back up is to pay for
+it at the maintenance stage each turn. Popular Support also rises by itself
+each turn while your tax rate is low. See Taxes, Support, and Riots.
 
 ## Что они делают
 
@@ -38,8 +37,8 @@ title: 'Боевой дух и поддержка'
 Auto-Pay Maintenance pays your bills without asking only while **both**
 numbers read exactly 100, you hold no Waste regions, and you have the gold
 to pay in full. If any of these fails, you answer the maintenance prompts by
-hand that turn. Turning off Show Waste Decon Prompt in Preferences removes
-the Waste condition.
+hand that turn. Waste does not count on a turn when Auto-Pay Decon pays to
+clean it, or when Show Waste Decon Prompt is off in Preferences.
 
 ## Что их снижает
 
