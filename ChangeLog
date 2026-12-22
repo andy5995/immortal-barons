@@ -1,6 +1,39 @@
 Immortal Barons ChangeLog
 
 (in-progress:)
+  * BREAKING: packet protocol 9
+  * The World Report lists a battle 3 game days after it is fought; the League
+    Coordinator can set 0 to 10 days (#348)
+  * Realms on other planets keep their home letter on every list (#332)
+  * Reset settings can turn off each missile and bombing operation (#362)
+  * A strike result that arrives after the forces were given back still brings
+    its land and report (#392)
+  * When a trade bid fills after its gold was returned, the buyer is asked on
+    the next turn whether to pay for the goods
+  * A bid on an allied market offers the bank when gold in hand falls short
+  * Trade messages and market prompts use the plural, as in "40 Tanks"
+  * Strike and battle loss reports are reworded, with their figures grouped
+  * Forces, spoils and trades returning for a removed realm no longer go to a
+    new realm under the same handle (#436)
+  * A removed realm's forces leave group attacks that have not departed (#436)
+  * A covert operation sent by or at a removed realm no longer reaches a new
+    realm of the same name
+  * A strike, operation or trade is answered only by the board it was sent to
+  * A strike, operation, trade or message is always credited to the board that
+    sent it
+  * Boards accept a reset, freeze or thaw from a board that has taken over as
+    League Coordinator
+  * A held-packet notice says whether the other board's settings or its mods
+    differ from the league's (#418)
+  * -league-check reports a Coordinator whose mods a new board cannot receive
+    (#419)
+  * Packets on their way during a league rules change are no longer held for
+    one run
+  * mods: -league-mods adds, updates or removes a league's mods without a reset
+    (#425)
+  * mods: a changed option reaches callers who are already playing
+  * mods: missiles sent to another planet may use capture_regions and an
+    attacker table (#422)
   * New preference: decontaminate without asking when it costs 5% (default),
     10% or 25% of gold in hand, or less (#395)
   * Help has a Preferences topic, which (?) on the Preferences menu opens
@@ -9,6 +42,8 @@ Immortal Barons ChangeLog
   * A stand-alone game plays each mod as its folder is now, so an edit needs no
     -reload-mods (#434)
   * Game Setup shows each mod's description under its name
+  * Help on the Special Operations menu lists only the operations the game has
+    switched on
   * A mod's description may be at most 320 characters, an option's 75
   * A sysop command run on a folder with no game leaves no game.lock (#431)
   * mods: a same-planet missile misfire is reported in the planet news
