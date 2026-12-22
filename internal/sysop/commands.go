@@ -49,6 +49,8 @@ var Commands = []Command{
 	{Flag: "-league-reset", Coordinator: true, Arg: "start date, YYYY-MM-DD",
 		Help:    "Reset every board in the league",
 		Confirm: "This ends the current game on EVERY board in the league. It cannot be undone."},
+	{Flag: "-league-mods", Coordinator: true, Help: "Put this board's mods into the league's current game on every board",
+		Confirm: "This changes the mods of the current game on EVERY board in the league to the ones this board's config.json lists."},
 	{Flag: "-gen-coord-key", Coordinator: true, Help: "Create the league's Coordinator key"},
 }
 

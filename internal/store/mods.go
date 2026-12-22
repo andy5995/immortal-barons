@@ -10,8 +10,8 @@ import (
 
 // ErrModsInLeague refuses a league board choosing mods for itself. Every board
 // in a league must play the same rules, so the League Coordinator chooses the
-// mods and its -league-reset carries them to every board (#202).
-var ErrModsInLeague = errors.New("on a league board the League Coordinator chooses the mods and -league-reset carries them to every board; remove Mods from this board's config.json")
+// mods, and its -league-reset or -league-mods carries them to every board (#202).
+var ErrModsInLeague = errors.New("on a league board the League Coordinator chooses the mods and sends them to every board, with -league-reset for a new game or -league-mods for the game in progress; a member board leaves Mods out of its config.json")
 
 func init() { game.LoadLeagueMods = mod.LoadForLeague }
 
@@ -65,17 +65,36 @@ func ReloadMods(w *game.World, cfg game.Config) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("the mods were not reloaded: %w", err)
 	}
-	from, to := w.Rules, r
+	changes := rulesDiff(w.Rules, r)
+	w.Rules, w.Mods = r, refs
+	w.SyncPirateNames()
+	return changes, nil
+}
+
+// UpdateLeagueMods is ReloadMods for a whole league, on the Coordinator's
+// board: it puts the mods cfg.Mods names into this board's game and queues the
+// signed order that puts them into every other board's (DeclareLeagueMods).
+func UpdateLeagueMods(w *game.World, cfg game.Config) ([]string, error) {
+	r, refs, err := mod.Resolve(cfg.DataDir, cfg.Mods, cfg.ModOptions)
+	if err != nil {
+		return nil, fmt.Errorf("the league's mods were not changed: %w", err)
+	}
+	changes := rulesDiff(w.Rules, r)
+	if err := w.DeclareLeagueMods(r, refs); err != nil {
+		return nil, err
+	}
+	return changes, nil
+}
+
+// rulesDiff is mod.Diff for two worlds' rules, where nil plays the base rules.
+func rulesDiff(from, to *game.Rules) []string {
 	if from == nil {
 		from = game.BaseRules()
 	}
 	if to == nil {
 		to = game.BaseRules()
 	}
-	changes := mod.Diff(from, to)
-	w.Rules, w.Mods = r, refs
-	w.SyncPirateNames()
-	return changes, nil
+	return mod.Diff(from, to)
 }
 
 // CheckResetMods reports whether a reset could apply the mods cfg.Mods names.

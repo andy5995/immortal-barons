@@ -135,7 +135,7 @@ func TestRunPlanetaryRetriesPendingLeagueReset(t *testing.T) {
 	w := game.NewWorldSeed(cfg, 1)
 	w.AddHuman("p", "Player")
 	refs := []game.ModRef{{Name: "cheap-tanks", Version: "1.0", Hash: strings.Repeat("a", 64)}}
-	w.PendingLeagueReset = &game.LeagueReset{OnDate: "2026-10-01", Mods: refs}
+	w.PendingLeagueReset = &game.LeagueReset{Game: 1, OnDate: "2026-10-01", Mods: refs}
 	w.Config.AcceptLeagueScripts = true
 	old := game.LoadLeagueMods
 	game.LoadLeagueMods = func(got []game.ModRef, scripts bool) (*game.Rules, error) {

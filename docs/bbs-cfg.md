@@ -99,9 +99,9 @@ More: [Joining a league](inter-bbs.md#joining-a-league-member-boards).
 ### `AcceptLeagueScripts`
 
 Whether this board plays a league mod that carries scripts. The scripts come
-from the Coordinator's signed `-league-reset` order and run on this machine, so
+from the Coordinator's signed `-league-reset` or `-league-mods` order and run on this machine, so
 each sysop makes this call. A script's limits were not reviewed by a human
-security expert; see [Scripts](mods.md#scripts). A board with the setting off refuses a reset whose
+security expert; see [Scripts](mods.md#scripts). A board with the setting off refuses an order whose
 mods carry scripts. Its `-planetary` run prints the reason and records it in
 `planetary.log`.
 

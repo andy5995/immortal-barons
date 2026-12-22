@@ -7297,8 +7297,8 @@ board that has adopted the change looks divergent to one that has not, and those
 packets state the rules that are about to be the league's, so they are released
 and applied as soon as the receiving board catches up. The opposite direction —
 packets already in flight, written under the rules that have just been replaced
-— is covered by a grace window: a board keeps the ruleset it held before the
-change and goes on applying packets stating it for a week. Both are needed,
+— is covered by a grace window: a board keeps every ruleset the league replaced
+in the last week and goes on applying packets stating one of them. Both are needed,
 because round trips are measured in days and every board adopts on its own next
 run, so a league always has traffic in flight at a change.
 
@@ -7863,6 +7863,11 @@ same on every board and rises with each reset.
   which the Coordinator of a modded game sends it once a run while it holds
   that board's packets for their rules. The board installs the mods without
   resetting, so its realms keep what they have (#402).
+- The Coordinator can **change the mods** of the current game with
+  `-league-mods` (#425). It sends the reset order again with the new mods and a
+  higher mods number; a board in that game installs them without resetting, and
+  a board that missed the reset resets with them. An order with a lower mods
+  number is ignored.
 
 A board's own end-of-game reset (`GameLength`) and a sysop's `-reset` do not
 change the number. Those still count every packet numbered up to the highest

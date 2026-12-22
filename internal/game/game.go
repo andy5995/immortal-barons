@@ -152,13 +152,15 @@ type World struct {
 	Tally *Tally   `json:"-"`
 	Mods  []ModRef `json:",omitempty"`
 	// PendingLeagueReset is the Coordinator's reset order this board refused
-	// because it could not play its mods. It stays on the world so a later
+	// because it could not play its mods, or its change of the mods in play
+	// (LeagueReset.ModsSerial). It stays on the world so a later
 	// planetary run can carry out the same order once the sysop makes the mods
 	// playable; an applied order replaces or clears it.
 	PendingLeagueReset *LeagueReset `json:",omitempty"`
 	// LeagueResetOrder is, on the Coordinator, the reset order that began the
-	// game it is playing, kept to send again to a board still in an earlier
-	// game (ibbs_game.go).
+	// game it is playing, with the mods the last DeclareLeagueMods gave it,
+	// kept to send again to a board still in an earlier game or without the
+	// mods (ibbs_game.go).
 	LeagueResetOrder *LeagueReset `json:",omitempty"`
 	// PendingLeagueNumber and PendingLeagueKey are the league the pending
 	// order came from: its number and the hex of its Coordinator's public key.
@@ -287,17 +289,16 @@ type World struct {
 	ProtocolHeldAt map[string]string `json:",omitempty"`
 
 	// LeagueRuleset is the fingerprint of the rules this board last took to be
-	// the league's, PrevLeagueRuleset the one before it, and PrevRulesetAt a
-	// WALL-CLOCK stamp of when it was superseded. The pair is what stops a rules
+	// the league's, and PastRulesets the ones it replaced in the last
+	// RulesetGraceDays, each with a WALL-CLOCK stamp of when. They stop a rules
 	// change from destroying the traffic already in flight when it happens — see
 	// RulesetDivergent (#264).
 	//
 	// Wall clock, not the game date, for the reason LastPacketFrom gives: a
 	// planetary run has no Today (it is a play-session field), and the question
 	// is how long a packet has been on the wire, which is real elapsed time.
-	LeagueRuleset     string `json:",omitempty"`
-	PrevLeagueRuleset string `json:",omitempty"`
-	PrevRulesetAt     string `json:",omitempty"`
+	LeagueRuleset string            `json:",omitempty"`
+	PastRulesets  map[string]string `json:",omitempty"`
 
 	// LeagueSettings is the fingerprint of the league's settings without its
 	// mods, as the Coordinator last stated it (Packet.Settings). Empty until a
@@ -464,7 +465,9 @@ type World struct {
 	//
 	// LeagueGame is the league game this board is playing: the Game of the last
 	// Coordinator reset it carried out or took (ibbs_game.go). In the ledger
-	// because the reset it numbers erases the world.
+	// because the reset it numbers erases the world. LeagueModsSerial is the
+	// ModsSerial of the mods this board took for that game, kept beside it since
+	// a board's own end-of-game reset changes neither.
 	//
 	// LedgerGen counts the saves of the world and ledger as a pair, and belongs
 	// to the store (store.Save), which writes it into both files.
@@ -472,17 +475,18 @@ type World struct {
 	// for a ledger lost on load or by noteRestored for one put back from a
 	// backup; the save that keeps the restart writes it, so a load nothing
 	// saves logs nothing.
-	LedgerGen       uint64                      `json:"-"`
-	LedgerRestart   string                      `json:"-"`
-	OutSeq          uint64                      `json:"-"`
-	LeagueGame      uint64                      `json:"-"`
-	BattleSeq       int                         `json:"-"`
-	HighSeq         map[string]uint64           `json:"-"`
-	ReplayFloor     map[string]uint64           `json:"-"`
-	SeenSeqs        map[string][]uint64         `json:"-"`
-	SentAt          map[string]map[uint64]int64 `json:"-"`
-	LeagueDiplomacy string                      // coordinator's league-wide declaration, made with a league reset
-	LeagueNodes     []LeagueNode                `json:"-"` // league roster, loaded from ibnodes.dat at startup
+	LedgerGen        uint64                      `json:"-"`
+	LedgerRestart    string                      `json:"-"`
+	OutSeq           uint64                      `json:"-"`
+	LeagueGame       uint64                      `json:"-"`
+	LeagueModsSerial uint64                      `json:"-"`
+	BattleSeq        int                         `json:"-"`
+	HighSeq          map[string]uint64           `json:"-"`
+	ReplayFloor      map[string]uint64           `json:"-"`
+	SeenSeqs         map[string][]uint64         `json:"-"`
+	SentAt           map[string]map[uint64]int64 `json:"-"`
+	LeagueDiplomacy  string                      // coordinator's league-wide declaration, made with a league reset
+	LeagueNodes      []LeagueNode                `json:"-"` // league roster, loaded from ibnodes.dat at startup
 
 	// Awaiting holds, for each board, this board's packets to it that no
 	// receipt has confirmed yet (#393, ibbs_receipts.go). Saved with the world,

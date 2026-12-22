@@ -110,11 +110,13 @@ to reverse the order.
   the output in the Run view. On a stand-alone board, run
   `immortal-barons -reset`
   to change which mods a game plays. In a league, the Coordinator runs
-  `-league-reset`, which sends the mods to every board.
+  `-league-reset`, which sends the mods to every board with a new game, or
+  `-league-mods`, which sends them into the current one.
 - **Run:** runs one `immortal-barons` command and shows its output as it runs.
   **Detailed** adds `-detailed`, and is grayed out for commands that ignore it.
-  The League Coordinator's commands appear only on node #1. The two that act on
-  every board, `-league-freeze` and `-league-reset`, ask before they run.
+  The League Coordinator's commands appear only on node #1. Those that act on
+  every board's game, such as `-league-freeze`, `-league-reset` and
+  `-league-mods`, ask before they run.
 - **bbs.cfg:** the board's `bbs.cfg`. **Edit in default editor** opens it in
   your desktop's default editor. When the panel cannot find one, it says so and
   names the file. A board with no `bbs.cfg` gets one written from its current

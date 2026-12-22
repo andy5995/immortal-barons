@@ -824,6 +824,10 @@ board. A board that cannot load the mods does not reset. Its `-planetary` run
 prints the reason and records it in `planetary.log`. See
 [Mods](mods.md#in-a-league).
 
+To change the mods without a new game, run `-league-mods` instead; see
+[Changing the league's mods during a
+game](mods.md#changing-the-leagues-mods-during-a-game).
+
 Nothing schedules this. Run it when you decide the game is over. A Game
 Length setting ends each board's game on that board's own count of days, so
 boards can end on different days.
@@ -849,7 +853,8 @@ Each board freezes on its next `-planetary` run. While the league is frozen:
 - each board applies what reaches it and passes on what it relays, but sends
   nothing of its own. What its game produces waits until the thaw. The
   Coordinator can still send league settings and roster changes; a league reset
-  is refused until the thaw, and so is `-reset` on any board.
+  or a change of the league's mods is refused until the thaw, and so is `-reset`
+  on any board.
 
 Keep `-maint` or `-planetary` running on its schedule on every board: the runs
 are what deliver the last packets, and what later carry the thaw.

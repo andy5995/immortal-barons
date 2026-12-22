@@ -564,7 +564,9 @@ func TestABounceFromABoardBehindAChangeIsNotHeld(t *testing.T) {
 	two.run(t) // takes the new fingerprint as the league's
 	broadcastToOthers(t, two, all)
 	// A week on, the old rules are no longer in their grace.
-	two.w.PrevRulesetAt = game.Recorded(time.Now().Add(-(game.RulesetGraceDays + 1) * 24 * time.Hour))
+	for fp := range two.w.PastRulesets {
+		two.w.PastRulesets[fp] = game.Recorded(time.Now().Add(-(game.RulesetGraceDays + 1) * 24 * time.Hour))
+	}
 
 	three.run(t) // holds The Eclipse's packets and bounces them
 	broadcastToOthers(t, three, all)

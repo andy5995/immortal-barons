@@ -73,6 +73,63 @@ func TestLeagueCheckFlagsModsNoOrderCarries(t *testing.T) {
 	if got := modChecks(cfg); len(got) != 1 || got[0].OK {
 		t.Errorf("a Coordinator with no order reported %+v, want one failure", got)
 	}
+	captureStdout(t, func() { err = runLeagueMods(cfg) }) // the remedy it names
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := modChecks(cfg); len(got) != 0 {
+		t.Errorf("after -league-mods it still reported %+v", got)
+	}
+}
+
+// -league-mods reads the Coordinator's mod folder as it is now, puts it into
+// the game in progress and says what that changed.
+func TestLeagueModsUpdatesTheGameInProgress(t *testing.T) {
+	cfg := moddedCoordinator(t)
+	var err error
+	captureStdout(t, func() { err = runLeagueReset(cfg, "2026-10-01") })
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := store.Load(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.AddHuman("bob", "Bobland")
+	if err := store.Save(w, cfg); err != nil {
+		t.Fatal(err)
+	}
+	writeTankMod(t, cfg, "300")
+	out := captureStdout(t, func() { err = runLeagueMods(cfg) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out, "AcceptLeagueScripts") {
+		t.Errorf("a mod with no scripts drew the scripts warning: %q", out)
+	}
+	if !strings.Contains(out, "cheap-tanks") || !strings.Contains(out, "tank.build_cost: 250 -> 300") {
+		t.Errorf("the command did not report the change: %q", out)
+	}
+	if w, err = store.Load(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if w.Rules.Units[game.Tank].Cost != 300 || len(w.Empires) != 1 || w.LeagueModsSerial == 0 {
+		t.Errorf("tank cost %d, %d realms, mods serial %d; want 300, 1 and a number",
+			w.Rules.Units[game.Tank].Cost, len(w.Empires), w.LeagueModsSerial)
+	}
+
+	// A script a board may refuse to run is named to the Coordinator.
+	script := filepath.Join(cfg.DataDir, mod.Dir, "cheap-tanks", mod.PiratesFile)
+	if err := os.WriteFile(script, []byte("def raid(realm, factions):\n    return []\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out = captureStdout(t, func() { err = runLeagueMods(cfg) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "Mods with scripts: cheap-tanks") {
+		t.Errorf("the scripts warning is missing: %q", out)
+	}
 }
 
 // -league-reset reads the Coordinator's mods and puts them in the signed order.

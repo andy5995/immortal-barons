@@ -17,7 +17,11 @@ func (w *World) endGame() {
 	if m := w.planetMaster(); m != nil {
 		best = m.Name
 	}
+	// The league's game goes on, so the Coordinator still needs its order for a
+	// board that joins later.
+	order := w.LeagueResetOrder
 	w.initFreshGame()
+	w.LeagueResetOrder = order
 	w.forgetOldGamePackets()
 	if best != "" {
 		w.LastMaster = best // crown after the reset so the trophy survives it

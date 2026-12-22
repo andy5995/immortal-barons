@@ -271,11 +271,14 @@ map of it, not a second definition.
   "LeagueConfig": LeagueConfig,     // coordinator's ruleset (signed)
   "LeagueNodes": [ LeagueNode ],    // coordinator's roster (signed, #64)
   "Reset": LeagueReset,             // coordinator's reset order (signed, #65):
-                                     // { OnDate, Announced, Mods: [ModRef], Game },
+                                     // { OnDate, Announced, Mods: [ModRef], Game,
+                                     // ModsSerial },
                                      // ModRef { Name, Version, Label, Hash,
                                      // Files }; members install the mods.
                                      // Game is the Seq of the packet that first
-                                     // carried the order, kept when it is sent again
+                                     // carried the order, kept when it is sent again.
+                                     // ModsSerial is 0 for the reset's own mods and
+                                     // rises with each -league-mods (#425)
   "Freeze": LeagueFreeze,           // coordinator's freeze or thaw order (signed):
                                      // { "Serial": 3, "Frozen": true, "Message": "..." }
   "Quiet": QuietReport,             // a frozen board's report to the coordinator:
@@ -746,6 +749,14 @@ ledger: the `Game` of the last Coordinator reset it carried out. A packet's
   reset checks them, and keeps its realms. The Coordinator of a modded game
   sends it, once per run, to every board whose packets it holds for their
   rules.
+- **Equal, with a higher `ModsSerial`** (#425): the Coordinator has changed the
+  mods of the game in progress. The board installs them the same way, none
+  meaning that it plays without mods, and records the serial in its ledger
+  (`World.LeagueModsSerial`). An order with a lower serial is ignored. One
+  refused for its mods is kept and tried again at the start of each run. The
+  Coordinator keeps the changed order in place of the reset's, so a board that
+  is behind or joins later gets the current mods. It also sends the order to a
+  board that still writes under replaced mods a day after the change.
 
 A board's own end-of-game reset (`GameLength`) leaves the number alone. A
 reset or freeze order is judged by its own number rather than by packet order

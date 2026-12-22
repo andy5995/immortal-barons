@@ -73,3 +73,49 @@ func TestReloadModsRenamesTheFactions(t *testing.T) {
 		t.Errorf("after the reload the factions are %q ... %q", w.Pirates[0].Name, w.Pirates[8].Name)
 	}
 }
+
+// A caller already playing gets new option values when another process puts them
+// into the game: the mod's files, and so its hash, are the same.
+func TestASessionFollowsAChangedModOption(t *testing.T) {
+	dir := t.TempDir()
+	modDir := filepath.Join(dir, "mods", "cheap")
+	if err := os.MkdirAll(modDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string]string{
+		"mod.toml": "name = \"cheap\"\nversion = \"1.0\"\nmod_api = 1\nlicense = \"CC0-1.0\"\n" +
+			"[options.cost]\ntype = \"number\"\nlabel = \"Tank cost\"\ndefault = 250\nmin = 200\nmax = 400\n",
+		"values.toml": "[units.tank]\nbuild_cost = { option = \"cost\" }\n",
+	} {
+		if err := os.WriteFile(filepath.Join(modDir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cfg := game.DefaultConfig()
+	cfg.DataDir, cfg.Mods = dir, []string{"cheap"}
+	w := game.NewWorldSeed(cfg, 1)
+	if _, err := ReloadMods(w, cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := Save(w, cfg); err != nil {
+		t.Fatal(err)
+	}
+	session, err := Load(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session.SetStore(NewFileStore(session, cfg))
+
+	cfg.ModOptions = map[string]map[string]int64{"cheap": {"cost": 300}}
+	if _, err := ReloadMods(w, cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := Save(w, cfg); err != nil {
+		t.Fatal(err)
+	}
+	got := 0
+	session.Read(func() { got = session.Rules.Units[game.Tank].Cost })
+	if got != 300 {
+		t.Errorf("the session builds a tank for %d, want 300", got)
+	}
+}

@@ -31,15 +31,54 @@ func runLeagueReset(cfg game.Config, date string) error {
 			return w.DeclareLeagueReset(date, "", rules, refs)
 		},
 		func(w *game.World) {
-			names := make([]string, 0, len(carried))
-			for _, ref := range carried {
-				names = append(names, ref.DisplayName())
-			}
-			if len(names) == 0 {
-				names = append(names, "no mods")
-			}
 			fmt.Printf("League reset declared, starting %s, carrying %s, and the order is on its way to the other boards.\n",
-				date, strings.Join(names, ", "))
+				date, modNames(carried))
+			noteLeagueScripts(carried)
+		})
+}
+
+// noteLeagueScripts tells the Coordinator which of the mods just sent have
+// scripts, since a board that does not accept them refuses the whole order.
+func noteLeagueScripts(refs []game.ModRef) {
+	scripted := slices.DeleteFunc(slices.Clone(refs), func(r game.ModRef) bool { return !mod.HasScripts(r) })
+	if len(scripted) > 0 {
+		fmt.Printf("Mods with scripts: %s. A board without AcceptLeagueScripts Yes in its bbs.cfg refuses this order and keeps the game and mods it has.\n", modNames(scripted))
+	}
+}
+
+// modNames lists mods for a sysop.
+func modNames(refs []game.ModRef) string {
+	if len(refs) == 0 {
+		return "no mods"
+	}
+	names := make([]string, 0, len(refs))
+	for _, ref := range refs {
+		names = append(names, ref.DisplayName())
+	}
+	return strings.Join(names, ", ")
+}
+
+// runLeagueMods is the Coordinator putting the mods config.json lists into the
+// league's game in progress: this board plays them at once, and a signed order
+// goes out for every other board to do the same on its next planetary run.
+func runLeagueMods(cfg game.Config) error {
+	var changes []string
+	return runCoordinatorOrder(cfg, "-league-mods",
+		func(w *game.World) (err error) {
+			changes, err = store.UpdateLeagueMods(w, cfg)
+			return err
+		},
+		func(w *game.World) {
+			fmt.Printf("The league now plays %s, and the order is on its way to the other boards.\n", modNames(w.Mods))
+			noteLeagueScripts(w.Mods)
+			if len(changes) == 0 {
+				fmt.Println("No values changed on this board.")
+				return
+			}
+			fmt.Println("Changes:")
+			for _, c := range changes {
+				fmt.Println("  " + c)
+			}
 		})
 }
 
@@ -187,7 +226,7 @@ func modChecks(cfg game.Config) []store.Check {
 		return nil
 	}
 	return []store.Check{{Name: "League mods", OK: false,
-		Detail: "this board's game plays mods, but it holds no league order that carries them, so a board that joins the league cannot receive them until the next -league-reset"}}
+		Detail: "this board's game plays mods, but it holds no league order that carries them, so a board that joins the league cannot receive them. Run -league-mods, which sends the mods listed under Mods in config.json to every board and keeps the order; check that list first, since the game then plays only those mods"}}
 }
 
 // freezeChecks reports a league freeze: that this board is frozen, and on the

@@ -245,6 +245,10 @@ func main() {
 		exitOn("-league-reset", runLeagueReset(cfg, *o.leagueReset))
 		return
 	}
+	if *o.leagueMods {
+		exitOn("-league-mods", runLeagueMods(cfg))
+		return
+	}
 	if *o.leagueFreeze != "" {
 		exitOn("-league-freeze", runLeagueFreeze(cfg, true, *o.leagueFreeze))
 		return

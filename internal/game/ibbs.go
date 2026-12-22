@@ -232,6 +232,8 @@ func (p Packet) PacketType() string {
 		return "league config"
 	case len(p.LeagueNodes) > 0:
 		return "roster"
+	case p.Reset != nil && p.Reset.ModsSerial != 0:
+		return "league mods"
 	case p.Reset != nil:
 		return "reset"
 	case p.Bulletins != nil:
@@ -314,7 +316,8 @@ func (p Packet) Contents() string {
 		{p.LeagueConfig != nil, "league config"},
 		{len(p.LeagueNodes) > 0, "roster"},
 		{p.Bulletins != nil, "bulletins"},
-		{p.Reset != nil, "reset"},
+		{p.Reset != nil && p.Reset.ModsSerial == 0, "reset"},
+		{p.Reset != nil && p.Reset.ModsSerial != 0, "league mods"},
 		{p.Freeze != nil, "freeze"},
 		{p.Quiet != nil, "quiet report"},
 		{p.Notice != "", "notice"},
@@ -352,6 +355,11 @@ func (p Packet) HasPayload() bool {
 // would destroy every world in the league. A replayed or duplicated order is
 // dropped by the packet ledger like any other packet seen before; the ledger
 // survives the reset it carries out.
+//
+// It names the league game and the mods that game plays. -league-mods changes
+// the mods without a new game by sending the same order again with a higher
+// ModsSerial: a board already in Game installs the mods, and one that missed
+// the reset carries it out with them, so no board needs two orders in turn.
 type LeagueReset struct {
 	OnDate    string // ISO date the new game begins
 	Announced string // the Coordinator's message to the league
@@ -365,6 +373,10 @@ type LeagueReset struct {
 	// order. A copy sent again in a later packet keeps it, and a board takes an
 	// order only for a game newer than the one it is playing (#396, #398).
 	Game uint64 `json:",omitempty"`
+	// ModsSerial numbers the mods within the game: 0 for the ones the reset
+	// began with, and higher for each -league-mods since, so an order that
+	// arrives late never puts back mods a newer one replaced.
+	ModsSerial uint64 `json:",omitempty"`
 }
 
 // AnnihilatorStatus tells a planet about a Gooie Kablooie aimed at it — while it is
@@ -666,7 +678,7 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	if late {
 		reset, freeze := p.Reset, p.Freeze
 		p = withoutStaleState(p)
-		if orders && reset != nil && (reset.Game > w.LeagueGame || w.lacksLeagueMods(reset)) {
+		if orders && reset != nil && (reset.Game > w.LeagueGame || w.takeLeagueMods(reset)) {
 			p.Reset = reset
 		}
 		if orders && freeze != nil && w.newerFreeze(freeze) {
@@ -709,8 +721,13 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 		}
 		if !late {
 			w.NoteBoardRuleset(p.FromBoard, p.Ruleset)
-			if p.Settings != "" && w.senderIsCoordinator(p) {
-				w.LeagueSettings = p.Settings
+			if w.senderIsCoordinator(p) {
+				if p.Settings != "" {
+					w.LeagueSettings = p.Settings
+				}
+				// Now rather than on the next run: packets in this same batch
+				// were written under the rules this one may have replaced.
+				w.NoteLeagueRuleset()
 			}
 		}
 	}
@@ -729,6 +746,7 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 		w.setAsideEarlierGame(p)
 		return Packet{}
 	}
+	w.offerModsAgain(p)
 	// Anything that dictates to this board has to be signed by the Coordinator.
 	// Positional trust — believing whoever names themselves node 1 — is what this
 	// replaces, because the board name in a packet is just a string a file can
@@ -760,7 +778,7 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	if p.Reset != nil && orders {
 		if w.takeLeagueReset(p, knew) {
 			w.applyLeagueReset(p.Reset)
-		} else if w.lacksLeagueMods(p.Reset) {
+		} else if w.takeLeagueMods(p.Reset) {
 			w.installLeagueMods(p.Reset)
 		}
 	}

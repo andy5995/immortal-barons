@@ -2,6 +2,7 @@ package store
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"slices"
 	"time"
@@ -101,9 +102,11 @@ func (fs *FileStore) reload() error {
 	}
 	repair(fs.w, fs.cfg)
 	// The mods change only when another process has reset the world under
-	// this one or saved a mod's edited folder into it, so only then are the
-	// rules resolved again.
-	if !slices.EqualFunc(mods, fs.w.Mods, func(a, b game.ModRef) bool { return a.Hash == b.Hash }) {
+	// this one, put other mods or options into it, or saved a mod's edited
+	// folder into it, so only then are the rules resolved again.
+	if !slices.EqualFunc(mods, fs.w.Mods, func(a, b game.ModRef) bool {
+		return a.Hash == b.Hash && maps.Equal(a.Options, b.Options)
+	}) {
 		if err := loadMods(fs.w, fs.cfg, !fs.cfg.IBBS); err != nil {
 			return err
 		}

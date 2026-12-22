@@ -1,5 +1,7 @@
 package game
 
+import "time"
+
 // The league game number (#396). Every packet says which league game it was
 // written in (Packet.Game), and each board knows the one it is playing
 // (World.LeagueGame): the Game of the Coordinator's last reset order, which is
@@ -41,24 +43,37 @@ func (w *World) FromLaterGame(p Packet) bool {
 // takeLeagueReset.
 func (w *World) adoptLeagueGame(p Packet, knew, orders bool) {
 	if !knew && orders && CarriesCoordinatorOrders(p) && p.Reset == nil && p.Game > w.LeagueGame {
-		w.LeagueGame = p.Game
+		w.LeagueGame, w.LeagueModsSerial = p.Game, 0
 	}
 }
 
+// newerThan reports whether order r replaces one for the given game and mods.
+func (r *LeagueReset) newerThan(game, serial uint64) bool {
+	return r.Game > game || r.Game == game && r.ModsSerial > serial
+}
+
+// newerThanPending reports whether r replaces the order this board refused and
+// keeps (PendingLeagueReset), if there is one. The kept order is tried again by
+// RetryPendingLeagueReset, so a copy of it, or an older order, is not taken.
+func (w *World) newerThanPending(r *LeagueReset) bool {
+	p := w.PendingLeagueReset
+	return p == nil || r.newerThan(p.Game, p.ModsSerial)
+}
+
 // takeLeagueReset reports whether a verified reset order is to be carried out
-// here: only one for a game newer than this board's, and not one already
-// refused for its mods (that waits for RetryPendingLeagueReset). An order sent
+// here: only one for a game newer than this board's, and newer than one already
+// refused for its mods. An order sent
 // again (in a packet other than its first) to a board that has just joined
 // gives it the number without resetting it, since the board is new and its
 // barons have just begun. knew is knowsLeagueGame as it stood before the
 // packet was recorded.
 func (w *World) takeLeagueReset(p Packet, knew bool) bool {
 	r := p.Reset
-	if r.Game <= w.LeagueGame || (w.PendingLeagueReset != nil && w.PendingLeagueReset.Game == r.Game) {
+	if r.Game <= w.LeagueGame || !w.newerThanPending(r) {
 		return false
 	}
 	if !knew && p.Seq != r.Game {
-		w.LeagueGame = r.Game
+		w.LeagueGame, w.LeagueModsSerial = r.Game, 0
 		return false
 	}
 	return true
@@ -85,30 +100,52 @@ func (w *World) setAsideEarlierGame(p Packet) {
 // mods (#402). The order is the only thing that carries a league's mods, so a
 // board that joined after the reset, or lost its data since, has no other way
 // to get them; a member that receives it installs them (installLeagueMods).
-// A league without mods has nothing to send: its settings go out on every
-// planetary run already (ExportLeagueConfig).
+// The order carries the league's mods as they are now (DeclareLeagueMods), and
+// says so when the Coordinator has turned them all off. A league that has never
+// had mods has nothing to send: its settings go out on every planetary run
+// already (ExportLeagueConfig).
 func (w *World) OfferLeagueMods(board string) {
-	if w.LeagueResetOrder == nil || len(w.LeagueResetOrder.Mods) == 0 {
+	if r := w.LeagueResetOrder; r == nil || len(r.Mods) == 0 && r.ModsSerial == 0 {
 		return
 	}
 	w.resendLeagueOrder(board)
 }
 
+// leagueModsWait is how long after the league's mods change a board may go on
+// writing under the old ones before the Coordinator sends it the order again.
+const leagueModsWait = 24 * time.Hour
+
+// offerModsAgain is the Coordinator sending the league's mods to a board that
+// still plays the ones a DeclareLeagueMods replaced. Its packets are applied
+// for RulesetGraceDays, so nothing holds them and reaches OfferLeagueMods, and
+// a board that never got the order would play the old mods for all that time.
+// Packets written soon after the change were only in transit across it.
+func (w *World) offerModsAgain(p Packet) {
+	if !w.IsLeagueCoordinator() || !w.ModsDiffer(p) {
+		return
+	}
+	changed, known := ParseStamp(w.PastRulesets[p.Ruleset])
+	sent, ok := ParseStamp(p.Sent)
+	if known && ok && sent.Sub(changed) > leagueModsWait {
+		w.OfferLeagueMods(p.FromBoard)
+	}
+}
+
 // CanOfferLeagueMods reports whether the order this Coordinator would send
 // (OfferLeagueMods) carries the mods its own game plays.
 func (w *World) CanOfferLeagueMods() bool {
-	return w.LeagueResetOrder != nil &&
-		modsFingerprint(w.Config.RulesetFingerprint(), w.LeagueResetOrder.Mods) == w.RulesetFingerprint()
+	return w.LeagueResetOrder != nil && w.playsMods(w.LeagueResetOrder.Mods)
 }
 
 // resendLeagueOrder queues the order that began the current game for board,
-// once per run. Only the Coordinator sends one.
+// once per run, unless an order for the whole league is queued already. Only
+// the Coordinator sends one.
 func (w *World) resendLeagueOrder(board string) {
 	if !w.IsLeagueCoordinator() || w.LeagueResetOrder == nil {
 		return
 	}
 	for _, q := range w.Outbox {
-		if q.Reset != nil && q.ToBoard == board {
+		if q.Reset != nil && (q.ToBoard == board || q.ToBoard == "") {
 			return
 		}
 	}
@@ -116,29 +153,96 @@ func (w *World) resendLeagueOrder(board string) {
 	w.Outbox = append(w.Outbox, Packet{FromBoard: w.Config.BoardID, ToBoard: board, Date: w.LastMaintDate, Reset: &r})
 }
 
-// lacksLeagueMods reports whether r is the order for the game this board is
-// already playing and carries mods this board is not playing: it joined after
-// the reset, or lost its data since (#402). The Coordinator never asks, since
-// its mods are the league's.
-func (w *World) lacksLeagueMods(r *LeagueReset) bool {
-	return r.Game == w.LeagueGame && len(r.Mods) > 0 && !w.IsLeagueCoordinator() &&
-		modsFingerprint(w.Config.RulesetFingerprint(), r.Mods) != w.RulesetFingerprint()
+// takeLeagueMods reports whether r, an order for the game this board is already
+// playing, brings mods to install: newer ones than it plays (-league-mods), or
+// the same ones to a board that joined after the reset or lost its data since
+// (#402). The Coordinator never takes any, since its mods are the league's.
+func (w *World) takeLeagueMods(r *LeagueReset) bool {
+	if r.Game != w.LeagueGame || w.IsLeagueCoordinator() || !w.newerThanPending(r) {
+		return false
+	}
+	return r.ModsSerial > w.LeagueModsSerial || r.ModsSerial == w.LeagueModsSerial && !w.playsMods(r.Mods)
+}
+
+// playsMods reports whether mods are the ones this board's game plays, with the
+// same files and options.
+func (w *World) playsMods(mods []ModRef) bool {
+	return modsFingerprint("", mods) == modsFingerprint("", w.Mods)
 }
 
 // installLeagueMods puts the league's mods into play on a board that is already
 // playing the order's game, without resetting it: its realms keep what they
 // have, a mod's founding values reach only realms founded from now on, and the
-// market prices set when the game began stay as they are. The
-// mods are checked as a reset checks them. A refusal changes nothing and says
-// why; the Coordinator sends the order again on its next run while it holds
-// this board's packets, so the install is tried again then.
+// market prices set when the game began stay as they are. The mods are checked
+// as a reset checks them. A refusal changes nothing, says why, and keeps the
+// order for RetryPendingLeagueReset.
 func (w *World) installLeagueMods(r *LeagueReset) {
 	rules, err := loadOrderMods(r, w.Config.AcceptLeagueScripts)
 	if err != nil {
-		w.noteSysop("The League Coordinator sent the league's mods, and this board cannot play them: %v. Other boards hold this board's packets until it can.", err)
+		w.keepPendingLeagueReset(r)
+		w.noteSysop("The League Coordinator sent the league's mods, and this board cannot play them: %v. It keeps the mods it has, and tries these again on every planetary run. Other boards hold the packets of a board that does not play the league's mods.", err)
 		return
 	}
-	w.Rules, w.Mods = rules, r.Mods
+	w.clearPendingLeagueReset()
+	w.playLeagueMods(rules, r)
+}
+
+// playLeagueMods puts the mods of order r, which play by rules, into the game
+// in progress. The serial is recorded even when the mods are the ones already
+// in play, so an older order still in transit cannot replace them.
+func (w *World) playLeagueMods(rules *Rules, r *LeagueReset) {
+	changed := !w.playsMods(r.Mods)
+	w.Rules, w.Mods, w.LeagueModsSerial = rules, r.Mods, r.ModsSerial
 	w.SyncPirateNames()
-	w.postNews("The League Coordinator's mods now apply on this board.")
+	switch {
+	case !changed:
+	case len(r.Mods) == 0:
+		w.postNews("The League Coordinator turned off the league's mods.")
+	default:
+		w.postNews("The League Coordinator's mods now apply on this board.")
+	}
+}
+
+// DeclareLeagueMods is the Coordinator changing the mods of the league's game
+// in progress: mods, which play by rules, replace the ones it plays, and none
+// turns them all off. This board plays them at once, and the signed order goes
+// to every other (installLeagueMods). It becomes the order sent again to a
+// board that has missed one, so a board that joins later gets these mods.
+//
+// Refused while the league is frozen: the week that packets written under the
+// old mods are still applied (RulesetGraceDays) would run out while the boards
+// that must install the new ones are down for an update.
+func (w *World) DeclareLeagueMods(rules *Rules, mods []ModRef) error {
+	if !w.IsLeagueCoordinator() {
+		return ErrNotCoordinator
+	}
+	if len(w.CoordKey) == 0 {
+		return ErrNoCoordKey
+	}
+	if w.Frozen {
+		return ErrLeagueFrozen
+	}
+	// A Coordinator that took over from another board, or whose own board was
+	// reset, holds no order to build on.
+	r := LeagueReset{OnDate: w.StartedDate}
+	if w.LeagueResetOrder != nil {
+		r = *w.LeagueResetOrder
+	}
+	p := Packet{FromBoard: w.Config.BoardID, Date: w.LastMaintDate, Seq: w.NextSeq(), Game: w.LeagueGame}
+	// The packet number, like a freeze's, unless a Coordinator before this one
+	// was already past it: packet numbers are each board's own.
+	last := w.LeagueModsSerial
+	if q := w.PendingLeagueReset; q != nil && q.Game == w.LeagueGame {
+		last = max(last, q.ModsSerial)
+	}
+	r.Game, r.Mods, r.ModsSerial = w.LeagueGame, mods, max(p.Seq, last+1)
+	p.Reset = &r
+	if err := w.SignAsCoordinator(&p); err != nil {
+		return err
+	}
+	w.clearPendingLeagueReset()
+	w.playLeagueMods(rules, &r)
+	w.LeagueResetOrder = &r
+	w.Outbox = append(w.Outbox, p)
+	return nil
 }

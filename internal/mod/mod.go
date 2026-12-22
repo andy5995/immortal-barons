@@ -948,6 +948,17 @@ func checkListed(name string, earlier []string) error {
 	return nil
 }
 
+// HasScripts reports whether a mod carries a script, which a league board plays
+// only with AcceptLeagueScripts on.
+func HasScripts(ref game.ModRef) bool {
+	for file := range ref.Files {
+		if file == PiratesFile || strings.HasPrefix(file, RegionsDir+"/") {
+			return true
+		}
+	}
+	return false
+}
+
 // LoadForLeague rebuilds the rules a league reset's mods play by, from the
 // files the Coordinator's order carries (game.LoadLeagueMods). Each copy is
 // checked as a stand-alone reset checks a mod folder, in the order listed, and
@@ -965,12 +976,8 @@ func LoadForLeague(refs []game.ModRef, scripts bool) (*game.Rules, error) {
 			ref := byName[name]
 			// Before parse, which compiles each script, and compiling runs its top
 			// level: a board that does not accept scripts must run none of it.
-			if !scripts {
-				for file := range ref.Files {
-					if file == PiratesFile || strings.HasPrefix(file, RegionsDir+"/") {
-						return nil, fmt.Errorf("the league's mod %q carries scripts, and this board does not accept them; set AcceptLeagueScripts Yes in bbs.cfg to play it", ref.Name)
-					}
-				}
+			if !scripts && HasScripts(ref) {
+				return nil, fmt.Errorf("the league's mod %q carries scripts, and this board does not accept them; set AcceptLeagueScripts Yes in bbs.cfg to play it", ref.Name)
 			}
 			m, err := parseWithOptions(ref.Name, ref.Files, given, "the league's reset order")
 			if err != nil {

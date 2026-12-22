@@ -102,8 +102,9 @@ mods are read, applied, checked or sent.
   new copy. A folder that no longer loads stops the game with the error; a
   folder that is gone leaves the saved copy playing, with a warning. What an
   edit does to a game in progress is the author's and the sysop's to judge.
-- **A league board's rules change only at a reset.** It plays the copy the
-  Coordinator sent, so every board plays the same rules.
+- **A league board's rules change only on the Coordinator's order**, at a reset
+  or with `-league-mods`. It plays the copy the Coordinator sent, so every board
+  plays the same rules.
 - **`-reload-mods` changes which mods a game plays.** It puts the mods
   `config.json` lists into a game in progress. It is refused on a league
   board.
@@ -294,6 +295,30 @@ chooses them, and members install nothing.
   rules would feed a different game into everyone else's. The order is kept
   through any reset of the board's own, and discarded once the board is in
   another league (a different league number or Coordinator key).
+- **`-league-mods` changes the mods of the game in progress (#425).** It may
+  add, update or remove mods, as `-reload-mods` does on a stand-alone board, and
+  founding values reach only realms founded later.
+  - **It is the reset order, sent again with new mods.** `LeagueReset` names a
+    game (`Game`) and the mods that game plays (`Mods`, numbered by
+    `ModsSerial`). A board already in that game installs the mods. A board that
+    missed the reset carries it out with the new mods, so it never needs mods
+    the Coordinator has since corrected. The Coordinator keeps the one current
+    order (`LeagueResetOrder`) and sends it to late joiners.
+  - **Only a higher number is taken.** Orders compare by `Game`, then
+    `ModsSerial`. A board records the serial even when the mods are the ones it
+    plays, and a refused order counts as well, so an older order arriving late
+    never undoes a newer one. The serial is kept in the packet ledger beside
+    `LeagueGame`, since a board's own end of game changes neither.
+  - **A refused order waits in `PendingLeagueReset`**, like a refused reset, and
+    is tried at the start of every planetary run.
+  - **Packets in flight ride the ruleset grace.** Every ruleset replaced in the
+    last `RulesetGraceDays` is kept (`PastRulesets`), since a Coordinator who
+    corrects a mod soon after sending it replaces two inside a week.
+  - **The grace hides a board that never got the order**, since nothing holds
+    its packets. The Coordinator sends the order again to a board still writing
+    under replaced mods a day after the change (`offerModsAgain`).
+  - **Refused while the league is frozen**, or the grace would run out while
+    boards are down for an update.
 - **Scripts run on a member only when its sysop allows it** (`AcceptLeagueScripts`
   in `bbs.cfg`, off by default). The check must come before anything compiles a
   script, since compiling runs its top level.

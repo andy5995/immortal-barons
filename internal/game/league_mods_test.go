@@ -353,3 +353,158 @@ func TestALateBoardInstallsTheLeaguesMods(t *testing.T) {
 		t.Errorf("a league without mods sent %d packets", len(plain.Outbox))
 	}
 }
+
+// modsOrder has the Coordinator change the league's mods in the game in
+// progress and returns the order it queued, as board receives it.
+func modsOrder(t *testing.T, lc *World, board string, mods []ModRef) Packet {
+	t.Helper()
+	lc.Outbox = nil
+	if err := lc.DeclareLeagueMods(BaseRules(), mods); err != nil {
+		t.Fatal(err)
+	}
+	lc.StampOutbox()
+	for _, p := range lc.Outbox {
+		if p.Reset != nil && (p.ToBoard == "" || p.ToBoard == board) {
+			return p
+		}
+	}
+	t.Fatalf("no mods order for %s in the Coordinator's outbox", board)
+	return Packet{}
+}
+
+// refsOf is one mod of the given name, for a test that stubs the reader.
+func refsOf(name string) []ModRef {
+	return []ModRef{{Name: name, Version: "1.0", Hash: name, Files: map[string]string{"values.toml": ""}}}
+}
+
+// modOf names the one mod w plays, "" for none.
+func modOf(w *World) string {
+	if len(w.Mods) == 0 {
+		return ""
+	}
+	return w.Mods[0].Name
+}
+
+// Orders that arrive out of turn leave a board with the newest mods, and one
+// game: neither an older change nor the reset that began the game puts back
+// what a newer change replaced.
+func TestAnOlderLeagueModsOrderNeverUndoesANewerOne(t *testing.T) {
+	stubLeagueMods(t, func([]ModRef, bool) (*Rules, error) { return BaseRules(), nil })
+	lc, m := freezePair(t)
+	reset := leagueResetOrder(t, lc, "BravoBBS", BaseRules(), refsOf("one"))
+	two := modsOrder(t, lc, "BravoBBS", refsOf("two"))
+	again := modsOrder(t, lc, "BravoBBS", refsOf("one")) // the mods the reset had
+
+	m.receive(reset)
+	m.AddHuman("bob", "Bobland")
+	m.receive(again)
+	m.receive(two)
+	if modOf(m) != "one" || len(m.Empires) != 1 {
+		t.Errorf("after a late older change: mod %q, %d realms; want one, 1", modOf(m), len(m.Empires))
+	}
+
+	_, behind := freezePair(t)
+	behind.CoordPub = lc.CoordPub
+	hello(lc, behind)
+	behind.AddHuman("bob", "Bobland")
+	off := modsOrder(t, lc, "BravoBBS", nil)
+	behind.receive(off) // missed the reset: carries it out, without its mods
+	if modOf(behind) != "" || len(behind.Empires) != 0 || behind.LeagueGame != lc.LeagueGame {
+		t.Fatalf("a board behind: mod %q, %d realms, game %d; want none, 0, %d",
+			modOf(behind), len(behind.Empires), behind.LeagueGame, lc.LeagueGame)
+	}
+	behind.AddHuman("ann", "Annland")
+	behind.receive(reset)
+	if modOf(behind) != "" || len(behind.Empires) != 1 {
+		t.Errorf("the reset arriving after it: mod %q, %d realms; want none, 1", modOf(behind), len(behind.Empires))
+	}
+}
+
+// A board that cannot play a change of the mods keeps its game and its mods,
+// ignores an older change it could play, and takes the refused one on its own
+// next run once it can.
+func TestARefusedLeagueModsOrderIsTriedAgain(t *testing.T) {
+	accept := false
+	stubLeagueMods(t, func(refs []ModRef, _ bool) (*Rules, error) {
+		if refs[0].Name == "scripted" && !accept {
+			return nil, errors.New("this board does not accept scripts")
+		}
+		return BaseRules(), nil
+	})
+	lc, m := freezePair(t)
+	m.receive(leagueResetOrder(t, lc, "BravoBBS", BaseRules(), refsOf("one")))
+	m.AddHuman("bob", "Bobland")
+	older := modsOrder(t, lc, "BravoBBS", refsOf("two"))
+	m.receive(modsOrder(t, lc, "BravoBBS", refsOf("scripted")))
+	m.receive(older)
+	if modOf(m) != "one" || len(m.Empires) != 1 {
+		t.Fatalf("after a refusal: mod %q, %d realms; want one, 1", modOf(m), len(m.Empires))
+	}
+	if got := strings.Join(m.SysopNotices, "\n"); !strings.Contains(got, "does not accept scripts") {
+		t.Errorf("the sysop was not told why: %q", got)
+	}
+	accept = true
+	m.RetryPendingLeagueReset()
+	if modOf(m) != "scripted" || len(m.Empires) != 1 || m.PendingLeagueReset != nil {
+		t.Errorf("after the retry: mod %q, %d realms, pending %+v; want scripted, 1, none", modOf(m), len(m.Empires), m.PendingLeagueReset)
+	}
+}
+
+// What the Coordinator sends a board it holds follows a change of the mods,
+// turning them all off included, and outlives its own board's end of game.
+func TestALateBoardGetsTheLeaguesMods(t *testing.T) {
+	stubLeagueMods(t, func([]ModRef, bool) (*Rules, error) { return BaseRules(), nil })
+	for _, tc := range []struct {
+		name string
+		mods []ModRef
+	}{{"changed", refsOf("two")}, {"off", nil}} {
+		t.Run(tc.name, func(t *testing.T) {
+			lc, m := freezePair(t)
+			reset := leagueResetOrder(t, lc, "BravoBBS", BaseRules(), refsOf("one"))
+			m.receive(reset)
+			modsOrder(t, lc, "BravoBBS", tc.mods) // never delivered
+			lc.endGame()
+			lc.Outbox = nil
+			lc.OfferLeagueMods("BravoBBS")
+			lc.StampOutbox()
+			if len(lc.Outbox) != 1 {
+				t.Fatalf("the Coordinator queued %d packets, want its order", len(lc.Outbox))
+			}
+			m.receive(lc.Outbox[0])
+			if modOf(m) != modOf(lc) || m.RulesetFingerprint() != lc.RulesetFingerprint() {
+				t.Errorf("the member plays %q, the league %q", modOf(m), modOf(lc))
+			}
+		})
+	}
+}
+
+// A board that takes over as Coordinator numbers its first change of the mods
+// above the last one, though its own packet numbers are lower.
+func TestANewCoordinatorCanChangeTheMods(t *testing.T) {
+	stubLeagueMods(t, func([]ModRef, bool) (*Rules, error) { return BaseRules(), nil })
+	old, next := freezePair(t)
+	old.OutSeq = 900
+	reset := leagueResetOrder(t, old, "BravoBBS", BaseRules(), refsOf("one"))
+	change := modsOrder(t, old, "BravoBBS", refsOf("two"))
+	member := NewWorldSeed(next.Config, 1)
+	member.Config.BoardID = "CharlieBBS"
+	member.LeagueNodes, member.CoordPub = next.LeagueNodes, next.CoordPub
+	for _, w := range []*World{next, member} {
+		w.receive(reset)
+		w.receive(change)
+	}
+	next.LeagueNodes = []LeagueNode{{Number: 1, Name: "BravoBBS"}, {Number: 3, Name: "CharlieBBS"}}
+	member.LeagueNodes, next.CoordKey = next.LeagueNodes, old.CoordKey
+	member.receive(modsOrder(t, next, "CharlieBBS", refsOf("three")))
+	if modOf(member) != "three" {
+		t.Errorf("the member plays %q after the new Coordinator's change, want three", modOf(member))
+	}
+}
+
+func TestLeagueModsAreRefusedWhileFrozen(t *testing.T) {
+	lc, _ := freezePair(t)
+	declare(t, lc, true, "hold", "BravoBBS")
+	if err := lc.DeclareLeagueMods(nil, nil); err != ErrLeagueFrozen {
+		t.Errorf("err = %v, want ErrLeagueFrozen", err)
+	}
+}

@@ -38,7 +38,7 @@ func NewGame(cfg game.Config) (*game.World, error) {
 }
 
 // LedgerFile holds the packet ledger (World.OutSeq, HighSeq, ReplayFloor,
-// SeenSeqs, SentAt, BattleSeq and LeagueGame): the
+// SeenSeqs, SentAt, BattleSeq, LeagueGame and LeagueModsSerial): the
 // numbering of this board's packets and the record of packets applied here.
 // It is kept apart from world.json because a reset erases the world and must
 // not erase this — see World.OutSeq.
@@ -48,13 +48,14 @@ const LedgerFile = "packet-ledger.json"
 // a world.json written before the ledger had a file of its own reads into it
 // too (loadLedger's migration).
 type ledger struct {
-	OutSeq      uint64                      `json:",omitempty"`
-	HighSeq     map[string]uint64           `json:",omitempty"`
-	ReplayFloor map[string]uint64           `json:",omitempty"`
-	SeenSeqs    map[string][]uint64         `json:",omitempty"`
-	SentAt      map[string]map[uint64]int64 `json:",omitempty"`
-	BattleSeq   int                         `json:",omitempty"`
-	LeagueGame  uint64                      `json:",omitempty"`
+	OutSeq           uint64                      `json:",omitempty"`
+	HighSeq          map[string]uint64           `json:",omitempty"`
+	ReplayFloor      map[string]uint64           `json:",omitempty"`
+	SeenSeqs         map[string][]uint64         `json:",omitempty"`
+	SentAt           map[string]map[uint64]int64 `json:",omitempty"`
+	BattleSeq        int                         `json:",omitempty"`
+	LeagueGame       uint64                      `json:",omitempty"`
+	LeagueModsSerial uint64                      `json:",omitempty"`
 	// Gen is the save this ledger was written by, and world.json carries the
 	// same number (savedWorld). The ledger is renamed into place first, so a
 	// save that stops between the two renames leaves it one ahead of the world:
@@ -206,7 +207,7 @@ func loadLedger(w *game.World, cfg game.Config, worldData []byte) error {
 	w.OutSeq, w.HighSeq, w.ReplayFloor, w.SeenSeqs = l.OutSeq, l.HighSeq, l.ReplayFloor, l.SeenSeqs
 	w.SentAt = l.SentAt
 	w.BattleSeq = l.BattleSeq
-	w.LeagueGame = l.LeagueGame
+	w.LeagueGame, w.LeagueModsSerial = l.LeagueGame, l.LeagueModsSerial
 	w.LedgerGen = saved.LedgerGen
 	w.LedgerRestart = ""
 	if lost != "" {
@@ -227,7 +228,7 @@ func writeLedgerTemp(w *game.World, cfg game.Config, gen uint64) (string, error)
 	if err != nil {
 		return "", err
 	}
-	l := ledger{OutSeq: w.OutSeq, HighSeq: w.HighSeq, ReplayFloor: w.ReplayFloor, SeenSeqs: w.SeenSeqs, SentAt: w.SentAt, BattleSeq: w.BattleSeq, LeagueGame: w.LeagueGame, Gen: gen}
+	l := ledger{OutSeq: w.OutSeq, HighSeq: w.HighSeq, ReplayFloor: w.ReplayFloor, SeenSeqs: w.SeenSeqs, SentAt: w.SentAt, BattleSeq: w.BattleSeq, LeagueGame: w.LeagueGame, LeagueModsSerial: w.LeagueModsSerial, Gen: gen}
 	l.Before = l.changedSince(&was)
 	data, err := json.MarshalIndent(l, "", "  ")
 	if err != nil {

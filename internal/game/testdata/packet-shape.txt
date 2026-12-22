@@ -305,6 +305,7 @@ LeagueReset:
   Announced
   Mods `json:",omitempty"`
   Game `json:",omitempty"`
+  ModsSerial `json:",omitempty"`
 ModRef:
   Name
   Version

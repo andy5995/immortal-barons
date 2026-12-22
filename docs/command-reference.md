@@ -104,7 +104,8 @@ then exit.
 - **`-reload-mods`** — Put the mods `config.json` lists into the game in
   progress without starting a new one, print what changed, then exit. An edit
   to a mod's folder needs no reload: a stand-alone game plays each mod as its
-  folder is now. A league board refuses it; see
+  folder is now. A league board refuses it; the coordinator uses
+  `-league-mods` instead. See
   [Mods](mods.md#command-line-options-and-settings).
 - **`-print-base-mod`** — Print every value a mod can change, as the game sets
   it without mods, in the form of a `values.toml`, then exit. See
@@ -269,6 +270,12 @@ These options are for games that link several BBSes together (a "league"). See
   refuses one that carries scripts unless its sysop sets
   `AcceptLeagueScripts Yes` in `bbs.cfg`. See
   [Mods](mods.md#in-a-league). It is refused while the league is frozen.
+- **`-league-mods`** — Put the mods in the Coordinator's `config.json` into the
+  league's current game on every board, print what changed, then exit. Only the
+  coordinator uses this. It adds, updates and removes mods without starting a
+  new game; an empty list turns them all off. This board plays them at once, and
+  the others on their next `-planetary` run. It is refused while the league is
+  frozen. See [Mods](mods.md#changing-the-leagues-mods-during-a-game).
 - **`-league-freeze "<string>"`** — Freeze the whole league for an update,
   then exit. Only the coordinator uses this. Callers see the string instead of
   the game, the game day stops, and each board sends nothing of its own until

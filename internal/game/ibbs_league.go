@@ -304,9 +304,9 @@ func (w *World) ModsDiffer(p Packet) bool {
 	return league != "" && p.Settings == league && p.Ruleset != w.leagueRulesetFingerprint()
 }
 
-// RulesetGraceDays is how long a packet stating the PREVIOUS league ruleset is
-// still applied after a change. Without it a rules change destroys the traffic
-// already in flight when it lands: those packets state the rules they were
+// RulesetGraceDays is how long a packet stating a league ruleset is still
+// applied after a change replaced it. Without it a rules change destroys the
+// traffic already in flight when it lands: those packets state the rules they were
 // written under, that fingerprint never becomes current again, and they would be
 // re-held on every run until they expired. Round trips between boards are
 // measured in days (Travel Times), and boards adopt a change on their own next
@@ -317,36 +317,35 @@ func (w *World) ModsDiffer(p Packet) bool {
 // own game.
 const RulesetGraceDays = 7
 
-// withinRulesetGrace reports whether a fingerprint is the ruleset this board
-// held until recently. Both halves are needed: an unset date means no change has
-// been recorded, and an unparseable one is a corrupt clock, neither of which may
-// silently widen the gate.
+// withinRulesetGrace reports whether a fingerprint is a ruleset the league
+// played until recently. An unparseable date is a corrupt clock and one without
+// a zone cannot be placed on a clock (ParseStamp); either closes the grace
+// rather than widening it.
 func (w *World) withinRulesetGrace(fp string) bool {
-	if fp == "" || fp != w.PrevLeagueRuleset || w.PrevRulesetAt == "" {
-		return false
-	}
-	// A stamp written before stamps carried a zone cannot be placed on a clock
-	// (ParseStamp), so the grace closes rather than widening by whatever the
-	// board's offset from UTC happens to be.
-	changed, ok := ParseStamp(w.PrevRulesetAt)
-	if !ok {
-		return false
-	}
-	return time.Since(changed) <= RulesetGraceDays*24*time.Hour
+	changed, ok := ParseStamp(w.PastRulesets[fp])
+	return ok && time.Since(changed) <= RulesetGraceDays*24*time.Hour
 }
 
 // NoteLeagueRuleset records the rules this board now takes to be the league's,
-// keeping the one before it so packets written under it are still applied for
-// RulesetGraceDays. Called at the top of a planetary run, which is both where a
-// change from the Coordinator lands and where the gate is applied.
+// keeping each one before it for RulesetGraceDays so packets written under it
+// are still applied. Several are kept because a Coordinator who corrects a
+// change soon after making it replaces two rulesets inside one grace. Called at
+// the top of a planetary run and when a packet from the Coordinator is applied.
 func (w *World) NoteLeagueRuleset() {
 	fp := w.leagueRulesetFingerprint()
 	if fp == "" || fp == w.LeagueRuleset {
 		return
 	}
+	for old := range w.PastRulesets {
+		if old == fp || !w.withinRulesetGrace(old) {
+			delete(w.PastRulesets, old)
+		}
+	}
 	if w.LeagueRuleset != "" {
-		w.PrevLeagueRuleset = w.LeagueRuleset
-		w.PrevRulesetAt = Recorded(timeNow())
+		if w.PastRulesets == nil {
+			w.PastRulesets = map[string]string{}
+		}
+		w.PastRulesets[w.LeagueRuleset] = Recorded(timeNow())
 	}
 	w.LeagueRuleset = fp
 }
@@ -763,7 +762,7 @@ func (w *World) applyLeagueReset(r *LeagueReset) {
 	w.clearPendingLeagueReset()
 	w.Rules, w.Mods = rules, r.Mods
 	w.ResetForLeague(r.OnDate)
-	w.LeagueGame = r.Game
+	w.LeagueGame, w.LeagueModsSerial = r.Game, r.ModsSerial
 	if r.Announced != "" {
 		w.LeagueDiplomacy = r.Announced
 	}
@@ -771,26 +770,31 @@ func (w *World) applyLeagueReset(r *LeagueReset) {
 }
 
 // RetryPendingLeagueReset carries out an order this board refused earlier, if
-// it can play the mods now. Called at the start of each planetary run: the
-// packet ledger will not deliver the order again, and a sysop who changed
-// AcceptLeagueScripts must not be left playing the old game. The same rules,
-// mods and OnDate are used; a refusal keeps the order and reports it again.
+// it can play the mods now: a reset, or new mods for the game it is playing.
+// Called at the start of each planetary run: the packet ledger will not deliver
+// the order again, and a sysop who changed AcceptLeagueScripts must not be left
+// playing the old game. The same rules, mods and OnDate are used; a refusal
+// keeps the order and reports it again.
 //
-// Not while the league is frozen: a reset clears every saved field, Frozen
-// with it, so a retry would thaw this board alone while the rest of the
-// league stays frozen. The order waits for the thaw.
+// A reset is not carried out while the league is frozen: it clears every saved
+// field, Frozen with it, so a retry would thaw this board alone while the rest
+// of the league stays frozen. The order waits for the thaw.
 //
 // A board that has moved to another league since (a different league number
 // or Coordinator key) discards the order: it would reset this board onto a
 // game its new league is not playing.
 func (w *World) RetryPendingLeagueReset() {
 	r := w.PendingLeagueReset
-	if r == nil || w.Frozen {
+	if r == nil || w.Frozen && r.Game != w.LeagueGame {
 		return
 	}
 	if w.PendingLeagueNumber != w.Config.LeagueNumber || w.PendingLeagueKey != hex.EncodeToString(w.CoordPub) {
 		w.clearPendingLeagueReset()
-		w.noteSysop("A reset order this board refused came from a league it is no longer in, so that order was discarded.")
+		w.noteSysop("A league order this board refused came from a league it is no longer in, so that order was discarded.")
+		return
+	}
+	if r.Game == w.LeagueGame {
+		w.installLeagueMods(r)
 		return
 	}
 	w.applyLeagueReset(r)
@@ -830,7 +834,7 @@ func (w *World) DeclareLeagueReset(onDate, announcement string, rules *Rules, mo
 	}
 	w.Rules, w.Mods = rules, mods
 	w.ResetForLeague(onDate)
-	w.LeagueGame, w.LeagueResetOrder = seq, r
+	w.LeagueGame, w.LeagueModsSerial, w.LeagueResetOrder = seq, 0, r
 	w.Outbox = append(w.Outbox, p)
 	if announcement != "" {
 		w.LeagueDiplomacy = announcement

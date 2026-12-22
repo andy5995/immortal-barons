@@ -15,9 +15,9 @@ different game, and the Game Setup screen lists every mod in play with its
 description and option values, so players can see that.
 
 On a stand-alone board, you choose mods for the next reset. In a
-[league](#in-a-league), the Coordinator chooses them and `-league-reset` sends
-them to every board. Member boards play the copy in that order and do not need
-mod folders of their own. A mod with scripts plays only on a board whose sysop
+[league](#in-a-league), the Coordinator chooses them, and `-league-reset` or
+`-league-mods` sends them to every board. Member boards play the copy in that
+order and do not need mod folders of their own. A mod with scripts plays only on a board whose sysop
 has set `AcceptLeagueScripts Yes` in `bbs.cfg`; see
 [Command-line options and settings](#command-line-options-and-settings).
 
@@ -48,11 +48,15 @@ do, with comments in each file.
   under `Mods`, with their `ModOptions`. See [Turning mods on](#turning-mods-on).
 - `-reload-mods`: put the mods `config.json` lists into the game in progress,
   and print what changed. Use it to turn a mod on or off without a new game. A
-  league board refuses it. An edit to a mod's folder needs no reload; see
+  league board refuses it; the Coordinator uses `-league-mods`. An edit to a
+  mod's folder needs no reload; see
   [Testing a mod](#testing-a-mod).
 - `-league-reset <YYYY-MM-DD>`: the Coordinator resets every board in the
   league, and the order carries the mods in the Coordinator's `config.json`.
   See [In a league](#in-a-league).
+- `-league-mods`: the Coordinator puts the mods in its `config.json` into the
+  league's current game on every board, without a reset. Since v0.3.2. See
+  [Changing the league's mods during a game](#changing-the-leagues-mods-during-a-game).
 - `AcceptLeagueScripts Yes` in `bbs.cfg`: lets a board play a league mod that
   carries scripts. The default is `no`. See [In a league](#in-a-league) and
   [`AcceptLeagueScripts`](bbs-cfg.md#acceptleaguescripts).
@@ -807,7 +811,8 @@ checks the combined values against the limits, so two mods that each pass
 `-reset-from-config` uses the list in `config.json` as it stands. The Mods page refuses a mod that will not load,
 alone or with the mods already on, and the reset prints the mods it applied.
 
-A game keeps the mods it started with until the next reset:
+A game keeps the mods it started with until the next reset, unless you change
+them with `-reload-mods`, or `-league-mods` in a league:
 
 - Changing `Mods` or `ModOptions` in `config.json` affects only the next
   `-reset-from-config`.
@@ -855,8 +860,8 @@ the board can play the mods, that order starts the new game, with its original
 date and mods. The Coordinator does not need to reset the league again.
 
 A board that joins after the reset, or loses its data and starts again, gets
-the mods the same way. The Coordinator sends it the reset order on the first
-`-planetary` run that holds its packets. The board installs the mods without
+the mods the same way. The Coordinator sends it the order, with the mods the
+league plays now, on the first `-planetary` run that holds its packets. The board installs the mods without
 resetting, so its realms keep playing. A value a mod sets only when a realm is
 founded reaches only realms founded after that, and the market prices set when
 the game began stay as they are.
@@ -875,6 +880,37 @@ its sysop turns the setting on. If the board moves to another league first, the
 order is discarded. Scripts run on that machine, and their limits have not been reviewed by a
 human security expert (see [Scripts](#scripts)), so read them before you allow
 them.
+
+### Changing the league's mods during a game
+
+*Since v0.3.2.*
+
+The Coordinator can add, update or remove mods in the league's current game.
+Change the mod's folder, or `Mods` and `ModOptions` in the Coordinator's
+`config.json`, then run:
+
+```
+immortal-barons -league-mods -data /path/to/data
+```
+
+The Coordinator's board plays the listed mods at once, and the command prints
+what changed. Each member board installs them on its next `-planetary` run. The
+game goes on: realms, land and market prices stay as they are, and a value a mod
+sets only when a realm is founded reaches only realms founded after that. The
+list replaces every mod in play, so an empty `Mods` list turns them all off.
+
+- The limits are those of a reset. The mods must load together, and a mod with
+  scripts needs `AcceptLeagueScripts Yes` on each board.
+- A board that cannot load the new mods keeps the ones it has and records the
+  reason in `planetary.log`. It tries the new ones again on each later
+  `-planetary` run.
+- Packets written under the old mods are still applied for 7 days after the
+  change. After that, the other boards hold the packets of a board that has not
+  changed over.
+- If a board is still on the old mods a day after the change, the Coordinator
+  sends it the order again.
+- A board that receives an older order after a newer one ignores the older one.
+- The command is refused while the league is frozen.
 
 ## Testing a mod
 

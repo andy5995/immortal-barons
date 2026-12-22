@@ -83,9 +83,10 @@ func RunPlanetary(w *game.World, inboundDir, outboundDir string, verbose bool, s
 	// now, and what it took them to be before that (#264).
 	w.BeginRun()
 	w.NoteLeagueRuleset()
-	// A reset order refused on an earlier run is still pending on this board.
-	// The ledger will not deliver it twice, so this is where a sysop who made
-	// its mods playable gets the new game without another league-wide reset.
+	// An order refused on an earlier run for its mods is still pending on this
+	// board. The ledger will not deliver it twice, so this is where a sysop who
+	// made the mods playable gets the new game, or the new mods, without another
+	// order.
 	w.RetryPendingLeagueReset()
 	pruneSentCopies(w.Config.DataDir, game.Now())
 	maxAge := w.Config.HeldMaxAge()

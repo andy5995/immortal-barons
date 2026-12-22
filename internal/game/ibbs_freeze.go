@@ -242,7 +242,8 @@ func FrozenSendable(p Packet) bool {
 	return p.Freeze != nil || p.Quiet != nil || CarriesCoordinatorOrders(p)
 }
 
-// ErrLeagueFrozen refuses a league reset while the league is frozen: the order
+// ErrLeagueFrozen refuses a league reset or a change of the league's mods while
+// the league is frozen: the order
 // would land on boards mid-upgrade, and a board wiped then plays nothing until
 // the thaw anyway.
-var ErrLeagueFrozen = errors.New("the league is frozen; thaw it before resetting the league")
+var ErrLeagueFrozen = errors.New("the league is frozen; thaw it before you reset it or change its mods")
