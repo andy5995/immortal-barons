@@ -2181,9 +2181,11 @@ caught line would say who carried out the rest. Where the evidence sits:
   target's stored ID out of the empire record indexed by `+0x0D` and compares it
   with `+0x04`; a mismatch jumps clear of the whole resolution
   (`0x04BF3D-0x04BF6A`, branching to `0x04BF5C` and out). Nothing is refunded. IB
-  has no fixed 25-letter roster to re-check against, so it checks the realm is
-  still alive, refunds nothing, and files a line telling the attacker why —
-  otherwise the fee would vanish unexplained.
+  compares the `RealmID` kept with the name for the same reason, since a new
+  realm may take a removed one's name. It also checks that the realm is still
+  alive, refunds nothing, and files a line telling the attacker why — otherwise
+  the fee would vanish unexplained. An agent whose sender has been replaced is
+  discarded.
 - **BRE's own manual corroborates the split**, singling Send Spy out with "This
   operation takes place immediately" and telling the other operations no such
   thing.

@@ -18,17 +18,22 @@ package game
 // with "This operation takes place immediately", which the five other effect
 // operations are not told.
 //
-// The fields mirror the 19 bytes the original writes, minus the two 32-bit
-// player IDs it uses to re-identify realms across a slot being reused: Attacker
-// and Target are record +0x0C and +0x0D (the realm letters), Partner is the
-// second court Set Up needs, and Op is the menu digit at +0x0F.
+// The fields mirror the 19 bytes the original writes: Attacker and Target are
+// record +0x0C and +0x0D (the realm letters), Partner is the second court Set Up
+// needs, and Op is the menu digit at +0x0F. The realm IDs stand for the two
+// 32-bit player IDs it uses to re-identify realms across a slot being reused:
+// here a name can be taken by a new realm before the agent arrives.
 type QueuedCovertOp struct {
 	Attacker string
 	Target   string
 	// Partner is Set Up's second court, chosen when the operation is queued.
 	// Empty for every other operation.
 	Partner string `json:",omitempty"`
-	Op      CovertOp
+	// The RealmID behind each name, 0 in a record saved before they were kept.
+	AttackerRealm int `json:",omitempty"`
+	TargetRealm   int `json:",omitempty"`
+	PartnerRealm  int `json:",omitempty"`
+	Op            CovertOp
 	// Day is the game day the agent set out, kept for the recap line.
 	Day int
 }
@@ -37,9 +42,14 @@ type QueuedCovertOp struct {
 // once-per-turn slot have already been taken by covertCost; nothing else happens
 // until resolveCovertQueue runs.
 func (w *World) queueCovertOp(a, d *Empire, op CovertOp, partner string) {
-	w.CovertQueue = append(w.CovertQueue, QueuedCovertOp{
+	rec := QueuedCovertOp{
 		Attacker: a.Name, Target: d.Name, Partner: partner, Op: op, Day: w.GameDay,
-	})
+		AttackerRealm: a.RealmID, TargetRealm: d.RealmID,
+	}
+	if p := w.FindByName(partner); p != nil {
+		rec.PartnerRealm = p.RealmID
+	}
+	w.CovertQueue = append(w.CovertQueue, rec)
 }
 
 // covertSent is what the attacker is told at the menu, in place of a result: the
@@ -65,8 +75,8 @@ func covertSent(d *Empire) Msg {
 // nothing else: BRE re-checks the target's stored player ID against the realm
 // sitting in that slot and abandons the operation when they differ (BRE.OVR
 // 0x04BF3D-0x04BF6A, which jumps clear of the whole resolution), and it refunds
-// nothing. IB has no fixed letter slots to check, so it checks that the realm is
-// still alive, and files a line rather than leaving the fee unexplained.
+// nothing. IB checks the RealmID the same way, and that the realm is still
+// alive, and files a line rather than leaving the fee unexplained.
 func (w *World) resolveCovertQueue() {
 	queue := w.CovertQueue
 	w.CovertQueue = nil
@@ -82,11 +92,11 @@ func (w *World) resolveCovertQueue() {
 		return t
 	}
 	for _, rec := range queue {
-		a := w.FindByName(rec.Attacker)
+		a := w.realmNamed(rec.Attacker, rec.AttackerRealm)
 		if a == nil || !a.Alive {
 			continue
 		}
-		d := w.FindByName(rec.Target)
+		d := w.realmNamed(rec.Target, rec.TargetRealm)
 		if d == nil || !d.Alive {
 			a.addEvent(say("Your agent reached {who} to find the realm gone; the {op} was abandoned.",
 				"who", rec.Target, "op", say(string(rec.Op))))
@@ -215,7 +225,7 @@ func (w *World) resolveCovertOp(a, d *Empire, rec QueuedCovertOp) covertEffect {
 	case OpStirRevolts:
 		return w.resolveStirRevolts(a, d)
 	case OpSetUp:
-		return w.resolveSetUp(a, d, w.FindByName(rec.Partner))
+		return w.resolveSetUp(a, d, w.realmNamed(rec.Partner, rec.PartnerRealm))
 	case OpSupportDissensions:
 		return w.resolveSupportDissensions(a, d)
 	case OpDemoralizeForces:

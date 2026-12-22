@@ -53,6 +53,16 @@ func (w *World) SenderRealm(owner string, realm int) *Empire {
 	return nil
 }
 
+// realmNamed is the realm of this name and realm ID, dead or alive, or nil when
+// the name belongs to nobody or to a later realm. An ID of 0 was not recorded,
+// which leaves the name.
+func (w *World) realmNamed(name string, realm int) *Empire {
+	if e := w.FindByName(name); e != nil && (realm == 0 || e.RealmID == realm) {
+		return e
+	}
+	return nil
+}
+
 // homeFor is the realm something returning goes to: the one that sent it, while
 // it lives. What comes back for a realm that has ended is lost with it.
 func (w *World) homeFor(owner string, realm int) *Empire {

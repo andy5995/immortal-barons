@@ -211,3 +211,35 @@ func TestRepeatBribeIsNotCounted(t *testing.T) {
 	}
 	t.Fatal("no bribe landed in 200 tries; the test never reached its check")
 }
+
+// An agent sent by or at a realm that is replaced before maintenance does not
+// act for, or on, the new realm of the same name.
+func TestQueuedOpDoesNotPassToASuccessor(t *testing.T) {
+	for _, replaced := range []string{"target", "attacker"} {
+		t.Run(replaced, func(t *testing.T) {
+			w, a, d := newAttackerAndTarget(t)
+			a.Gold, a.Agents = 1_000_000_000, 500
+			if _, err := w.Bribery(a, d); err != nil {
+				t.Fatal(err)
+			}
+			old := d
+			if replaced == "attacker" {
+				old = a
+			}
+			owner, name := old.Owner, old.Name
+			w.RemoveEmpire(old)
+			next := w.AddHuman(owner, name)
+			next.Events = nil
+			a, d = w.FindByName(a.Name), w.FindByName(d.Name)
+
+			w.resolveCovertQueue()
+
+			if len(next.Events) != 0 || a.hasBribed(d.Name) {
+				t.Errorf("the operation reached the new realm: events %v, bribed %v", next.Events, a.hasBribed(d.Name))
+			}
+			if replaced == "target" && (len(a.Events) != 1 || !strings.Contains(a.Events[0].Text, "find the realm gone")) {
+				t.Errorf("the sender was told %v, want that the realm was gone", a.Events)
+			}
+		})
+	}
+}
