@@ -391,7 +391,7 @@ func TestFiringPlanetReadsEveryBombingOutcome(t *testing.T) {
 		want := map[AttackOutcome][2]string{
 			OutcomeWon:       {tc.hitThere, tc.hitHere},
 			OutcomeNothing:   {"Bombers from Alpha Baron of Alpha BBS found nothing to destroy on the planet.", "Alpha Baron's bombers found nothing to destroy on Bravo BBS."},
-			OutcomeDrivenOff: {"", "Alpha Baron's bombers were turned back before they reached Bravo BBS."},
+			OutcomeDrivenOff: {"", "Alpha Baron's bombers never reached Bravo BBS's " + tc.object + "."},
 		}
 		seen := map[AttackOutcome]bool{}
 		for seed := int64(1); seed <= 400 && len(seen) < len(want); seed++ {

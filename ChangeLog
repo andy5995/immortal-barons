@@ -62,6 +62,8 @@ Immortal Barons ChangeLog
     attack, on both sides
   * Directives from CO come down when the realm that wrote them is removed
     (#344)
+  * News of a bombing run that never arrived names what it was sent at and
+    gives no cause (#327)
   * Expanded test coverage of inter-BBS play
 
 2026-12-20 (v0.3.1)

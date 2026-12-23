@@ -25,7 +25,7 @@ var (
 
 // bomberDrivenOff is the target planet's news line for a bombing run that never
 // reached what it was sent at: {from}, {target}.
-const bomberDrivenOff = "Bombers from {from} were driven off before they reached the planet's {target}."
+const bomberDrivenOff = "Bombers from {from} never reached the planet's {target}."
 
 // A caught agent, shared by interplanetary Terrorist Ops and the local covert
 // ops. Every line is a whole sentence, so each translates on its own (#297).

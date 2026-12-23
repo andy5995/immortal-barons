@@ -512,7 +512,7 @@ func (w *World) applySpecialOpResult(sent InFlightStrike, res AttackResult) {
 // process_bombing_results (BRE.OVR 0x04a4a6) has a single branch, at +0x501,
 // which only picks the failure or success line, and reaches its news call at
 // +0x0622 either way. The wording is IB's own. A run driven off reads one plain
-// line here: the pool entry picked on the target's board does not travel.
+// line here that names no cause, since a failed landing roll is nobody's doing.
 //
 // A result from a board that predates the narrower verdicts says only
 // "failure", which covers both ways of coming to nothing.
@@ -536,7 +536,7 @@ func bombingReturnNews(firer string, op SpecialOp, board string, res AttackResul
 		}
 		return line
 	case OutcomeDrivenOff:
-		return fmt.Sprintf("%s's bombers were turned back before they reached %s.", firer, board)
+		return fmt.Sprintf("%s's bombers never reached %s's %s.", firer, board, planetOpObject(op))
 	case OutcomeNothing:
 		return fmt.Sprintf("%s's bombers found nothing to destroy on %s.", firer, board)
 	case OutcomeRefused:

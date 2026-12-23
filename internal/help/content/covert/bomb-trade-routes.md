@@ -8,8 +8,8 @@ in_game: true
 # Bomb Trade Routes
 
 Bomb Trade Routes is an InterPlanetary operation on the Special Operations
-menu. It hits the trade deals in transit on another planet. Most runs are driven
-off before they reach that planet. A run that gets through hits about two deals
+menu. It hits the trade deals in transit on another planet. Most runs never
+reach it and do nothing. A run that arrives hits about two deals
 in three. A deal the bombers reach loses a few percent of every good it is
 sending, gold included. What the deal asks for in return is not touched, and
 neither are standing treaties. Both realms trading a deal that was hit are told

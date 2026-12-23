@@ -6046,7 +6046,9 @@ has one branch, at `+0x501`, which only picks the failure or success line, and
 reaches its news call at `+0x0622` either way. The answer carries `drivenoff`
 or `nothing` in `Outcome` where it said `failure`, on the same no-bump terms as
 the missile values; a `failure` from an older board gets a line saying the run
-came to nothing. IB's firer posted nothing for a bombing run until 2026-09-23.
+came to nothing. The driven-off line names what the run was sent at and no cause:
+the roll is chance, so nothing on the target planet turned the bombers back.
+IB's firer posted nothing for a bombing run until 2026-09-23.
 
 **Interplanetary missile prices — binary-verified AND capture-confirmed.** The
 three missiles are priced off the TARGET's last-known territory, at a rate of
