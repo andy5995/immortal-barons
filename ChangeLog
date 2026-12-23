@@ -11,7 +11,6 @@ Immortal Barons ChangeLog
   * When a trade bid fills after its gold was returned, the buyer is asked on
     the next turn whether to pay for the goods
   * A bid on an allied market offers the bank when gold in hand falls short
-  * Trade messages and market prompts use the plural, as in "40 Tanks"
   * Strike and battle loss reports are reworded, with their figures grouped
   * Forces, spoils and trades returning for a removed realm no longer go to a
     new realm under the same handle (#436)
@@ -24,37 +23,18 @@ Immortal Barons ChangeLog
   * Days before lost forces return is at least 1; a game set to 0 (never) now
     uses 3 (#390)
   * Interplanetary trade bids and deals wait as many days for an answer as
-    strikes do, no longer at least 3 (#391)
+    strikes do (#391)
   * Boards accept a reset, freeze or thaw from a board that has taken over as
     League Coordinator
   * A held-packet notice says whether the other board's settings or its mods
     differ from the league's (#418)
-  * -league-check reports a Coordinator whose mods a new board cannot receive
-    (#419)
   * Packets on their way during a league rules change are no longer held for
     one run
-  * mods: -league-mods adds, updates or removes a league's mods without a reset
-    (#425)
-  * mods: a changed option reaches callers who are already playing
-  * mods: missiles sent to another planet may use capture_regions and an
-    attacker table (#422)
   * New preference: decontaminate without asking when it costs 5% (default),
     10% or 25% of gold in hand, or less (#395)
   * Help has a Preferences topic, which (?) on the Preferences menu opens
   * The Spending menu can decontaminate waste, within the turn's allowance
-  * A mod can make waste regions spread each turn (#364)
-  * A stand-alone game plays each mod as its folder is now, so an edit needs no
-    -reload-mods (#434)
-  * Game Setup shows each mod's description under its name
-  * Help on the Special Operations menu lists only the operations the game has
-    switched on
-  * A mod's description may be at most 320 characters, an option's 75
   * A sysop command run on a folder with no game leaves no game.lock (#431)
-  * mods: a same-planet missile misfire is reported in the planet news
-  * mods: an [sdi] section sets the SDI program's cost, its allowance, its
-    strength and what it stops (#361)
-  * mods: capture_regions never takes waste, which the captor got back as clean
-    land, and is a share of the regions held before the attack
   * An unreadable bulletin file no longer stops callers from logging in; Game
     Bulletins names it (#341)
   * An unreadable bulletin file no longer stops a board's inter-BBS run
@@ -64,10 +44,26 @@ Immortal Barons ChangeLog
     (#344)
   * News of a bombing run that never arrived names what it was sent at and
     gives no cause (#327)
-  * About 130 texts that always read in English can now be translated (#442)
-  * More covert operation reports appear in the reader's language
-  * Reports of missiles fired at a realm on the same planet can be translated
+  * More game text can be translated (#442), including covert operation and
+    missile reports
   * Expanded test coverage of inter-BBS play
+  * mods: -league-check reports a Coordinator whose mods a new board cannot
+    receive (#419)
+  * mods: -league-mods adds, updates or removes a league's mods without a reset
+    (#425)
+  * mods: a changed option reaches callers who are already playing
+  * mods: missiles sent to another planet may use capture_regions and an
+    attacker table (#422)
+  * mods: waste regions can spread each turn (#364)
+  * mods: a stand-alone game plays each mod as its folder is now, so an edit
+    needs no -reload-mods (#434)
+  * mods: Game Setup shows each mod's description, now limited to 320
+    characters; an option's description is limited to 75
+  * mods: a same-planet missile misfire is reported in the planet news
+  * mods: an [sdi] section sets the SDI program's cost, its allowance, its
+    strength and what it stops (#361)
+  * mods: capture_regions never takes waste, and is a share of the regions held
+    before the attack
 
 2026-12-20 (v0.3.1)
   * Updating from v0.1.0 or later needs no game reset
