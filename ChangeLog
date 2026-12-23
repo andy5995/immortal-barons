@@ -66,6 +66,7 @@ Immortal Barons ChangeLog
     gives no cause (#327)
   * About 130 texts that always read in English can now be translated (#442)
   * More covert operation reports appear in the reader's language
+  * Reports of missiles fired at a realm on the same planet can be translated
   * Expanded test coverage of inter-BBS play
 
 2026-12-20 (v0.3.1)

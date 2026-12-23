@@ -77,10 +77,7 @@ func (row covertRow) action() Action {
 	return func(s session.Session, w *ctx) Result {
 		if row.Info {
 			return pickAndStrike(s, w, string(row.Op), nil, false, false,
-				func(a, d *game.Empire) (string, error) {
-					m, err := row.Strike(w, a, d)
-					return m.In(sessionLang(s)), err
-				})
+				func(a, d *game.Empire) (game.Msg, error) { return row.Strike(w, a, d) })
 		}
 		if blockedByCovertProtection(s, w) {
 			return Stay

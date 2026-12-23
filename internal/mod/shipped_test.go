@@ -70,10 +70,17 @@ func TestStrikeAndBattleReportsGroupTheirFigures(t *testing.T) {
 		r, _ := w.Attack(a, d, game.AttackForce{Troopers: a.Troopers, Tanks: a.Tanks, Jets: a.Jets, Bombers: a.Bombers})
 		return r, nil
 	}
+	// english is a missile whose report is read in English, as the battle's is.
+	english := func(strike func(*game.World, *game.Empire, *game.Empire) (game.Msg, error)) func(*game.World, *game.Empire, *game.Empire) (string, error) {
+		return func(w *game.World, a, d *game.Empire) (string, error) {
+			m, err := strike(w, a, d)
+			return m.English(), err
+		}
+	}
 	attacks := []attack{
-		{"nuclear", 0, "", (*game.World).NuclearStrike},
-		{"chemical", 0, "", (*game.World).ChemicalStrike},
-		{"biological", 0, "", (*game.World).BiologicalStrike},
+		{"nuclear", 0, "", english((*game.World).NuclearStrike)},
+		{"chemical", 0, "", english((*game.World).ChemicalStrike)},
+		{"biological", 0, "", english((*game.World).BiologicalStrike)},
 		{"battle won", 50_000_000, "Victory!", battle},
 		{"battle lost", 20_000, "Defeat!", battle},
 	}

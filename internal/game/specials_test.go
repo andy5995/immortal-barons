@@ -34,7 +34,7 @@ func TestNuclearStrike(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if report == "" {
+	if report.IsZero() {
 		t.Error("expected a non-empty attacker report")
 	}
 	if a.Gold != 10_000_000-w.NukeCost(d) {
@@ -90,7 +90,7 @@ func TestChemicalStrike(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if report == "" {
+	if report.IsZero() {
 		t.Error("expected a non-empty attacker report")
 	}
 	if a.Gold != 100_000_000-cost {
@@ -147,7 +147,7 @@ func TestBiologicalStrike(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if report == "" {
+	if report.IsZero() {
 		t.Error("expected a non-empty attacker report")
 	}
 	if a.Gold != 100_000_000-cost {
@@ -604,7 +604,7 @@ func TestModdedLocalMissiles(t *testing.T) {
 		kind   EffectKind
 		noun   string
 		set    func(m *MissileRules)
-		strike func(w *World, a, d *Empire) (string, error)
+		strike func(w *World, a, d *Empire) (Msg, error)
 		price  int64
 	}{
 		{EffectNuclear, "nuclear missile", func(m *MissileRules) { m.NuclearPerRegion, m.Nuclear = 1_000, sure },
@@ -632,7 +632,7 @@ func TestModdedLocalMissiles(t *testing.T) {
 		if d.Regions.Waste != 0 || d.People != people || d.Troopers != troopers {
 			t.Errorf("%s: a misfire touched the target", c.kind)
 		}
-		if want := fill(localMisfireYours, "missile", c.noun, "target", d.Name); report != want {
+		if want := fill(localMisfireYours, "missile", c.noun, "target", d.Name); report.English() != want {
 			t.Errorf("%s: firer read %q, want %q", c.kind, report, want)
 		}
 		if want := fill(misfireTheirs, "missile", c.noun, "from", a.Name); d.Events[len(d.Events)-1].Text != want {

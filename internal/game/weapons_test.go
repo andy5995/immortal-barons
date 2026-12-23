@@ -24,7 +24,7 @@ var weaponSwitches = []struct {
 func TestWeaponSwitchRefusesItsWeaponAlone(t *testing.T) {
 	for _, tc := range weaponSwitches {
 		t.Run(tc.name, func(t *testing.T) {
-			strikes := map[EffectKind]func(*World, *Empire, *Empire) (string, error){
+			strikes := map[EffectKind]func(*World, *Empire, *Empire) (Msg, error){
 				EffectNuclear: (*World).NuclearStrike, EffectChemical: (*World).ChemicalStrike,
 				EffectBiological: (*World).BiologicalStrike,
 			}

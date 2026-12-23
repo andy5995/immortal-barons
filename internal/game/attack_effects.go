@@ -3,8 +3,6 @@ package game
 import (
 	"fmt"
 	"slices"
-
-	"github.com/andy5995/immortal-barons/internal/numfmt"
 )
 
 // attack_effects.go — what a strike DOES, as one set of effects any kind of
@@ -184,29 +182,31 @@ type attackKindRow struct {
 	// Headline is the target's event and the attacker's report when the
 	// headline's effects are in play; the report calls the target "enemy"
 	// rather than naming it. Nil for a kind whose attack writes its own report.
-	Headline func(from string, l AttackLoss) (Msg, string)
+	Headline func(from string, l AttackLoss) (event, report Msg)
 }
 
 var attackKinds = []attackKindRow{
 	{Kind: EffectNuclear, Weapon: msgid("nuclear strike"), ScoreRoll: NukeScoreRoll, NamesWaste: true,
-		Headline: func(from string, l AttackLoss) (Msg, string) {
+		Headline: func(from string, l AttackLoss) (Msg, Msg) {
 			return say("{from}'s nuclear strike turned {n} of your regions into waste.", "from", from, "n", comma(l.Waste)),
-				fmt.Sprintf("Nuclear strike landed! %s enemy regions were laid waste.", numfmt.Comma(l.Waste))
+				say("Nuclear strike landed! {n} enemy regions were laid waste.", "n", comma(l.Waste))
 		}},
 	{Kind: EffectChemical, Weapon: msgid("chemical strike"), ScoreRoll: ChemScoreRoll, MoraleRounded: true,
 		NamesWaste: true, NamesPeople: true, NamesMorale: true,
-		Headline: func(from string, l AttackLoss) (Msg, string) {
+		Headline: func(from string, l AttackLoss) (Msg, Msg) {
 			return say("{from}'s chemical strike laid waste to {n} of your regions and killed {people} of your people.",
 					"from", from, "n", comma(l.Waste), "people", comma(l.People)),
-				fmt.Sprintf("Chemical strike landed! %s enemy regions were laid waste and %s of their people killed; their morale and support are broken.", numfmt.Comma(l.Waste), numfmt.Comma(l.People))
+				say("Chemical strike landed! {n} enemy regions were laid waste and {people} of their people killed; their morale and support are broken.",
+					"n", comma(l.Waste), "people", comma(l.People))
 		}},
 	{Kind: EffectBiological, Weapon: msgid("plague"), ScoreRoll: BioScoreRoll, ScoreFirst: true,
 		NamesPeople: true, NamesTroopers: true, NamesMorale: true,
-		Headline: func(from string, l AttackLoss) (Msg, string) {
+		Headline: func(from string, l AttackLoss) (Msg, Msg) {
 			t := l.Units[KillIndex(Trooper)]
 			return say("{from}'s plague killed {troopers} of your troopers and {people} of your people.",
 					"from", from, "troopers", comma(t), "people", comma(l.People)),
-				fmt.Sprintf("Biological strike landed! The plague killed %s enemy troopers and %s civilians, and took half their morale with it.", numfmt.Comma(t), numfmt.Comma(l.People))
+				say("Biological strike landed! The plague killed {troopers} enemy troopers and {people} civilians, and took half their morale with it.",
+					"troopers", comma(t), "people", comma(l.People))
 		}},
 	{Kind: EffectConventionalWon, CaptureAsCoastal: true, CapturesUnits: true},
 	{Kind: EffectConventionalLost, CapturesUnits: true},
@@ -594,38 +594,23 @@ func lossNews(row *attackKindRow, from, who, board string, l AttackLoss) (event,
 // the attacker gets. The kind's own headline leads while every effect it names
 // is in play, and what else the target lost follows in one sentence; otherwise
 // lossNews words it. What the attacker lost is added to both.
-func (w *World) attackNews(row *attackKindRow, from, who string, t, at AttackLoss) (Msg, string) {
-	var ev Msg
-	var report string
+func (w *World) attackNews(row *attackKindRow, from, who string, t, at AttackLoss) (ev, report Msg) {
 	if w.headlineInPlay(row) {
 		ev, report = row.Headline(from, t)
 		lost := t.parts(row, true)
 		ev = sentences(ev, otherLosses(lostYours, lost))
-		report = reportLines(report, otherLosses(lostTheirs, lost))
+		report = lines(report, otherLosses(lostTheirs, lost))
 	} else {
-		var rep Msg
-		ev, rep = lossNews(row, from, who, "", t)
-		report = rep.English()
+		ev, report = lossNews(row, from, who, "", t)
 	}
 	// What was destroyed or killed, then what changed hands: the land each
 	// side took from the other.
 	cost, costReport := attackCost(row, from, at)
 	ev = sentences(ev, cost, regionsTaken(takenYours, t.Captured, "who", from),
 		regionsTaken(takenWhos, at.Captured, "who", from))
-	report = reportLines(report, costReport, regionsTaken(takenEnemys, t.Captured),
+	report = lines(report, costReport, regionsTaken(takenEnemys, t.Captured),
 		regionsTaken(takenYours, at.Captured, "who", who))
 	return ev, report
-}
-
-// reportLines puts each of ms that says something on a line of its own under
-// the English report text.
-func reportLines(report string, ms ...Msg) string {
-	for _, m := range ms {
-		if !m.IsZero() {
-			report += "\n" + m.English()
-		}
-	}
-	return report
 }
 
 // localMissileNoun names the missile of a local strike kind in a misfire line.
@@ -641,13 +626,13 @@ func localMissileNoun(kind EffectKind) string {
 
 // localStrike is one missile fired at d: the arms dealer's price, the pact it
 // breaks, the damage and the Score, in the order the original does them.
-func (w *World) localStrike(kind EffectKind, a, d *Empire, cost int64) (string, error) {
+func (w *World) localStrike(kind EffectKind, a, d *Empire, cost int64) (Msg, error) {
 	if w.Config.WeaponsOff.Strike(kind) {
-		return "", ErrWeaponDisabled
+		return Msg{}, ErrWeaponDisabled
 	}
 	row := attackKindOf(kind)
 	if err := payArmsDealer(a, cost); err != nil {
-		return "", err
+		return Msg{}, err
 	}
 	// A missile aimed at a pact partner tears the pact up and costs support and
 	// morale, exactly as a regular attack does — all four share one target picker
@@ -659,7 +644,7 @@ func (w *World) localStrike(kind EffectKind, a, d *Empire, cost int64) (string, 
 		missile := say(localMissileNoun(kind))
 		d.addEvent(say(misfireTheirs, "missile", missile, "from", a.Name))
 		w.postNews(fmt.Sprintf(misfireNews, a.Name, missile.English(), d.Name))
-		return say(localMisfireYours, "missile", missile, "target", d.Name).English(), nil
+		return say(localMisfireYours, "missile", missile, "target", d.Name), nil
 	}
 	// The Score is a draw, not a share of the damage: a strike that took
 	// nothing still scores. The plague's lands on the sale, before any damage

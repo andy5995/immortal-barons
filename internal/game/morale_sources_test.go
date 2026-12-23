@@ -36,7 +36,7 @@ func TestBreachingATreatyCostsAQuarterDividingFirst(t *testing.T) {
 func TestWMDStrikesBreakMoraleAndSupport(t *testing.T) {
 	for _, c := range []struct {
 		name         string
-		strike       func(w *World, a, d *Empire) (string, error)
+		strike       func(w *World, a, d *Empire) (Msg, error)
 		morale       int
 		wantM, wantS int
 	}{

@@ -230,7 +230,7 @@ func roundDiv(a, b int) int { return (2*a + b) / (2 * b) }
 // The strike is not intercepted. Nothing in the original's local nuclear path
 // consults the target's SDI or turrets — SDI shoots down interplanetary
 // missiles, not a neighbor's.
-func (w *World) NuclearStrike(a, d *Empire) (string, error) {
+func (w *World) NuclearStrike(a, d *Empire) (Msg, error) {
 	return w.localStrike(EffectNuclear, a, d, w.NukeCost(d))
 }
 
@@ -322,7 +322,7 @@ func (w *World) Decontaminate(e *Empire, gold int64) int {
 // local chemical path reads the target's SDI, turrets or tanks — and it cannot
 // eliminate a realm: the land stays on the target's books as waste, and a
 // percentage of a population never reaches zero.
-func (w *World) ChemicalStrike(a, d *Empire) (string, error) {
+func (w *World) ChemicalStrike(a, d *Empire) (Msg, error) {
 	return w.localStrike(EffectChemical, a, d, w.ChemCost(d))
 }
 
@@ -330,6 +330,6 @@ func (w *World) ChemicalStrike(a, d *Empire) (string, error) {
 // base rules it leaves the land alone entirely — the original's routine never
 // reaches the region-to-waste helper the other two share — and, like them, it
 // cannot eliminate a realm. A mod may change these effects (attack_effects.go).
-func (w *World) BiologicalStrike(a, d *Empire) (string, error) {
+func (w *World) BiologicalStrike(a, d *Empire) (Msg, error) {
 	return w.localStrike(EffectBiological, a, d, w.BioCost(d))
 }

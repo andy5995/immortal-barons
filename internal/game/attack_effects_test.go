@@ -89,8 +89,9 @@ func TestBaseStrikesMatchTheOriginalRoutines(t *testing.T) {
 		{1000, 90_000_000, 2_000_000}, {1_000_000, 2_000_000_000, 2_000_000_000},
 	}
 	type strike struct {
-		name     string
-		got, ref func(w *World, a, d *Empire) (string, error)
+		name string
+		got  func(w *World, a, d *Empire) (Msg, error)
+		ref  func(w *World, a, d *Empire) (string, error)
 	}
 	strikes := []strike{
 		{"nuclear", (*World).NuclearStrike, refNuclear},
@@ -104,8 +105,8 @@ func TestBaseStrikesMatchTheOriginalRoutines(t *testing.T) {
 				w2, a2, d2 := strikeWorld(seed, sz.land, sz.people, sz.troopers)
 				r1, e1 := s.got(w1, a1, d1)
 				r2, e2 := s.ref(w2, a2, d2)
-				if r1 != r2 || (e1 == nil) != (e2 == nil) {
-					t.Fatalf("%s %v seed %d: report %q, want %q", s.name, sz, seed, r1, r2)
+				if r1.English() != r2 || (e1 == nil) != (e2 == nil) {
+					t.Fatalf("%s %v seed %d: report %q, want %q", s.name, sz, seed, r1.English(), r2)
 				}
 				for _, e := range []*Empire{d1, d2} {
 					for i := range e.Events {
@@ -159,7 +160,7 @@ func TestModdedNuclearHitsTurretsAndCapturesLand(t *testing.T) {
 		t.Errorf("waste %d, want 70", d.Regions.Waste)
 	}
 	want := "Nuclear strike landed! 70 enemy regions were laid waste.\nTheir other losses: 60 Turrets.\nYou captured 50 of the enemy's regions."
-	if report != want {
+	if report.English() != want {
 		t.Errorf("report %q, want %q", report, want)
 	}
 }
@@ -186,7 +187,7 @@ func TestModdedBlowbackHitsTheAttacker(t *testing.T) {
 		t.Errorf("attacker troopers %d morale %d land %d, target coastal %d", a.Troopers, a.Morale, a.Land, d.Regions.Coastal)
 	}
 	want := "Your nuclear strike hit " + d.Name + "'s realm and took nothing from it.\nYour own losses: 100 Troopers and 40 points of morale.\n" + d.Name + " captured 10 of your regions."
-	if report != want {
+	if report.English() != want {
 		t.Errorf("report %q, want %q", report, want)
 	}
 }
@@ -203,7 +204,7 @@ func TestHeadlineFallsBackWhenItsEffectsAreZeroed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "Your nuclear strike hit " + d.Name + "'s realm. Their losses: 100,000 people."; report != want {
+	if want := "Your nuclear strike hit " + d.Name + "'s realm. Their losses: 100,000 people."; report.English() != want {
 		t.Errorf("report %q, want %q", report, want)
 	}
 }
@@ -248,7 +249,7 @@ func TestHeadlineNeedsEveryEffectItNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "Your chemical strike hit " + d.Name + "'s realm. Their losses: 200,000 people, 11 points of morale, and 11 points of support."; report != want {
+	if want := "Your chemical strike hit " + d.Name + "'s realm. Their losses: 200,000 people, 11 points of morale, and 11 points of support."; report.English() != want {
 		t.Errorf("report %q, want %q", report, want)
 	}
 }

@@ -129,7 +129,7 @@ type aiMissilePick struct {
 	name   string
 	target *Empire
 	cost   int64
-	strike func(a, d *Empire) (string, error)
+	strike func(a, d *Empire) (Msg, error)
 }
 
 func (w *World) aiPickMissile(e *Empire) (aiMissilePick, bool) {

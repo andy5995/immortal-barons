@@ -380,7 +380,7 @@ type costOf func(t targetRow) int64
 // a target is named — the three missile screens all reach the same arms-dealer
 // routine, which prints it and asks for a yes before anything is deducted — so
 // a missile priced off the target has somewhere to read that target from.
-func localAttack(s session.Session, w *ctx, label string, price costOf, endsTurn bool, strike func(a, d *game.Empire) (string, error)) Result {
+func localAttack(s session.Session, w *ctx, label string, price costOf, endsTurn bool, strike func(a, d *game.Empire) (game.Msg, error)) Result {
 	if blockedByProtection(s, w) || (endsTurn && blockedByLocalCap(s, w)) {
 		return Stay
 	}
@@ -432,7 +432,7 @@ func confirmBreach(s session.Session, w *ctx, rows []targetRow, name string) boo
 // target list, the arms-broker quote, and the strike itself. The covert menu
 // calls it directly for the two info operations the original lets a sheltered
 // realm still run.
-func pickAndStrike(s session.Session, w *ctx, label string, price costOf, endsTurn, breach bool, strike func(a, d *game.Empire) (string, error)) Result {
+func pickAndStrike(s session.Session, w *ctx, label string, price costOf, endsTurn, breach bool, strike func(a, d *game.Empire) (game.Msg, error)) Result {
 	// A caller that asks the breach question can reach an alliance partner; one
 	// that does not, cannot.
 	list := covertTargets
@@ -473,7 +473,7 @@ func pickAndStrike(s session.Session, w *ctx, label string, price costOf, endsTu
 			return Stay
 		}
 	}
-	var report string
+	var report game.Msg
 	var seized int
 	err := w.mutatePlayer(func(p *game.Empire) error {
 		d := list.find(w, p, name)
@@ -495,7 +495,7 @@ func pickAndStrike(s session.Session, w *ctx, label string, price costOf, endsTu
 		fail(s, err)
 		return Stay
 	}
-	fmt.Fprintf(s, "\n%s\n", hiNums(wrapReport(report)))
+	fmt.Fprintf(s, "\n%s\n", hiNums(wrapReport(report.In(sessionLang(s)))))
 	if seized > 0 {
 		allocateCaptured(s, w, seized)
 	}
@@ -519,15 +519,15 @@ func bioPrice(w *ctx) costOf {
 }
 
 func nuclearAttack(s session.Session, w *ctx) Result {
-	return localAttack(s, w, "Nuclear Attack", nukePrice(w), true, func(a, d *game.Empire) (string, error) { return w.NuclearStrike(a, d) })
+	return localAttack(s, w, "Nuclear Attack", nukePrice(w), true, func(a, d *game.Empire) (game.Msg, error) { return w.NuclearStrike(a, d) })
 }
 
 func chemicalAttack(s session.Session, w *ctx) Result {
-	return localAttack(s, w, "Chemical Attack", chemPrice(w), true, func(a, d *game.Empire) (string, error) { return w.ChemicalStrike(a, d) })
+	return localAttack(s, w, "Chemical Attack", chemPrice(w), true, func(a, d *game.Empire) (game.Msg, error) { return w.ChemicalStrike(a, d) })
 }
 
 func biologicalAttack(s session.Session, w *ctx) Result {
-	return localAttack(s, w, "Biological Attack", bioPrice(w), true, func(a, d *game.Empire) (string, error) { return w.BiologicalStrike(a, d) })
+	return localAttack(s, w, "Biological Attack", bioPrice(w), true, func(a, d *game.Empire) (game.Msg, error) { return w.BiologicalStrike(a, d) })
 }
 
 // pirateColors are the per-faction name colors, in game.PirateFactions order.

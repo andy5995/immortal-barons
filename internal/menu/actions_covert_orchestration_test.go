@@ -15,11 +15,11 @@ import (
 
 // recordingStrike returns a strike callback that notes whether it ran and with
 // which empires, standing in for a real covert operation.
-func recordingStrike(called *bool, gotA, gotD **game.Empire) func(a, d *game.Empire) (string, error) {
-	return func(a, d *game.Empire) (string, error) {
+func recordingStrike(called *bool, gotA, gotD **game.Empire) func(a, d *game.Empire) (game.Msg, error) {
+	return func(a, d *game.Empire) (game.Msg, error) {
 		*called = true
 		*gotA, *gotD = a, d
-		return "STRIKE-REPORT", nil
+		return game.Msg{T: "STRIKE-REPORT"}, nil
 	}
 }
 
