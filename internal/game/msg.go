@@ -84,25 +84,32 @@ func sayIn(f forms, count string, kv ...any) Msg { return sayN(f.one, f.many, co
 // by comma or short, a Msg, or a []Msg list. Anything else is a programming
 // error and panics, so it fails in the first test that files the message.
 func say(t string, kv ...any) Msg {
-	m := Msg{T: t}
+	return Msg{T: t, A: msgArgs(t, kv)}
+}
+
+func msgArgs(t string, kv []any) map[string]Arg {
 	if len(kv)%2 != 0 {
 		panic("say: odd key/value list for " + t)
 	}
+	var args map[string]Arg
 	for i := 0; i < len(kv); i += 2 {
-		if m.A == nil {
-			m.A = map[string]Arg{}
+		if args == nil {
+			args = map[string]Arg{}
 		}
-		m.A[kv[i].(string)] = toArg(kv[i+1])
+		args[kv[i].(string)] = toArg(kv[i+1])
 	}
-	return m
+	return args
 }
 
 // sayN is say for a message whose wording follows a count: one and many are
 // the English singular and plural, and count is the key whose figure picks
-// between them in the reader's language.
+// between them in the reader's language. An empty many is a message with one
+// form, which the catalogs hold as a plain entry.
 func sayN(one, many, count string, kv ...any) Msg {
-	m := say(one, kv...)
-	m.P, m.N = many, count
+	if many == "" {
+		return say(one, kv...)
+	}
+	m := Msg{T: one, P: many, N: count, A: msgArgs(one, kv)}
 	if a, ok := m.A[count]; !ok || a.N == nil {
 		panic("sayN: " + count + " is not a figure in " + one)
 	}

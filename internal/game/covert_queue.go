@@ -140,7 +140,7 @@ type covertEffect struct {
 var covertCaught = covertEffect{caught: true}
 
 // same is a line that reads alike however many agents it counts.
-func same(t string) forms { return forms{t, t} }
+func same(t string) forms { return forms{one: t} }
 
 // covertTally adds up the agents one realm sent against another, or with a nil
 // sender, everything that got through against one target.

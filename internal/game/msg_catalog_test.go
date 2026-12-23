@@ -100,3 +100,13 @@ func TestCatalogsKeepEnginePlaceholders(t *testing.T) {
 		}
 	}
 }
+
+// A line that reads alike for every count is a plain catalog entry, so it has
+// to be looked up as one: until 2026-12-23 it was looked up as a counted pair
+// and read in English in every language.
+func TestOneFormLineIsTranslated(t *testing.T) {
+	const id = "{who} holds no treaty for you to unravel."
+	if got := sayIn(same(id), "times", "times", 1, "who", "X").In("de"); got != "X hat keinen Vertrag, den Sie auflösen könnten." {
+		t.Errorf("got %q", got)
+	}
+}
