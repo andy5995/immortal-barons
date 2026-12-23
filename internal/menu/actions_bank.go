@@ -352,7 +352,7 @@ func drawOfferBox(s session.Session, col, title string, labels []string) {
 		fmt.Fprintf(s, "  %s(%s%c%s)%s %s%s%s\n",
 			dim(col), keyHi(col), keys[i], dim(col), ansi.Reset, ansi.FgWhite, label, ansi.Reset)
 	}
-	fmt.Fprintf(s, "%s%s%s\n", dim(col), strings.Repeat("─", width), ansi.Reset)
+	fmt.Fprintf(s, "%s\n", closingRule(col, width))
 }
 
 // runBank opens the Bank menu and reports that it was visited.

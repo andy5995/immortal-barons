@@ -666,7 +666,7 @@ func BuildMenus() *Menus {
 	}
 	system.DefaultOnEnter = quitOnEnter(system)
 
-	gameMenu := &Menu{Title: "Entry", Color: ansi.FgBrightMagenta, Columns: 2, Fade: true}
+	gameMenu := &Menu{Title: "Entry", Color: ansi.FgBrightMagenta, Columns: 2}
 	gameMenu.Items = []Item{
 		{Key: '1', Label: "Play", Do: runTurn},
 		// IB's own key (BRE: (2) See Status, (A) Game Instructions), to match

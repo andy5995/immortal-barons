@@ -788,11 +788,14 @@ Menu`), since there the word says where the item goes. The German and Russian
 catalogs had already dropped their "Menü"/"Меню" element for Diplomacy before
 this change.
 
-**IB's opening menu draws fading rules; BRE's are plain `─`.** Both of the
-`[Entry]` box's rules run from a `■` at each edge through `≡`, `═` and `─` to a
-broken `─ ─ ·` toward the center (`fadeTitleRule` / `fadeClosingRule` in
-`internal/menu/menu.go`). The title rule leaves the title in that gap and the
-closing rule meets at a center dot. Every other menu keeps BRE's plain rules.
+**IB's menus draw fading rules; BRE's are plain `─`.** Both rules of every
+titled box a player sees, engine-drawn or hand-drawn, run from a `■` at each
+edge through `≡`, `═` and `─` to a broken `─ ─ ·` toward the center
+(`titleRule` / `closingRule` in `internal/menu/menu.go`). The title rule leaves
+the title in that gap and the closing rule meets at a center dot. A box too
+narrow for the whole pattern shortens the broken part first, so `[Attack]` at
+23 columns still fades. Widths and colors stay BRE's. The sysop's Configuration
+Editor keeps plain rules.
 
 **IB's opening menu names the build above the title rule.** BRE puts its own
 name in the title rule itself, which IB cannot copy — `[Entry]` stands there

@@ -597,7 +597,7 @@ func advisorsMenu(s session.Session, w *ctx) {
 			item(int(d), advisorTitle(d))
 		}
 		item(0, "Quit")
-		fmt.Fprintf(s, "%s%s%s\n", ansi.FgMagenta, rule, ansi.Reset)
+		fmt.Fprintln(s, closingRule(ansi.FgMagenta, len([]rune(rule))))
 		n := ChoiceQuit(s, int(advisorTechnology))
 		if n < 1 {
 			return

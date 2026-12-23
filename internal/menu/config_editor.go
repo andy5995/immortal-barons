@@ -64,6 +64,11 @@ func ConfigEditor(s session.Session, w *game.World) (saved bool) {
 	return runConfigEditor(s, w)
 }
 
+// configTitleRule heads the editor. Its rules are plain, like BRE's: the fading
+// rules (titleRule, closingRule) belong to the menus players see.
+const configTitleRule = ansi.FgBrightBlue + "────────────────────[" + ansi.FgBrightWhite +
+	"Configuration Editor" + ansi.FgBrightBlue + "]────────────────────" + ansi.Reset
+
 // runConfigEditor is BRE's Configuration Editor: the LC (or a single-BBS sysop)
 // sets the league ruleset. It edits the world's Config in place and writes it
 // back to config.json. Defaults and the turns/day cap come from BRE's compiled
@@ -79,7 +84,7 @@ func runConfigEditor(s session.Session, w *game.World) bool {
 	page := 0
 	for {
 		g := pages[page]
-		fmt.Fprintf(s, "%s\n", titleRule(ansi.FgBrightBlue, "Configuration Editor", len([]rune(rule))))
+		fmt.Fprintf(s, "%s\n", configTitleRule)
 		fmt.Fprintf(s, "%s  %s  (page %d of %d)%s\n", ansi.FgBrightCyan, g.title, page+1, len(pages), ansi.Reset)
 		for _, f := range g.fields {
 			label := f.label
@@ -90,7 +95,7 @@ func runConfigEditor(s session.Session, w *game.World) bool {
 		}
 		// A stand-alone board never sees a starred field (withoutIBBSFields drops
 		// them), so the legend would explain a mark that is not on the screen.
-		fmt.Fprintf(s, "%s\n", closingRule(ansi.FgBrightBlue, len([]rune(rule))))
+		fmt.Fprintf(s, "%s\n", ansi.FgBrightBlue+rule+ansi.Reset)
 		if c.IBBS {
 			fmt.Fprintf(s, "%s* = inter-BBS option%s\n", ansi.FgWhite, ansi.Reset)
 		}

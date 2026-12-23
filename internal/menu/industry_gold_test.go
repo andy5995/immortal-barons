@@ -150,7 +150,7 @@ func TestSpecializationBoxIsFourteenColumnsWithAnOverhangingTitle(t *testing.T) 
 	if !strings.Contains(out, title) {
 		t.Errorf("the title line should overhang the box unfilled, got:\n%q", out)
 	}
-	const rule = "\x1b[91m──────────────\x1b[0m"
+	const rule = "\x1b[91m■≡═── · ───═≡■\x1b[0m"
 	if !strings.Contains(out, rule) {
 		t.Errorf("expected the 14-column red closing rule, got:\n%q", out)
 	}

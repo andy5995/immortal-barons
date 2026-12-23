@@ -54,7 +54,7 @@ func TestBankMenuDrawsTheInvestmentChart(t *testing.T) {
 		"                1   2   3   4   5   6   7   8   9   10",
 	}
 	start := chartStart(got)
-	if start < 1 || !strings.HasPrefix(got[start-1], "─") {
+	if start < 1 || !strings.HasPrefix(got[start-1], "■") {
 		t.Fatalf("chart heading not found under the closing rule:\n%s", strings.Join(got, "\n"))
 	}
 	for i := range want {

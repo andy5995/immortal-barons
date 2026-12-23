@@ -6,6 +6,7 @@ package menu
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -498,10 +499,6 @@ type Menu struct {
 	// (the Spending Menu is 44) so its rules hug the content instead of running
 	// past it.
 	Width int
-	// Fade draws the title and closing rules with fadeTitleRule and
-	// fadeClosingRule instead of BRE's plain rules. Only the opening menu sets it
-	// (docs/dev/bre-screens.md).
-	Fade bool
 }
 
 // ruleWidth is the menu's declared decoration-rule width: its Width override, or
@@ -816,7 +813,7 @@ func flushSessionNews(s session.Session, g *ctx) {
 }
 
 // The rule helpers from here on (rule, insetRule, rule75, InsetRule,
-// closingRule, titleRule and the fade* functions) are text-mode art: before
+// closingRule, titleRule and fadeSides) are text-mode art: before
 // changing their glyphs or colors, read .claude/skills/ansi-artwork.
 
 // 62 columns wide, matching BRE's main menu rules (from a live capture).
@@ -873,11 +870,14 @@ var dimAccent = map[string]string{
 }
 
 // closingRule is the rule that closes a menu box: the accent in its dim form,
-// at the box's width. BRE closes every menu box this way whether or not a
-// status line follows (live capture), so a screen that draws its own box calls
-// this rather than printing the bare `rule` constant.
+// at the box's width, fading like titleRule to a dot in the center. BRE closes
+// every menu box with a rule whether or not a status line follows (live
+// capture), so a screen that draws its own box calls this rather than printing
+// the bare `rule` constant.
 func closingRule(accent string, width int) string {
-	return dim(accent) + strings.Repeat("─", width) + ansi.Reset
+	fill := max(width-1, 0)
+	l, r := fadeSides(fill/2, fill-fill/2, " ─ ─ ", " ─ ", " ")
+	return dim(accent) + l + "·" + r + ansi.Reset
 }
 
 // dim returns the normal-intensity twin of a bright accent, or the color
@@ -900,76 +900,54 @@ func keyHi(accent string) string {
 	return accent
 }
 
-// titleRule renders a BRE-style header: the bracketed menu title centered on a
-// rule line, e.g. "──────[Goldie Luck's Bank]──────". Per BRE (live capture) the
-// dashes are the normal accent, the brackets the bright accent, and the title
-// itself bright white.
+// titleRule renders a box's header: the bracketed title centered on a rule that
+// fades toward it from both edges, e.g. "■≡≡≡══──── ─ ─ · [Bank] · ─ ─ ────══≡≡≡■".
+// BRE's rule is plain ─ (docs/dev/bre-screens.md); its colors are kept: the rule
+// in the normal accent, the brackets in the bright accent, the title bright white.
 // A title wider than its own box simply overhangs it, with no fill either side:
 // BRE draws Specialization's 16-column [Specialization] over a 14-column box
 // that way, brackets and title colored exactly as when the fill is present
 // (cap/../bbskd3.cap). So the fill runs collapse to zero rather than the line
 // falling back to a bare, uncolored label.
 func titleRule(color, title string, width int) string {
-	label := "[" + title + "]"
-	fill := width - len([]rune(label))
-	if fill < 0 {
-		fill = 0
-	}
-	left := fill / 2
-	right := fill - left
-	return dim(color) + strings.Repeat("─", left) +
+	fill := max(width-len([]rune(title))-2, 0)
+	l, r := fadeSides(fill/2, fill-fill/2, " ─ ─ · ", " ─ · ", " · ", "")
+	return dim(color) + l +
 		color + "[" + ansi.FgBrightWhite + title + color + "]" +
-		dim(color) + strings.Repeat("─", right) + ansi.Reset
+		dim(color) + r + ansi.Reset
 }
 
-// fadeSides builds the two halves of a fading rule, each written from the outer
-// edge in: a square, then the stroke thinning from ≡ through ═ and ─, then tail.
-// Both halves get the same ≡ and ═ runs and any odd column goes to the right
-// half's ─, so the fade stays symmetric. All of it is CP437. Returns ok=false
-// when a half is too short to hold the fade.
-func fadeSides(left, right int, tail string) (l, r string, ok bool) {
-	base := min(left, right) - 1 - len([]rune(tail))
-	if base < 3 {
-		return "", "", false
+// fadeSides builds the two halves of a fading rule: a square at the outer edge,
+// then the stroke thinning from ≡ through ═ and ─, then a tail. tails run from
+// the longest to the shortest, and the first that leaves the fade room is used,
+// so a narrow box keeps the look. Both halves get the same ≡ and ═ runs and any
+// odd column goes to the right half's ─, so the fade stays symmetric. All of it
+// is CP437. A half with no room to fade at all is plain ─.
+func fadeSides(left, right int, tails ...string) (l, r string) {
+	const minFade = 3 // columns of ≡═─ a tail must leave
+	tail := tails[len(tails)-1]
+	for _, t := range tails {
+		if left-1-len([]rune(t)) >= minFade {
+			tail = t
+			break
+		}
 	}
-	tri, dbl := base*3/8, base*2/8
+	base := left - 1 - len([]rune(tail))
+	if base < 1 {
+		return strings.Repeat("─", left), strings.Repeat("─", right)
+	}
+	tri, dbl := max(base*3/8, 1), base*2/8
 	half := func(n int) string {
 		return "■" + strings.Repeat("≡", tri) + strings.Repeat("═", dbl) +
 			strings.Repeat("─", n-1-len([]rune(tail))-tri-dbl) + tail
 	}
-	return half(left), half(right), true
+	return half(left), reverseRunes(half(right))
 }
 
 func reverseRunes(s string) string {
 	r := []rune(s)
-	for i, j := 0, len(r)-1; i < j; i, j = i+1, j-1 {
-		r[i], r[j] = r[j], r[i]
-	}
+	slices.Reverse(r)
 	return string(r)
-}
-
-// fadeTitleRule is titleRule with the fill fading toward the title from both
-// edges. It falls back to titleRule when the box is too narrow for the fade.
-func fadeTitleRule(color, title string, width int) string {
-	fill := width - len([]rune(title)) - 2
-	l, r, ok := fadeSides(fill/2, fill-fill/2, " ─ ─ · ")
-	if !ok {
-		return titleRule(color, title, width)
-	}
-	return dim(color) + l +
-		color + "[" + ansi.FgBrightWhite + title + color + "]" +
-		dim(color) + reverseRunes(r) + ansi.Reset
-}
-
-// fadeClosingRule closes a box opened by fadeTitleRule: the same fade, meeting
-// at a dot in the center rather than leaving a gap.
-func fadeClosingRule(color string, width int) string {
-	fill := width - 1
-	l, r, ok := fadeSides(fill/2, fill-fill/2, " ─ ─ ")
-	if !ok {
-		return closingRule(color, width)
-	}
-	return dim(color) + l + "·" + reverseRunes(r) + ansi.Reset
 }
 
 // hasColumns reports whether any visible item carries a Price/Owned column, so
@@ -1190,21 +1168,12 @@ func draw(s session.Session, g *ctx, m *Menu) {
 		}
 		width := m.fitWidth(&body)
 		title := i18n.T(lang, m.Title)
-		if m.Fade {
-			fmt.Fprintf(&b, "%s\n", fadeTitleRule(col, title, width))
-		} else {
-			fmt.Fprintf(&b, "%s\n", titleRule(col, title, width))
-		}
+		fmt.Fprintf(&b, "%s\n", titleRule(col, title, width))
 		b.WriteString(body.String())
 		// BRE closes every menu box with a normal-accent rule, whether or not the
 		// menu carries a status line under it (live capture: the Attack Menu has
-		// the rule and no status, the InterPlanetary menu has both). A Fade menu
-		// closes with its own fading rule instead.
-		if m.Fade {
-			fmt.Fprintf(&b, "%s\n", fadeClosingRule(col, width))
-		} else {
-			fmt.Fprintf(&b, "%s\n", closingRule(col, width))
-		}
+		// the rule and no status, the InterPlanetary menu has both).
+		fmt.Fprintf(&b, "%s\n", closingRule(col, width))
 		if m.Chart != nil {
 			b.WriteString(m.Chart(g, width))
 		}

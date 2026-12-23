@@ -3,7 +3,6 @@ package menu
 import (
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/andy5995/immortal-barons/internal/ansi"
@@ -286,10 +285,9 @@ func promptAttackKind(s session.Session, w *ctx) (kind game.AttackKind, chose bo
 		{game.QuickStrike, "Quick Strike"},
 		{game.ExtendedBattle, "Extended Battle"},
 	}
+	const attackKindWidth = 21
 	for {
-		fmt.Fprintf(s, "\n%s────%s[%s%s%s]%s────%s\n",
-			dim(ansi.FgBrightRed), ansi.FgBrightRed, ansi.FgBrightWhite, tr(s, "Attack Type"),
-			ansi.FgBrightRed, dim(ansi.FgBrightRed), ansi.Reset)
+		fmt.Fprintf(s, "\n%s\n", titleRule(ansi.FgBrightRed, tr(s, "Attack Type"), attackKindWidth))
 		for i, r := range rows {
 			fmt.Fprintf(s, "%s(%s%d%s) %s%s%s\n",
 				dim(ansi.FgBrightRed), keyHi(ansi.FgBrightRed), i+1, dim(ansi.FgBrightRed),
@@ -297,7 +295,7 @@ func promptAttackKind(s session.Session, w *ctx) (kind game.AttackKind, chose bo
 		}
 		fmt.Fprintf(s, "%s(%s?%s) %s%s%s\n", dim(ansi.FgBrightRed), keyHi(ansi.FgBrightRed), dim(ansi.FgBrightRed), ansi.FgWhite, tr(s, "Help"), ansi.Reset)
 		fmt.Fprintf(s, "%s(%s0%s) %s%s%s\n", dim(ansi.FgBrightRed), keyHi(ansi.FgBrightRed), dim(ansi.FgBrightRed), ansi.FgWhite, tr(s, "Quit"), ansi.Reset)
-		fmt.Fprintf(s, "%s%s%s\n", dim(ansi.FgBrightRed), strings.Repeat("─", 21), ansi.Reset)
+		fmt.Fprintf(s, "%s\n", closingRule(ansi.FgBrightRed, attackKindWidth))
 
 		n, helpWanted := choiceQuitOrHelp(s, len(rows))
 		if helpWanted {
