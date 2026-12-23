@@ -1,6 +1,9 @@
 package game
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 // A 32-bit build (a Win32 BBS door) has 32-bit ints, and several of the game's
 // products pass 2^31 at ordinary empire sizes. These run on any build — the
@@ -118,5 +121,55 @@ func TestModdedRegionTotalsSaturate(t *testing.T) {
 	// Deserts at gold_base 1,000,000 pay 3e10 before taxes and trade.
 	if got := w.IncomeThisTurn(e).Gold(); got < 30_000_000_000 {
 		t.Errorf("income = %d, want at least 30,000,000,000", got)
+	}
+}
+
+// A shield is worked in basis points, so an attack of 107,375 jets or 214,749
+// bombers passed 2^31 on a 32-bit door and arrived as a negative force.
+func TestShieldedForceStaysPositiveAtDoorScale(t *testing.T) {
+	f := AttackForce{Jets: 1_000_000, Bombers: 1_000_000}
+	if got := f.jetsAgainstSDI(50); got != 1_700_000 {
+		t.Errorf("a million jets against a 50%% shield are worth %d, want 1,700,000", got)
+	}
+	if got := f.bombersAgainstSDI(50); got != 900_000 {
+		t.Errorf("a million bombers against a 50%% shield count as %d, want 900,000", got)
+	}
+}
+
+func TestJetOffenseStaysPositiveAtDoorScale(t *testing.T) {
+	c := Contribution{AttackForce: AttackForce{Jets: 1_200_000_000}}
+	if got := c.offense(); got != math.MaxInt32 {
+		t.Errorf("1.2 billion jets are worth %d, want the cap of %d", got, math.MaxInt32)
+	}
+}
+
+// The cap comes after morale, on both sides of the ratio the shield is taken
+// as. Capped before it, a weak shield took 28% off this strike.
+func TestAWeakShieldTakesLittleAtDoorScale(t *testing.T) {
+	c := Contribution{AttackForce: AttackForce{Jets: 1_500_000_000}, MoralePct: 60}
+	whole, blunted := int64(c.offense()), int64(c.offenseAgainstSDI(1))
+	if whole != 1_800_000_000 || blunted != 1_794_600_000 {
+		t.Errorf("offense %d, against a 1%% shield %d; want 1,800,000,000 and 1,794,600,000", whole, blunted)
+	}
+}
+
+// The defender's side of the same battle: one realm's units, and a planet's
+// realms added together.
+func TestInvasionDefenseStaysPositiveAtDoorScale(t *testing.T) {
+	w := NewWorldSeed(DefaultConfig(), 1)
+	for _, name := range []string{"Carthage", "Rome"} {
+		e := w.AddHuman(name, name)
+		e.Regions = RegionMix{Coastal: 100}
+		e.syncLand()
+		e.Protection, e.Morale, e.Turrets = 0, 100, 1_200_000_000
+		if got := e.remoteDefense(); got != math.MaxInt32 {
+			t.Errorf("1.2 billion turrets defend with %d, want the cap of %d", got, math.MaxInt32)
+		}
+	}
+	force := []Contribution{{Owner: "att", AttackForce: AttackForce{Troopers: 10_000}}}
+	res := w.resolveRemoteAttack(RemoteAttack{ID: 1, FromBoard: "Far", Group: true,
+		Offense: force[0].offense(), Kind: NormalAttack, Contributors: force})
+	if res.Outcome != OutcomeRepelled {
+		t.Errorf("10,000 troopers against the planet: outcome %v, want repelled", res.Outcome)
 	}
 }

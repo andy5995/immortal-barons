@@ -70,8 +70,8 @@ func (f AttackForce) Units() int { return f.Troopers + f.Jets + f.Tanks + f.Bomb
 // lands exactly where the original's reals do. The shield's effect on the
 // BOMBERS is not here — they carry no offense at all, so it lands on the air
 // battle instead (bombersAgainstSDI).
-func (f AttackForce) jetsAgainstSDI(sdi int) int {
-	return f.Jets * 2 * (10_000 - SDIJetReductionPct*sdi) / 10_000
+func (f AttackForce) jetsAgainstSDI(sdi int) int64 {
+	return int64(f.Jets) * 2 * int64(10_000-SDIJetReductionPct*sdi) / 10_000
 }
 
 // bombersAgainstSDI is the bomber count that reaches the airfields, which is the
@@ -79,7 +79,7 @@ func (f AttackForce) jetsAgainstSDI(sdi int) int {
 // bomber-count routine (ovr_03f4a0 +0x015a) exactly as it hands it to the
 // offense builder, and that routine returns trunc((1 - SDI*0.2/100) * bombers).
 func (f AttackForce) bombersAgainstSDI(sdi int) int {
-	return f.Bombers * (10_000 - SDIBomberReductionPct*sdi) / 10_000
+	return fitInt(int64(f.Bombers) * int64(10_000-SDIBomberReductionPct*sdi) / 10_000)
 }
 
 // Contribution records one baron's committed detachment, so the strike's
@@ -183,7 +183,7 @@ func (c Contribution) moralePct() int {
 // spoils split — goes through them (sumOffense), so each baron is weighed by
 // what their forces are really worth.
 func (c Contribution) offense() int {
-	return c.value(c.Jets * 2)
+	return c.value(int64(c.Jets) * 2)
 }
 
 func (c Contribution) offenseAgainstSDI(sdi int) int {
@@ -201,8 +201,8 @@ func (c Contribution) offenseAgainstSDI(sdi int) int {
 // defender's jets instead (remoteBattleAttrition). IB used to value one at a
 // tank's 4, a placeholder from before this was read. Note the LOCAL resolver is
 // different and does consult bombers — the two are separate subsystems.
-func (c Contribution) value(jets int) int {
-	sum := int64(c.Troopers) + int64(jets) + int64(c.Tanks)*int64(c.tankPct())/100
+func (c Contribution) value(jets int64) int {
+	sum := int64(c.Troopers) + jets + int64(c.Tanks)*int64(c.tankPct())/100
 	wide := sum * int64(c.techFactor()) / TechFactorUnit * int64(c.moralePct()) / 100
 	return int(min(wide, math.MaxInt32))
 }
@@ -906,16 +906,16 @@ func (w *World) resolveRemoteAttack(atk RemoteAttack) AttackResult {
 	// what was standing when the force arrived, not by what is left afterward.
 	// The shield takes its share of the arriving jets and bombers first.
 	offense := atk.offenseAgainstSDI(target)
-	def, pooledJets := 0, 0
+	var def, pooledJets int64
 	for _, e := range defenders {
-		def += e.remoteDefense()
-		pooledJets += e.Jets
+		def += int64(e.remoteDefense())
+		pooledJets += int64(e.Jets)
 	}
 	// Fight it out. What each side loses is the OUTCOME of the attrition, not
 	// lossPct: that only says where the loop stops. Handing the defender lossPct
 	// outright made a strike's damage independent of its size, so a token force
 	// cost a large realm the full share every time (#199).
-	won, atkLost, defLost, jetLost := w.remoteBattleAttrition(offense, def, pooledJets, atk.bombers(target), lossPct)
+	won, atkLost, defLost, jetLost := w.remoteBattleAttrition(offense, fitInt(def), fitInt(pooledJets), atk.bombers(target), lossPct)
 	res.Survivors = survivorsOfFrac(atk.Contributors, atkLost)
 	// One battle, then the same two fractions applied to everyone who stood in it.
 	// What the attackers lost, for every defender's report: the same reckoning
@@ -1251,11 +1251,11 @@ func (a RemoteAttack) bombers(d *Empire) int {
 	if a.Group || sdi < 0 {
 		sdi = 0
 	}
-	n := 0
+	var n int64
 	for _, c := range a.Contributors {
-		n += c.bombersAgainstSDI(sdi)
+		n += int64(c.bombersAgainstSDI(sdi))
 	}
-	return n
+	return fitInt(n)
 }
 
 // survivorsOf returns each contributor's detachment reduced by lossPct — the

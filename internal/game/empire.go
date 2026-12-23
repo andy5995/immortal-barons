@@ -458,8 +458,8 @@ func remoteMoraleFactor(morale int) int {
 // constant, and then scaled by morale — which World.Defense does not do because its
 // callers apply moraleFactor themselves.
 func (e *Empire) remoteDefense() int {
-	sum := e.Troopers + e.Turrets*2 + remoteTankStrength(e.Tanks, e.HQ)
-	wide := int64(techRaise(sum, e.TechMilitaryFactor())) * int64(remoteMoraleFactor(e.Morale)) / 100
+	sum := int64(e.Troopers) + int64(e.Turrets)*2 + int64(remoteTankStrength(e.Tanks, e.HQ))
+	wide := techRaise(sum, e.TechMilitaryFactor()) * int64(remoteMoraleFactor(e.Morale)) / 100
 	return int(min(wide, math.MaxInt32))
 }
 
