@@ -321,7 +321,7 @@ func (w *World) SendSpecialOp(e *Empire, targetBoard, targetEmpire string, op Sp
 	w.NextAttackID++
 	w.sendOff(InFlightStrike{
 		ID:           w.NextAttackID,
-		Kind:         "special",
+		Kind:         SentSpecial,
 		TargetBoard:  targetBoard,
 		TargetEmpire: targetEmpire,
 		LaunchedDay:  w.GameDay,

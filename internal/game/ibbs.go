@@ -546,7 +546,7 @@ func (w *World) spyIntelIndex(p Packet) []int {
 	type key struct{ board, empire string }
 	carries := func(res AttackResult) bool {
 		sent, waiting := w.awaited(p.answerer(), res.ID, res.answerKind())
-		return res.Kind == "terror" && waiting && sendsIntel(sent.TerrorOp, res.Won)
+		return waiting && sent.Kind == SentTerror && sendsIntel(sent.TerrorOp, res.Won)
 	}
 	reports := map[key][]int{}
 	for i, r := range p.ReconReports {

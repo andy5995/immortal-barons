@@ -119,7 +119,7 @@ func (w *World) SendTerror(e *Empire, targetBoard, targetEmpire string, agents i
 	}
 	w.sendOff(InFlightStrike{
 		ID:           t.ID,
-		Kind:         "terror",
+		Kind:         SentTerror,
 		TargetBoard:  targetBoard,
 		TargetEmpire: targetEmpire,
 		LaunchedDay:  w.GameDay,
@@ -138,7 +138,7 @@ func (w *World) SendTerror(e *Empire, targetBoard, targetEmpire string, agents i
 // the target's covert strength and, if it gets through, does what its
 // operation does (applyTerrorOp).
 func (w *World) resolveRemoteTerror(t RemoteTerror) AttackResult {
-	res := AttackResult{ID: t.ID, TargetBoard: w.Config.BoardID, TargetEmpire: t.TargetEmpire, Kind: "terror"}
+	res := AttackResult{ID: t.ID, TargetBoard: w.Config.BoardID, TargetEmpire: t.TargetEmpire, Kind: string(SentTerror)}
 	target := w.remoteTarget(t.TargetEmpire)
 	if target == nil {
 		// Nobody of that name here: the sender is owed that answer rather than the

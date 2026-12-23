@@ -176,7 +176,7 @@ func (w *World) SendIPTradeDeal(from *Empire, toBoard, toEmpire string, goods Tr
 		When:       StoredStamp(timeNow()),
 	})
 	w.sendOff(InFlightStrike{
-		ID: id, Kind: "deal", TargetBoard: toBoard, TargetEmpire: toEmpire,
+		ID: id, Kind: SentDeal, TargetBoard: toBoard, TargetEmpire: toEmpire,
 		LaunchedDay: w.GameDay, Owner: from.Owner, Realm: from.RealmID, Goods: &goods, Carriers: need,
 	})
 	return nil
@@ -223,7 +223,7 @@ type IPTradeReceipt struct {
 // applyTradeReceipt files a returning receipt on its sender's recap. by is
 // the board the shipment went to.
 func (w *World) applyTradeReceipt(by answerer, r IPTradeReceipt) {
-	sent, waiting := w.takeAnswered(by, r.ID, "deal")
+	sent, waiting := w.takeAnswered(by, r.ID, SentDeal)
 	if !waiting {
 		return
 	}

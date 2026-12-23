@@ -506,7 +506,7 @@ func (r AttackResult) outcome() AttackOutcome {
 // result arrives (#96), rather than being lost with the packet.
 type InFlightStrike struct {
 	ID           int
-	Kind         string // "attack", "terror", "special", "trade" (a bid) or "deal"
+	Kind         SentKind
 	TargetBoard  string
 	TargetNode   int `json:",omitempty"` // TargetBoard's roster number when it left
 	TargetEmpire string
@@ -535,18 +535,18 @@ type InFlightStrike struct {
 	// Slot is the group party's Id, carried while it is away so the number is
 	// not handed to a new party until this one comes home. See GroupAttack.Slot.
 	Slot int `json:",omitempty"`
-	// An interplanetary trade bid's escrow (Kind "trade"): the gold held while
+	// An interplanetary trade bid's escrow (SentTrade): the gold held while
 	// the bid is away, and what it was bidding for, so the lost-packet timer can
 	// hand the money back and word the notice.
 	Gold  int64  `json:",omitempty"`
 	Good  string `json:",omitempty"`
 	Qty   int    `json:",omitempty"`
 	Price int    `json:",omitempty"`
-	// An interplanetary trade deal (Kind "deal"): the goods shipped and the
+	// An interplanetary trade deal (SentDeal): the goods shipped and the
 	// carriers that took them, given back if no receipt comes home.
 	Goods    *TradeBasket `json:",omitempty"`
 	Carriers int          `json:",omitempty"`
-	// Op is which Special Operation is away (Kind "special"), so a lost-packet
+	// Op is which Special Operation is away (SentSpecial), so a lost-packet
 	// notice can name it.
 	Op SpecialOp `json:",omitempty"`
 	// The lost-forces timer stops while the target board's packets are held
@@ -688,7 +688,7 @@ func (w *World) CreateIndividualAttack(e *Empire, targetBoard, targetEmpire stri
 	w.sendOff(InFlightStrike{
 		ID:           id,
 		Launched:     timeNow(),
-		Kind:         "attack",
+		Kind:         SentAttack,
 		TargetBoard:  targetBoard,
 		TargetEmpire: targetEmpire,
 		LaunchedDay:  w.GameDay,
@@ -782,7 +782,7 @@ func (w *World) LaunchDueGroupAttacksAt(now time.Time) {
 			ID:           ga.ID,
 			Launched:     ga.departure(now),
 			Slot:         ga.Slot,
-			Kind:         "attack",
+			Kind:         SentAttack,
 			TargetBoard:  ga.TargetBoard,
 			TargetEmpire: ga.TargetEmpire,
 			LaunchedDay:  w.GameDay,
@@ -1326,7 +1326,7 @@ func (w *World) anyLivingRealm() bool {
 // a fact rather than the wording of the realm's event.
 type StrikeEnd struct {
 	ID          int
-	Kind        string
+	Kind        SentKind
 	Owners      []string // the realm owners it belonged to: the sender, or an attack's contributors
 	TargetBoard string
 	Day         int  // game day it ended
@@ -1350,12 +1350,6 @@ func (w *World) noteStrikeEnded(f InFlightStrike, timer bool) {
 	if over := len(w.StrikeEnds) - maxStrikeEnds; over > 0 {
 		w.StrikeEnds = slices.Delete(w.StrikeEnds, 0, over)
 	}
-}
-
-// sendOff puts f in flight.
-func (w *World) sendOff(f InFlightStrike) {
-	f.TargetNode = w.NodeNumber(f.TargetBoard)
-	w.InFlight = append(w.InFlight, f)
 }
 
 // strikeAim names what a stalled strike was aimed at, for the recovery notices,
@@ -1432,58 +1426,7 @@ func (w *World) ReturnLostForces(held map[string]bool) int {
 		recovered++
 		w.noteStrikeEnded(f, true)
 		w.noteGivenUp(f)
-		if f.Kind == "trade" {
-			if e := w.homeFor(f.Owner, f.Realm); e != nil {
-				w.creditGold(e, f.Gold, say("a bid that never came home"))
-				e.addEvent(say("No word came back from {board}. Your bid for {goods} was abandoned and the gold returned.",
-					"board", f.TargetBoard, "goods", CountedGood(f.Good, f.Qty)))
-			}
-			continue
-		}
-		if f.Kind == "deal" {
-			if e := w.homeFor(f.Owner, f.Realm); e != nil && f.Goods != nil {
-				w.addBasket(e, *f.Goods)
-				e.Carriers += f.Carriers
-				e.addEvent(say("No word came back from {board}. Your trade deal to {who} has come home: {goods}.",
-					"board", f.TargetBoard, "who", f.TargetEmpire, "goods", describeBasket(*f.Goods)))
-			}
-			continue
-		}
-		if f.Kind == "terror" {
-			if e := w.homeFor(f.Owner, f.Realm); e != nil {
-				e.Agents += f.Agents
-				e.addEvent(sayN("No word came back from {board}. Your {op} against {target} has come home: {n} agent.",
-					"No word came back from {board}. Your {op} against {target} has come home: {n} agents.", "n",
-					"board", f.TargetBoard, "op", say(f.TerrorOp.String()), "target", strikeAim(f), "n", f.Agents))
-			}
-			continue
-		}
-		// A Special Operation commits no agents, and what it does spend — the
-		// gold and the 500 Bombers that carry the payload — went with the launch,
-		// as the original spends them. There is nothing to hand back, so the
-		// baron is told the strike was never heard of again rather than left
-		// waiting on a report that is not coming.
-		if f.Kind == "special" {
-			if e := w.homeFor(f.Owner, f.Realm); e != nil {
-				e.addEvent(say("No word came back from {board}. Your {op} against {target} is presumed lost.",
-					"board", f.TargetBoard, "op", say(SpecialOpLabel(f.Op)), "target", strikeAim(f)))
-			}
-			continue
-		}
-		for _, c := range f.Contributors {
-			e := w.homeFor(c.Owner, c.Realm)
-			if e == nil {
-				continue
-			}
-			e.creditForce(c.AttackForce)
-			e.addEvent(say("No word came back from {board}. Your force sent against {target} has come home: {units}.",
-				"board", f.TargetBoard, "target", strikeAim(f), "units", unitList(attackUnits(c.AttackForce), comma[int])))
-		}
-		if w.sendersGone(f) {
-			w.postNews(orphanNews(strikeTarget(f, AttackResult{TargetBoard: f.TargetBoard}).English()))
-			continue
-		}
-		w.postNews(lostForceNews(w, f))
+		f.Kind.row().giveUp(w, f)
 	}
 	w.InFlight = waiting
 	return recovered

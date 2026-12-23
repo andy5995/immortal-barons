@@ -305,7 +305,7 @@ func runRigHook(cfg game.Config, name, value string) error {
 		// lost-forces timer (World.StrikeEnds).
 		for _, se := range w.StrikeEnds {
 			if slices.Contains(se.Owners, e.Owner) {
-				st.Ends = append(st.Ends, end{se.TargetBoard, se.Kind, se.Day, se.Timer})
+				st.Ends = append(st.Ends, end{se.TargetBoard, string(se.Kind), se.Day, se.Timer})
 			}
 		}
 		for _, ev := range e.Events {
@@ -355,12 +355,8 @@ func rigTraffic(w *game.World) rigTrafficReport {
 		out.Forming = append(out.Forming, g.ID)
 	}
 	for _, s := range w.InFlight {
-		it := rigItem{ID: s.ID, Kind: s.Kind, Board: s.TargetBoard, Day: s.LaunchedDay}
+		it := rigItem{ID: s.ID, Kind: string(s.Kind), Board: s.TargetBoard, Day: s.LaunchedDay, Op: s.OpName()}
 		switch {
-		case s.Kind == "terror":
-			it.Op = s.TerrorOp.String()
-		case s.Kind == "special":
-			it.Op = game.SpecialOpLabel(s.Op)
 		case s.Whole:
 			it.Op = "group, whole planet"
 		case s.Group && len(s.Contributors) > 1:
@@ -371,7 +367,7 @@ func rigTraffic(w *game.World) rigTrafficReport {
 		out.InFlight = append(out.InFlight, it)
 	}
 	for _, e := range w.StrikeEnds {
-		out.Ends = append(out.Ends, rigItem{ID: e.ID, Kind: e.Kind, Board: e.TargetBoard, Day: e.Day, Timer: e.Timer})
+		out.Ends = append(out.Ends, rigItem{ID: e.ID, Kind: string(e.Kind), Board: e.TargetBoard, Day: e.Day, Timer: e.Timer})
 	}
 	for _, e := range w.Empires {
 		if !e.LeagueAI {

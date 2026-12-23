@@ -110,7 +110,7 @@ func (b Board) Status() string {
 // been answered.
 type InFlight struct {
 	ID          int
-	Kind        string // attack, terror, trade or special
+	Kind        string // a game.SentKind
 	What        string
 	Owner       string // realm names, comma-separated for a group attack
 	TargetBoard string
@@ -245,7 +245,7 @@ func gather(w *game.World, now time.Time) (Snapshot, error) {
 		s.Boards = append(s.Boards, b)
 	}
 	for _, f := range w.InFlight {
-		row := InFlight{ID: f.ID, Kind: f.Kind, What: what(f), Owner: owners(w, f),
+		row := InFlight{ID: f.ID, Kind: string(f.Kind), What: f.Summary(), Owner: owners(w, f),
 			TargetBoard: f.TargetBoard, TargetRealm: f.TargetEmpire,
 			LaunchedDay: f.LaunchedDay, Waiting: max(0, w.GameDay-f.LaunchedDay-1),
 			HeldDays: f.HeldDays, Held: f.Held}
@@ -255,7 +255,7 @@ func gather(w *game.World, now time.Time) (Snapshot, error) {
 			row.HeldDays += max(0, w.GameDay-f.HeldSince)
 		}
 		switch {
-		case f.Kind == "trade":
+		case f.Kind == game.SentTrade:
 			row.TargetRealm = "-" // a bid goes to the planet's market, not a realm
 		case f.Whole || row.TargetRealm == "":
 			row.TargetRealm = "(whole planet)"
@@ -264,32 +264,6 @@ func gather(w *game.World, now time.Time) (Snapshot, error) {
 		s.InFlight = append(s.InFlight, row)
 	}
 	return s, nil
-}
-
-// what names what an in-flight item is, from whichever field its kind uses.
-func what(f game.InFlightStrike) string {
-	switch f.Kind {
-	case "terror":
-		word := "agents"
-		if f.Agents == 1 {
-			word = "agent"
-		}
-		return fmt.Sprintf("%s (%d %s)", f.TerrorOp, f.Agents, word)
-	case "special":
-		return game.SpecialOpLabel(f.Op)
-	case "trade":
-		return fmt.Sprintf("bid: %d %s at %d", f.Qty, f.Good, f.Price)
-	case "deal":
-		if f.Goods != nil {
-			return "trade deal: " + f.Goods.Summary()
-		}
-		return "trade deal"
-	}
-	kind := "attack"
-	if f.Group {
-		kind = "group attack"
-	}
-	return kind + ": " + f.Committed().Summary()
 }
 
 // owners names who sent an item by realm, falling back to the handle when the
@@ -301,7 +275,7 @@ func owners(w *game.World, f game.InFlightStrike) string {
 		}
 		return owner
 	}
-	if f.Kind != "attack" {
+	if f.Kind != game.SentAttack {
 		return name(f.Owner, f.Realm)
 	}
 	seen := map[string]bool{}

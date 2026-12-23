@@ -56,22 +56,23 @@ func (w *World) answers(from answerer, f InFlightStrike) bool {
 	return node != 0 && from.node == node
 }
 
-// answerKind is the InFlightStrike.Kind a result answers.
-func (r AttackResult) answerKind() string {
-	switch SpecialOp(r.Kind) {
-	case "terror":
-		return "terror"
-	case OpBombFood, OpBombMarket, OpBombRoutes, OpUndermine, OpNuclear, OpChemical, OpSabre:
-		return "special"
+// answerKind is the kind of item a result answers.
+func (r AttackResult) answerKind() SentKind {
+	if r.Kind == string(SentTerror) {
+		return SentTerror
 	}
-	return "attack"
+	switch SpecialOp(r.Kind) {
+	case OpBombFood, OpBombMarket, OpBombRoutes, OpUndermine, OpNuclear, OpChemical, OpSabre:
+		return SentSpecial
+	}
+	return SentAttack
 }
 
 // awaited is the item an answer of this kind from this board is for, without
 // removing it: one still in flight, or one given up whose answer is late. ok is
 // false for an answer that matches neither, which is a second copy or one later
 // than the record is kept, and for one the item is not waiting on.
-func (w *World) awaited(from answerer, id int, kind string) (f InFlightStrike, ok bool) {
+func (w *World) awaited(from answerer, id int, kind SentKind) (f InFlightStrike, ok bool) {
 	i := findStrike(w.InFlight, id)
 	if i >= 0 {
 		f = w.InFlight[i]
@@ -85,7 +86,7 @@ func (w *World) awaited(from answerer, id int, kind string) (f InFlightStrike, o
 
 // takeAnswered is awaited, and removes the item. A refused answer leaves the
 // item in place for the real one, and the sysop is told.
-func (w *World) takeAnswered(from answerer, id int, kind string) (InFlightStrike, bool) {
+func (w *World) takeAnswered(from answerer, id int, kind SentKind) (InFlightStrike, bool) {
 	f, ok := w.awaited(from, id, kind)
 	switch {
 	case ok:

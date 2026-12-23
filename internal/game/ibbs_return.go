@@ -19,8 +19,8 @@ import (
 // what it destroyed. The wording below is IB's own; only the structure is the
 // original's.
 
-// applyAttackResult takes one returning result — an attack's or a terror op's —
-// and gives the baron who sent it their forces, their report, and their spoils.
+// applyAttackResult takes one returning result — an attack's, a terror op's or a
+// Special Operation's — and applies it by the rules of the item it answers.
 // A late one brings the report and the spoils alone (ibbs_late.go).
 // from is the board that sent the result.
 // spy is the report that came home beside a terror op, or nil; a Send Spy
@@ -30,14 +30,13 @@ func (w *World) applyAttackResult(from answerer, res AttackResult, spy *SpyRepor
 	if !waiting {
 		return // paying it out could pay twice, or pay for another board's word
 	}
-	if res.Kind == "terror" {
-		w.applyTerrorResult(sent, res, spy)
-		return
-	}
-	if sent.Kind == "special" {
-		w.applySpecialOpResult(sent, res)
-		return
-	}
+	// A result's answerKind is always a kind that has a handler for one.
+	sent.Kind.row().result(w, sent, res, spy)
+}
+
+// applyStrikeResult is the returning half of an attack: each contributor gets
+// their forces, their report, and their spoils.
+func (w *World) applyStrikeResult(sent InFlightStrike, res AttackResult) {
 	// Return each contributor's surviving forces to their army, and tell them
 	// what their own detachment cost, took and destroyed. Captured land is
 	// parked rather than granted: the winner chooses the region types at home,

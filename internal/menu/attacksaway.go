@@ -60,7 +60,7 @@ func awayCount(w *ctx) int { return len(awayStrikes(w)) }
 func awayStrikes(w *ctx) []game.InFlightStrike {
 	var out []game.InFlightStrike
 	for _, f := range w.InFlight {
-		if f.Kind == "attack" {
+		if f.Kind == game.SentAttack {
 			out = append(out, f)
 		}
 	}

@@ -201,8 +201,8 @@ func TestStartStreamsOutputAndStatus(t *testing.T) {
 // One agent reads as one agent, not "1 agents".
 func TestInFlightTerrorNamesOneAgent(t *testing.T) {
 	f := game.InFlightStrike{Kind: "terror", TerrorOp: game.TerrorOpSpy, Agents: 1}
-	if got, want := what(f), "Send Spy (1 agent)"; got != want {
-		t.Errorf("what = %q, want %q", got, want)
+	if got, want := f.Summary(), "Send Spy (1 agent)"; got != want {
+		t.Errorf("Summary = %q, want %q", got, want)
 	}
 }
 

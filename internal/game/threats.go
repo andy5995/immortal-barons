@@ -307,7 +307,7 @@ func (w *World) standingThreats(board string) []Threat {
 	// out would clear that row at the moment the warning matters most.
 	cutoff := timeNow().Add(-ThreatMemoryHours * time.Hour)
 	for _, s := range w.InFlight {
-		if s.Group && s.Kind == "attack" && s.TargetBoard == board && s.Launched.After(cutoff) {
+		if s.Group && s.Kind == SentAttack && s.TargetBoard == board && s.Launched.After(cutoff) {
 			t := departedGroupThreat(s)
 			t.FromBoard = w.Config.BoardID
 			out = append(out, t)
