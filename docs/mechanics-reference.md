@@ -6505,8 +6505,9 @@ was posted at.
 - **Every choice of Play shows them**, to the Coordinator as well, right after
   the Coordinator notice, and also when no turns are left.
 - They stay up when the office changes hands, until the new Coordinator writes
-  or erases them. A realm rename carries over to their sender line. A new game
-  clears them. They are never sent to another board.
+  or erases them. They come down when the realm that wrote them is removed from
+  the game, however it is removed. A realm rename carries over to their sender
+  line. A new game clears them. They are never sent to another board.
 
 ### Quoting a reply
 

@@ -60,6 +60,8 @@ Immortal Barons ChangeLog
   * An unreadable bulletin file no longer stops a board's inter-BBS run
   * 32-bit builds: very large armies are counted correctly in an interplanetary
     attack, on both sides
+  * Directives from CO come down when the realm that wrote them is removed
+    (#344)
   * Expanded test coverage of inter-BBS play
 
 2026-12-20 (v0.3.1)

@@ -340,6 +340,9 @@ func (w *World) dropEmpires(gone func(*Empire) bool) {
 		w.returnPendingDeals(e)
 		w.forgetSentDeals(e.Name)
 		w.withdrawFromAttacks(e)
+		if w.Directives != nil && w.Directives.From == e.Name {
+			w.Directives = nil
+		}
 	}
 }
 
