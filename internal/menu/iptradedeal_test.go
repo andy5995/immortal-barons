@@ -195,7 +195,7 @@ func TestBidsOutSaysWhenTheGoldComesHome(t *testing.T) {
 	w.With(func() { w.Today = now.Format("2006-01-02") })
 	f := &fakeSession{keys: []rune(" ")}
 	ipPendingBids(f, w)
-	// Sent today, a bid waits game.IPTradeWaitDays full days: home after the
+	// Sent today, a bid waits the default three full days: home after the
 	// host's midnight four days on. Wrapping folds the stamp's double space.
 	due := time.Date(now.Year(), now.Month(), now.Day()+4, 0, 0, 0, 0, now.Location())
 	out := strings.Join(strings.Fields(stripANSI(f.out.String())), " ")

@@ -38,8 +38,7 @@ type Snapshot struct {
 	MinVersion  string
 	// OwnRulesDiffer is this board playing rules the Coordinator has not sent.
 	OwnRulesDiffer bool
-	// LostForcesDays is the league's wait before an unanswered strike comes
-	// home; 0 is recovery off.
+	// LostForcesDays is the league's wait before an unanswered item comes home.
 	LostForcesDays int
 	Boards         []Board
 	InFlight       []InFlight
@@ -121,9 +120,8 @@ type InFlight struct {
 	HeldDays    int  // game days spent held, the hold in progress included
 	Held        bool // its board's packets are held right now
 	// DaysLeft is the game days until the lost-forces timer returns it; 0 or
-	// less means the next planetary run. Meaningless when !Recovers.
+	// less means the next planetary run.
 	DaysLeft int
-	Recovers bool
 }
 
 // Open checks that dir is a game data directory and returns it cleaned and
@@ -262,7 +260,7 @@ func gather(w *game.World, now time.Time) (Snapshot, error) {
 		case f.Whole || row.TargetRealm == "":
 			row.TargetRealm = "(whole planet)"
 		}
-		row.DaysLeft, row.Recovers = w.LostForcesDaysLeft(f)
+		row.DaysLeft = w.LostForcesDaysLeft(f)
 		s.InFlight = append(s.InFlight, row)
 	}
 	return s, nil

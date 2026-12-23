@@ -21,6 +21,10 @@ Immortal Barons ChangeLog
   * A strike, operation or trade is answered only by the board it was sent to
   * A strike, operation, trade or message is always credited to the board that
     sent it
+  * Days before lost forces return is at least 1; a game set to 0 (never) now
+    uses 3 (#390)
+  * Interplanetary trade bids and deals wait as many days for an answer as
+    strikes do, no longer at least 3 (#391)
   * Boards accept a reset, freeze or thaw from a board that has taken over as
     League Coordinator
   * A held-packet notice says whether the other board's settings or its mods

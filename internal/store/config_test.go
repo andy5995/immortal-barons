@@ -96,6 +96,21 @@ func TestLoadConfig_PartialFile_KeepsDefaultsForMissingFields(t *testing.T) {
 	}
 }
 
+// A 0 saved when it meant never becomes the default wait (#390).
+func TestLoadConfigReadsZeroLostForcesDaysAsTheDefault(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(configPath(dir), []byte(`{"LostForcesDays": 0}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadConfig(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.LostForcesDays != 3 {
+		t.Errorf("LostForcesDays = %d, want 3", cfg.LostForcesDays)
+	}
+}
+
 // A config written before the packet directories became data-relative still
 // points at the right place: the old default is migrated, a custom path is not.
 func TestLoadConfigMigratesOldPacketDirDefaults(t *testing.T) {

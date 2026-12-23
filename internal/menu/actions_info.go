@@ -338,7 +338,7 @@ func gameSetup(s session.Session, w *ctx) Result {
 		pair("Terrorist ops per day", countOr(c.MaxTerrorOps, "Unlimited"),
 			"Bombing ops per day", countOr(c.MaxBombingOps, "Unlimited"))
 		pair("Terrorism costs", tr(s, c.TerrorCosts.String()),
-			"Lost forces return", lostForcesStr(s, c))
+			"Lost forces return", plural(s, float64(c.LostForcesDays), "%.0f day", "%.0f days"))
 		pair("Gooie Kablooies", onOffStr(c.GooieKablooie),
 			"Local attacks", onOffStr(c.LocalAttacks))
 		pair("Allied market trading", onOffStr(c.IPTrading),
@@ -361,20 +361,6 @@ func orDash(v string) string {
 		return "—"
 	}
 	return v
-}
-
-// lostForcesStr says how long a strike waits for a result before its forces are
-// given back, or that they never are. Where the setting is under a trade's
-// floor it names the trade wait too, or "Never" reads as covering deals.
-func lostForcesStr(s session.Session, c game.Config) string {
-	str := tr(s, "Never")
-	if c.LostForcesDays > 0 {
-		str = plural(s, float64(c.LostForcesDays), "%.0f day", "%.0f days")
-	}
-	if c.LostForcesDays < game.IPTradeWaitDays {
-		str += fmt.Sprintf(tr(s, "; trades %d days"), game.IPTradeWaitDays)
-	}
-	return str
 }
 
 // investRateStr names the investment rate and whether it is pinned there. A

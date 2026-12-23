@@ -384,10 +384,10 @@ func TestIPTradeDealReceiptClearsInFlight(t *testing.T) {
 	}
 }
 
-// A trade waits at least IPTradeWaitDays: a lost-forces setting of 1 does not
-// cut it short, "never" does not strand it, and a longer one lengthens it.
-func TestIPTradeDealWaitHasAFloor(t *testing.T) {
-	for _, c := range []struct{ lost, home int }{{0, 4}, {1, 4}, {5, 6}} {
+// A trade waits LostForcesDays like everything else sent, with no floor of its
+// own (#391).
+func TestIPTradeDealWaitFollowsLostForcesDays(t *testing.T) {
+	for _, c := range []struct{ lost, home int }{{1, 2}, {5, 6}} {
 		lost := c.lost
 		cfg := DefaultConfig()
 		cfg.IBBS = true
@@ -400,8 +400,8 @@ func TestIPTradeDealWaitHasAFloor(t *testing.T) {
 		if err := w.SendIPTradeDeal(from, "there", "Receiver", TradeBasket{Troopers: 5_000}); err != nil {
 			t.Fatalf("lost-forces %d: send: %v", lost, err)
 		}
-		// Golden: sent on day 0, the launch day does not count, so a wait of 3
-		// ends on day 4 and a wait of 5 on day 6.
+		// Golden: sent on day 0, the launch day does not count, so a wait of 1
+		// ends on day 2 and a wait of 5 on day 6.
 		w.GameDay += c.home - 1
 		if n := w.ReturnLostForces(nil); n != 0 {
 			t.Errorf("lost-forces %d: the deal came home on day %d, want day %d", lost, c.home-1, c.home)

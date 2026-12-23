@@ -1397,11 +1397,9 @@ func lostForceNews(w *World, f InFlightStrike) string {
 }
 
 // ReturnLostForces gives back the forces of any strike still unanswered after
-// its wait (waitDays), and reports how many items it recovered. This is what
+// Config.LostForcesDays, and reports how many items it recovered. This is what
 // stops a lost packet — a board that stops running transfers, a sysop who drops
-// out — from costing a player their army for good (#96). A LostForcesDays of 0
-// or less turns the recovery off for forces, which then wait indefinitely; a
-// trade always comes home (waitDays).
+// out — from costing a player their army for good (#96).
 //
 // held names the boards whose packets this board is holding for a protocol
 // difference (the store knows; see store.HeldDir). Days an item spends aimed at
@@ -1415,8 +1413,6 @@ func lostForceNews(w *World, f InFlightStrike) string {
 // Run from the planetary step, after inbound packets have been applied, so a
 // result that did arrive this run is never overtaken by the timer.
 func (w *World) ReturnLostForces(held map[string]bool) int {
-	// The pause is tracked even with the recovery off, so a sysop who turns it
-	// on later does not have a hold already under way counted as waiting time.
 	for i := range w.InFlight {
 		f := &w.InFlight[i]
 		f.trackHold(held[f.TargetBoard] || f.HeldThere, w.GameDay)
@@ -1429,8 +1425,7 @@ func (w *World) ReturnLostForces(held map[string]bool) int {
 		// ran out before the hold was first seen: its packet may have sat in
 		// inbound for a day before this run met it.
 		// Nor while its answer may still come (#393): see awaitingAnswer.
-		days := w.waitDays(f)
-		if days <= 0 || f.lostForcesDaysLeft(w.GameDay, days) > 0 || w.awaitingAnswer(f, timeNow()) {
+		if w.LostForcesDaysLeft(f) > 0 || w.awaitingAnswer(f, timeNow()) {
 			waiting = append(waiting, f)
 			continue
 		}
@@ -1496,42 +1491,33 @@ func (w *World) ReturnLostForces(held map[string]bool) int {
 
 // LostForcesDaysLeft is how many more game days f waits for an answer before
 // the planetary step gives it up and returns what it committed; 0 or less means
-// the next run does. ok is false only for forces and agents in a league with
-// lost-forces recovery off, which then wait for good; a trade always has a wait
-// (waitDays). While f's board is held the countdown is the backstop alone, since
-// the ordinary wait is paused.
-func (w *World) LostForcesDaysLeft(f InFlightStrike) (left int, ok bool) {
-	days := w.waitDays(f)
-	if days <= 0 {
-		return 0, false
-	}
-	return f.lostForcesDaysLeft(w.GameDay, days), true
-}
-
-// waitDays is how many full game days f waits for its answer: for a trade the
-// longer of IPTradeWaitDays and the league's LostForcesDays, for everything else
-// LostForcesDays alone. 0 or less is never.
-func (w *World) waitDays(f InFlightStrike) int {
-	if f.Kind == "trade" || f.Kind == "deal" {
-		return max(IPTradeWaitDays, w.Config.LostForcesDays)
-	}
-	return w.Config.LostForcesDays
-}
-
-// lostForcesDaysLeft is the rule ReturnLostForces applies: an item waits while
-// its board is held or its unheld wait is under days, and never past the
-// backstop counted from launch.
+// the next run does. Every kind of item waits the same Config.LostForcesDays
+// (#391). While f's board is held the countdown is the backstop alone, counted
+// from launch, since the ordinary wait is paused.
 //
 // The launch day does not count: an item sent minutes before the day rolls over
 // would otherwise have a wait of 1 spent before any answer could make the round
 // trip, and come home while the far board still delivers it.
-func (f InFlightStrike) lostForcesDaysLeft(today, days int) int {
-	age := today - f.LaunchedDay - 1
+func (w *World) LostForcesDaysLeft(f InFlightStrike) int {
+	days := w.Config.LostForcesDays
+	age := w.GameDay - f.LaunchedDay - 1
 	left := days*LostForcesHeldBackstop - age
 	if !f.Held {
 		left = min(left, days-(age-f.HeldDays))
 	}
 	return left
+}
+
+// LostForcesDaysInForce reads a LostForcesDays under the minimum as the default:
+// a config or league ruleset from before the minimum could hold 0, for never,
+// and the minimum itself would give a league that wanted the longest wait the
+// shortest. Applied where the value enters a config, so every reader sees the
+// figure in force.
+func LostForcesDaysInForce(days int) int {
+	if days < MinLostForcesDays {
+		return DefaultLostForcesDays
+	}
+	return days
 }
 
 // trackHold opens or closes the item's current hold on game day today.
@@ -1555,8 +1541,7 @@ func (w *World) PausedRecovery() []string {
 	seen := map[string]bool{}
 	var boards []string
 	for _, f := range w.InFlight {
-		// An item that never comes home is not paused: nothing is counting.
-		if f.Held && w.waitDays(f) > 0 && !seen[f.TargetBoard] {
+		if f.Held && !seen[f.TargetBoard] {
 			seen[f.TargetBoard] = true
 			boards = append(boards, f.TargetBoard)
 		}

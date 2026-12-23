@@ -39,7 +39,7 @@ gold is held against them. That gold is invisible everywhere else, so this is
 where to look when your treasury seems short.
 
 Nothing is lost if a packet goes missing. A bid that never gets an answer is
-given up on after at least three full days, and your gold is returned.
+given up on after a number of days your league sets, and your gold is returned.
 
 The answer may still arrive later. If the other planet did sell to you, the goods
 wait for you. At the start of your next turn, the game asks if you want to pay

@@ -334,7 +334,7 @@ type Config struct {
 	MaxGroupAttacks      int    // most group (interplanetary) attacks a player may create per day; joining is not limited; 0 = unlimited
 	MaxTerrorOps         int    // most terrorist ops a player may launch per day; 0 = unlimited
 	MaxBombingOps        int    // most bombing ops a player may launch per day; 0 = unlimited
-	LostForcesDays       int    // days before a strike with no result packet gives its forces back (#96); 0 = never
+	LostForcesDays       int    // days before a strike with no result packet gives its forces back (#96); at least MinLostForcesDays
 	WorldReportDelay     int    // game days a battle is held back from the World Report; 0 = shown at once (IB's own, #348)
 	// The three league-play policies BRE groups with the switches above. All
 	// default ON except LocalAttackScoring, which BRE ships Disabled and its help
@@ -418,7 +418,11 @@ const (
 	// 0 means "up to the slots left", not "unlimited".
 	MaxPlayersPerBoard  = PlanetSlots
 	MaxPlanetaryTaxRate = 20 // Planetary (crown) Tax Rate ceiling, whole percent (default 5)
-	MaxLostForcesDays   = 30 // "Days before lost forces returned" ceiling (default 3; 0 = never return)
+	MaxLostForcesDays   = 30 // "Days before lost forces returned" ceiling (default 3)
+	// MinLostForcesDays is IB's own floor (#390): no strike, operation,
+	// bid or deal waits forever.
+	MinLostForcesDays     = 1
+	DefaultLostForcesDays = 3
 	// The World Report's delay (IB's own, #348). The ceiling keeps the battle
 	// log, which holds every entry not yet shown, to a bounded size.
 	DefaultWorldReportDelay = 3
@@ -590,7 +594,7 @@ func DefaultConfig() Config {
 		MaxGroupAttacks:      1,  // BINARY-VERIFIED: BRE's reset writes 1 (BRE.OVR 0x44db9, settings record +0x64)
 		MaxTerrorOps:         10, // BINARY-VERIFIED: BRE's reset writes 10 (settings record +0x66)
 		MaxBombingOps:        5,  // BINARY-VERIFIED: BRE's reset writes 5 (settings record +0x68)
-		LostForcesDays:       3,
+		LostForcesDays:       DefaultLostForcesDays,
 		WorldReportDelay:     DefaultWorldReportDelay,
 		MinBoardVersion:      "",   // no requirement until a Coordinator sets one
 		IPTrading:            true, // IB's own feature; a league that wants it off says so

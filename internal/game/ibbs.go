@@ -756,8 +756,11 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	// actually changed here — otherwise a quiet league fills the planet's paper
 	// with the same line once per exchange.
 	if p.LeagueConfig != nil && orders {
-		if *p.LeagueConfig != *w.Config.leagueRuleset() {
-			w.Config.applyLeagueRuleset(p.LeagueConfig)
+		// Compared as adopted, not as sent: applying raises an out-of-range value,
+		// and the raw broadcast would then differ on every run.
+		before := *w.Config.leagueRuleset()
+		w.Config.applyLeagueRuleset(p.LeagueConfig)
+		if *w.Config.leagueRuleset() != before {
 			w.postNews("The League Coordinator updated the league settings.")
 		}
 	}

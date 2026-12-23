@@ -22,7 +22,7 @@ func recoveryDay(t *testing.T, w *World, board string, heldFrom, heldUntil, limi
 			return d
 		}
 		var want []string
-		if held != nil && w.Config.LostForcesDays > 0 && w.InFlight[0].TargetBoard == board {
+		if held != nil && w.InFlight[0].TargetBoard == board {
 			want = []string{board}
 		}
 		if got := w.PausedRecovery(); !reflect.DeepEqual(got, want) {
@@ -95,15 +95,16 @@ func TestLostForcesBackstopFiresWhileHeld(t *testing.T) {
 	}
 }
 
-// LostForcesDays 0 means never, held or not, and nothing is reported paused.
-func TestLostForcesNeverWhenOff(t *testing.T) {
-	w, _ := launchedStrike(t, 0)
-	if got := recoveryDay(t, w, "faraway", 5, 10, 200); got != -1 {
-		t.Errorf("recovered on day %d with the recovery off", got)
+// A ruleset holding 0, which once meant never, gives a board the default wait of
+// 3 (#390), and the Coordinator sends 3 for it.
+func TestLeagueLostForcesDaysHasAMinimum(t *testing.T) {
+	var member, co Config
+	member.applyLeagueRuleset(&LeagueConfig{LostForcesDays: 0})
+	if member.LostForcesDays != 3 {
+		t.Errorf("a broadcast 0 left the board waiting %d days, want 3", member.LostForcesDays)
 	}
-	w.ReturnLostForces(map[string]bool{"faraway": true})
-	if got := w.PausedRecovery(); got != nil {
-		t.Errorf("PausedRecovery = %v with the recovery off, want none", got)
+	if got := co.leagueRuleset().LostForcesDays; got != 3 {
+		t.Errorf("a Coordinator holding 0 broadcasts %d, want 3", got)
 	}
 }
 

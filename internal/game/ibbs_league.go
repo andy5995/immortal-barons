@@ -99,7 +99,7 @@ func (c Config) leagueRuleset() *LeagueConfig {
 		MaxGroupAttacks:      c.MaxGroupAttacks,
 		MaxTerrorOps:         c.MaxTerrorOps,
 		MaxBombingOps:        c.MaxBombingOps,
-		LostForcesDays:       c.LostForcesDays,
+		LostForcesDays:       LostForcesDaysInForce(c.LostForcesDays),
 		BombingOps:           c.BombingOps,
 		MissileOps:           c.MissileOps,
 		GooieKablooie:        c.GooieKablooie,
@@ -163,7 +163,7 @@ func (c *Config) applyLeagueRuleset(lc *LeagueConfig) {
 	c.MaxGroupAttacks = lc.MaxGroupAttacks
 	c.MaxTerrorOps = lc.MaxTerrorOps
 	c.MaxBombingOps = lc.MaxBombingOps
-	c.LostForcesDays = lc.LostForcesDays
+	c.LostForcesDays = LostForcesDaysInForce(lc.LostForcesDays)
 	c.BombingOps = lc.BombingOps
 	c.MissileOps = lc.MissileOps
 	c.GooieKablooie = lc.GooieKablooie

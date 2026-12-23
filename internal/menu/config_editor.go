@@ -366,11 +366,9 @@ func configPages(ibbs bool) []cfgPage {
 				v := strings.TrimSpace(prompt(s, "Version every board must run (blank for no requirement, e.g. 0.0.5):"))
 				c.MinBoardVersion = strings.TrimPrefix(v, "v")
 			}},
-		{n: 33, label: "Days before lost forces return",
-			value: func(c *game.Config) string { return fmt.Sprintf("%d (0 = never)", c.LostForcesDays) },
-			edit: func(s session.Session, c *game.Config) {
-				c.LostForcesDays = promptSuggested(s, "Days before lost forces return (0 = never)", c.LostForcesDays, game.MaxLostForcesDays)
-			}},
+		num(33, "Days before lost forces return", "Days before lost forces return",
+			func(c *game.Config) int { return c.LostForcesDays },
+			func(c *game.Config, v int) { c.LostForcesDays = v }, game.MinLostForcesDays, game.MaxLostForcesDays),
 		{n: 54, label: "World Report delay",
 			value: func(c *game.Config) string { return fmt.Sprintf("%d days (0 = none)", c.WorldReportDelay) },
 			edit: func(s session.Session, c *game.Config) {

@@ -22,9 +22,9 @@ func TestLostForcesDaysLeft(t *testing.T) {
 		{"a cleared hold extends it", InFlightStrike{LaunchedDay: 7, HeldDays: 2}, 3},
 		{"backstop caps a long hold", InFlightStrike{LaunchedDay: -4, HeldDays: 14}, 2},
 	} {
-		got, ok := w.LostForcesDaysLeft(c.f)
-		if !ok || got != c.want {
-			t.Errorf("%s: LostForcesDaysLeft = %d, %v; want %d, true", c.name, got, ok, c.want)
+		got := w.LostForcesDaysLeft(c.f)
+		if got != c.want {
+			t.Errorf("%s: LostForcesDaysLeft = %d, want %d", c.name, got, c.want)
 		}
 		w.InFlight = []InFlightStrike{c.f}
 		w.InFlight[0].Kind = "special"
@@ -36,10 +36,6 @@ func TestLostForcesDaysLeft(t *testing.T) {
 		if kept != (c.want > 0) {
 			t.Errorf("%s: %d days left, but ReturnLostForces kept it: %v", c.name, c.want, kept)
 		}
-	}
-	w.Config.LostForcesDays = 0
-	if _, ok := w.LostForcesDaysLeft(InFlightStrike{}); ok {
-		t.Error("LostForcesDaysLeft reported a countdown with recovery off")
 	}
 }
 

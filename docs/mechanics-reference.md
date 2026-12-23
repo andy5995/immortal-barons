@@ -1828,15 +1828,17 @@ naming the realm that sent it, or calling it a group attack, and its target
 events. The day an item is sent does not count toward the wait, so a
 wait of 1 still lasts a full game day; counting it let an item sent just before
 the day changed come home at the next run, before any answer could make the
-round trip. 0 turns the recovery off. The same timer covers every kind of
+round trip. The setting runs from 1 to 30 days. The minimum is IB's own (#390),
+so no strike, operation, bid or deal waits forever; the original's help gives no
+range. A 0 from an older config or league ruleset, which
+meant never, is read as the default of 3. The same timer covers every kind of
 item that waits on another board: attacks and group attacks, terror ops,
 Special Operations, interplanetary trade-bid escrow and interplanetary trade
-deals. A trade bid or deal waits the longer of `IPTradeWaitDays` (3) and
-`LostForcesDays`: a league can lengthen the wait for a slow link, but a short
-setting cannot hand back a deal the far board is still delivering, and 0
-("never") does not apply, since a trade left out for good strands its goods. It
-is a floor in the code rather than a league setting so that it stays off the
-wire. The hold pause and backstop below apply to it the same way.
+deals. All of them wait the same number of days (#391). A league that sets a wait
+shorter than its round trip can have an item given back before its answer
+arrives. The late answer is still applied, without the forces (#392), and a late
+trade fill is offered to the buyer to pay for. A deal that arrives late is still
+delivered, so both realms then hold the goods.
 
 **The timer pauses while the target board's packets are held** for a protocol
 difference (#190, IB's own; BRE has no packet hold). Such a link is stalled, not
@@ -1877,7 +1879,7 @@ deal is never sent again.
 The pause has a **backstop**: an item is given up while still held once
 `LostForcesHeldBackstop` (5) × `LostForcesDays` days have passed since launch —
 day 16 at the default — so a board that never comes back cannot strand forces for
-good. `LostForcesDays` 0 still means never. The planetary run's report and its
+good. The planetary run's report and its
 log name each board the recovery is paused for.
 
 ## Covert operations
@@ -5722,7 +5724,7 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   goods and the carriers, and nobody is told. IB records the deal in
   `World.InFlight` and returns the goods and the carriers when no receipt comes
   home within its wait, as it does for a strike (see "Days before 'lost' forces
-  returned", which also gives a trade's own floor of `IPTradeWaitDays`). The fee is not returned. A receipt that arrives
+  returned"). The fee is not returned. A receipt that arrives
   after that pays nothing, but a delivered one tells the sender the deal reached
   the realm after all. The deal carries an `ID` that the receipt echoes,
   which is what moved the packet protocol to 5. Deals Out, on the InterPlanetary

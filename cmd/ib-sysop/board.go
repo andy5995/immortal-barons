@@ -261,17 +261,12 @@ func (t *boardTab) inFlightRows() [][]string {
 	}
 	var rows [][]string
 	for _, f := range t.snap.InFlight {
-		ret := "never (recovery off)"
-		if f.Recovers {
-			switch {
-			case f.DaysLeft <= 0:
-				ret = "next run"
-			default:
-				ret = "in " + days(f.DaysLeft)
-			}
-			if f.Held {
-				ret += " (paused: board held)"
-			}
+		ret := "next run"
+		if f.DaysLeft > 0 {
+			ret = "in " + days(f.DaysLeft)
+		}
+		if f.Held {
+			ret += " (paused: board held)"
 		}
 		rows = append(rows, []string{strconv.Itoa(f.ID), f.Kind, f.What, f.Owner, f.TargetBoard, f.TargetRealm,
 			strconv.Itoa(f.LaunchedDay), days(f.Waiting), strconv.Itoa(f.HeldDays), ret})

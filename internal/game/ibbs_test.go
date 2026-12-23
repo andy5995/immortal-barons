@@ -319,6 +319,40 @@ func TestLeagueConfigOnlyFromCoordinator(t *testing.T) {
 	}
 }
 
+// A Coordinator still broadcasting LostForcesDays 0, which a board adopts as 3,
+// is news once and not on every rebroadcast (#390).
+func TestRebroadcastOfAnAdjustedSettingIsNotNews(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.BoardID = "BravoBBS"
+	w := NewWorldSeed(cfg, 1)
+	w.LeagueNodes = []LeagueNode{{Number: 1, Name: "AlphaBBS"}, {Number: 2, Name: "BravoBBS"}}
+	priv, pub := testCoordKeys(t)
+	w.CoordPub = pub
+	co := NewWorldSeed(cfg, 1)
+	co.Config.BoardID, co.LeagueNodes, co.CoordKey, co.CoordPub = "AlphaBBS", w.LeagueNodes, priv, pub
+	lc := cfg.leagueRuleset()
+	lc.LostForcesDays, lc.TurnsPerDay = 0, 15
+	count := func() (n int) {
+		for _, item := range w.NewsToday {
+			if strings.Contains(item.Text, "updated the league settings") {
+				n++
+			}
+		}
+		return n
+	}
+	for run := 1; run <= 3; run++ {
+		co.Outbox = []Packet{{FromBoard: "AlphaBBS", LeagueConfig: lc}}
+		co.StampOutbox()
+		w.receive(co.Outbox[0])
+		if got := count(); got != 1 {
+			t.Fatalf("after broadcast %d the news carries the change %d times, want 1", run, got)
+		}
+	}
+	if w.Config.TurnsPerDay != 15 || w.Config.LostForcesDays != 3 {
+		t.Errorf("adopted %d turns and a wait of %d, want 15 and 3", w.Config.TurnsPerDay, w.Config.LostForcesDays)
+	}
+}
+
 // TestLeagueRulesetCarriesEveryField guards the one silent failure this mapping
 // has: a field added to LeagueConfig but missed in leagueRuleset or
 // applyLeagueRuleset still compiles, and simply never reaches the other boards.

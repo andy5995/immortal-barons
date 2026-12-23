@@ -184,7 +184,7 @@ func ipPendingBids(s session.Session, w *ctx) Result {
 		today = w.Today
 		for _, f := range w.World.InFlight {
 			if f.Kind == "trade" && f.SentBy(p) {
-				left, _ := w.World.LostForcesDaysLeft(f)
+				left := w.World.LostForcesDaysLeft(f)
 				rows = append(rows, row{f.TargetBoard, f.TargetEmpire, f.Good, f.Qty, f.Gold, left, f.Held})
 				total += f.Gold
 			}
@@ -213,7 +213,7 @@ func ipPendingDeals(s session.Session, w *ctx) Result {
 	type row struct {
 		board, realm string
 		goods        game.TradeBasket
-		left         int // a trade always has a wait (game.IPTradeWaitDays)
+		left         int
 		held         bool
 	}
 	var rows []row
@@ -226,7 +226,7 @@ func ipPendingDeals(s session.Session, w *ctx) Result {
 		today = w.Today
 		for _, f := range w.World.InFlight {
 			if f.Kind == "deal" && f.SentBy(p) && f.Goods != nil {
-				left, _ := w.World.LostForcesDaysLeft(f)
+				left := w.World.LostForcesDaysLeft(f)
 				rows = append(rows, row{f.TargetBoard, f.TargetEmpire, *f.Goods, left, f.Held})
 			}
 		}
