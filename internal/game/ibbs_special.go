@@ -742,7 +742,10 @@ func (w *World) arrivingMissileStopped(d *Empire, op SpecialOp, guard int) speci
 	if w.misfires(w.rules().Missiles.arriving(op)) {
 		return specialMisfire
 	}
-	if w.rng.Intn(100)*100 <= d.SDI*SDIMissileInterceptPct {
+	// The roll is drawn whatever the figures are, so a mod does not shift the
+	// draws after it.
+	roll, pct := w.rng.Intn(100), w.rules().SDI.MissileIntercept
+	if pct > 0 && roll*100 <= w.SDIStrength(d)*pct {
 		return specialIntercepted
 	}
 	if missileGuarded(guard, d.Land, w.rng.Intn(MissileDefenseRoll), w.rng.Intn) {

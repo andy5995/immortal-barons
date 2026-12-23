@@ -26,7 +26,8 @@ func TestEmpireStatusMatchesTheCapturedFieldOrder(t *testing.T) {
 	p.TurnsLeft, p.Score = 10, 4473
 	p.Gold, p.Bank = 6_156_219, 7_255_312
 	p.People, p.Tax, p.Support, p.Food = 3386, 12, 100, 6441
-	p.Agents, p.HQ, p.SDI, p.Morale = 25, 40, 30, 100
+	p.Agents, p.HQ, p.Morale = 25, 40, 100
+	p.SDIFunding = 30 * 30 * game.SDIStrengthLandDivisor * int64(p.Land+1) // buys 30%
 	p.Troopers, p.Jets, p.Turrets = 42259, 300, 12
 	p.Tanks, p.Bombers, p.Carriers = 4, 5, 6
 	p.Regions = game.RegionMix{
@@ -118,7 +119,7 @@ func TestEmpireStatusIsBracketedByTheCapturedRule(t *testing.T) {
 func TestEmpireStatusOmitsZeroFields(t *testing.T) {
 	w := newWorld()
 	p := w.Player()
-	p.Gold, p.Bank, p.Food, p.Agents, p.HQ, p.SDI = 0, 0, 0, 0, 0, 0
+	p.Gold, p.Bank, p.Food, p.Agents, p.HQ, p.SDIFunding = 0, 0, 0, 0, 0, 0
 	p.Troopers, p.Jets, p.Turrets, p.Tanks, p.Bombers, p.Carriers = 0, 0, 0, 0, 0, 0
 
 	out := strings.Join(statusLines(w), "\n")

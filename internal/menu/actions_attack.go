@@ -699,11 +699,12 @@ func sdiProgram(s session.Session, w *ctx) Result {
 	// BRE's SDI screen: four figures, then the turn's allowance and the
 	// increments note, then the funding prompt. Labels white, figures
 	// bright-yellow, the note gray (docs/dev/bre-screens.md).
-	var funding, maint, perRegion, allowance, gold int64
+	var funding, maint, perRegion, allowance, step, gold int64
 	var strength int
 	w.Read(func() {
 		p := w.Player()
-		funding, strength = p.SDIFunding, p.SDI
+		funding, strength = p.SDIFunding, w.SDIStrength(p)
+		step = w.SDIFundingStep()
 		maint = w.SDIMaintenance(p)
 		perRegion = w.SDIFundingPerRegion(p)
 		allowance = min(w.SDISpendAllowance(p), p.Gold)
@@ -725,16 +726,16 @@ func sdiProgram(s session.Session, w *ctx) Result {
 	// The original prints this figure ungrouped ("1000 Gold"), unlike every other
 	// number on the screen.
 	fmt.Fprintf(s, "%s%s%s\n", ansi.FgBrightBlack,
-		fmt.Sprintf(tr(s, "Note: You should only fund the SDI in increments of %d Gold."), game.SDIIncrement), ansi.Reset)
+		fmt.Sprintf(tr(s, "Note: You should only fund the SDI in increments of %d Gold."), step), ansi.Reset)
 	gold = promptSuggested(s, "Add how much gold for funding?", 0, allowance)
 	if gold <= 0 {
 		return Stay
 	}
 	var level int
 	var added int64
-	// Re-resolve inside the transaction: FundSDI checks gold and the SDIMax cap
+	// Re-resolve inside the transaction: FundSDI checks gold and the allowance
 	// against the reloaded empire. What it took is read off the total, since it
-	// keeps only whole thousands of what was asked for (#290).
+	// keeps only whole steps of what was asked for (#290).
 	err := w.mutatePlayer(func(fp *game.Empire) error {
 		before := fp.SDIFunding
 		var e error
@@ -747,7 +748,7 @@ func sdiProgram(s session.Session, w *ctx) Result {
 		return Stay
 	}
 	if added <= 0 {
-		ok(s, "Nothing added: the SDI is funded in whole thousands of Gold.")
+		ok(s, "Nothing added: the SDI is funded only in increments of %s Gold.", comma(step))
 		return Stay
 	}
 	fmt.Fprintf(s, "%s\n", hiNums(fmt.Sprintf(tr(s, "%s Gold added."), comma(added))))

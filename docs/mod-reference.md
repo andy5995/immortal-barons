@@ -51,10 +51,11 @@ These are the tables a `values.toml` may hold. Any other table or key is an erro
 | `hq` | The one `[hq]` table. |
 | `combat` | The one `[combat]` table. |
 | `missiles` *(since v0.3.1)* | The one `[missiles]` table. |
+| `sdi` *(since v0.3.2)* | The one `[sdi]` table. |
 | `pirates` | The one `[pirates]` table. |
 | `regions` | One `[regions.<id>]` table per region type. |
 | `attacks` | One `[attacks.<kind>.target]` and one `[attacks.<kind>.attacker]` table per kind of attack. *Since v0.3.2, the `ip.nuclear`, `ip.chemical` and `sabre.*` kinds may have an `attacker` table.* |
-| `when` | `[when.<option>.units.<id>]`, `[when.<option>.hq]`, `[when.<option>.combat]`, `[when.<option>.missiles]`, `[when.<option>.pirates]`, `[when.<option>.regions.<id>]` and `[when.<option>.attacks.<kind>.<side>]`: the same tables, applied only when the bool option `<option>` is true. Read after the plain values, so they override them. *Since v0.3.1, it may hold `[when.<option>.missiles]`.* |
+| `when` | `[when.<option>.units.<id>]`, `[when.<option>.hq]`, `[when.<option>.combat]`, `[when.<option>.missiles]`, `[when.<option>.sdi]`, `[when.<option>.pirates]`, `[when.<option>.regions.<id>]` and `[when.<option>.attacks.<kind>.<side>]`: the same tables, applied only when the bool option `<option>` is true. Read after the plain values, so they override them. *Since v0.3.1, it may hold `[when.<option>.missiles]`.* *Since v0.3.2, it may hold `[when.<option>.sdi]`.* |
 
 ### Units
 
@@ -136,6 +137,25 @@ The `[missiles]` table sets what each missile costs and how often it misfires: t
 | `ip_nuclear_misfire_chance` | How many of those faces make it fail. 0 means it never fails. At most `ip_nuclear_misfire_out_of`. | 0 to `ip_nuclear_misfire_out_of` |
 | `ip_chemical_misfire_out_of` | Faces of the die rolled for each chemical missile arriving from another planet, before SDI and the target's tanks. | 1 to 1,000 |
 | `ip_chemical_misfire_chance` | How many of those faces make it fail. 0 means it never fails. At most `ip_chemical_misfire_out_of`. | 0 to `ip_chemical_misfire_out_of` |
+
+### SDI
+
+*Since v0.3.2.*
+
+The `[sdi]` table sets the SDI program: what it costs to keep, how much gold it takes in a turn, the strength that gold buys, and what the strength does to an attack or a missile arriving from another planet. Every key is a whole number. The strength is worked out from the funding whenever the game needs it, so a change here applies at once to programs already funded. The target's SDI does not affect a Group Attack or anything fired on the same planet.
+
+| Key | Meaning | Limits |
+| --- | --- | --- |
+| `upkeep_pct` | Percent of the program's funding a realm pays each turn to keep it. | 0 to 100 |
+| `allowance_pct` | Percent of the program's funding, as it stood when the turn began, a realm may add in one turn. | 0 to 1,000 |
+| `allowance_min` | The allowance is never less than this much gold, so a new program can start. At least `funding_step`. | `funding_step` to 100,000,000,000 |
+| `allowance_max` | The allowance is never more than this much gold. At least `allowance_min`. | `allowance_min` to 100,000,000,000 |
+| `funding_step` | Gold goes into the program only in multiples of this. | 1 to 1,000,000,000 |
+| `strength_land_divisor` | The program's strength in percent is the square root of `funding / (strength_land_divisor x (regions + 1))`. A higher figure makes every percent cost more. | 1 to 1,000,000 |
+| `strength_max` | The highest strength a program can reach, in percent. | 0 to 100 |
+| `jet_reduction` | Percent of its jets' strength an attack from another planet loses to a program at 100% strength. At a lower strength it loses that share of it. | 0 to 100 |
+| `bomber_reduction` | The same for its bombers. | 0 to 100 |
+| `missile_intercept` | Percent chance for a program at 100% strength to shoot down a missile from another planet. A lower strength has that share of the chance. Above 0, every realm has at least 1 chance in 100, even with no program. 0 shoots down none. | 0 to 100 |
 
 ### Pirates
 

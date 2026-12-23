@@ -54,16 +54,16 @@ func TestMissileNewsFollowsTheOutcome(t *testing.T) {
 			OutcomeMisfire:     "",
 			OutcomeIntercepted: "The nuclear missile from Selby of Home was shot down by Victim's SDI system.",
 			OutcomeWon:         "The nuclear missile from Selby of Home hit Victim.",
-		}, func(d *Empire) { d.SDI = 60 }},
+		}, func(d *Empire) { setSDI(d, 60) }},
 		{OpSabre, "S3-Sabre", map[AttackOutcome]string{
 			OutcomeMisfire: "",
 			backfire:       "The S3-Sabre from Selby of Home backfired, expanding Victim's territory by {n}.",
 			OutcomeWon:     "The S3-Sabre from Selby of Home hit Victim.",
-		}, func(d *Empire) { d.SDI = 0; d.Troopers = 100 * SabreBackfireScale / 2 }},
+		}, func(d *Empire) { d.SDIFunding = 0; d.Troopers = 100 * SabreBackfireScale / 2 }},
 		{OpChemical, "Chemical Bombing", map[AttackOutcome]string{
 			OutcomeGuarded: "Victim's defenses brought down the chemical missile from Selby of Home.",
 			OutcomeWon:     "The chemical missile from Selby of Home hit Victim.",
-		}, func(d *Empire) { d.SDI = 0; d.Tanks = (d.Land + 1) * 25_000 }},
+		}, func(d *Empire) { d.SDIFunding = 0; d.Tanks = (d.Land + 1) * 25_000 }},
 	} {
 		seen := map[AttackOutcome]bool{}
 		for seed := int64(1); seed <= 200 && len(seen) < len(tc.want); seed++ {
@@ -230,15 +230,15 @@ func TestFiringPlanetReadsEveryMissileOutcome(t *testing.T) {
 		prep func(*Empire)
 		want map[AttackOutcome]string // outcome -> firer planet's line
 	}{
-		{OpNuclear, func(d *Empire) { d.SDI = 60 }, map[AttackOutcome]string{
+		{OpNuclear, func(d *Empire) { setSDI(d, 60) }, map[AttackOutcome]string{
 			OutcomeMisfire:     "Alpha Baron's nuclear missile vanished on the way to Bravo BBS.",
 			OutcomeIntercepted: "Alpha Baron's nuclear missile was shot down by Bravo Hold's SDI system.",
 			OutcomeWon:         "Alpha Baron's nuclear missile hit Bravo Hold of Bravo BBS.",
 		}},
-		{OpNuclear, func(d *Empire) { d.SDI = 0; d.Turrets = (d.Land + 1) * 25_000 }, map[AttackOutcome]string{
+		{OpNuclear, func(d *Empire) { d.SDIFunding = 0; d.Turrets = (d.Land + 1) * 25_000 }, map[AttackOutcome]string{
 			OutcomeGuarded: "Bravo Hold's defenses brought down Alpha Baron's nuclear missile.",
 		}},
-		{OpSabre, func(d *Empire) { d.SDI = 0; d.Troopers = 100 * SabreBackfireScale / 2 }, map[AttackOutcome]string{
+		{OpSabre, func(d *Empire) { d.SDIFunding = 0; d.Troopers = 100 * SabreBackfireScale / 2 }, map[AttackOutcome]string{
 			backfire:          "Alpha Baron's S3-Sabre backfired on Bravo Hold of Bravo BBS.",
 			OutcomeNegligible: "Alpha Baron's S3-Sabre barely scratched Bravo Hold of Bravo BBS.",
 			OutcomeWon:        "Alpha Baron's S3-Sabre hit Bravo Hold of Bravo BBS.",
@@ -552,7 +552,7 @@ func TestMissileOutcomesReachTheOriginalsChannels(t *testing.T) {
 		for seed := int64(1); seed <= 2000 && len(seen) < 4; seed++ {
 			from, to, attacker, target := specialOpWorlds(t)
 			to.rng = rand.New(rand.NewSource(seed))
-			target.SDI = 60
+			setSDI(target, 60)
 			target.Turrets = (target.Land + 1) * 25_000
 			if op == OpSabre {
 				// Troopers are both the Sabre's garrison and IB's backfire

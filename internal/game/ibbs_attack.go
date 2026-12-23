@@ -70,16 +70,16 @@ func (f AttackForce) Units() int { return f.Troopers + f.Jets + f.Tanks + f.Bomb
 // lands exactly where the original's reals do. The shield's effect on the
 // BOMBERS is not here — they carry no offense at all, so it lands on the air
 // battle instead (bombersAgainstSDI).
-func (f AttackForce) jetsAgainstSDI(sdi int) int64 {
-	return int64(f.Jets) * 2 * int64(10_000-SDIJetReductionPct*sdi) / 10_000
+func (f AttackForce) jetsAgainstSDI(sdi int, r SDIRules) int64 {
+	return int64(f.Jets) * 2 * int64(10_000-r.JetReduction*sdi) / 10_000
 }
 
 // bombersAgainstSDI is the bomber count that reaches the airfields, which is the
 // only thing the air battle is decided by. BRE hands the SDI percentage to the
 // bomber-count routine (ovr_03f4a0 +0x015a) exactly as it hands it to the
 // offense builder, and that routine returns trunc((1 - SDI*0.2/100) * bombers).
-func (f AttackForce) bombersAgainstSDI(sdi int) int {
-	return fitInt(int64(f.Bombers) * int64(10_000-SDIBomberReductionPct*sdi) / 10_000)
+func (f AttackForce) bombersAgainstSDI(sdi int, r SDIRules) int {
+	return fitInt(int64(f.Bombers) * int64(10_000-r.BomberReduction*sdi) / 10_000)
 }
 
 // Contribution records one baron's committed detachment, so the strike's
@@ -186,8 +186,8 @@ func (c Contribution) offense() int {
 	return c.value(int64(c.Jets) * 2)
 }
 
-func (c Contribution) offenseAgainstSDI(sdi int) int {
-	return c.value(c.jetsAgainstSDI(sdi))
+func (c Contribution) offenseAgainstSDI(sdi int, r SDIRules) int {
+	return c.value(c.jetsAgainstSDI(sdi, r))
 }
 
 // value is the slot's strength with its jets already valued: troopers 1, jets
@@ -804,14 +804,18 @@ func (w *World) LaunchDueGroupAttacksAt(now time.Time) {
 // an expression that divides by 100 a second time (BRE.OVR ovr_03f4a0 +0xf18),
 // and since no average can reach 100 the truncated result is always zero. Only a
 // named baron's own shield ever defends anything.
-func (atk RemoteAttack) offenseAgainstSDI(d *Empire) int {
-	if atk.Group || d.SDI <= 0 || len(atk.Contributors) == 0 {
+func (w *World) offenseAgainstSDI(atk RemoteAttack, d *Empire) int {
+	if atk.Group || len(atk.Contributors) == 0 {
+		return atk.Offense
+	}
+	sdi := w.SDIStrength(d)
+	if sdi <= 0 {
 		return atk.Offense
 	}
 	var whole, blunted int64
 	for _, c := range atk.Contributors {
 		whole += int64(c.offense())
-		blunted += int64(c.offenseAgainstSDI(d.SDI))
+		blunted += int64(c.offenseAgainstSDI(sdi, w.rules().SDI))
 	}
 	if whole <= 0 {
 		return atk.Offense
@@ -905,7 +909,7 @@ func (w *World) resolveRemoteAttack(atk RemoteAttack) AttackResult {
 	// Measure the defense BEFORE the battle costs it — the fight is decided by
 	// what was standing when the force arrived, not by what is left afterward.
 	// The shield takes its share of the arriving jets and bombers first.
-	offense := atk.offenseAgainstSDI(target)
+	offense := w.offenseAgainstSDI(atk, target)
 	var def, pooledJets int64
 	for _, e := range defenders {
 		def += int64(e.remoteDefense())
@@ -915,7 +919,7 @@ func (w *World) resolveRemoteAttack(atk RemoteAttack) AttackResult {
 	// lossPct: that only says where the loop stops. Handing the defender lossPct
 	// outright made a strike's damage independent of its size, so a token force
 	// cost a large realm the full share every time (#199).
-	won, atkLost, defLost, jetLost := w.remoteBattleAttrition(offense, fitInt(def), fitInt(pooledJets), atk.bombers(target), lossPct)
+	won, atkLost, defLost, jetLost := w.remoteBattleAttrition(offense, fitInt(def), fitInt(pooledJets), w.arrivingBombers(atk, target), lossPct)
 	res.Survivors = survivorsOfFrac(atk.Contributors, atkLost)
 	// One battle, then the same two fractions applied to everyone who stood in it.
 	// What the attackers lost, for every defender's report: the same reckoning
@@ -1242,18 +1246,18 @@ func survivorsOfFrac(cs []Contribution, lost float64) []Contribution {
 	return out
 }
 
-// bombers is the whole arriving force's bomber count once the defender's shield
+// arrivingBombers is the whole arriving force's bomber count once the defender's shield
 // has taken its share — the only thing that decides the air battle against the
 // defender's jets. A group attack faces no shield at all, for the reason
 // offenseAgainstSDI gives.
-func (a RemoteAttack) bombers(d *Empire) int {
-	sdi := d.SDI
-	if a.Group || sdi < 0 {
-		sdi = 0
+func (w *World) arrivingBombers(a RemoteAttack, d *Empire) int {
+	sdi := 0
+	if !a.Group {
+		sdi = w.SDIStrength(d)
 	}
 	var n int64
 	for _, c := range a.Contributors {
-		n += int64(c.bombersAgainstSDI(sdi))
+		n += int64(c.bombersAgainstSDI(sdi, w.rules().SDI))
 	}
 	return fitInt(n)
 }

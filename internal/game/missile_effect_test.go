@@ -27,7 +27,7 @@ func landMissile(t *testing.T, op SpecialOp, kind EffectKind, food int, edit fun
 		d.Regions = RegionMix{Coastal: 500, Agricultural: 460, Waste: 40}
 		d.syncLand()
 		d.People, d.Food = 100_000, food
-		d.Troopers, d.Turrets, d.Tanks, d.SDI = 0, 0, 0, 0
+		d.Troopers, d.Turrets, d.Tanks, d.SDIFunding = 0, 0, 0, 0
 		if edit != nil {
 			moddedIP(w, kind, edit)
 		}

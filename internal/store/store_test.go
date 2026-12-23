@@ -353,15 +353,12 @@ func TestSaveLoadRoundTripAllFields(t *testing.T) {
 	}
 	w.Mods = refs
 	e.Land = e.Regions.Total() // EnsureRegions reconciles the mix against Land on load
-	// SDI is likewise derived on load, from SDIFunding — which needs a value big
-	// enough to show as at least 1%, or the derived field reads as lost.
-	e.SDIFunding = 10_000_000
-	e.SDI = game.SDIStrength(e.SDIFunding, e.Land)
 
 	// Legacy fields a migration deliberately nils on load — zero after a round
 	// trip is their correct state, not a loss. EnsureTreaties nils the first two,
 	// EnsureIncoming the third (into World.Incoming).
 	migrated := map[string]bool{
+		"Empire.LegacySDI":      true, // into Empire.SDIFunding
 		"World.Alliances":       true,
 		"Empire.AllianceOffers": true,
 		"World.IncomingOne":     true,

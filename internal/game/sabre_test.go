@@ -18,7 +18,7 @@ func TestSabreStrikeDamagesTarget(t *testing.T) {
 	// no agents are needed here. No Troopers on the target so it can never
 	// backfire, and a stock of every strikeable resource. Only ~3 in 10 launches
 	// land, so fire many.
-	a.Agents, d.Agents, d.Troopers, d.SDI = 50, 0, 0, 0
+	a.Agents, d.Agents, d.Troopers, d.SDIFunding = 50, 0, 0, 0
 	d.Jets, d.Turrets, d.Tanks, d.Food, d.People = 1000, 1000, 1000, 1000, 1_000_000
 	before := d.Jets + d.Turrets + d.Tanks + d.Food + d.People
 	for i := 0; i < 100; i++ {
@@ -38,7 +38,7 @@ func TestSabreStrikeDamagesTarget(t *testing.T) {
 // is ignored again.
 func TestSabreDialAimsTheMissile(t *testing.T) {
 	w, a, d := newAttackerAndTarget(t)
-	a.Agents, d.Agents, d.Troopers, d.SDI = 50, 0, 0, 0
+	a.Agents, d.Agents, d.Troopers, d.SDIFunding = 50, 0, 0, 0
 	d.Jets, d.Tanks, d.Food = 100_000, 100_000, 100_000
 	// Few enough launches that neither field bottoms out: about nine in ten now
 	// land (misfire + SDI, #255), where an invented 3-in-10 roll used to gate
@@ -84,7 +84,7 @@ func TestSabreAimCoversEveryDial(t *testing.T) {
 // until 2026-09-25, reading the Intelligence Headquarters row's +0x26f as it.
 func TestSabreLeavesGoldAlone(t *testing.T) {
 	w, a, d := newAttackerAndTarget(t)
-	a.Agents, d.Agents, d.Troopers, d.SDI = 50, 0, 0, 0
+	a.Agents, d.Agents, d.Troopers, d.SDIFunding = 50, 0, 0, 0
 	d.Gold, d.Bombers, d.Carriers, d.HQ = 1_000_000, 1000, 1000, 100
 	for i := 0; i < 300; i++ {
 		w.sabreEffect(d, a.Name, w.rng.Intn(SabreDialMax+1))
@@ -351,7 +351,7 @@ func TestSabreGarrisonStopsBeforeDamageOrBackfire(t *testing.T) {
 		d := w.AddHuman("victim", "Victim")
 		d.Regions = RegionMix{Agricultural: 9}
 		d.syncLand()
-		d.SDI, d.Turrets, d.Tanks = 0, 0, 0
+		d.SDIFunding, d.Turrets, d.Tanks = 0, 0, 0
 		d.Troopers = 10 * 50_000 // 50,000 a region: every first roll is under
 		before := *d
 		_, outcome, _, _ := w.sabreEffect(d, "Selby of Home", 5)
@@ -374,7 +374,7 @@ func TestSabreGarrisonStopsBeforeDamageOrBackfire(t *testing.T) {
 	for seed := int64(1); seed <= 100; seed++ {
 		w := NewWorldSeed(DefaultConfig(), seed)
 		d := w.AddHuman("victim", "Victim")
-		d.SDI, d.Troopers, d.Turrets, d.Tanks = 0, 0, 1_000_000_000, 1_000_000_000
+		d.SDIFunding, d.Troopers, d.Turrets, d.Tanks = 0, 0, 1_000_000_000, 1_000_000_000
 		if _, outcome, _, _ := w.sabreEffect(d, "Selby of Home", 5); outcome == specialGuarded {
 			t.Fatalf("seed %d: turrets or tanks stopped an S3-Sabre", seed)
 		}

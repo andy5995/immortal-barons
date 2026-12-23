@@ -524,7 +524,7 @@ const (
 	SDIMaintPct  = 4       // per-turn upkeep, as a percent of total funding
 	SDISpendPct  = 20      // per-turn funding allowance, as a percent of total funding
 	SDIMinSpend  = 250_000 // floor under that allowance, so a new program can start
-	SDIIncrement = 1_000   // funding is accepted only in whole thousands
+	SDIIncrement = 1_000   // funding is accepted only in steps of this much
 	// The allowance is set ONCE a turn and then drawn down by each deposit, and
 	// it has a ceiling. BINARY-VERIFIED (BRE.EXE 0x6305-0x6386, the per-turn
 	// routine that also adds the score's 213): max(250,000, min(250,000,000,

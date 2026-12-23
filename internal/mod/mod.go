@@ -161,6 +161,8 @@ type values struct {
 	// Missiles is the one [missiles] table: the nuclear missiles' prices and
 	// misfire odds.
 	Missiles map[string]any `toml:"missiles"`
+	// SDI is the one [sdi] table: the SDI program's figures.
+	SDI map[string]any `toml:"sdi"`
 	// Pirates is the one [pirates] table: the raid and faction figures and the
 	// faction names (pirates.go).
 	Pirates map[string]any `toml:"pirates"`
@@ -718,10 +720,14 @@ func isAttackKey(k toml.Key) bool {
 	return len(k) > 1 && (k[0] == "attacks" || (k[0] == "when" && len(k) > 2 && k[2] == "attacks"))
 }
 
+// flatSections are the sections of values.toml that hold their keys directly,
+// with no table per unit, region or kind under them.
+var flatSections = []string{"hq", "combat", "missiles", "sdi", "pirates"}
+
 // isOptionReference reports whether an undecoded key is the option of a
 // { option = "id" } inline table standing in for a figure: units.<id>.<key>,
-// hq.<key>, combat.<key>, missiles.<key>, pirates.<key> or regions.<id>.<key>, each also under when.<bool>. Any other key
-// named option is a stray, and stays unknown.
+// regions.<id>.<key> or <flat section>.<key>, each also under when.<bool>. Any
+// other key named option is a stray, and stays unknown.
 func isOptionReference(k toml.Key) bool {
 	if len(k) < 3 || k[len(k)-1] != "option" {
 		return false
@@ -732,7 +738,7 @@ func isOptionReference(k toml.Key) bool {
 	switch {
 	case len(k) == 4 && (k[0] == "units" || k[0] == "regions"):
 		return true
-	case len(k) == 3 && (k[0] == "hq" || k[0] == "combat" || k[0] == "missiles" || k[0] == "pirates"):
+	case len(k) == 3 && slices.Contains(flatSections, k[0]):
 		return true
 	}
 	return false

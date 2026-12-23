@@ -15,7 +15,7 @@ func TestMissileMisfireTellsBothSides(t *testing.T) {
 	seen := false
 	for seed := int64(1); seed <= 400; seed++ {
 		w, d := specialNewsBoard(seed)
-		d.SDI, d.Turrets = 0, 0
+		d.SDIFunding, d.Turrets = 0, 0
 		res := w.resolveRemoteSpecialOp(RemoteSpecialOp{
 			ID: 1, FromBoard: "Home", FromEmpire: "Selby", TargetEmpire: "Victim", Op: OpNuclear,
 		})

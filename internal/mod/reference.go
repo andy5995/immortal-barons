@@ -55,10 +55,11 @@ var valuesSections = []docKey{
 	{"hq", "The one `[hq]` table.", ""},
 	{"combat", "The one `[combat]` table.", ""},
 	{"missiles", "The one `[missiles]` table.", ""},
+	{"sdi", "The one `[sdi]` table.", ""},
 	{"pirates", "The one `[pirates]` table.", ""},
 	{"regions", "One `[regions.<id>]` table per region type.", ""},
 	{"attacks", "One `[attacks.<kind>.target]` and one `[attacks.<kind>.attacker]` table per kind of attack.", ""},
-	{"when", "`[when.<option>.units.<id>]`, `[when.<option>.hq]`, `[when.<option>.combat]`, `[when.<option>.missiles]`, `[when.<option>.pirates]`, `[when.<option>.regions.<id>]` and `[when.<option>.attacks.<kind>.<side>]`: the same tables, applied only when the bool option `<option>` is true. Read after the plain values, so they override them.", ""},
+	{"when", "`[when.<option>.units.<id>]`, `[when.<option>.hq]`, `[when.<option>.combat]`, `[when.<option>.missiles]`, `[when.<option>.sdi]`, `[when.<option>.pirates]`, `[when.<option>.regions.<id>]` and `[when.<option>.attacks.<kind>.<side>]`: the same tables, applied only when the bool option `<option>` is true. Read after the plain values, so they override them.", ""},
 }
 
 func kindNames() []string {
@@ -127,8 +128,10 @@ type sinceNote struct {
 // before fail to load or run raises its major instead.
 var since = map[string][]sinceNote{
 	"values.toml|`missiles`":    {{version: "0.3.1"}},
-	"values.toml|`when`":        {{version: "0.3.1", note: "it may hold `[when.<option>.missiles]`."}},
+	"values.toml|`when`":        {{version: "0.3.1", note: "it may hold `[when.<option>.missiles]`."}, {version: "0.3.2", note: "it may hold `[when.<option>.sdi]`."}},
 	"Missiles":                  {{version: "0.3.1"}},
+	"values.toml|`sdi`":         {{version: "0.3.2"}},
+	"SDI":                       {{version: "0.3.2"}},
 	"Regions|`spread`":          {{version: "0.3.2"}},
 	"Attacks|`capture_regions`": {{version: "0.3.2", note: "the `target` table of the `ip.nuclear`, `ip.chemical` and `sabre.*` kinds may set it."}},
 	"values.toml|`attacks`":     {{version: "0.3.2", note: "the `ip.nuclear`, `ip.chemical` and `sabre.*` kinds may have an `attacker` table."}},
@@ -295,6 +298,20 @@ lists what it may say.
 		limits := numfmt.Comma(int(f.Min)) + " to " + numfmt.Comma(int(f.Max))
 		if f.Paired {
 			limits = "0 to `" + strings.TrimSuffix(f.Key, "chance") + "out_of`"
+		}
+		rows = append(rows, docKey{f.Key, f.Desc, limits})
+	}
+	writeKeyTable(&b, "Key", "Limits", rows)
+
+	b.WriteString("### SDI\n\nThe `[sdi]` table sets the SDI program: what it costs to keep, how much gold it takes in a turn, the strength that gold buys, and what the strength does to an attack or a missile arriving from another planet. Every key is a whole number. The strength is worked out from the funding whenever the game needs it, so a change here applies at once to programs already funded. The target's SDI does not affect a Group Attack or anything fired on the same planet.\n\n")
+	rows = nil
+	for _, f := range game.SDIFields {
+		limits := numfmt.Comma(f.Min) + " to " + numfmt.Comma(f.Max)
+		switch f.Key {
+		case "allowance_min":
+			limits = "`funding_step` to " + numfmt.Comma(f.Max)
+		case "allowance_max":
+			limits = "`allowance_min` to " + numfmt.Comma(f.Max)
 		}
 		rows = append(rows, docKey{f.Key, f.Desc, limits})
 	}

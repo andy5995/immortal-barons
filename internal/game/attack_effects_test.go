@@ -80,7 +80,6 @@ func strikeWorld(seed int64, land, people, troopers int) (*World, *Empire, *Empi
 	d.Food, d.HQ = people/9, 60
 	d.Morale, d.Support = 40+int(seed%61), 30+int(seed%71)
 	d.SDIFunding = 5_000_000
-	d.syncSDI()
 	return w, a, d
 }
 

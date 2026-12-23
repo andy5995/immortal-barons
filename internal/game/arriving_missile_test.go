@@ -61,7 +61,7 @@ func TestArrivingMissileGatesReportSeparately(t *testing.T) {
 	w := NewWorldSeed(DefaultConfig(), 3)
 	d := w.AddHuman("d", "Defendia")
 
-	d.SDI = 100 // a full program: the interception roll is what will fire
+	setSDI(d, 100) // a full program: the interception roll is what will fire
 	intercepted := 0
 	for i := 0; i < 400; i++ {
 		if got, why := w.stopArrivingMissile(d, OpNuclear, "Selby of Home"); why == specialIntercepted {
@@ -77,7 +77,7 @@ func TestArrivingMissileGatesReportSeparately(t *testing.T) {
 	// With no program at all the interception roll still fires on a zero draw —
 	// the original's comparison is inclusive, and that is faithful — so the
 	// misfire is asserted by its own message rather than by being the only stop.
-	d.SDI = 0
+	d.SDIFunding = 0
 	misfired := 0
 	for i := 0; i < 400; i++ {
 		if got, why := w.stopArrivingMissile(d, OpNuclear, "Selby of Home"); why == specialMisfire {
@@ -102,7 +102,7 @@ func TestEachMissileMeetsItsOwnGarrison(t *testing.T) {
 		for seed := int64(1); seed <= 200; seed++ {
 			w := NewWorldSeed(DefaultConfig(), seed)
 			d := w.AddHuman("d", "Defendia")
-			d.SDI, d.Turrets, d.Tanks, d.Troopers = 0, turrets, tanks, 0
+			d.SDIFunding, d.Turrets, d.Tanks, d.Troopers = 0, turrets, tanks, 0
 			if _, _, why, _, _ := w.applySpecialOp(op, d, "Selby of Home", 0); why == specialGuarded {
 				n++
 			}
@@ -163,7 +163,7 @@ func TestMissileGuardedIsTheOriginalsRoll(t *testing.T) {
 // board's misfire roll, and leave the S3-Sabre's roll alone.
 func TestModdedArrivingMissiles(t *testing.T) {
 	w, d := specialNewsBoard(1)
-	d.SDI, d.Turrets, d.Tanks, d.Troopers = 0, 0, 0, 0
+	d.SDIFunding, d.Turrets, d.Tanks, d.Troopers = 0, 0, 0, 0
 	w.Rules = BaseRules()
 	m := &w.Rules.Missiles
 	m.IPNuclearPerRegion, m.IPChemicalPerRegion = 20_000, 30_000

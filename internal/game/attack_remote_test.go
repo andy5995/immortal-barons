@@ -40,7 +40,7 @@ func remoteTarget(seed int64, n, land int) (*World, *Empire) {
 	d.Regions = RegionMix{Coastal: land / 2, Agricultural: land - land/2}
 	d.syncLand()
 	d.People, d.Troopers, d.Jets, d.Turrets, d.Tanks, d.Bombers, d.Carriers = n*50, n, n, n, n, n, n
-	d.Agents, d.Food, d.SDI = n, n, 0
+	d.Agents, d.Food, d.SDIFunding = n, n, 0
 	d.SDIFunding = 0
 	return w, d
 }
@@ -173,7 +173,7 @@ func TestModdedArrivingMissileKeepsItsCapAndWordsExtras(t *testing.T) {
 	fx.Target.Kill[KillIndex(Turret)] = Roll{Pct: 30}
 	rules.Attacks[EffectIPNuclear] = fx
 	w.Rules = rules
-	d.SDI = 0
+	d.SDIFunding = 0
 	var got Msg
 	for seed := int64(1); ; seed++ {
 		w.rng = NewWorldSeed(DefaultConfig(), seed).rng

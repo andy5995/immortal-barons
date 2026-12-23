@@ -166,8 +166,8 @@ func empireStatusBlock(s session.Session, w *ctx) string {
 		// have morale.
 		row("%s[%s: %s %s%%]", indent, tr(s, "Morale"), statusBar(p.Morale), hiFigure(count(p.Morale)))
 	}
-	if p.SDI > 0 {
-		row("%s: %s %s%%", tr(s, "SDI Strength"), statusBar(p.SDI), hiFigure(count(p.SDI)))
+	if sdi := w.SDIStrength(&p); sdi > 0 {
+		row("%s: %s %s%%", tr(s, "SDI Strength"), statusBar(sdi), hiFigure(count(sdi)))
 	}
 
 	// Regions in the order the rest of the game uses (game.BuyableRegions, the

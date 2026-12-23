@@ -86,7 +86,7 @@ func (w *World) refResolveRemoteAttack(atk RemoteAttack) AttackResult {
 	// Measure the defense BEFORE the battle costs it — the fight is decided by
 	// what was standing when the force arrived, not by what is left afterward.
 	// The shield takes its share of the arriving jets and bombers first.
-	offense := atk.offenseAgainstSDI(target)
+	offense := w.offenseAgainstSDI(atk, target)
 	def, pooledJets := 0, 0
 	for _, e := range defenders {
 		def += e.remoteDefense()
@@ -96,7 +96,7 @@ func (w *World) refResolveRemoteAttack(atk RemoteAttack) AttackResult {
 	// lossPct: that only says where the loop stops. Handing the defender lossPct
 	// outright made a strike's damage independent of its size, so a token force
 	// cost a large realm the full share every time (#199).
-	won, atkLost, defLost, jetLost := w.remoteBattleAttrition(offense, def, pooledJets, atk.bombers(target), lossPct)
+	won, atkLost, defLost, jetLost := w.remoteBattleAttrition(offense, def, pooledJets, w.arrivingBombers(atk, target), lossPct)
 	res.Survivors = survivorsOfFrac(atk.Contributors, atkLost)
 	// One battle, then the same two fractions applied to everyone who stood in it.
 	// What the attackers lost, for every defender's report: the same reckoning

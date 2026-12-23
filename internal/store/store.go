@@ -443,8 +443,7 @@ func repair(w *game.World, cfg game.Config) {
 	// settings (EnsurePirates seeds the factions only when pirates are enabled).
 	w.Config = cfg
 	for _, e := range w.Empires {
-		// SDI first: it reads the saved percentage to rebuild a pre-pool save's
-		// funding, and EnsureRegions recomputes the percentage from the pool.
+		// Rebuilds a pre-pool save's SDI funding from its saved percentage.
 		e.EnsureSDIFunding()
 		e.EnsureRegions()
 		e.EnsureProduction()

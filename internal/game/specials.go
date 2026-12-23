@@ -1,5 +1,7 @@
 package game
 
+import "math/big"
+
 // Strike/SDI gold costs (ChemCost, BioCost, AnnihilatorCost and the nuclear
 // pricing constants) live in balance.go, as do the SDI figures; the nuclear
 // price itself is computed per target, by NukeCostForLand below.
@@ -7,10 +9,11 @@ package game
 // The SDI program is a pot of gold rather than a level bought outright: gold
 // goes in a turn at a time against an allowance, the pot carries an upkeep every
 // turn, and the strength is read off the total and the land it has to cover.
-// Every figure here is the original's — see the SDI block in balance.go.
+// The base figures are the original's — see the SDI block in balance_costs.go —
+// and a mod can change them (sdi_rules.go).
 
 // SDIMaintenance is the upkeep e owes on its program this turn.
-func (w *World) SDIMaintenance(e *Empire) int64 { return pctOf(e.SDIFunding, SDIMaintPct) }
+func (w *World) SDIMaintenance(e *Empire) int64 { return pctOf(e.SDIFunding, w.rules().SDI.UpkeepPct) }
 
 // SDIFundingPerRegion is the program's spending spread over the land it covers,
 // which the original prints on the same screen. Its own line read 0 at every
@@ -32,20 +35,18 @@ func (w *World) SDIFundingPerRegion(e *Empire) int64 {
 // the running total let each deposit raise the allowance for the next (#290).
 func (w *World) SDISpendAllowance(e *Empire) int64 {
 	atTurnStart := max(0, e.SDIFunding-e.TurnProgress.SDIFunded)
-	allowed := min(pctOf(atTurnStart, SDISpendPct), SDIMaxSpend)
-	if allowed < SDIMinSpend {
-		allowed = SDIMinSpend
-	}
+	r := w.rules().SDI
+	allowed := max(r.AllowanceMin, min(pctOf(atTurnStart, r.AllowancePct), r.AllowanceMax))
 	return max(0, allowed-e.TurnProgress.SDIFunded)
 }
 
-// FundSDI puts gold into the program, in whole thousands and no more than the
+// FundSDI puts gold into the program, in whole steps and no more than the
 // turn's allowance allows. Returns the new SDI strength.
 func (w *World) FundSDI(e *Empire, gold int64) (int, error) {
 	gold = min(gold, w.SDISpendAllowance(e))
-	gold -= gold % SDIIncrement
+	gold -= gold % w.rules().SDI.Step
 	if gold <= 0 {
-		return e.SDI, nil
+		return w.SDIStrength(e), nil
 	}
 	if e.Gold < gold {
 		return 0, ErrCantAfford
@@ -53,9 +54,11 @@ func (w *World) FundSDI(e *Empire, gold int64) (int, error) {
 	e.Gold -= gold
 	e.SDIFunding += gold
 	e.TurnProgress.SDIFunded += gold
-	e.syncSDI()
-	return e.SDI, nil
+	return w.SDIStrength(e), nil
 }
+
+// SDIFundingStep is the amount gold goes into the program by.
+func (w *World) SDIFundingStep() int64 { return w.rules().SDI.Step }
 
 // PaySDI settles the turn's upkeep with the gold given. Paying short scales the
 // program back to what was funded — the original was never observed underpaying
@@ -71,32 +74,15 @@ func (w *World) PaySDI(e *Empire, gold int64) {
 	if gold >= due || due <= 0 {
 		return
 	}
-	// int64 throughout: a program funded into the millions times a part-payment
-	// in the thousands passes 2^31, which wrapped to a negative funding total on
-	// a 32-bit door.
-	e.SDIFunding = e.SDIFunding * gold / due
-	e.syncSDI()
+	// big.Int, because a program in the tens of billions times its part-payment
+	// passes even an int64.
+	kept := new(big.Int).Mul(big.NewInt(e.SDIFunding), big.NewInt(gold))
+	e.SDIFunding = kept.Quo(kept, big.NewInt(due)).Int64()
 }
 
-// syncSDI recomputes the strength from the funding total and the land it has to
-// cover. Every place that changes SDIFunding — or the region count — must call
-// it, which is why syncLand does too.
-func (e *Empire) syncSDI() {
-	e.SDI = SDIStrength(e.SDIFunding, e.Land)
-}
-
-// SDIStrength is the shield percentage a program of `funding` gold buys a realm
-// holding `land` regions (see the SDI block in balance.go for the provenance).
-// The square root is taken over integers: trunc(sqrt(x)) is the largest n with
-// n*n <= x, so flooring the division first cannot change the answer, and this
-// stays exact on the 32-bit door builds where a float would not.
-func SDIStrength(funding int64, land int) int {
-	if funding <= 0 {
-		return 0
-	}
-	per := funding / (SDIStrengthLandDivisor * (int64(land) + 1))
-	return min(SDIMax, int(isqrt(per)))
-}
+// SDIStrength is e's shield percentage: what its funding buys over the land it
+// has to cover. Take land and the shield thins, lose land and it thickens.
+func (w *World) SDIStrength(e *Empire) int { return w.rules().SDI.strength(e.SDIFunding, e.Land) }
 
 // isqrt is the integer square root of a non-negative value, by Newton's method.
 func isqrt(n int64) int64 {
@@ -112,17 +98,15 @@ func isqrt(n int64) int64 {
 	return x
 }
 
-// EnsureSDIFunding backfills the funding pool on a save written before the
-// program kept one. Without it the first thing to call syncSDI would read a
-// zero pool and wipe an SDI the player had already paid for.
+// EnsureSDIFunding turns the percentage of a save written before the program
+// kept its funding into the gold that buys it, over the land the realm holds
+// now. Such a save predates mods, so the base curve is the one to invert.
 func (e *Empire) EnsureSDIFunding() {
-	if e.SDIFunding == 0 && e.SDI > 0 {
-		// Invert the strength curve: the funding that buys this percentage over
-		// the land the realm holds now.
-		lvl := int64(e.SDI)
+	if e.SDIFunding == 0 && e.LegacySDI > 0 {
+		lvl := int64(e.LegacySDI)
 		e.SDIFunding = lvl * lvl * SDIStrengthLandDivisor * (int64(e.Land) + 1)
 	}
-	e.syncSDI() // funding is the authoritative figure once it exists
+	e.LegacySDI = 0
 }
 
 // The arms dealer prices every missile off the TARGET, so the three functions

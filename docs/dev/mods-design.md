@@ -442,8 +442,13 @@ chooses them, and members install nothing.
   rules give it nothing to say. It gets no packet type of its own and starts no
   wait of its own. `TestAnUnmoddedMissileCarriesNoModData` holds the missiles to
   it.
+- **The SDI's strength is never stored (#361).** `World.SDIStrength` works it out
+  from the funding, the land and the rules each time it is read. A saved figure
+  would be wrong after a reset, a mod edit or `-league-mods` until something
+  happened to recompute it.
 - **The gates, the dial and the caps stay built in.** The misfire, SDI and
-  garrison rolls, the Sabre's aim, jitter and backfire, and the score draw are
+  garrison rolls (though `[missiles]` and `[sdi]` set the odds of the first two),
+  the Sabre's aim, jitter and backfire, and the score draw are
   not effects. The per-kind caps (`IPMissileRegionCap`, `IPMissilePeopleCap`)
   and how a row rounds (the Sabre truncates what is kept, and three of its
   rows keep the original's Real48 arithmetic while their figure is the base

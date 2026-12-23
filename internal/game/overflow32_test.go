@@ -128,10 +128,10 @@ func TestModdedRegionTotalsSaturate(t *testing.T) {
 // bombers passed 2^31 on a 32-bit door and arrived as a negative force.
 func TestShieldedForceStaysPositiveAtDoorScale(t *testing.T) {
 	f := AttackForce{Jets: 1_000_000, Bombers: 1_000_000}
-	if got := f.jetsAgainstSDI(50); got != 1_700_000 {
+	if got := f.jetsAgainstSDI(50, baseSDIRules()); got != 1_700_000 {
 		t.Errorf("a million jets against a 50%% shield are worth %d, want 1,700,000", got)
 	}
-	if got := f.bombersAgainstSDI(50); got != 900_000 {
+	if got := f.bombersAgainstSDI(50, baseSDIRules()); got != 900_000 {
 		t.Errorf("a million bombers against a 50%% shield count as %d, want 900,000", got)
 	}
 }
@@ -147,7 +147,7 @@ func TestJetOffenseStaysPositiveAtDoorScale(t *testing.T) {
 // as. Capped before it, a weak shield took 28% off this strike.
 func TestAWeakShieldTakesLittleAtDoorScale(t *testing.T) {
 	c := Contribution{AttackForce: AttackForce{Jets: 1_500_000_000}, MoralePct: 60}
-	whole, blunted := int64(c.offense()), int64(c.offenseAgainstSDI(1))
+	whole, blunted := int64(c.offense()), int64(c.offenseAgainstSDI(1, baseSDIRules()))
 	if whole != 1_800_000_000 || blunted != 1_794_600_000 {
 		t.Errorf("offense %d, against a 1%% shield %d; want 1,800,000,000 and 1,794,600,000", whole, blunted)
 	}

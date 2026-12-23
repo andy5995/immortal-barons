@@ -64,7 +64,7 @@ func TestFundSDIVanishedFunderConflict(t *testing.T) {
 	commitOnFile(t, cfg, func(w *game.World) {
 		d := w.AddHuman("decoy", "Decoyland")
 		d.Gold = 100_000_000
-		d.SDI = 0
+		d.SDIFunding = 0
 	})
 
 	fb := &hookSession{
@@ -76,8 +76,8 @@ func TestFundSDIVanishedFunderConflict(t *testing.T) {
 	}
 	sdiProgram(fb, b)
 
-	if d := committedEmpire(t, cfg, "decoy"); d.SDI != 0 || d.Gold != 100_000_000 {
-		t.Fatalf("Decoyland's SDI/gold changed (SDI=%d gold=%d) — a stale pointer funded the wrong realm", d.SDI, d.Gold)
+	if d := committedEmpire(t, cfg, "decoy"); d.SDIFunding != 0 || d.Gold != 100_000_000 {
+		t.Fatalf("Decoyland's SDI/gold changed (SDI=%d gold=%d) — a stale pointer funded the wrong realm", d.SDIFunding, d.Gold)
 	}
 	if out := fb.out.String(); !strings.Contains(out, "realm has changed") {
 		t.Fatalf("node B should have aborted with the realm-changed notice, got: %q", out)

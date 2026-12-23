@@ -5750,7 +5750,8 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   `json:",omitempty"`. The receipt moved `Protocol` to 4.
 - **Special Operations** — the cross-planet bombing and missile set; see below.
 - **SDI** — puts gold into the program; the strength it buys is capped at
-  `SDIMax` (100%, the original's own clamp). See "The SDI program" below.
+  `SDIMax` (100%, the original's own clamp; a mod's `[sdi]` can lower it). See
+  "The SDI program" below.
 
 ### Interplanetary Special Operations
 
@@ -6143,6 +6144,12 @@ region count and prints a literal `,000`, so any realm funding under 1,000 gold
 per region reads as zero. The label is honest; the granularity is coarse. IB
 prints the gold figure the label describes — a deliberate divergence.
 
+IB keeps the funding and works the percentage out whenever it is read
+(`World.SDIStrength`), so it always follows the land held and the rules in
+force. The figures in this section are the base game's; a mod can change them
+under `[sdi]` (`docs/mod-reference.md`). The interception roll is drawn whatever
+they are.
+
 One thing is still **not** established:
 
 - **What underpaying the upkeep does.** The captured player always paid in full.
@@ -6165,28 +6172,12 @@ two counts:
 | arriving interplanetary attack (`ovr_03f4a0`) | `+0x10aa` | the named defender's own shield, applied to the incoming force |
 | arriving missile (`ovr_0450a9`) | `+0x481` | the interception roll — one resolver, so it covers the arriving nuclear and chemical strikes as well as the S3-Sabre |
 
-The funding side above came off a live capture and is exact. **The combat side
-did not.** It arrived with the feature, carries no provenance, and does not
-match the original's documented figures — treat every number in this paragraph
-as IB's own until someone reads the original's code:
-
-- IB scales missile damage by the defender's SDI percentage. The original
-  describes *destroying* up to half of incoming missiles, which is interception,
-  not a discount — and one strike is one missile, where the two models disagree
-  most. (#113)
-- IB applies the SDI percentage to jet effectiveness and has no bomber term. The
-  original caps jets at 30% and bombers at 20%, separately. (#113)
-- An arriving missile is intercepted on a roll against the SDI percentage —
-  nuclear, chemical and S3-Sabre alike, since one resolver handles the three
-  (read 2026-09-03; this entry used to say the Sabre alone, and left it open).
-  Nothing LOCAL is shielded: the local nuclear, chemical and biological routines
-  were all read and none of the three consults SDI, so the damage discount IB
-  used to apply is gone (#103).
+- **Missiles** arriving from another planet are *intercepted*, not discounted:
+  `Random(100) <= SDI x 0.5` stops a nuclear missile, a chemical one or an
+  S3-Sabre outright, since one resolver handles the three. Hence "up to 50%".
 - **Jets** on an arriving strike fight at `1 - SDI x 0.3/100`, **bombers** at
   `1 - SDI x 0.2/100` (truncated). Linear in the percentage; the published "up to
   30% / 20%" are what they reach at SDI 100.
-- **Missiles** are *intercepted*, not discounted: `Random(100) <= SDI x 0.5`
-  stops the S3-Sabre outright. Hence "up to 50%".
 - **A GROUP attack faces no shield at all.** The whole-planet path averages every
   living realm's SDI by land and then divides by 100 a second time
   (`ovr_03f4a0 +0xf18`); no average can reach 100, so the truncated result is
@@ -6194,7 +6185,7 @@ as IB's own until someone reads the original's code:
   this rather than correcting it — it is what the original does, and the
   alternative reading would be a guess.
 - **Nothing local is touched.** Not a neighbor's attack, not a nuclear, chemical
-  or biological missile, and not the Gooie Kablooie (#111). IB applied
+  or biological missile (#103), and not the Gooie Kablooie (#111). IB applied
   `(100 - SDI)` in four such places until 2026-08-14; all four were IB's own
   invention and are gone.
 

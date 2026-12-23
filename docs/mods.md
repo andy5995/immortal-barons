@@ -39,8 +39,9 @@ do, with comments in each file.
   See [Testing how a mod plays](#testing-how-a-mod-plays).
 - `-print-base-mod`: print every value a mod can change, as the game sets it
   without mods, in the form of a `values.toml`, then exit. The `[hq]`,
-  `[combat]`, `[missiles]`, `[pirates]`, `[regions.<id>]` and `[attacks.<kind>.<side>]` sections are included. Copy
-  the sections you want into your mod and change them.
+  `[combat]`, `[missiles]`, `[sdi]`, `[pirates]`, `[regions.<id>]` and
+  `[attacks.<kind>.<side>]` sections are included. Copy the sections you want
+  into your mod and change them.
 - `-reset`: start a new game after the settings editor. The editor starts from
   the default settings, which turn no mods on, so pick them again on its Mods
   page each time. See [Turning mods on](#turning-mods-on).
@@ -68,7 +69,8 @@ option.
 
 A mod can change the figures of each of the six military units, the
 HeadQuarters, what the Attack Rewards and Attack Damage levels mean, the
-figures of each region type, and the pirates. The
+missiles' prices, the SDI program, the figures of each region type, and the
+pirates. The
 [Mod Reference](mod-reference.md) lists every key with what it means and its
 limits. The units are `trooper`, `jet`, `turret`, `bomber`, `tank` and
 `carrier`; their keys are under
@@ -169,6 +171,38 @@ nuclear_misfire_out_of = 5
 ```
 
 The S3-Sabre is not changed by these keys.
+
+### SDI
+
+*Since v0.3.2.*
+
+The `[sdi]` section sets the figures of the SDI program, the shield against
+attacks and missiles from another planet. Every key is optional; see
+[SDI](mod-reference.md#sdi) for the keys and limits.
+
+- `upkeep_pct` is what a realm pays each turn to keep the program, as a percent
+  of the gold already in it.
+- `allowance_pct`, `allowance_min` and `allowance_max` set how much gold a realm
+  may add in one turn. `funding_step` is the amount it goes in by.
+- `strength_land_divisor` and `strength_max` set how much strength the gold
+  buys. A higher divisor makes every percent of strength cost more.
+- `jet_reduction`, `bomber_reduction` and `missile_intercept` are what a program
+  at 100% strength does to an attack's jets, to its bombers and to a missile. A
+  program at half strength does half of each.
+
+This example makes a program that is quicker to build, costs more to keep, and
+stops three missiles in four at full strength:
+
+```toml
+[sdi]
+upkeep_pct = 6
+allowance_pct = 40
+missile_intercept = 75
+```
+
+`missile_intercept` covers the S3-Sabre too. In a league the figures are in
+force on the board that is attacked, and every board plays the same mods. The
+help the game shows players describes the base figures.
 
 ### Pirates
 
@@ -302,9 +336,11 @@ A result can arrive after the board stopped waiting for it. The regions and the
 `attacker` table are applied then all the same. If the realm that fired is gone,
 the regions are lost and nothing else happens.
 
-What stays built in is whether a missile gets through (the misfire, SDI and
-garrison rolls), where the Sabre's dial lands, its backfire and the score. Every
-board in a league plays the same mods.
+Whether a missile gets through is not part of the table: the
+[`[missiles]`](#missiles) section sets its misfires and [`[sdi]`](#sdi) its
+chance of being shot down. What stays built in is the garrison roll, where the
+Sabre's dial lands, its backfire and the score. Every board in a league plays
+the same mods.
 
 Apart from those limits, any kind may use any effect, except that only the four battle kinds (`conventional.won`, `conventional.lost`, `ip.attack.won` and `ip.attack.lost`) can capture units. The effects are `waste`, `destroy` and
 `capture_regions` (a percent of the regions, never taking waste; all three
@@ -421,9 +457,9 @@ board in the league.
 `mod_api` is the version of the mod format the game reads; see
 [Mod format versions](#mod-format-versions).
 
-`values.toml` holds the changes, one section per unit, plus `[hq]`, `[combat]`, `[missiles]`, `[pirates]`, one
-section per region type and the `[attacks.<kind>.<side>]` sections. List only
-what changes:
+`values.toml` holds the changes, one section per unit, plus `[hq]`,
+`[combat]`, `[missiles]`, `[sdi]`, `[pirates]`, one section per region type and
+the `[attacks.<kind>.<side>]` sections. List only what changes:
 
 ```toml
 [units.tank]

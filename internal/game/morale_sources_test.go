@@ -46,7 +46,6 @@ func TestWMDStrikesBreakMoraleAndSupport(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			w, a, d := strikeWorld(1, 200, 3_000_000, 50_000)
 			d.SDIFunding = 0
-			d.syncSDI()
 			d.Morale, d.Support = c.morale, 100
 			if _, err := c.strike(w, a, d); err != nil {
 				t.Fatal(err)

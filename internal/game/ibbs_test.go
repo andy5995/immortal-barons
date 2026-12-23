@@ -837,7 +837,7 @@ func TestAnnihilatorBesiegesThePlanetForFiveDays(t *testing.T) {
 		e.syncLand()
 		e.Protection = 0
 	}
-	shielded.SDI = SDIMax
+	setSDI(shielded, SDIMax)
 	newcomer.Protection = 5
 
 	w.Incoming = []*Annihilator{{Creator: "Wildside", Launched: true, ArrivesDay: w.GameDay, Intact: 100}}

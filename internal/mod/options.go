@@ -292,44 +292,27 @@ func (m *Mod) resolveValues(v values) (values, error) {
 			}
 		}
 	}
-	if v.HQ != nil {
-		out.HQ = map[string]any{}
-		for key, raw := range v.HQ {
-			got, err := m.optionValue(raw, "hq."+key)
-			if err != nil {
-				return values{}, err
-			}
-			out.HQ[key] = got
+	for _, f := range []struct {
+		section string
+		in      map[string]any
+		out     *map[string]any
+	}{
+		{"hq", v.HQ, &out.HQ},
+		{"combat", v.Combat, &out.Combat},
+		{"missiles", v.Missiles, &out.Missiles},
+		{"sdi", v.SDI, &out.SDI},
+		{"pirates", v.Pirates, &out.Pirates},
+	} {
+		if f.in == nil {
+			continue
 		}
-	}
-	if v.Combat != nil {
-		out.Combat = map[string]any{}
-		for key, raw := range v.Combat {
-			got, err := m.optionValue(raw, "combat."+key)
+		*f.out = map[string]any{}
+		for key, raw := range f.in {
+			got, err := m.optionValue(raw, f.section+"."+key)
 			if err != nil {
 				return values{}, err
 			}
-			out.Combat[key] = got
-		}
-	}
-	if v.Missiles != nil {
-		out.Missiles = map[string]any{}
-		for key, raw := range v.Missiles {
-			got, err := m.optionValue(raw, "missiles."+key)
-			if err != nil {
-				return values{}, err
-			}
-			out.Missiles[key] = got
-		}
-	}
-	if v.Pirates != nil {
-		out.Pirates = map[string]any{}
-		for key, raw := range v.Pirates {
-			got, err := m.optionValue(raw, "pirates."+key)
-			if err != nil {
-				return values{}, err
-			}
-			out.Pirates[key] = got
+			(*f.out)[key] = got
 		}
 	}
 	if v.Regions != nil {
@@ -422,6 +405,9 @@ func (v values) apply(r *game.Rules, m *Mod) []error {
 		errs = append(errs, err)
 	}
 	if err := applyFields("missiles", game.MissileFields, v.Missiles, &r.Missiles); err != nil {
+		errs = append(errs, err)
+	}
+	if err := applyFields("sdi", game.SDIFields, v.SDI, &r.SDI); err != nil {
 		errs = append(errs, err)
 	}
 	if err := v.applyPirates(r); err != nil {

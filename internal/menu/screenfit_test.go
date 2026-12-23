@@ -70,7 +70,8 @@ func TestEmpireStatusFitsTheScreen(t *testing.T) {
 	w := newWorld()
 	p := w.Player()
 	p.Gold, p.Bank = 999_999_999, 999_999_999
-	p.People, p.Food, p.Agents, p.HQ, p.SDI = 999_999, 999_999, 999_999, 99, 75
+	p.People, p.Food, p.Agents, p.HQ = 999_999, 999_999, 999_999, 99
+	p.SDIFunding = 75 * 75 * game.SDIStrengthLandDivisor * int64(p.Land+1) // buys 75%
 	p.Troopers, p.Jets, p.Turrets = 9_999_999, 9_999_999, 9_999_999
 	p.Tanks, p.Bombers, p.Carriers = 9_999_999, 9_999_999, 9_999_999
 	p.Regions = game.RegionMix{

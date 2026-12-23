@@ -1,6 +1,9 @@
 package game
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 // The program takes gold a turn at a time, in whole thousands, and no more than
 // the turn's allowance permits.
@@ -43,13 +46,17 @@ func TestFundSDIRoundsToWholeThousands(t *testing.T) {
 	}
 }
 
+// setSDI funds e's program to a strength of pct over the land it holds now.
+func setSDI(e *Empire, pct int) {
+	e.SDIFunding = int64(pct*pct) * SDIStrengthLandDivisor * int64(e.Land+1)
+}
+
 // Strength stops at the cap however much gold the program holds.
 func TestFundSDICapsAtMax(t *testing.T) {
 	w, a, _ := newAttackerAndTarget(t)
 	a.Gold = 1_000_000_000
 	// The funding that buys the cap over the land this realm holds, and then some.
 	a.SDIFunding = int64(SDIMax*SDIMax) * SDIStrengthLandDivisor * int64(a.Land+1)
-	a.syncSDI()
 
 	level, err := w.FundSDI(a, SDIMinSpend)
 	if err != nil {
@@ -124,7 +131,7 @@ func TestSDIStrengthMatchesCapturedScreens(t *testing.T) {
 		{5_899_000, 8},
 		{7_078_000, 9},
 	} {
-		if got := SDIStrength(c.funding, land); got != c.want {
+		if got := baseSDIRules().strength(c.funding, land); got != c.want {
 			t.Errorf("%d gold over %d regions = %d%%, want %d%%", c.funding, land, got, c.want)
 		}
 	}
@@ -132,10 +139,10 @@ func TestSDIStrengthMatchesCapturedScreens(t *testing.T) {
 
 // Land divides the shield, so the same program covers a bigger realm worse.
 func TestSDIStrengthThinsOverMoreLand(t *testing.T) {
-	if got := SDIStrength(7_078_000, 100); got != 83 {
+	if got := baseSDIRules().strength(7_078_000, 100); got != 83 {
 		t.Errorf("7,078,000 over 101 regions = %d%%, want 83%%", got)
 	}
-	if got := SDIStrength(7_078_000, 8_321); got != 9 {
+	if got := baseSDIRules().strength(7_078_000, 8_321); got != 9 {
 		t.Errorf("7,078,000 over 8,322 regions = %d%%, want 9%%", got)
 	}
 }
@@ -152,16 +159,16 @@ func TestSDIBluntsArrivingJetsAndBombers(t *testing.T) {
 		t.Fatalf("offense = %d, want %d: bombers must not add strength", whole, want)
 	}
 	jetLoss := 1_000 * 2 * 30 / 100
-	if got, want := c.offenseAgainstSDI(SDIMax), whole-jetLoss; got != want {
+	if got, want := c.offenseAgainstSDI(SDIMax, baseSDIRules()), whole-jetLoss; got != want {
 		t.Errorf("offense against a full shield = %d, want %d", got, want)
 	}
-	if got := c.offenseAgainstSDI(0); got != whole {
+	if got := c.offenseAgainstSDI(0, baseSDIRules()); got != whole {
 		t.Errorf("no shield changed the offense: %d, want %d", got, whole)
 	}
-	if got, want := f.bombersAgainstSDI(SDIMax), 1_000-1_000*20/100; got != want {
+	if got, want := f.bombersAgainstSDI(SDIMax, baseSDIRules()), 1_000-1_000*20/100; got != want {
 		t.Errorf("bombers reaching the airfields through a full shield = %d, want %d", got, want)
 	}
-	if got := f.bombersAgainstSDI(0); got != 1_000 {
+	if got := f.bombersAgainstSDI(0, baseSDIRules()); got != 1_000 {
 		t.Errorf("no shield changed the bomber count: %d, want 1000", got)
 	}
 }
@@ -173,16 +180,16 @@ func TestGroupAttackIgnoresTheDefendersSDI(t *testing.T) {
 	cfg.IBBS = true
 	w := NewWorldSeed(cfg, 1)
 	d := w.AddHuman("def", "Carthage")
-	d.SDI = SDIMax
+	setSDI(d, SDIMax)
 	f := AttackForce{Jets: 1_000, Bombers: 1_000}
 	contributors := []Contribution{{Owner: "att", AttackForce: f}}
 	whole := contributors[0].offense()
 	group := RemoteAttack{Offense: whole, Group: true, Contributors: contributors}
-	if got := group.offenseAgainstSDI(d); got != whole {
+	if got := w.offenseAgainstSDI(group, d); got != whole {
 		t.Errorf("a group attack was blunted to %d, want its whole %d", got, whole)
 	}
 	solo := RemoteAttack{Offense: whole, Kind: NormalAttack, Contributors: contributors}
-	if got := solo.offenseAgainstSDI(d); got >= whole {
+	if got := w.offenseAgainstSDI(solo, d); got >= whole {
 		t.Errorf("an individual strike was not blunted: %d, want less than %d", got, whole)
 	}
 }
@@ -191,7 +198,6 @@ func TestGroupAttackIgnoresTheDefendersSDI(t *testing.T) {
 func TestPaySDIShortfallShrinksTheProgram(t *testing.T) {
 	w, a, _ := newAttackerAndTarget(t)
 	a.SDIFunding = 1_000_000
-	a.syncSDI()
 	a.Gold = 100_000
 
 	w.PaySDI(a, 20_000) // half of the 40,000 due
@@ -217,7 +223,6 @@ func TestNuclearStrikeIgnoresSDI(t *testing.T) {
 	d1.Protection, a1.Protection = 0, 0
 	d1.Regions = RegionMix{Agricultural: 1000}
 	d1.syncLand()
-	d1.SDI = 0
 
 	w2 := NewWorldSeed(cfg, 42)
 	w2.AddAIEmpires(1)
@@ -227,7 +232,7 @@ func TestNuclearStrikeIgnoresSDI(t *testing.T) {
 	d2.Protection, a2.Protection = 0, 0
 	d2.Regions = RegionMix{Agricultural: 1000}
 	d2.syncLand()
-	d2.SDI = SDIMax
+	setSDI(d2, SDIMax)
 
 	if _, err := w1.NuclearStrike(a1, d1); err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -253,13 +258,15 @@ func TestNuclearStrikeIgnoresSDI(t *testing.T) {
 }
 
 // A save written before the program kept a funding pool keeps the SDI it paid
-// for: the backfill runs on load, so the first recompute does not wipe it.
+// for: the backfill runs on load, so the program is not read as empty.
 func TestEnsureSDIFundingKeepsALegacyLevel(t *testing.T) {
-	e := &Empire{SDI: 4}
+	e := &Empire{}
+	if err := json.Unmarshal([]byte(`{"SDI":4}`), e); err != nil { // the key those saves hold
+		t.Fatal(err)
+	}
 	e.EnsureSDIFunding()
-	e.syncSDI()
-	if e.SDI != 4 {
-		t.Errorf("a legacy SDI of 4 became %d", e.SDI)
+	if got := (&World{}).SDIStrength(e); got != 4 {
+		t.Errorf("a legacy SDI of 4 became %d", got)
 	}
 }
 

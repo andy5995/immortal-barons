@@ -33,7 +33,7 @@ func TestContributorTechnologyScalesTheOffence(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			got := c.c.offense()
 			if c.sdi > 0 {
-				got = c.c.offenseAgainstSDI(c.sdi)
+				got = c.c.offenseAgainstSDI(c.sdi, baseSDIRules())
 			}
 			if got != c.want {
 				t.Errorf("offense = %d, want %d", got, c.want)
