@@ -7303,6 +7303,11 @@ late or misses a packet is brought level by the next broadcast rather than
 needing a replay, and an empty set is how the last bulletin is withdrawn from
 the league.
 
+A bulletin file that cannot be read or written is reported as a fault, and the
+run goes on. While the Coordinator has an unreadable one, it broadcasts no set
+at all: a set without that file would withdraw it from every board. A member's
+unreadable copy is replaced when the next set arrives.
+
 A member board's own edits to `bull/league` are neither news nor kept: the next
 broadcast puts the directory back. A file deleted there by hand is restored the
 same way. A board in no league has no Coordinator filling the directory, so

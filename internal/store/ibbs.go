@@ -151,11 +151,15 @@ func RunPlanetary(w *game.World, inboundDir, outboundDir string, verbose bool, s
 	}
 	// The bulletin directories are reconciled after the inbound packets, so a
 	// set that arrived this run reaches the disk in the same pass.
-	leagueBulletins, err := SyncBulletins(w)
-	if err != nil {
-		return run, err
+	// A bulletin file that cannot be read or written is a fault to report, not a
+	// reason to stop the league's mail.
+	leagueBulletins, problems := SyncBulletins(w)
+	for _, p := range problems {
+		w.SysopNotices = append(w.SysopNotices, p.Error())
 	}
-	run.Bulletins = len(leagueBulletins)
+	if leagueBulletins != nil {
+		run.Bulletins = len(leagueBulletins.Files)
+	}
 	// A frozen league applies what arrives and relays what passes through, and
 	// starts nothing: no timers, launches, scores, probes or broadcasts, and no
 	// alarms about boards that are quiet because they are frozen too. The one
@@ -186,7 +190,9 @@ func RunPlanetary(w *game.World, inboundDir, outboundDir string, verbose bool, s
 		w.ExportScores()
 		w.ExportNodeList()
 		w.ExportLeagueConfig()
-		w.ExportBulletins(leagueBulletins)
+		if leagueBulletins != nil {
+			w.ExportBulletins(leagueBulletins.Files)
+		}
 		w.PingTravelTimes()
 		// After the inbound packets, so a board that answered on this very run is
 		// never reported as quiet.

@@ -115,6 +115,22 @@ func TestSyncWritesADeliveredLeagueSetAndPrunesWhatIsGone(t *testing.T) {
 	}
 }
 
+// bulletinLeague is a two-board league under dir: the Coordinator's board and a
+// member that knows its key. Each has a data directory of its own.
+func bulletinLeague(t *testing.T, dir string) (lc, member *board) {
+	t.Helper()
+	roster := []game.LeagueNode{{Number: 1, Name: "Nova Hub"}, {Number: 2, Name: "The Eclipse"}}
+	pub, sec, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lc = newBoard(t, filepath.Join(dir, "a"), "Nova Hub", roster)
+	member = newBoard(t, filepath.Join(dir, "b"), "The Eclipse", roster)
+	lc.w.Config.DataDir, member.w.Config.DataDir = filepath.Join(dir, "a"), filepath.Join(dir, "b")
+	lc.w.CoordKey, lc.w.CoordPub, member.w.CoordPub = sec, pub, pub
+	return lc, member
+}
+
 // TestCoordinatorDistributesBulletinsToTheLeague is the whole path over real
 // directories: the Coordinator's sysop copies a file into bull/league, and it
 // turns up in the member board's own bull/league with a news item naming it.
@@ -124,19 +140,7 @@ func TestCoordinatorDistributesBulletinsToTheLeague(t *testing.T) {
 	if err := os.MkdirAll("data", 0o755); err != nil {
 		t.Fatal(err)
 	}
-	roster := []game.LeagueNode{
-		{Number: 1, Name: "Nova Hub", City: "Brisbane"},
-		{Number: 2, Name: "The Eclipse", City: "Sydney"},
-	}
-	pub, sec, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	lc := newBoard(t, filepath.Join(dir, "a"), "Nova Hub", roster)
-	member := newBoard(t, filepath.Join(dir, "b"), "The Eclipse", roster)
-	lc.w.Config.DataDir, member.w.Config.DataDir = filepath.Join(dir, "a"), filepath.Join(dir, "b")
-	lc.w.CoordKey, lc.w.CoordPub = sec, pub
-	member.w.CoordPub = pub
+	lc, member := bulletinLeague(t, dir)
 
 	putBulletin(t, lc.w, bulletin.League, "rules.txt", "League rules\nNo bullying.\n")
 	lc.run(t)
@@ -209,6 +213,91 @@ func TestAMemberBoardCannotDictateBulletins(t *testing.T) {
 	}
 	if got, _ := bulletin.List(w.Config.DataDir, bulletin.League); len(got) != 0 {
 		t.Errorf("bull/league holds %+v", got)
+	}
+}
+
+// TestAnUnreadableBulletinDoesNotStopThePlanetaryRun: the league's mail still
+// moves and the sysop hears about the file, once. The Coordinator sends no set
+// meanwhile, since one without the file would withdraw it from every board. A
+// dangling link stands in for a file with bad permissions, which root reads
+// anyway.
+func TestAnUnreadableBulletinDoesNotStopThePlanetaryRun(t *testing.T) {
+	lc, member := bulletinLeague(t, t.TempDir())
+	putBulletin(t, lc.w, bulletin.League, "rules.txt", "League rules\n")
+	lc.run(t)
+	deliver(t, lc, member)
+	member.run(t)
+
+	breakFile := func(w *game.World) string {
+		path := filepath.Join(bulletin.Dir(w.Config.DataDir, bulletin.League), "rules.txt")
+		if err := os.Remove(path); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink("missing", path); err != nil {
+			t.Skip("cannot make a symbolic link here:", err)
+		}
+		return path
+	}
+	path := breakFile(lc.w)
+	run := lc.run(t)
+	if len(run.NewFaults) != 1 || !strings.Contains(run.NewFaults[0], "bull/league/rules.txt") {
+		t.Fatalf("faults are %q, want the unreadable file named", run.NewFaults)
+	}
+	if deliver(t, lc, member) == 0 {
+		t.Fatal("the Coordinator's run wrote no packets")
+	}
+	member.run(t)
+	if got, _ := bulletin.List(member.w.Config.DataDir, bulletin.League); len(got) != 1 {
+		t.Fatalf("the bulletin was withdrawn from the member board: %+v", got)
+	}
+	if run := lc.run(t); len(run.NewFaults) != 0 {
+		t.Errorf("the same file raised the alarm again: %q", run.NewFaults)
+	}
+
+	// Once the Coordinator's file is back, its set repairs a member's bad copy.
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	putBulletin(t, lc.w, bulletin.League, "rules.txt", "League rules\n")
+	breakFile(member.w)
+	lc.run(t)
+	deliver(t, lc, member)
+	if run := member.run(t); len(run.NewFaults) != 0 {
+		t.Errorf("the member board reported %q", run.NewFaults)
+	}
+	if got, bad := bulletin.List(member.w.Config.DataDir, bulletin.League); len(got) != 1 || len(bad) != 0 {
+		t.Errorf("the member's copy was not repaired: %+v, unreadable %+v", got, bad)
+	}
+}
+
+// A member board that cannot write a bulletin raises the alarm once, though the
+// Coordinator's set reaches it only on some of its runs.
+func TestAnUnwritableBulletinRaisesOneAlarm(t *testing.T) {
+	lc, member := bulletinLeague(t, t.TempDir())
+	putBulletin(t, lc.w, bulletin.League, "rules.txt", "League rules\n")
+	// A folder with something in it stands where the file belongs.
+	block := filepath.Join(bulletin.Dir(member.w.Config.DataDir, bulletin.League), "rules.txt")
+	if err := os.MkdirAll(filepath.Join(block, "x"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for set := range 3 {
+		lc.run(t)
+		deliver(t, lc, member)
+		run := member.run(t)
+		if want := max(0, 1-set); len(run.NewFaults) != want {
+			t.Errorf("set %d: new faults are %q, want %d", set, run.NewFaults, want)
+		}
+		if run := member.run(t); len(run.NewFaults) != 0 || len(run.Notices) != 1 {
+			t.Errorf("after set %d: notices %q, new %q; want the same fault, not new", set, run.Notices, run.NewFaults)
+		}
+	}
+	if err := os.RemoveAll(block); err != nil {
+		t.Fatal(err)
+	}
+	lc.run(t)
+	deliver(t, lc, member)
+	if run := member.run(t); len(run.Notices) != 0 {
+		t.Errorf("still reported once written: %q", run.Notices)
 	}
 }
 

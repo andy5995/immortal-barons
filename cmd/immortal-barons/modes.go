@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -74,6 +75,7 @@ func runMaint(cfg game.Config, today string, verbose bool) error {
 	}
 	save := func() error { return store.Save(w, cfg) }
 	var run store.PlanetaryRun
+	var bulletinErr error
 	if cfg.InterBBSEnabled() {
 		// The planetary step saves the world itself, before it removes the
 		// inbound packets it applied.
@@ -81,10 +83,13 @@ func runMaint(cfg game.Config, today string, verbose bool) error {
 		if err == nil {
 			reportPlanetary(cfg, run)
 		}
-	} else if _, err = store.SyncBulletins(w); err == nil {
+	} else {
 		// A league board reconciles its bulletins inside the planetary step
 		// above; a stand-alone one has no such step, so this is where a bulletin
-		// the sysop added reaches the news.
+		// the sysop added reaches the news. One it cannot read is reported once
+		// the day's maintenance is saved.
+		_, problems := store.SyncBulletins(w)
+		bulletinErr = errors.Join(problems...)
 		err = save()
 	}
 	if err == nil {
@@ -98,6 +103,9 @@ func runMaint(cfg game.Config, today string, verbose bool) error {
 	lock.Release()
 	if err != nil {
 		return err
+	}
+	if bulletinErr != nil {
+		return bulletinErr // a stand-alone board: nothing below applies to it
 	}
 	if cfg.InterBBSEnabled() {
 		// After the save and outside the world lock: a handoff that fails or

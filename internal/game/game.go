@@ -427,6 +427,10 @@ type World struct {
 	// reach the disk. Not persisted: internal/store drains it in the same run
 	// that applied the packet.
 	PendingBulletins *BulletinSet `json:"-"`
+	// LeagueBulletinFaults is what went wrong writing the last league set to
+	// disk. Kept until the next set is written, so a fault that persists is
+	// reported on the runs between sets too and does not look new at each set.
+	LeagueBulletinFaults []string `json:",omitempty"`
 
 	// SpyGuys counts, per foreign planet, the game days a watcher of theirs has
 	// left here. It is the WATCHED board that holds this. BRE keeps no record on

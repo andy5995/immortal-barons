@@ -188,3 +188,32 @@ func TestMaintDetailedShowsEachPacket(t *testing.T) {
 		t.Errorf("-maint without -detailed showed a packet line:\n%s", out)
 	}
 }
+
+// A stand-alone board with a bulletin it cannot read still saves its day, and
+// the command fails so that the sysop hears of it.
+func TestMaintSavesBeforeReportingABadBulletin(t *testing.T) {
+	cfg := game.DefaultConfig()
+	cfg.DataDir = t.TempDir()
+	fresh, _ := store.NewGame(cfg)
+	fresh.LastMaintDate, fresh.LastMaintRun = "2026-09-21", ""
+	if err := store.Save(fresh, cfg); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(cfg.DataDir, "bull", "local")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("missing", filepath.Join(dir, "rules.txt")); err != nil {
+		t.Skip("cannot make a symbolic link here:", err)
+	}
+	if err := runMaint(cfg, "2026-09-22", false); err == nil || !strings.Contains(err.Error(), "bull/local/rules.txt") {
+		t.Errorf("err = %v, want the file named", err)
+	}
+	w, err := store.Load(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w.LastMaintDate != "2026-09-22" {
+		t.Errorf("the saved world's last maintenance is %q; the day was lost", w.LastMaintDate)
+	}
+}
