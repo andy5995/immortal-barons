@@ -449,8 +449,11 @@ nothing. `TestReferenceMarksWhatIsNew` compares the page with the last released
 one (`internal/mod/testdata/mod-reference-last-release.md`, frozen at each
 release by `docs/dev/releasing.md`) and fails on a new or changed row with no
 entry for the version in development, and on a new heading. It does not read
-section prose. Nothing checks `docs/mods.md`, so mark it by hand with a `*Since
-vX.Y.Z.*` line under a new section, or a "Since vX.Y.Z, …" sentence.
+section prose. Mark `docs/mods.md` by hand with a `*Since vX.Y.Z.*` line under a
+new section, or a "Since vX.Y.Z, …" sentence. `internal/mod/guide_test.go`
+checks it: the names in its code spans, its TOML and script examples, and a mark
+for each addition in `since` that it names. A change to an existing key (a
+`since` entry with a note) is not checked there.
 
 `docs/dev/` holds deeper reference material: `bre-screens.md` (BRE's literal
 on-screen output, layout, and ANSI colors, captured live — the source of truth
