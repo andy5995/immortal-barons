@@ -171,7 +171,6 @@ func Run(s session.Session, id Identity, cfg game.Config, today string) (reason 
 	// the fresh start (the husk is gone by the time Session binds the empire).
 	var rebornFrom string
 	var maint game.MaintReport
-	var bulletinErr error
 	w.With(func() {
 		w.Today = today
 		var deadName string
@@ -185,11 +184,12 @@ func Run(s session.Session, id Identity, cfg game.Config, today string) (reason 
 		// A bulletin the sysop copied in since the last login is news, and the
 		// login transaction is the one pass every board makes — a stand-alone
 		// board never runs the planetary step where the league's are reconciled.
-		_, bulletinErr = store.SyncBulletins(w)
+		//
+		// A bulletin file that cannot be read is no reason to turn a caller away
+		// (#341). The Game Bulletins screen names it, and so does a -maint or
+		// -planetary run; a board that runs neither hears of it from its callers.
+		store.SyncBulletins(w)
 	})
-	if bulletinErr != nil {
-		return "", bulletinErr
-	}
 	// A login that could not be saved ends here, before the caller plays a whole
 	// session nothing can record. The deferred check above supplies the error.
 	if w.StoreErr() != nil {

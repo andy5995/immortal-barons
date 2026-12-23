@@ -66,18 +66,38 @@ type Bulletin struct {
 	Title string // first line of the file, or the file name if that line is blank
 }
 
-// List returns a scope's bulletins in file-name order. A missing directory is
-// not an error: a board with no bulletins has simply never made one.
-func List(dataDir string, scope Scope) ([]Bulletin, error) {
+// Unreadable is a bulletin file, or a whole scope's directory, that is there but
+// could not be read.
+type Unreadable struct {
+	Scope Scope
+	Name  string // file name, or "" when it is the directory itself
+	Err   error
+}
+
+// File is the short name a person can find it by under bull/, such as
+// "league/rules.txt". The full path stays out of it, because players see this.
+func (u Unreadable) File() string {
+	if u.Name == "" {
+		return string(u.Scope)
+	}
+	return string(u.Scope) + "/" + u.Name
+}
+
+// List returns a scope's bulletins in file-name order, and separately whatever
+// is there but could not be read, so that one bad file does not hide the rest. A
+// missing directory is neither: a board with no bulletins has simply never made
+// one.
+func List(dataDir string, scope Scope) ([]Bulletin, []Unreadable) {
 	dir := Dir(dataDir, scope)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil, nil
 		}
-		return nil, err
+		return nil, []Unreadable{{Scope: scope, Err: err}}
 	}
 	var out []Bulletin
+	var bad []Unreadable
 	for _, e := range entries {
 		if e.IsDir() || !SafeName(e.Name()) {
 			continue
@@ -85,7 +105,8 @@ func List(dataDir string, scope Scope) ([]Bulletin, error) {
 		path := filepath.Join(dir, e.Name())
 		data, err := os.ReadFile(path)
 		if err != nil {
-			return nil, err
+			bad = append(bad, Unreadable{Scope: scope, Name: e.Name(), Err: err})
+			continue
 		}
 		out = append(out, Bulletin{
 			Scope: scope,
@@ -95,7 +116,7 @@ func List(dataDir string, scope Scope) ([]Bulletin, error) {
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
-	return out, nil
+	return out, bad
 }
 
 // Text decodes a bulletin for display. ANSI artwork is authored in CP437, so

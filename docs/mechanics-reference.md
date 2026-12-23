@@ -7282,7 +7282,9 @@ listed in file-name order, which is what a `10-`/`20-` prefix is for.
 
 The menu numbers the galactic bulletins from 1 and carries straight on into the
 local ones, so a player picks by number without minding which list a bulletin
-came from. A group with nothing in it draws no heading.
+came from. A group with nothing in it draws no heading. A file that cannot be
+read is named under the list, with a request to tell the sysop; the others stay
+readable, and a login goes on past it.
 
 **A bulletin added or edited is planet news**, naming the bulletin, so nobody
 has to open the menu to find out whether anything moved. A withdrawn one is not

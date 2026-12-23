@@ -249,6 +249,11 @@ The menu shows the league's bulletins first, under the heading "Galactic", then
 your own. It reads the folders each time a player opens it, so a file you copy
 in is there for the next player.
 
+If the game cannot read a file, usually because of its permissions, the menu
+still lists the others. It names the file and asks the player to tell the
+sysop. News about new and changed bulletins in that folder waits until the file
+can be read.
+
 When you add or change a bulletin, the game puts a line in the day's news with
 its title.
 

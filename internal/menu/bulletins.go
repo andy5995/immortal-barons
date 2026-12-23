@@ -25,23 +25,16 @@ import (
 func gameBulletins(s session.Session, w *ctx) Result {
 	dataDir := w.Config.DataDir
 	for {
-		league, err := bulletin.List(dataDir, bulletin.League)
-		if err != nil {
-			fail(s, err)
-			return Stay
-		}
-		local, err := bulletin.List(dataDir, bulletin.Local)
-		if err != nil {
-			fail(s, err)
-			return Stay
-		}
+		league, badLeague := bulletin.List(dataDir, bulletin.League)
+		local, badLocal := bulletin.List(dataDir, bulletin.Local)
+		bad := append(append([]bulletin.Unreadable(nil), badLeague...), badLocal...)
 		all := append(append([]bulletin.Bulletin(nil), league...), local...)
-		if len(all) == 0 {
+		if len(all) == 0 && len(bad) == 0 {
 			okNoPause(s, "There are no bulletins to read.")
 			pause(s)
 			return Stay
 		}
-		listBulletins(s, league, local)
+		listBulletins(s, league, local, bad)
 		n := chooseBulletin(s, len(all))
 		if n <= 0 {
 			return Stay
@@ -52,8 +45,10 @@ func gameBulletins(s session.Session, w *ctx) Result {
 
 // listBulletins draws the numbered list, each group under its own heading. A
 // group with nothing in it gets no heading — a stand-alone board is not in a
-// league and has no galactic bulletins to head.
-func listBulletins(s session.Session, league, local []bulletin.Bulletin) {
+// league and has no galactic bulletins to head. Files that could not be read are
+// named under the list. The sysop is the one to tell for a league bulletin too:
+// it is this board's copy that is unreadable, which the Coordinator cannot fix.
+func listBulletins(s session.Session, league, local []bulletin.Bulletin, bad []bulletin.Unreadable) {
 	fmt.Fprintf(s, "\n%s%s%s\n", ansi.FgBrightCyan, tr(s, "Game Bulletins"), ansi.Reset)
 	n := 0
 	group := func(heading string, items []bulletin.Bulletin) {
@@ -69,6 +64,14 @@ func listBulletins(s session.Session, league, local []bulletin.Bulletin) {
 	}
 	group("Galactic", league)
 	group("Local", local)
+	if len(bad) > 0 {
+		names := make([]string, len(bad))
+		for i, b := range bad {
+			names[i] = b.File()
+		}
+		msg := fmt.Sprintf(tr(s, "Could not read %s. Please inform the sysop."), strings.Join(names, ", "))
+		fmt.Fprintf(s, "\n%s%s%s\n", ansi.FgBrightRed, wrapHanging(msg, "  ! ", "    "), ansi.Reset)
+	}
 	fmt.Fprintf(s, "\n%s   0)%s %s%s%s\n",
 		ansi.FgBrightWhite, ansi.Reset, ansi.FgWhite, tr(s, "Quit"), ansi.Reset)
 }

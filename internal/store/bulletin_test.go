@@ -145,9 +145,9 @@ func TestCoordinatorDistributesBulletinsToTheLeague(t *testing.T) {
 	}
 	member.run(t)
 
-	got, err := bulletin.List(member.w.Config.DataDir, bulletin.League)
-	if err != nil {
-		t.Fatal(err)
+	got, bad := bulletin.List(member.w.Config.DataDir, bulletin.League)
+	if len(bad) > 0 {
+		t.Fatal(bad)
 	}
 	if len(got) != 1 || got[0].Title != "League rules" {
 		t.Fatalf("the member board holds %+v", got)

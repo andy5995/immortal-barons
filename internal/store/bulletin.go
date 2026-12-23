@@ -67,9 +67,9 @@ func receivesLeagueBulletins(w *game.World) bool {
 // skipped rather than carried: on the Coordinator's board this set is copied
 // into a packet bound for every other board.
 func readBulletins(dataDir string, scope bulletin.Scope) ([]game.BulletinFile, error) {
-	listed, err := bulletin.List(dataDir, scope)
-	if err != nil {
-		return nil, err
+	listed, bad := bulletin.List(dataDir, scope)
+	if len(bad) > 0 {
+		return nil, bad[0].Err
 	}
 	var out []game.BulletinFile
 	total := 0
@@ -112,9 +112,9 @@ func writeLeagueBulletins(dataDir string, files []game.BulletinFile) error {
 			return err
 		}
 	}
-	existing, err := bulletin.List(dataDir, bulletin.League)
-	if err != nil {
-		return err
+	existing, bad := bulletin.List(dataDir, bulletin.League)
+	if len(bad) > 0 {
+		return bad[0].Err
 	}
 	for _, b := range existing {
 		if keep[b.Name] {

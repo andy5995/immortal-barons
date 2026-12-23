@@ -1,6 +1,8 @@
 package menu
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -84,5 +86,25 @@ func TestGameBulletinsItemOpensTheBulletinScreen(t *testing.T) {
 	}
 	if !strings.Contains(f.out.String(), "League rules") {
 		t.Errorf("item 8 did not open the bulletin list:\n%s", f.out.String())
+	}
+}
+
+// TestAnUnreadableBulletinLeavesTheRestReadable: one bad file is named, and the
+// others can still be opened (#341). A dangling link stands in for a file with
+// bad permissions, which root reads anyway.
+func TestAnUnreadableBulletinLeavesTheRestReadable(t *testing.T) {
+	w := bulletinCtx(t)
+	bad := filepath.Join(bulletin.Dir(w.Config.DataDir, bulletin.League), "15-bad.txt")
+	if err := os.Symlink("missing", bad); err != nil {
+		t.Skip("cannot make a symbolic link here:", err)
+	}
+	f := newStepSession([]step{
+		{"Could not read league/15-bad.txt. Please inform the sysop.", "3"},
+		{"We are back up.", " "},
+		{"0) Quit", "0"},
+	})
+	gameBulletins(f, w)
+	if err := f.finish(); err != nil {
+		t.Fatal(err)
 	}
 }
