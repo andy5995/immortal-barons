@@ -2,7 +2,6 @@ package game
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 	"strconv"
 )
@@ -496,7 +495,7 @@ func (w *World) Bribery(a, d *Empire) (Msg, error) {
 	// before it charges the fee or spends the try (BRE.OVR 0x01790A), so a
 	// second attempt costs nothing.
 	if a.hasBribed(d.Name) {
-		return Msg{}, fmt.Errorf("You already hold a bribed agent inside %s.", d.Name)
+		return Msg{}, MsgError{say("You already hold a bribed agent inside {realm}.", "realm", d.Name)}
 	}
 	if err := w.covertCost(a, d, OpBribery, CostBribery, true); err != nil {
 		return Msg{}, err

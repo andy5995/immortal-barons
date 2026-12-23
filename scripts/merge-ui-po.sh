@@ -2,7 +2,7 @@
 # Merge the UI extraction template into the per-language UI catalogs, so
 # translators see the current msgids. Two-step UI flow:
 #
-#   python scripts/gen-ui-pot.py   # step 1: extract Go UI strings -> po/ui/immortal-barons.pot
+#   go run ./cmd/gen-ui-pot        # step 1: extract Go UI strings -> po/ui/immortal-barons.pot
 #   scripts/merge-ui-po.sh         # step 2: msgmerge the .pot into internal/i18n/locale/<lang>.po
 #
 # msgmerge adds new msgids (empty msgstr), marks changed ones fuzzy, and drops

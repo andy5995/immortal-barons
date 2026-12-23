@@ -565,7 +565,7 @@ func (c Config) JoinOpen(today string) bool {
 func DefaultConfig() Config {
 	return Config{
 		DataDir:         "./data",
-		BoardID:         "local",
+		BoardID:         "local", //i18n:skip an ID
 		Lottery:         true,
 		PirateNews:      true,
 		HeldPacketDays:  DefaultHeldPacketDays,

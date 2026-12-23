@@ -243,9 +243,9 @@ func negotiateWithType(s session.Session, w *ctx, ename, ttype string) {
 		// key as the constructive one; BRE's Diplomacy menu never breaks from a
 		// treaty item either, and Declaration Of War is where a standing
 		// agreement is ended.
-		ok(s, "Your %s with %s stands, and is holding strong.", ttype, ename)
+		ok(s, "Your %s with %s stands, and is holding strong.", tr(s, ttype), ename)
 	case offered:
-		fmt.Fprintf(s, "\n%s"+tr(s, "%s offers you a %s.")+"%s\n", ansi.FgBrightCyan, ename, ttype, ansi.Reset)
+		fmt.Fprintf(s, "\n%s"+tr(s, "%s offers you a %s.")+"%s\n", ansi.FgBrightCyan, ename, tr(s, ttype), ansi.Reset)
 		if !AskYesNo(s, "Accept this treaty?", false) {
 			return
 		}
@@ -263,13 +263,13 @@ func negotiateWithType(s session.Session, w *ctx, ename, ttype string) {
 			fail(s, err)
 			return
 		}
-		ok(s, "You accepted the %s with %s.", ttype, ename)
+		ok(s, "You accepted the %s with %s.", tr(s, ttype), ename)
 	default:
 		if err := proposeTreatyTo(w, ename, ttype, askTreatyMessage(s)); err != nil {
 			fail(s, err)
 			return
 		}
-		ok(s, "Proposed a %s to %s.", ttype, ename)
+		ok(s, "Proposed a %s to %s.", tr(s, ttype), ename)
 	}
 }
 
@@ -342,6 +342,9 @@ func declareWar(s session.Session, w *ctx) Result {
 		case len(broke) == 0:
 			ok(s, "You declared war on %s.", name)
 		default:
+			for i, tt := range broke {
+				broke[i] = tr(s, tt)
+			}
 			ok(s, "You declared war on %s. Agreement ended: %s", name, strings.Join(broke, ", "))
 		}
 	}
@@ -373,26 +376,6 @@ func offersFrom(p *game.Empire, from string) []string {
 		}
 	}
 	return out
-}
-
-// pickFromList shows a numbered list and returns the chosen entry, or "".
-func pickFromList(s session.Session, msg string, list []string) string {
-	return pickFromListValues(s, msg, list, list)
-}
-
-// pickFromListValues is pickFromList for a list whose rows are DRAWN with more
-// than the value they stand for — a target flagged for New Realm
-// Protection, say. labels and values are parallel; the value is what comes back,
-// so a flag on the row can never reach the code that acts on the choice.
-func pickFromListValues(s session.Session, msg string, labels, values []string) string {
-	for i, x := range labels {
-		fmt.Fprintf(s, "    %d) %s\n", i+1, x)
-	}
-	i := promptInt(s, msg+" (0 to cancel)?")
-	if i < 1 || i > len(values) {
-		return ""
-	}
-	return values[i-1]
 }
 
 // Relations-screen geometry, measured off a live BRE capture: a 75-column inset

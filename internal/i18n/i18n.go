@@ -33,6 +33,11 @@ func T(lang, msgid string) string {
 		if s := c[msgid]; s != "" {
 			return s
 		}
+		// Text used alone and as the singular of a counted pair is one entry,
+		// which the catalog holds with its plurals.
+		if f := plurals[lang][msgid]; len(f) > 0 && f[0] != "" {
+			return f[0]
+		}
 	}
 	return msgid
 }

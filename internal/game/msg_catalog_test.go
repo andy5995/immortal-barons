@@ -1,7 +1,6 @@
 package game
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -12,21 +11,13 @@ import (
 )
 
 // engineTemplates is every template this package writes, read from its source
-// with the markers scripts/gen-ui-pot.py extracts by, from the one file both
-// read: singles, and counted pairs (one, many).
+// by the calls that mark one: say and msgid for a single, sayN and msgidN for a
+// counted pair (one, many). A new marker goes here.
 func engineTemplates(t *testing.T) (singles []string, pairs [][2]string) {
 	t.Helper()
-	raw, err := os.ReadFile("../../scripts/engine-msg-markers.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var markers struct{ Single, Pair []string }
-	if err := json.Unmarshal(raw, &markers); err != nil {
-		t.Fatal(err)
-	}
 	str := `"((?:[^"\\]|\\.)*)"`
-	single := regexp.MustCompile(`\b(?:` + strings.Join(markers.Single, "|") + `)\(\s*` + str)
-	pair := regexp.MustCompile(`(?s)\b(?:` + strings.Join(markers.Pair, "|") + `)\(\s*` + str + `,\s*` + str)
+	single := regexp.MustCompile(`\b(?:say|msgid)\(\s*` + str)
+	pair := regexp.MustCompile(`(?s)\b(?:sayN|msgidN)\(\s*` + str + `,\s*` + str)
 	files, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)

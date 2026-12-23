@@ -96,7 +96,7 @@ GOARCH=386 go vet ./...    # CI runs this over the WHOLE tree; an int constant p
                            # 2^31 fails here and nowhere else (it has, on a test)
 go run ./cmd/immortal-barons -local   # play locally in your terminal
 gofmt -w .                 # always run before committing
-python3 scripts/gen-ui-pot.py && scripts/merge-ui-po.sh   # UI strings — see below
+go run ./cmd/gen-ui-pot && scripts/merge-ui-po.sh   # UI strings — see below
 scripts/gen-help-translations.sh   # help topics — see below
 ```
 
@@ -117,7 +117,7 @@ release tarball may `go mod vendor` for offline builds. i18n uses gettext/PO:
 no runtime dependency) for UI strings. They are two separate generation passes —
 a help topic goes through `gen-help-translations.sh` (which rewrites
 each `content.<lang>/` tree and `po/help/`), a `tr()` string through the
-`gen-ui-pot.py` pair — and running one does not regenerate the other.
+`cmd/gen-ui-pot` pair — and running one does not regenerate the other.
 
 **Do not regenerate translations as a matter of course.** Run these passes only
 when preparing a release (the whole sequence is in `docs/dev/releasing.md`),
@@ -182,6 +182,8 @@ stream). Front-ends attach different streams; the engine is unchanged.
   its output.** The site's topic section is titled "Game Instructions" to match
   the in-game menu — it renders the same `internal/help` topics.
 - `internal/i18n` — dependency-free gettext-PO reader for UI strings
+- `cmd/gen-ui-pot` — collects the interface strings for the catalogs, by
+  type-checking the game and following each translated string to its literal
 - `internal/numfmt` — renders large numbers for display (locale thousands
   separator; grouped digits in full at any size, no float). It sits below both
   `game` and `menu` because the engine writes player-visible event text and
@@ -345,10 +347,14 @@ to output helpers via a per-session `langSession` wrapper set in `menu.Run`, so
   that writes a report does not know who reads it. Templates use named
   placeholders (`{who}`), whole sentences (join them with `sentences`, never
   glue clauses), and `sayN` for counts. A template held in a table is wrapped in
-  `msgid`/`msgidN` so `scripts/gen-ui-pot.py` finds it. The marker names live
-  in `scripts/engine-msg-markers.json`, which that script and
-  `TestCatalogsKeepEnginePlaceholders` both read. Planet news is
-  still English text.
+  `msgid`/`msgidN` so `TestCatalogsKeepEnginePlaceholders` checks its
+  translations. Planet news is still English text.
+- **Fill a template in after translating it, never before.** `cmd/gen-ui-pot`
+  follows every string that reaches `i18n.T` back to its literal, so a new
+  helper or table needs no registering. Text built first
+  (`tr(s, fmt.Sprintf("Sell %s?", x))`) matches no msgid: write
+  `fmt.Sprintf(tr(s, "Sell %s?"), tr(s, x))`. `go test ./cmd/gen-ui-pot` names
+  the line. A string that is not for a player takes `//i18n:skip` and a reason.
 - **Player-visible prose is wrapped at render time, never left to the terminal.**
   Print it through `ok`/`okNoPause`/`fail` or `menu.WrapIndented` (exported for
   `internal/play`, whose onboarding runs before the menu engine); a bare

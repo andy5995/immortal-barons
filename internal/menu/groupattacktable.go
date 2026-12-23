@@ -61,8 +61,7 @@ var gaColumns = []tableColumn{
 
 // awayColumns is gaColumns for Attacks Away: a force already away has no wait
 // left, so the last column holds how long it has been gone. The three-index
-// slice makes append copy rather than write into gaColumns, and the head is a
-// literal row so scripts/gen-ui-pot.py extracts it.
+// slice makes append copy rather than write into gaColumns.
 var awayColumns = append(gaColumns[:len(gaColumns)-1:len(gaColumns)-1], []tableColumn{
 	{"Gone", gaWidthLeave},
 }...)

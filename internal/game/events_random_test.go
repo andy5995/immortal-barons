@@ -65,7 +65,7 @@ func TestMaybeRandomEventGainIncreasesResourceAndAppendsOneLine(t *testing.T) {
 			snapshot[r] = *resourcePtr(e, r)
 		}
 		maybeRandomEvent(w, e)
-		if e.LastRandomEvent == "" {
+		if e.LastRandomEvent == nil {
 			continue // didn't fire this seed; try another
 		}
 		// The line is a report on the turn, not an asynchronous notice: the

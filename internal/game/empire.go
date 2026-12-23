@@ -338,12 +338,15 @@ type Empire struct {
 	// go stale.
 	LastSpoiled   int `json:"lastSpoiled,omitempty"`
 	LastPopGrowth int `json:"lastPopGrowth,omitempty"`
-	// LastRandomEvent is the line this turn's random event printed, or "" when
+	// LastRandomEvent is the line this turn's random event printed, or nil when
 	// none fired. It is a report line rather than an Event because the original
 	// PRINTS it in the End of Turn Statistics block and files nothing: three
 	// instances across cap/kd3-01.cap and cap/eots-ibbs-01.cap all sit as the
 	// last line of that block, after the food-spoilage line.
-	LastRandomEvent string `json:"lastRandomEvent,omitempty"`
+	//
+	// The JSON key is not "lastRandomEvent": saves made before v0.3.2 hold
+	// finished English text under that one, which would not load as a Msg.
+	LastRandomEvent *Msg `json:"lastRandomEventMsg,omitempty"`
 	// LastWasteSpread is how many regions this turn's spreading waste ruined
 	// (spreadWaste), for the End of Turn Statistics.
 	LastWasteSpread int `json:"lastWasteSpread,omitempty"`

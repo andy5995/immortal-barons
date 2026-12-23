@@ -459,7 +459,7 @@ func pickAndStrike(s session.Session, w *ctx, label string, price costOf, endsTu
 			}
 		}
 		fmt.Fprintf(s, "\n%s"+tr(s, "%s — an arms broker wants %s gold for the missile.")+"%s\n",
-			ansi.FgBrightCyan, label, comma(price(target)), ansi.Reset)
+			ansi.FgBrightCyan, tr(s, label), comma(price(target)), ansi.Reset)
 		// Default NO: a missile can cost tens of millions, and Enter is the
 		// default-accept key everywhere else in the turn.
 		if !AskYesNo(s, "Buy it?", false) {

@@ -263,7 +263,7 @@ func indivAttackForce(s session.Session, w *ctx) Result {
 	// the board has ever sent rather than anything about this attack (#254). A
 	// group attack shows its SLOT because a baron joins one by that number; a
 	// lone strike is never referred to again, so there is nothing to show.
-	ok(s, "Your %s force is on its way to %s on %s.", kind, target, board)
+	ok(s, "Your %s force is on its way to %s on %s.", tr(s, kind.String()), target, board)
 	return Stay
 }
 

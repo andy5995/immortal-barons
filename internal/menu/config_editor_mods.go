@@ -58,7 +58,7 @@ func modRows(dataDir string, enabled []string) ([]modRow, error) {
 		e, found := byName[name]
 		switch {
 		case !found:
-			r.err = fmt.Errorf("there is no folder %s", filepath.Join(dataDir, mod.Dir, name))
+			r.err = fmt.Errorf("there is no folder %s", filepath.Join(dataDir, mod.Dir, name)) //i18n:skip for the sysop
 			r.label += " (no folder)"
 		case errors.Is(e.Err, mod.ErrBrokenLink):
 			r.err = e.Err
@@ -228,12 +228,12 @@ func editMods(s session.Session, c *game.Config) {
 			return
 		}
 		fmt.Fprintf(s, "\n%s%s%s\n%s\n", ansi.FgBrightCyan, modsTitle, ansi.Reset,
-			WrapIndented(i18n.T(sessionLang(s), "Where two mods change the same value, the one turned on later wins."), "  "))
+			WrapIndented(i18n.T(sessionLang(s), modsOrderNote), "  "))
 		if err := modsError(*c); err != nil {
 			failNoPause(s, err)
 		}
 		for _, r := range mod.Replaced(c.DataDir, c.Mods) {
-			line := fmt.Sprintf(i18n.T(sessionLang(s), "%s's %s replaces %s's, which does not run."), r.By, r.File, r.Over)
+			line := fmt.Sprintf(i18n.T(sessionLang(s), modsReplacedNote), r.By, r.File, r.Over)
 			fmt.Fprintln(s, WrapIndented(line, "  "))
 		}
 		for i, r := range rows {
@@ -339,13 +339,10 @@ func pickOption(s session.Session, rows int) int {
 	return n
 }
 
-// modsOrderNote heads the list in both editors. A literal passed through a
-// constant is invisible to scripts/gen-ui-pot.py, so the line editor names it
-// again in its i18n.T call.
+// modsOrderNote heads the list in both editors.
 const modsOrderNote = "Where two mods change the same value, the one turned on later wins."
 
-// modsReplacedNote words a mod.Replacement. Like modsOrderNote, the line editor
-// names it again in its i18n.T call, where scripts/gen-ui-pot.py can see it.
+// modsReplacedNote words a mod.Replacement.
 const modsReplacedNote = "%s's %s replaces %s's, which does not run."
 
 // modsNote is the TUI's line above the list: modsOrderNote, then any script a

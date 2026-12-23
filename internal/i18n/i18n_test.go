@@ -251,3 +251,14 @@ func TestPluralRulesMatchTheCatalogs(t *testing.T) {
 		}
 	}
 }
+
+// Text used alone and as the singular of a counted pair is one catalog entry,
+// so T has to find it among the plurals.
+func TestTFindsTheSingularOfAPair(t *testing.T) {
+	_, pl := parsePO("msgid \"day\"\nmsgid_plural \"days\"\nmsgstr[0] \"Tag\"\nmsgstr[1] \"Tage\"\n")
+	catalogs["xx"], plurals["xx"] = map[string]string{}, pl
+	defer func() { delete(catalogs, "xx"); delete(plurals, "xx") }()
+	if got := T("xx", "day"); got != "Tag" {
+		t.Errorf("got %q, want Tag", got)
+	}
+}

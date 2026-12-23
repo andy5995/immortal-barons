@@ -114,7 +114,7 @@ func buyer(g *game.Good) func(*game.World, *game.Empire, int) error {
 
 // sellGood is the same for the Sell menu.
 func sellGood(g *game.Good) Action {
-	return sellUnit("Sell "+g.Plural, func(e *game.Empire) int { return *g.Count(e) },
+	return sellUnit(g.Plural, func(e *game.Empire) int { return *g.Count(e) },
 		func(w *game.World, e *game.Empire, n int) error { return w.Sell(e, g, n) })
 }
 
@@ -223,17 +223,17 @@ func applyBuy(s session.Session, w *ctx, label string, n int, apply func(*game.W
 	// forcing an extra keypress (BRE-style). Gold isn't repeated here —
 	// it's in the Spending menu's status footer.
 	fmt.Fprintf(s, "\n  %s%s%s\n", ansi.FgGreen,
-		fmt.Sprintf(tr(s, "%s %s purchased."), comma(n), label), ansi.Reset)
+		fmt.Sprintf(tr(s, "%s %s purchased."), comma(n), tr(s, label)), ansi.Reset)
 	return Stay
 }
 
 // sellUnit wraps a "prompt for quantity, sell, report" unit-selling action.
 // The max offered is what the empire currently owns.
-func sellUnit(label string, owned func(*game.Empire) int, apply func(*game.World, *game.Empire, int) error) Action {
+func sellUnit(plural string, owned func(*game.Empire) int, apply func(*game.World, *game.Empire, int) error) Action {
 	return func(s session.Session, w *ctx) Result {
 		p := w.Player()
 		max := owned(p)
-		n := promptSuggested(s, fmt.Sprintf("%s (half price)?", label), 0, max)
+		n := promptSuggested(s, fmt.Sprintf(tr(s, "Sell %s (half price)?"), tr(s, plural)), 0, max)
 		if n <= 0 {
 			return Stay
 		}

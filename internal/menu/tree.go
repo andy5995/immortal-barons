@@ -253,7 +253,7 @@ func BuildMenus() *Menus {
 		// The agent is the exception at both ends: a flat buy-back price, and its
 		// own sell path rather than the table's.
 		{Key: '7', Label: "Covert Agents", Price: func(w *ctx) int { return game.SellAgentPrice }, Owned: ownedGood(game.Agent),
-			Do: sellUnit("Sell Covert Agents", func(p *game.Empire) int { return p.Agents }, (*game.World).SellAgents)},
+			Do: sellUnit("Covert Agents", func(p *game.Empire) int { return p.Agents }, (*game.World).SellAgents)},
 		{Key: '8', Label: "Tanks", Price: sellPrice(game.Tank), Owned: ownedGood(game.Tank),
 			Do: sellGood(game.Tank)},
 		{Key: '9', Label: "Carriers", Price: sellPrice(game.Carrier), Owned: ownedGood(game.Carrier),

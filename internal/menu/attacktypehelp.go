@@ -37,9 +37,6 @@ type attackTypeTopic struct {
 // resolver loads 1.2 (BRE.OVR 0x4055a), so matching the browser's shape must
 // not drag that wrong number along with it.
 //
-// The fields are named so the UI-string extractor can find them: nothing else
-// on the menu side carries these literals, and `tr(s, t.name)` reads a variable
-// (scripts/gen-ui-pot.py keys on `name:` and `body:` for this table).
 // The figures are spelled "percent" rather than written with a % sign, and that
 // is not a style choice: a bare % before a letter reads to fmt as a verb, so
 // "15% losses" carries a %-verb the translation cannot reproduce and

@@ -1897,7 +1897,7 @@ func TestRandomEventClosesTheEndOfTurnBlock(t *testing.T) {
 	w := newWorld()
 	p := w.Player()
 	p.LastSpoiled = 9594
-	p.LastRandomEvent = "A salvage crew hands over 989 flyable jets."
+	p.LastRandomEvent = &game.Msg{T: "A salvage crew hands over 989 flyable jets."}
 	endOfTurnStats(f, w)
 
 	lines := strings.Split(strings.TrimRight(stripANSI(f.out.String()), "\n"), "\n")

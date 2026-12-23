@@ -555,8 +555,7 @@ func pirateHitLine(s session.Session, h game.PirateHit) {
 
 // peopleMood returns an end-of-turn flavor line keyed to popular support, on
 // the original's eleven bands (game.SupportMoodBands) in IB's own wording,
-// translated. Each line goes through tr() where it is written, so the string
-// extractor sees it.
+// translated.
 func peopleMood(s session.Session, support int) string {
 	b := game.SupportMoodBands
 	switch {
@@ -626,8 +625,8 @@ func endOfTurnStats(s session.Session, w *ctx) {
 	// the last line before the closing rule ("54 troopers are killed in a riot at
 	// a local tavern.", "1050218 jets claiming to have been abducted by aliens
 	// have returned."). It is the turn's own report, not an asynchronous notice.
-	if p.LastRandomEvent != "" {
-		fmt.Fprintf(s, "\n%s\n", hiNums(WrapIndented(tr(s, p.LastRandomEvent), "  ")))
+	if p.LastRandomEvent != nil {
+		fmt.Fprintf(s, "\n%s\n", hiNums(WrapIndented(p.LastRandomEvent.In(sessionLang(s)), "  ")))
 	}
 	fmt.Fprintf(s, "%s\n", rule75(dim(ansi.FgBrightBlue)))
 }
@@ -654,10 +653,6 @@ func reportCivilUnrest(s session.Session, civilWar, deserted int) {
 // trigger by far (anything under 90% of what land upkeep was due). IB blamed
 // famine outright here until 2026-09-16, which told a realm sitting on a food
 // surplus that its granary had emptied.
-//
-// Each branch translates its own literal so the string extractor sees it; a
-// helper that returns an untranslated literal for the caller to tr() is what
-// kept peopleMood's lines out of the catalogs until 2026-09-25.
 func civilWarLine(s session.Session, sev int) string {
 	b := game.CivilWarReportBands
 	switch {

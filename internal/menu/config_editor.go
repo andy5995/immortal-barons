@@ -1,6 +1,7 @@
 package menu
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -110,7 +111,7 @@ func runConfigEditor(s session.Session, w *game.World) bool {
 			continue
 		case "s", "save":
 			if err := modsError(*c); err != nil {
-				fail(s, fmt.Errorf("not saved: %w", err))
+				fail(s, fmt.Errorf(tr(s, "not saved: %w"), err))
 				continue
 			}
 			if err := store.SaveConfig(*c); err != nil {
@@ -480,7 +481,7 @@ func dateOr(d, unset string) string {
 // promptDate reads an ISO date (YYYY-MM-DD); blank keeps the current value and
 // "-" clears it. A malformed date is rejected and the current value kept.
 func promptDate(s session.Session, label, cur string) string {
-	in := strings.TrimSpace(prompt(s, label+" (YYYY-MM-DD, blank = keep, - = clear)"))
+	in := strings.TrimSpace(prompt(s, fmt.Sprintf(tr(s, "%s (YYYY-MM-DD, blank = keep, - = clear)"), tr(s, label))))
 	switch in {
 	case "":
 		return cur
@@ -488,7 +489,7 @@ func promptDate(s session.Session, label, cur string) string {
 		return ""
 	}
 	if _, err := time.Parse("2006-01-02", in); err != nil {
-		fail(s, fmt.Errorf("not a valid date (use YYYY-MM-DD)"))
+		fail(s, errors.New("not a valid date (use YYYY-MM-DD)"))
 		return cur
 	}
 	return in

@@ -153,7 +153,7 @@ func setIndustries(s session.Session, w *ctx) Result {
 func specializeIndustry(s session.Session, w *ctx) Result {
 	p := w.Player()
 	if p.Specialized != "" {
-		ok(s, "Your industry is already specialized in %s.", p.Specialized)
+		ok(s, "Your industry is already specialized in %s.", tr(s, p.Specialized))
 		return Stay
 	}
 	fmt.Fprintf(s, "\n%s%s%s\n", ansi.FgBrightCyan, tr(s, "This choice is permanent and cannot be undone."), ansi.Reset)
@@ -190,7 +190,7 @@ func specializeIndustry(s session.Session, w *ctx) Result {
 	if err != nil {
 		fail(s, err)
 	} else {
-		ok(s, "Your industry is now permanently specialized in %s.", game.MilitaryGoods[t-1].Plural)
+		ok(s, "Your industry is now permanently specialized in %s.", tr(s, game.MilitaryGoods[t-1].Plural))
 	}
 	return Stay
 }

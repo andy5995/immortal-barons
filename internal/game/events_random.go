@@ -1,7 +1,5 @@
 package game
 
-import "fmt"
-
 // Random per-empire "while you were away" events. The MECHANIC is BRE's,
 // binary-verified from resolve_random_game_event (BRE.OVR ovr_00dde0 +0x05d3);
 // the WORDING is IB's own, because the original keeps its lines in a data file
@@ -44,74 +42,74 @@ var eventMagnitudePct = [numEventResources]int{
 }
 
 // eventGainLines and eventLoseLines hold 2-4 original one-line variants per
-// resource, each with a single %d for the magnitude.
+// resource, each with a single {n} for the magnitude.
 var eventGainLines = [numEventResources][]string{
 	eventTroopers: {
-		"%d wandering mercenaries pledge themselves to your banner.",
-		"%d refugees take up arms and swell your ranks.",
-		"%d deserters from a rival warband defect to you.",
+		msgid("{n} wandering mercenaries pledge themselves to your banner."),
+		msgid("{n} refugees take up arms and swell your ranks."),
+		msgid("{n} deserters from a rival warband defect to you."),
 	},
 	eventJets: {
-		"Scavengers restore %d derelict jets found in the wastes.",
-		"A salvage crew hands over %d flyable jets.",
+		msgid("Scavengers restore {n} derelict jets found in the wastes."),
+		msgid("A salvage crew hands over {n} flyable jets."),
 	},
 	eventTurrets: {
-		"Your engineers finish %d salvaged turret emplacements.",
-		"%d turrets are recovered from an old battlefield and repaired.",
+		msgid("Your engineers finish {n} salvaged turret emplacements."),
+		msgid("{n} turrets are recovered from an old battlefield and repaired."),
 	},
 	eventTanks: {
-		"A wandering mechanic crew restores %d tanks to running order.",
-		"%d abandoned tanks are towed in and returned to service.",
+		msgid("A wandering mechanic crew restores {n} tanks to running order."),
+		msgid("{n} abandoned tanks are towed in and returned to service."),
 	},
 	eventAgents: {
-		"%d disaffected spies from a rival barony offer their services.",
-		"%d agents-in-training complete their work early.",
-		"%d informants come forward and join your network.",
+		msgid("{n} disaffected spies from a rival barony offer their services."),
+		msgid("{n} agents-in-training complete their work early."),
+		msgid("{n} informants come forward and join your network."),
 	},
 	eventFood: {
-		"A traveling caravan trades you %d units of food at a fair price.",
-		"Foragers return with %d units of food from the wastes.",
-		"A bumper harvest yields %d extra units of food.",
+		msgid("A traveling caravan trades you {n} units of food at a fair price."),
+		msgid("Foragers return with {n} units of food from the wastes."),
+		msgid("A bumper harvest yields {n} extra units of food."),
 	},
 	eventPeople: {
-		"%d settlers, drawn by tales of your barony, arrive seeking work.",
-		"%d refugees from a fallen realm ask for your protection.",
-		"A wandering tribe of %d joins your people.",
+		msgid("{n} settlers, drawn by tales of your barony, arrive seeking work."),
+		msgid("{n} refugees from a fallen realm ask for your protection."),
+		msgid("A wandering tribe of {n} joins your people."),
 	},
 }
 
 var eventLoseLines = [numEventResources]([]string){
 	eventTroopers: {
-		"A fever sweeps the barracks — %d troopers are lost.",
-		"%d troopers desert in the night.",
-		"An ambush in the wastes costs you %d troopers.",
+		msgid("A fever sweeps the barracks — {n} troopers are lost."),
+		msgid("{n} troopers desert in the night."),
+		msgid("An ambush in the wastes costs you {n} troopers."),
 	},
 	eventJets: {
-		"A fuel-line fire grounds and destroys %d jets.",
-		"%d jets are lost to mechanical failure over the wastes.",
+		msgid("A fuel-line fire grounds and destroys {n} jets."),
+		msgid("{n} jets are lost to mechanical failure over the wastes."),
 	},
 	eventTurrets: {
-		"Corrosion and neglect take %d turrets out of service.",
-		"%d turret emplacements collapse and are scrapped.",
+		msgid("Corrosion and neglect take {n} turrets out of service."),
+		msgid("{n} turret emplacements collapse and are scrapped."),
 	},
 	eventTanks: {
-		"%d tanks break down beyond repair.",
-		"A minefield left from an old war claims %d tanks.",
+		msgid("{n} tanks break down beyond repair."),
+		msgid("A minefield left from an old war claims {n} tanks."),
 	},
 	eventAgents: {
-		"%d agents vanish without a trace.",
-		"A rival's counter-intelligence quietly turns %d of your agents.",
-		"%d agents are lost crossing hostile territory.",
+		msgid("{n} agents vanish without a trace."),
+		msgid("A rival's counter-intelligence quietly turns {n} of your agents."),
+		msgid("{n} agents are lost crossing hostile territory."),
 	},
 	eventFood: {
-		"Rot and vermin claim %d units of stored food.",
-		"A spoiled shipment costs you %d units of food.",
-		"Scavengers raid your stores, making off with %d units of food.",
+		msgid("Rot and vermin claim {n} units of stored food."),
+		msgid("A spoiled shipment costs you {n} units of food."),
+		msgid("Scavengers raid your stores, making off with {n} units of food."),
 	},
 	eventPeople: {
-		"A sickness moves through the barony, claiming %d lives.",
-		"%d people wander off into the wastes and are never seen again.",
-		"An accident at the mines kills %d people.",
+		msgid("A sickness moves through the barony, claiming {n} lives."),
+		msgid("{n} people wander off into the wastes and are never seen again."),
+		msgid("An accident at the mines kills {n} people."),
 	},
 }
 
@@ -148,7 +146,7 @@ func resourcePtr(e *Empire, r eventResource) *int {
 func maybeRandomEvent(w *World, e *Empire) {
 	// Cleared first, so every early return below leaves last turn's line behind
 	// rather than reprinting it.
-	e.LastRandomEvent = ""
+	e.LastRandomEvent = nil
 	// A protected realm is left out: the original tests is_under_protection
 	// before it even rolls (+0x05e6).
 	if e.Protection > 0 {
@@ -198,5 +196,5 @@ func maybeRandomEvent(w *World, e *Empire) {
 	// 2026-09-18, which left it to surface at the next turn's recap — or, on the
 	// last turn of a day when there is no next recap, at the caller's next
 	// keypress under "While you were at the menus, this has happened".
-	e.LastRandomEvent = fmt.Sprintf(line, amount)
+	e.LastRandomEvent = optMsg(say(line, "n", amount))
 }

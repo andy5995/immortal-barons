@@ -64,6 +64,7 @@ Immortal Barons ChangeLog
     (#344)
   * News of a bombing run that never arrived names what it was sent at and
     gives no cause (#327)
+  * About 130 texts that always read in English can now be translated (#442)
   * More covert operation reports appear in the reader's language
   * Expanded test coverage of inter-BBS play
 

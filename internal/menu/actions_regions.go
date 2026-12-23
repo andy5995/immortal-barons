@@ -228,7 +228,7 @@ func buyLand(s session.Session, w *ctx) Result {
 			if exitIfLimited() {
 				return Stay
 			}
-			n := promptSuggested(s, fmt.Sprintf("Buy how many %s regions?", game.BuyableRegions[t].Name), 0, w.MaxAffordableRegions(p))
+			n := promptSuggested(s, fmt.Sprintf(tr(s, "Buy how many %s regions?"), tr(s, game.BuyableRegions[t].Name)), 0, w.MaxAffordableRegions(p))
 			if n <= 0 {
 				fmt.Fprint(s, "\n")
 				continue
@@ -242,10 +242,10 @@ func buyLand(s session.Session, w *ctx) Result {
 			if err != nil {
 				// No pause: the message stays above the next prompt; the player
 				// keeps buying without the region list rescrolling each time.
-				fmt.Fprintf(s, "%s%s%s\n", ansi.FgBrightRed, tr(s, err.Error()), ansi.Reset)
+				fmt.Fprintf(s, "%s%s%s\n", ansi.FgBrightRed, failText(s, err), ansi.Reset)
 			} else {
 				fmt.Fprintf(s, "%s%s%s\n", ansi.FgGreen,
-					fmt.Sprintf(tr(s, "%s %s regions purchased."), comma(n), game.BuyableRegions[t].Name), ansi.Reset)
+					fmt.Sprintf(tr(s, "%s %s regions purchased."), comma(n), tr(s, game.BuyableRegions[t].Name)), ansi.Reset)
 			}
 			// A concurrent node may have hit this empire while the player was
 			// buying (region losses change the rising land price); surface it
@@ -395,7 +395,7 @@ func allocateRegions(s session.Session, w *ctx, n int, headline string) bool {
 		if t == inputEndedChoice { // the stream is gone: the rest stays parked
 			break
 		}
-		got := promptSuggested(s, fmt.Sprintf("How many %s regions?", game.BuyableRegions[t].Name), 0, remaining)
+		got := promptSuggested(s, fmt.Sprintf(tr(s, "How many %s regions?"), tr(s, game.BuyableRegions[t].Name)), 0, remaining)
 		if got <= 0 {
 			continue
 		}
@@ -443,7 +443,7 @@ func sellLand(s session.Session, w *ctx) Result {
 		return Stay
 	}
 	field := game.BuyableRegions[t].Count(&p.Regions)
-	n := promptSuggested(s, fmt.Sprintf("Drop how many %s regions?", game.BuyableRegions[t].Name), 0, *field)
+	n := promptSuggested(s, fmt.Sprintf(tr(s, "Drop how many %s regions?"), tr(s, game.BuyableRegions[t].Name)), 0, *field)
 	if n <= 0 {
 		return Stay
 	}
@@ -456,7 +456,7 @@ func sellLand(s session.Session, w *ctx) Result {
 	if err != nil {
 		fail(s, err)
 	} else {
-		okNoPause(s, "%d %s regions dropped. You now hold %d land.", n, game.BuyableRegions[t].Name, land)
+		okNoPause(s, "%d %s regions dropped. You now hold %d land.", n, tr(s, game.BuyableRegions[t].Name), land)
 	}
 	return Stay
 }

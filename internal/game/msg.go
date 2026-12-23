@@ -66,7 +66,8 @@ type Arg struct {
 }
 
 // msgid marks a template that lives in a table rather than in a say call, so
-// scripts/gen-ui-pot.py extracts it for the catalogs; it returns s unchanged.
+// TestCatalogsKeepEnginePlaceholders checks its translations; it returns s
+// unchanged. cmd/gen-ui-pot finds the text with or without it.
 func msgid(s string) string { return s }
 
 // forms is a counted template's English singular and plural, held in a table.

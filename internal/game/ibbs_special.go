@@ -63,7 +63,7 @@ func SpecialOpLabel(op SpecialOp) string {
 	case OpSabre:
 		return msgid("S3-Sabre")
 	}
-	return string(op)
+	return string(op) //i18n:skip an op this build does not know
 }
 
 // isMissileOp reports whether op is one of the three the sysop's Missile Ops
@@ -214,7 +214,12 @@ func (w *World) BombingRunsCost(op SpecialOp, runs int) int64 {
 // Error gives the English.
 type MsgError struct{ Msg Msg }
 
-func (e MsgError) Error() string { return e.Msg.English() }
+func (e MsgError) Error() string { return e.Msg.English() } //i18n:skip failText renders the Msg
+
+// msgErr is a MsgError for a package-level sentinel. A MsgError holds a map, so
+// comparing two of them panics; the wrapper is a pointer, which == and
+// errors.Is can compare, and errors.As still finds the MsgError inside.
+func msgErr(m Msg) error { return fmt.Errorf("%w", MsgError{m}) }
 
 // NeedBombersError is the refusal for runs that the Bombers held cannot carry:
 // ErrNeedBombers for one, and for a batch the figure the whole batch needs.
@@ -235,7 +240,7 @@ func NeedBombersError(runs int) error {
 // the count is IB's.
 func (w *World) SendBombingRuns(e *Empire, targetBoard string, op SpecialOp, runs int) error {
 	if !op.TargetsPlanet() {
-		return fmt.Errorf("SendBombingRuns: %s is not a bombing op", op)
+		return fmt.Errorf("SendBombingRuns: %s is not a bombing op", op) //i18n:skip a programming error
 	}
 	if runs < 1 {
 		return nil
@@ -382,7 +387,7 @@ func (w *World) resolveRemoteSpecialOp(op RemoteSpecialOp) AttackResult {
 		ID:           op.ID,
 		TargetBoard:  w.Config.BoardID,
 		TargetEmpire: op.TargetEmpire,
-		Kind:         string(op.Op),
+		Kind:         string(op.Op), //i18n:skip never a strike
 	}
 	from := fmt.Sprintf("%s of %s", op.FromEmpire, op.FromBoard)
 

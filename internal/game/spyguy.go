@@ -32,7 +32,7 @@ import (
 // and "was found spying on you" to the LOCAL Send Spy, both different mechanics.
 
 var (
-	ErrSpyGuyDays   = fmt.Errorf("A SpyGuy may stay between 1 and %d days.", SpyGuyMaxDays)
+	ErrSpyGuyDays   = msgErr(say("A SpyGuy may stay between 1 and {max} days.", "max", SpyGuyMaxDays))
 	ErrSpyGuyTarget = errors.New("Name the planet to watch.")
 	// ErrSpyGuyNoRoute refuses a planet this board has heard of but cannot send
 	// a packet to (Routable). The dispatch would be discarded on the way out,

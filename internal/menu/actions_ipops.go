@@ -223,7 +223,7 @@ func ipSpecialOp(op game.SpecialOp) func(session.Session, *ctx) Result {
 			// where the config and the RNG live; the value passed here is ignored
 			// under those modes.
 		}
-		label := game.SpecialOpLabel(op)
+		label := tr(s, game.SpecialOpLabel(op))
 		var board, baron string
 		if op.TargetsPlanet() {
 			// The four bombing ops wreck what the whole planet shares — its food
@@ -327,7 +327,7 @@ func sendBombingRuns(s session.Session, w *ctx, op game.SpecialOp, board string)
 		fail(s, err)
 		return Stay
 	}
-	label := game.SpecialOpLabel(op)
+	label := tr(s, game.SpecialOpLabel(op))
 	if runs == 1 {
 		ok(s, "Your %s is away against %s. Word will come back with the next packet.", label, board)
 		return Stay

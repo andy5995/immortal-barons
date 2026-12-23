@@ -26,7 +26,7 @@ League Coordinator's minimum-version gate.
    ordinary commits, so a release is where they catch up:
 
    ```
-   python3 scripts/gen-ui-pot.py && scripts/merge-ui-po.sh
+   go run ./cmd/gen-ui-pot && scripts/merge-ui-po.sh
    scripts/gen-help-translations.sh
    ```
 
@@ -34,13 +34,8 @@ League Coordinator's minimum-version gate.
    current: a new or changed string stays empty or `#, fuzzy`, and the reader
    sees English for it. Commit that churn as it comes out.
 
-   **Check what the UI extractor is not seeing.** `gen-ui-pot.py` scans for a
-   fixed list of call forms, so a print helper added since the last release
-   drops out of the catalogs silently — its strings translate at runtime and no
-   translator has ever been shown them. At v0.0.6 that was `okNoPause`,
-   `askYesNoHere` and `promptSuggestedTight`, 28 strings between them. To find
-   the next one, list the helpers that pass a literal through `i18n.T` and
-   compare them against `CALL_PATTERNS`.
+   `gen-ui-pot` stops with the line at fault when text would be left out of the
+   catalogs. Its test runs the same check in CI.
 
    **Never clear a `#, fuzzy` flag without reading the translation.** `msgmerge`
    fills a new entry from whichever old one has the most similar *English*, so a

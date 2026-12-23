@@ -114,7 +114,7 @@ then. Run these from the project root.
 ### Interface
 
 ```
-python scripts/gen-ui-pot.py     # collect the English interface strings
+go run ./cmd/gen-ui-pot          # collect the English interface strings
 scripts/merge-ui-po.sh           # add new/changed ones to every locale .po
 ```
 
