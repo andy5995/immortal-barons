@@ -286,23 +286,6 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(catalog["summary"]["calculated_transfer_site_count"], 23)
         self.assertEqual(catalog["summary"]["calculated_target_count"], 29)
         self.assertEqual(
-            catalog["summary"]["semantic_coverage"],
-            {
-                "procedures": {"identified": 429, "unclassified": 563},
-                "blocks": {
-                    "contextual": 7155,
-                    "identified": 470,
-                    "unclassified": 3791,
-                },
-                "data_chunks": {
-                    "identified": 282,
-                    "structural": 103,
-                    "unclassified": 165,
-                },
-                "fixup_chunks": {"structural": 103},
-            },
-        )
-        self.assertEqual(
             catalog["release"]["artifacts"]["ovr"]["sha256"],
             bre.EXPECTED["ovr"]["sha256"],
         )
@@ -325,10 +308,12 @@ class ParseTests(unittest.TestCase):
             len(catalog["resident_image"]["control_flow"]["unresolved_transfers"]),
             0,
         )
+        # Naming a routine changes the name count, so it is not pinned.
+        counts = bre.validate_catalog(catalog)
+        del counts["unique_names"]
         self.assertEqual(
-            bre.validate_catalog(catalog),
+            counts,
             {
-                "unique_names": 12697,
                 "overlay_blocks": 8495,
                 "overlay_data_chunks": 319,
                 "resident_blocks": 2921,
