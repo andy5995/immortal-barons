@@ -1294,9 +1294,10 @@ lead with Coastal (`bre-save-format.md`, `+0x96`).
   worth. `Score:` is `Empire.Score`, the cumulative score the scores board
   ranks on (BRE reads it from record `+0x286`), not net worth.
 
-A pirate raid suffered since the last play is reported as the report's **last**
-line, after the Industrial Zones production lines and before the pause, at
-column 0:
+A pirate raid is reported after the Industrial Zones production lines, at
+column 0. The code resolves it before it pays the day's investments
+(`BRE.OVR` `0x34b63`, against `0x34c4f` for the investment line), so it is the
+report's last line only when the bank has nothing to report:
 
 ```
 Rexxogans has captured 927 Turrets

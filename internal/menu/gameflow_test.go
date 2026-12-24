@@ -225,6 +225,7 @@ func TestIncomeReportSurfacesAndClearsPirateRaids(t *testing.T) {
 	// is keyed on the slot, not the name, so a world with other names still
 	// gets it.
 	p.PirateHits = []game.PirateHit{{Faction: "Sharks", Slot: 3, Spoil: game.SpoilTanks, Amount: 7777}}
+	p.InvestPaid = 4321
 
 	incomeReport(f, w)
 
@@ -233,6 +234,10 @@ func TestIncomeReportSurfacesAndClearsPirateRaids(t *testing.T) {
 	out := stripANSI(f.out.String())
 	if !strings.Contains(out, "Sharks have captured 7,777 Tanks") {
 		t.Errorf("income report should show BRE's raid line, got:\n%s", out)
+	}
+	// BRE resolves the raid before it pays the day's investments.
+	if raid, paid := strings.Index(out, "Sharks have"), strings.Index(out, "investment returns"); paid < raid {
+		t.Errorf("the raid (%d) should come before the investment line (%d):\n%s", raid, paid, out)
 	}
 	if !strings.Contains(f.out.String(), ansi.FgRed+"Sharks") {
 		t.Error("the faction name should carry its own color")

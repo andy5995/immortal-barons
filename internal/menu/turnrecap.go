@@ -481,6 +481,17 @@ func incomeReport(s session.Session, w *ctx) {
 		}
 	}
 	manufacturedUnits(s, made, producers)
+	// The raid comes before the bank's lines, as in BRE, which resolves and
+	// reports it between production and the investment payment.
+	if len(raids) > 0 {
+		// A blank line before the raid notices. BRE runs them straight on from
+		// the production lines; separating them is IB's own readability choice
+		// (docs/dev/bre-screens.md).
+		fmt.Fprintln(s)
+		for _, r := range raids {
+			pirateHitLine(s, r)
+		}
+	}
 	// The bank's two returns close the report, interest first (#216) and then the
 	// matured investments — which is where BRE puts that line, after the
 	// manufacturing figures (cap/eots-ibbs-01.cap). BRE prints no interest line at
@@ -499,15 +510,6 @@ func incomeReport(s session.Session, w *ctx) {
 	// The loan installment follows the investment line, in red, as BRE prints it.
 	if loanPaid > 0 {
 		amt(ansi.FgBrightRed, loanPaid, "gold was paid to the bank for loans.")
-	}
-	if len(raids) > 0 {
-		// A blank line before the raid notices. BRE runs them straight on from
-		// the production lines; separating them is IB's own readability choice
-		// (docs/dev/bre-screens.md).
-		fmt.Fprintln(s)
-		for _, r := range raids {
-			pirateHitLine(s, r)
-		}
 	}
 	pause(s)
 }
