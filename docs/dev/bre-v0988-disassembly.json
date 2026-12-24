@@ -63,13 +63,13 @@
     "ovr_payload_end": "0x059123",
     "semantic_coverage": {
       "procedures": {
-        "identified": 428,
-        "unclassified": 564
+        "identified": 429,
+        "unclassified": 563
       },
       "blocks": {
-        "contextual": 7119,
-        "identified": 469,
-        "unclassified": 3828
+        "contextual": 7155,
+        "identified": 470,
+        "unclassified": 3791
       },
       "data_chunks": {
         "identified": 282,
@@ -3672,6 +3672,20 @@
         },
         {
           "kind": "overlay_call",
+          "to": "display_raw_file",
+          "target_address": "0821:002a",
+          "sites": [
+            "0x01d69",
+            "0x01d7d"
+          ],
+          "to_id": "bre0988:ovr:procedure:052767",
+          "site_ids": [
+            "bre0988:exe:site:01d69",
+            "bre0988:exe:site:01d7d"
+          ]
+        },
+        {
+          "kind": "overlay_call",
           "to": "ovr_0079c1_entry_1f1b",
           "target_address": "0259:002a",
           "sites": [
@@ -3704,20 +3718,6 @@
           "to_id": "bre0988:ovr:procedure:0159d5",
           "site_ids": [
             "bre0988:exe:site:01d1b"
-          ]
-        },
-        {
-          "kind": "overlay_call",
-          "to": "ovr_05248f_entry_02d8",
-          "target_address": "0821:002a",
-          "sites": [
-            "0x01d69",
-            "0x01d7d"
-          ],
-          "to_id": "bre0988:ovr:procedure:052767",
-          "site_ids": [
-            "bre0988:exe:site:01d69",
-            "bre0988:exe:site:01d7d"
           ]
         },
         {
@@ -3898,6 +3898,18 @@
         },
         {
           "kind": "overlay_call",
+          "to": "display_raw_file",
+          "target_address": "0821:002a",
+          "sites": [
+            "0x01e73"
+          ],
+          "to_id": "bre0988:ovr:procedure:052767",
+          "site_ids": [
+            "bre0988:exe:site:01e73"
+          ]
+        },
+        {
+          "kind": "overlay_call",
           "to": "ovr_01a2cc_entry_0ce6",
           "target_address": "0430:0034",
           "sites": [
@@ -3906,18 +3918,6 @@
           "to_id": "bre0988:ovr:procedure:01afb2",
           "site_ids": [
             "bre0988:exe:site:01ea2"
-          ]
-        },
-        {
-          "kind": "overlay_call",
-          "to": "ovr_05248f_entry_02d8",
-          "target_address": "0821:002a",
-          "sites": [
-            "0x01e73"
-          ],
-          "to_id": "bre0988:ovr:procedure:052767",
-          "site_ids": [
-            "bre0988:exe:site:01e73"
           ]
         },
         {
@@ -7269,6 +7269,18 @@
         },
         {
           "kind": "overlay_call",
+          "to": "display_raw_file",
+          "target_address": "0821:002a",
+          "sites": [
+            "0x0374d"
+          ],
+          "to_id": "bre0988:ovr:procedure:052767",
+          "site_ids": [
+            "bre0988:exe:site:0374d"
+          ]
+        },
+        {
+          "kind": "overlay_call",
           "to": "distribute_owed_regions",
           "target_address": "046a:002f",
           "sites": [
@@ -7375,18 +7387,6 @@
           "site_ids": [
             "bre0988:exe:site:03864",
             "bre0988:exe:site:03c29"
-          ]
-        },
-        {
-          "kind": "overlay_call",
-          "to": "ovr_05248f_entry_02d8",
-          "target_address": "0821:002a",
-          "sites": [
-            "0x0374d"
-          ],
-          "to_id": "bre0988:ovr:procedure:052767",
-          "site_ids": [
-            "bre0988:exe:site:0374d"
           ]
         },
         {
@@ -26341,7 +26341,7 @@
           ]
         },
         {
-          "from": "ovr_05248f_entry_02d8",
+          "from": "display_raw_file",
           "from_id": "bre0988:ovr:procedure:052767",
           "container": "ovr_05248f",
           "kind": "far_call",
@@ -54358,7 +54358,7 @@
           ]
         },
         {
-          "from": "ovr_05248f_entry_02d8",
+          "from": "display_raw_file",
           "from_id": "bre0988:ovr:procedure:052767",
           "container": "ovr_05248f",
           "kind": "far_call",
@@ -54741,7 +54741,7 @@
           ]
         },
         {
-          "from": "ovr_05248f_entry_02d8",
+          "from": "display_raw_file",
           "from_id": "bre0988:ovr:procedure:052767",
           "container": "ovr_05248f",
           "kind": "far_call",
@@ -55452,6 +55452,18 @@
           ]
         },
         {
+          "from": "display_raw_file",
+          "from_id": "bre0988:ovr:procedure:052767",
+          "container": "ovr_05248f",
+          "kind": "far_call",
+          "sites": [
+            "0x0332"
+          ],
+          "site_ids": [
+            "bre0988:ovr:site:0527c1"
+          ]
+        },
+        {
           "from": "display_script_file",
           "from_id": "bre0988:ovr:procedure:0529b5",
           "container": "ovr_05248f",
@@ -55461,18 +55473,6 @@
           ],
           "site_ids": [
             "bre0988:ovr:site:052a34"
-          ]
-        },
-        {
-          "from": "ovr_05248f_entry_02d8",
-          "from_id": "bre0988:ovr:procedure:052767",
-          "container": "ovr_05248f",
-          "kind": "far_call",
-          "sites": [
-            "0x0332"
-          ],
-          "site_ids": [
-            "bre0988:ovr:site:0527c1"
           ]
         },
         {
@@ -60536,25 +60536,7 @@
           ]
         },
         {
-          "from": "display_script_file",
-          "from_id": "bre0988:ovr:procedure:0529b5",
-          "container": "ovr_05248f",
-          "kind": "far_call",
-          "sites": [
-            "0x05bc",
-            "0x05e2",
-            "0x0637",
-            "0x068d"
-          ],
-          "site_ids": [
-            "bre0988:ovr:site:052a4b",
-            "bre0988:ovr:site:052a71",
-            "bre0988:ovr:site:052ac6",
-            "bre0988:ovr:site:052b1c"
-          ]
-        },
-        {
-          "from": "ovr_05248f_entry_02d8",
+          "from": "display_raw_file",
           "from_id": "bre0988:ovr:procedure:052767",
           "container": "ovr_05248f",
           "kind": "far_call",
@@ -60573,6 +60555,24 @@
             "bre0988:ovr:site:052923",
             "bre0988:ovr:site:05294d",
             "bre0988:ovr:site:0529a3"
+          ]
+        },
+        {
+          "from": "display_script_file",
+          "from_id": "bre0988:ovr:procedure:0529b5",
+          "container": "ovr_05248f",
+          "kind": "far_call",
+          "sites": [
+            "0x05bc",
+            "0x05e2",
+            "0x0637",
+            "0x068d"
+          ],
+          "site_ids": [
+            "bre0988:ovr:site:052a4b",
+            "bre0988:ovr:site:052a71",
+            "bre0988:ovr:site:052ac6",
+            "bre0988:ovr:site:052b1c"
           ]
         },
         {
@@ -68032,6 +68032,18 @@
           ]
         },
         {
+          "from": "display_raw_file",
+          "from_id": "bre0988:ovr:procedure:052767",
+          "container": "ovr_05248f",
+          "kind": "far_call",
+          "sites": [
+            "0x02de"
+          ],
+          "site_ids": [
+            "bre0988:ovr:site:05276d"
+          ]
+        },
+        {
           "from": "display_script_file",
           "from_id": "bre0988:ovr:procedure:0529b5",
           "container": "ovr_05248f",
@@ -68041,18 +68053,6 @@
           ],
           "site_ids": [
             "bre0988:ovr:site:0529bb"
-          ]
-        },
-        {
-          "from": "ovr_05248f_entry_02d8",
-          "from_id": "bre0988:ovr:procedure:052767",
-          "container": "ovr_05248f",
-          "kind": "far_call",
-          "sites": [
-            "0x02de"
-          ],
-          "site_ids": [
-            "bre0988:ovr:site:05276d"
           ]
         },
         {
@@ -76886,6 +76886,18 @@
           ]
         },
         {
+          "from": "display_raw_file",
+          "from_id": "bre0988:ovr:procedure:052767",
+          "container": "ovr_05248f",
+          "kind": "far_call",
+          "sites": [
+            "0x048f"
+          ],
+          "site_ids": [
+            "bre0988:ovr:site:05291e"
+          ]
+        },
+        {
           "from": "display_script_file",
           "from_id": "bre0988:ovr:procedure:0529b5",
           "container": "ovr_05248f",
@@ -76895,18 +76907,6 @@
           ],
           "site_ids": [
             "bre0988:ovr:site:052ac1"
-          ]
-        },
-        {
-          "from": "ovr_05248f_entry_02d8",
-          "from_id": "bre0988:ovr:procedure:052767",
-          "container": "ovr_05248f",
-          "kind": "far_call",
-          "sites": [
-            "0x048f"
-          ],
-          "site_ids": [
-            "bre0988:ovr:site:05291e"
           ]
         },
         {
@@ -79369,7 +79369,7 @@
           ]
         },
         {
-          "from": "ovr_05248f_entry_02d8",
+          "from": "display_raw_file",
           "from_id": "bre0988:ovr:procedure:052767",
           "container": "ovr_05248f",
           "kind": "far_call",
@@ -81703,7 +81703,7 @@
           ]
         },
         {
-          "from": "ovr_05248f_entry_02d8",
+          "from": "display_raw_file",
           "from_id": "bre0988:ovr:procedure:052767",
           "container": "ovr_05248f",
           "kind": "far_call",
@@ -92033,7 +92033,7 @@
           ]
         },
         {
-          "from": "ovr_05248f_entry_02d8",
+          "from": "display_raw_file",
           "from_id": "bre0988:ovr:procedure:052767",
           "container": "ovr_05248f",
           "kind": "far_call",
@@ -92322,7 +92322,7 @@
           ]
         },
         {
-          "from": "ovr_05248f_entry_02d8",
+          "from": "display_raw_file",
           "from_id": "bre0988:ovr:procedure:052767",
           "container": "ovr_05248f",
           "kind": "far_call",
@@ -92792,7 +92792,7 @@
           ]
         },
         {
-          "from": "ovr_05248f_entry_02d8",
+          "from": "display_raw_file",
           "from_id": "bre0988:ovr:procedure:052767",
           "container": "ovr_05248f",
           "kind": "far_call",
@@ -93360,7 +93360,7 @@
           ]
         },
         {
-          "from": "ovr_05248f_entry_02d8",
+          "from": "display_raw_file",
           "from_id": "bre0988:ovr:procedure:052767",
           "container": "ovr_05248f",
           "kind": "far_call",
@@ -127031,7 +127031,7 @@
           ]
         },
         {
-          "from": "ovr_05248f_entry_02d8",
+          "from": "display_raw_file",
           "from_id": "bre0988:ovr:procedure:052767",
           "container": "ovr_05248f",
           "kind": "far_call",
@@ -278316,6 +278316,26 @@
             },
             {
               "kind": "overlay_call",
+              "to": "display_raw_file",
+              "target_address": "0821:002a",
+              "sites": [
+                "0x1125",
+                "0x113f",
+                "0x191d",
+                "0x1af3",
+                "0x1c4d"
+              ],
+              "to_id": "bre0988:ovr:procedure:052767",
+              "site_ids": [
+                "bre0988:ovr:site:00f92e",
+                "bre0988:ovr:site:00f948",
+                "bre0988:ovr:site:010126",
+                "bre0988:ovr:site:0102fc",
+                "bre0988:ovr:site:010456"
+              ]
+            },
+            {
+              "kind": "overlay_call",
               "to": "distribute_owed_regions",
               "target_address": "046a:002f",
               "sites": [
@@ -278340,26 +278360,6 @@
                 "bre0988:ovr:site:0103c3",
                 "bre0988:ovr:site:01051c",
                 "bre0988:ovr:site:010722"
-              ]
-            },
-            {
-              "kind": "overlay_call",
-              "to": "ovr_05248f_entry_02d8",
-              "target_address": "0821:002a",
-              "sites": [
-                "0x1125",
-                "0x113f",
-                "0x191d",
-                "0x1af3",
-                "0x1c4d"
-              ],
-              "to_id": "bre0988:ovr:procedure:052767",
-              "site_ids": [
-                "bre0988:ovr:site:00f92e",
-                "bre0988:ovr:site:00f948",
-                "bre0988:ovr:site:010126",
-                "bre0988:ovr:site:0102fc",
-                "bre0988:ovr:site:010456"
               ]
             },
             {
@@ -279231,6 +279231,18 @@
             },
             {
               "kind": "overlay_call",
+              "to": "display_raw_file",
+              "target_address": "0821:002a",
+              "sites": [
+                "0x2352"
+              ],
+              "to_id": "bre0988:ovr:procedure:052767",
+              "site_ids": [
+                "bre0988:ovr:site:010b5b"
+              ]
+            },
+            {
+              "kind": "overlay_call",
               "to": "ovr_04f77f_entry_016a",
               "target_address": "04ef:002f",
               "sites": [
@@ -279239,18 +279251,6 @@
               "to_id": "bre0988:ovr:procedure:04f8e9",
               "site_ids": [
                 "bre0988:ovr:site:010cad"
-              ]
-            },
-            {
-              "kind": "overlay_call",
-              "to": "ovr_05248f_entry_02d8",
-              "target_address": "0821:002a",
-              "sites": [
-                "0x2352"
-              ],
-              "to_id": "bre0988:ovr:procedure:052767",
-              "site_ids": [
-                "bre0988:ovr:site:010b5b"
               ]
             },
             {
@@ -279716,6 +279716,18 @@
             },
             {
               "kind": "overlay_call",
+              "to": "display_raw_file",
+              "target_address": "0821:002a",
+              "sites": [
+                "0x2710"
+              ],
+              "to_id": "bre0988:ovr:procedure:052767",
+              "site_ids": [
+                "bre0988:ovr:site:010f19"
+              ]
+            },
+            {
+              "kind": "overlay_call",
               "to": "ovr_04f77f_entry_016a",
               "target_address": "04ef:002f",
               "sites": [
@@ -279724,18 +279736,6 @@
               "to_id": "bre0988:ovr:procedure:04f8e9",
               "site_ids": [
                 "bre0988:ovr:site:01118f"
-              ]
-            },
-            {
-              "kind": "overlay_call",
-              "to": "ovr_05248f_entry_02d8",
-              "target_address": "0821:002a",
-              "sites": [
-                "0x2710"
-              ],
-              "to_id": "bre0988:ovr:procedure:052767",
-              "site_ids": [
-                "bre0988:ovr:site:010f19"
               ]
             },
             {
@@ -280203,6 +280203,18 @@
             },
             {
               "kind": "overlay_call",
+              "to": "display_raw_file",
+              "target_address": "0821:002a",
+              "sites": [
+                "0x2c12"
+              ],
+              "to_id": "bre0988:ovr:procedure:052767",
+              "site_ids": [
+                "bre0988:ovr:site:01141b"
+              ]
+            },
+            {
+              "kind": "overlay_call",
               "to": "ovr_04f77f_entry_016a",
               "target_address": "04ef:002f",
               "sites": [
@@ -280211,18 +280223,6 @@
               "to_id": "bre0988:ovr:procedure:04f8e9",
               "site_ids": [
                 "bre0988:ovr:site:0116c1"
-              ]
-            },
-            {
-              "kind": "overlay_call",
-              "to": "ovr_05248f_entry_02d8",
-              "target_address": "0821:002a",
-              "sites": [
-                "0x2c12"
-              ],
-              "to_id": "bre0988:ovr:procedure:052767",
-              "site_ids": [
-                "bre0988:ovr:site:01141b"
               ]
             },
             {
@@ -291054,7 +291054,7 @@
           },
           {
             "kind": "overlay_call",
-            "to": "ovr_05248f:ovr_05248f_entry_02d8",
+            "to": "ovr_05248f:display_raw_file",
             "logical_target": "0821:002a",
             "sites": [
               "0x1125",
@@ -326458,7 +326458,7 @@
             },
             {
               "kind": "overlay_call",
-              "to": "ovr_05248f_entry_02d8",
+              "to": "display_raw_file",
               "target_address": "0821:002a",
               "sites": [
                 "0x0269"
@@ -328601,7 +328601,7 @@
           },
           {
             "kind": "overlay_call",
-            "to": "ovr_05248f:ovr_05248f_entry_02d8",
+            "to": "ovr_05248f:display_raw_file",
             "logical_target": "0821:002a",
             "sites": [
               "0x0269"
@@ -500396,7 +500396,7 @@
             },
             {
               "kind": "overlay_call",
-              "to": "ovr_05248f_entry_02d8",
+              "to": "display_raw_file",
               "target_address": "0821:002a",
               "sites": [
                 "0x0155"
@@ -501220,6 +501220,18 @@
             },
             {
               "kind": "overlay_call",
+              "to": "display_raw_file",
+              "target_address": "0821:002a",
+              "sites": [
+                "0x0ad2"
+              ],
+              "to_id": "bre0988:ovr:procedure:052767",
+              "site_ids": [
+                "bre0988:ovr:site:0367a8"
+              ]
+            },
+            {
+              "kind": "overlay_call",
               "to": "distribute_owed_regions",
               "target_address": "046a:002f",
               "sites": [
@@ -501228,18 +501240,6 @@
               "to_id": "bre0988:ovr:procedure:030ebb",
               "site_ids": [
                 "bre0988:ovr:site:0371df"
-              ]
-            },
-            {
-              "kind": "overlay_call",
-              "to": "ovr_05248f_entry_02d8",
-              "target_address": "0821:002a",
-              "sites": [
-                "0x0ad2"
-              ],
-              "to_id": "bre0988:ovr:procedure:052767",
-              "site_ids": [
-                "bre0988:ovr:site:0367a8"
               ]
             },
             {
@@ -505458,7 +505458,7 @@
           },
           {
             "kind": "overlay_call",
-            "to": "ovr_05248f:ovr_05248f_entry_02d8",
+            "to": "ovr_05248f:display_raw_file",
             "logical_target": "0821:002a",
             "sites": [
               "0x0155",
@@ -539866,6 +539866,18 @@
             },
             {
               "kind": "overlay_call",
+              "to": "display_raw_file",
+              "target_address": "0821:002a",
+              "sites": [
+                "0x09e0"
+              ],
+              "to_id": "bre0988:ovr:procedure:052767",
+              "site_ids": [
+                "bre0988:ovr:site:03d4a5"
+              ]
+            },
+            {
+              "kind": "overlay_call",
               "to": "empire_trade_good_pointer",
               "target_address": "0504:003e",
               "sites": [
@@ -539894,18 +539906,6 @@
               "site_ids": [
                 "bre0988:ovr:site:03db4e",
                 "bre0988:ovr:site:03dc13"
-              ]
-            },
-            {
-              "kind": "overlay_call",
-              "to": "ovr_05248f_entry_02d8",
-              "target_address": "0821:002a",
-              "sites": [
-                "0x09e0"
-              ],
-              "to_id": "bre0988:ovr:procedure:052767",
-              "site_ids": [
-                "bre0988:ovr:site:03d4a5"
               ]
             }
           ],
@@ -545329,7 +545329,7 @@
           },
           {
             "kind": "overlay_call",
-            "to": "ovr_05248f:ovr_05248f_entry_02d8",
+            "to": "ovr_05248f:display_raw_file",
             "logical_target": "0821:002a",
             "sites": [
               "0x09e0"
@@ -687188,11 +687188,11 @@
         },
         {
           "id": "bre0988:ovr:procedure:052767",
-          "name": "ovr_05248f_entry_02d8",
+          "name": "display_raw_file",
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "identified",
+            "confidence": "high",
+            "evidence": "instruction_behavior: opens the named file, reads it in 4096-byte blocks and writes every byte to the output text file unchanged; a missing file or empty name returns silently; instruction_behavior: when its byte argument is set, waiting input (resident_0980_025a) ends the display early; call_graph: called by the attack, missile, pirate and traitor routines with the optional GAME\\*.DSP names bre.doc lists"
           },
           "entry_offset": "0x02d8",
           "ovr_offset": "0x052767",
@@ -687200,7 +687200,9 @@
             "exe_offset": "0x00ab7a",
             "logical_target": "0821:002a"
           },
-          "aliases": [],
+          "aliases": [
+            "ovr_05248f_entry_02d8"
+          ],
           "tags": [
             "exported",
             "overlay"
@@ -689113,12 +689115,14 @@
         },
         {
           "id": "bre0988:ovr:block:052767",
-          "name": "ovr_05248f_entry_02d8",
-          "aliases": [],
+          "name": "display_raw_file",
+          "aliases": [
+            "ovr_05248f_entry_02d8"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "identified",
+            "confidence": "high",
+            "evidence": "instruction_behavior: opens the named file, reads it in 4096-byte blocks and writes every byte to the output text file unchanged; a missing file or empty name returns silently; instruction_behavior: when its byte argument is set, waiting input (resident_0980_025a) ends the display early; call_graph: called by the attack, missile, pirate and traitor routines with the optional GAME\\*.DSP names bre.doc lists"
           },
           "unit_span": [
             "0x02d8",
@@ -689147,12 +689151,14 @@
         },
         {
           "id": "bre0988:ovr:block:052794",
-          "name": "ovr_05248f_loc_0305",
-          "aliases": [],
+          "name": "display_raw_file__branch_0305",
+          "aliases": [
+            "ovr_05248f_loc_0305"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x0305",
@@ -689180,12 +689186,14 @@
         },
         {
           "id": "bre0988:ovr:block:052797",
-          "name": "ovr_05248f_loc_0308",
-          "aliases": [],
+          "name": "display_raw_file__branch_0308",
+          "aliases": [
+            "ovr_05248f_loc_0308"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x0308",
@@ -689213,12 +689221,14 @@
         },
         {
           "id": "bre0988:ovr:block:0527ca",
-          "name": "ovr_05248f_loc_033b",
-          "aliases": [],
+          "name": "display_raw_file__branch_033b",
+          "aliases": [
+            "ovr_05248f_loc_033b"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x033b",
@@ -689246,12 +689256,14 @@
         },
         {
           "id": "bre0988:ovr:block:0527cd",
-          "name": "ovr_05248f_loc_033e",
-          "aliases": [],
+          "name": "display_raw_file__branch_033e",
+          "aliases": [
+            "ovr_05248f_loc_033e"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x033e",
@@ -689279,12 +689291,14 @@
         },
         {
           "id": "bre0988:ovr:block:0527ec",
-          "name": "ovr_05248f_loc_035d",
-          "aliases": [],
+          "name": "display_raw_file__branch_035d",
+          "aliases": [
+            "ovr_05248f_loc_035d"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x035d",
@@ -689312,12 +689326,14 @@
         },
         {
           "id": "bre0988:ovr:block:0527ee",
-          "name": "ovr_05248f_loc_035f",
-          "aliases": [],
+          "name": "display_raw_file__branch_035f",
+          "aliases": [
+            "ovr_05248f_loc_035f"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x035f",
@@ -689345,12 +689361,14 @@
         },
         {
           "id": "bre0988:ovr:block:0527f6",
-          "name": "ovr_05248f_loc_0367",
-          "aliases": [],
+          "name": "display_raw_file__branch_0367",
+          "aliases": [
+            "ovr_05248f_loc_0367"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x0367",
@@ -689383,12 +689401,14 @@
         },
         {
           "id": "bre0988:ovr:block:052804",
-          "name": "ovr_05248f_loc_0375",
-          "aliases": [],
+          "name": "display_raw_file__branch_0375",
+          "aliases": [
+            "ovr_05248f_loc_0375"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x0375",
@@ -689420,12 +689440,14 @@
         },
         {
           "id": "bre0988:ovr:block:052814",
-          "name": "ovr_05248f_loc_0385",
-          "aliases": [],
+          "name": "display_raw_file__join_0385",
+          "aliases": [
+            "ovr_05248f_loc_0385"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural join in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x0385",
@@ -689453,12 +689475,14 @@
         },
         {
           "id": "bre0988:ovr:block:05282f",
-          "name": "ovr_05248f_loc_03a0",
-          "aliases": [],
+          "name": "display_raw_file__branch_03a0",
+          "aliases": [
+            "ovr_05248f_loc_03a0"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x03a0",
@@ -689486,12 +689510,14 @@
         },
         {
           "id": "bre0988:ovr:block:052832",
-          "name": "ovr_05248f_loc_03a3",
-          "aliases": [],
+          "name": "display_raw_file__loop_head_03a3",
+          "aliases": [
+            "ovr_05248f_loc_03a3"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural loop head in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x03a3",
@@ -689524,12 +689550,14 @@
         },
         {
           "id": "bre0988:ovr:block:052840",
-          "name": "ovr_05248f_loc_03b1",
-          "aliases": [],
+          "name": "display_raw_file__branch_03b1",
+          "aliases": [
+            "ovr_05248f_loc_03b1"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x03b1",
@@ -689557,12 +689585,14 @@
         },
         {
           "id": "bre0988:ovr:block:052842",
-          "name": "ovr_05248f_loc_03b3",
-          "aliases": [],
+          "name": "display_raw_file__branch_03b3",
+          "aliases": [
+            "ovr_05248f_loc_03b3"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x03b3",
@@ -689590,12 +689620,14 @@
         },
         {
           "id": "bre0988:ovr:block:052845",
-          "name": "ovr_05248f_loc_03b6",
-          "aliases": [],
+          "name": "display_raw_file__branch_03b6",
+          "aliases": [
+            "ovr_05248f_loc_03b6"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x03b6",
@@ -689623,12 +689655,14 @@
         },
         {
           "id": "bre0988:ovr:block:05284b",
-          "name": "ovr_05248f_loc_03bc",
-          "aliases": [],
+          "name": "display_raw_file__branch_03bc",
+          "aliases": [
+            "ovr_05248f_loc_03bc"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x03bc",
@@ -689656,12 +689690,14 @@
         },
         {
           "id": "bre0988:ovr:block:05284e",
-          "name": "ovr_05248f_loc_03bf",
-          "aliases": [],
+          "name": "display_raw_file__branch_03bf",
+          "aliases": [
+            "ovr_05248f_loc_03bf"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x03bf",
@@ -689693,12 +689729,14 @@
         },
         {
           "id": "bre0988:ovr:block:05286f",
-          "name": "ovr_05248f_loc_03e0",
-          "aliases": [],
+          "name": "display_raw_file__branch_03e0",
+          "aliases": [
+            "ovr_05248f_loc_03e0"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x03e0",
@@ -689726,12 +689764,14 @@
         },
         {
           "id": "bre0988:ovr:block:052871",
-          "name": "ovr_05248f_loc_03e2",
-          "aliases": [],
+          "name": "display_raw_file__branch_03e2",
+          "aliases": [
+            "ovr_05248f_loc_03e2"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x03e2",
@@ -689759,12 +689799,14 @@
         },
         {
           "id": "bre0988:ovr:block:052876",
-          "name": "ovr_05248f_loc_03e7",
-          "aliases": [],
+          "name": "display_raw_file__branch_03e7",
+          "aliases": [
+            "ovr_05248f_loc_03e7"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x03e7",
@@ -689797,12 +689839,14 @@
         },
         {
           "id": "bre0988:ovr:block:05288e",
-          "name": "ovr_05248f_loc_03ff",
-          "aliases": [],
+          "name": "display_raw_file__branch_03ff",
+          "aliases": [
+            "ovr_05248f_loc_03ff"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x03ff",
@@ -689834,12 +689878,14 @@
         },
         {
           "id": "bre0988:ovr:block:0528c7",
-          "name": "ovr_05248f_loc_0438",
-          "aliases": [],
+          "name": "display_raw_file__branch_0438",
+          "aliases": [
+            "ovr_05248f_loc_0438"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x0438",
@@ -689867,12 +689913,14 @@
         },
         {
           "id": "bre0988:ovr:block:0528ca",
-          "name": "ovr_05248f_loc_043b",
-          "aliases": [],
+          "name": "display_raw_file__branch_043b",
+          "aliases": [
+            "ovr_05248f_loc_043b"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x043b",
@@ -689900,12 +689948,14 @@
         },
         {
           "id": "bre0988:ovr:block:0528cc",
-          "name": "ovr_05248f_loc_043d",
-          "aliases": [],
+          "name": "display_raw_file__branch_043d",
+          "aliases": [
+            "ovr_05248f_loc_043d"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x043d",
@@ -689933,12 +689983,14 @@
         },
         {
           "id": "bre0988:ovr:block:0528d2",
-          "name": "ovr_05248f_loc_0443",
-          "aliases": [],
+          "name": "display_raw_file__branch_0443",
+          "aliases": [
+            "ovr_05248f_loc_0443"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x0443",
@@ -689966,12 +690018,14 @@
         },
         {
           "id": "bre0988:ovr:block:0528d5",
-          "name": "ovr_05248f_loc_0446",
-          "aliases": [],
+          "name": "display_raw_file__branch_0446",
+          "aliases": [
+            "ovr_05248f_loc_0446"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x0446",
@@ -690003,12 +690057,14 @@
         },
         {
           "id": "bre0988:ovr:block:0528df",
-          "name": "ovr_05248f_loc_0450",
-          "aliases": [],
+          "name": "display_raw_file__loop_head_0450",
+          "aliases": [
+            "ovr_05248f_loc_0450"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural loop head in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x0450",
@@ -690040,12 +690096,14 @@
         },
         {
           "id": "bre0988:ovr:block:0528e9",
-          "name": "ovr_05248f_loc_045a",
-          "aliases": [],
+          "name": "display_raw_file__join_045a",
+          "aliases": [
+            "ovr_05248f_loc_045a"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural join in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x045a",
@@ -690073,12 +690131,14 @@
         },
         {
           "id": "bre0988:ovr:block:0528ef",
-          "name": "ovr_05248f_loc_0460",
-          "aliases": [],
+          "name": "display_raw_file__branch_0460",
+          "aliases": [
+            "ovr_05248f_loc_0460"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x0460",
@@ -690106,12 +690166,14 @@
         },
         {
           "id": "bre0988:ovr:block:0528f8",
-          "name": "ovr_05248f_loc_0469",
-          "aliases": [],
+          "name": "display_raw_file__branch_0469",
+          "aliases": [
+            "ovr_05248f_loc_0469"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x0469",
@@ -690139,12 +690201,14 @@
         },
         {
           "id": "bre0988:ovr:block:05292c",
-          "name": "ovr_05248f_loc_049d",
-          "aliases": [],
+          "name": "display_raw_file__branch_049d",
+          "aliases": [
+            "ovr_05248f_loc_049d"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x049d",
@@ -690176,12 +690240,14 @@
         },
         {
           "id": "bre0988:ovr:block:052960",
-          "name": "ovr_05248f_loc_04d1",
-          "aliases": [],
+          "name": "display_raw_file__branch_04d1",
+          "aliases": [
+            "ovr_05248f_loc_04d1"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x04d1",
@@ -690209,12 +690275,14 @@
         },
         {
           "id": "bre0988:ovr:block:052963",
-          "name": "ovr_05248f_loc_04d4",
-          "aliases": [],
+          "name": "display_raw_file__branch_04d4",
+          "aliases": [
+            "ovr_05248f_loc_04d4"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x04d4",
@@ -690242,12 +690310,14 @@
         },
         {
           "id": "bre0988:ovr:block:052969",
-          "name": "ovr_05248f_loc_04da",
-          "aliases": [],
+          "name": "display_raw_file__branch_04da",
+          "aliases": [
+            "ovr_05248f_loc_04da"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x04da",
@@ -690275,12 +690345,14 @@
         },
         {
           "id": "bre0988:ovr:block:05296c",
-          "name": "ovr_05248f_loc_04dd",
-          "aliases": [],
+          "name": "display_raw_file__branch_04dd",
+          "aliases": [
+            "ovr_05248f_loc_04dd"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural branch in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x04dd",
@@ -690317,12 +690389,14 @@
         },
         {
           "id": "bre0988:ovr:block:052987",
-          "name": "ovr_05248f_loc_04f8",
-          "aliases": [],
+          "name": "display_raw_file__join_04f8",
+          "aliases": [
+            "ovr_05248f_loc_04f8"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural join in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x04f8",
@@ -690354,12 +690428,14 @@
         },
         {
           "id": "bre0988:ovr:block:0529a8",
-          "name": "ovr_05248f_loc_0519",
-          "aliases": [],
+          "name": "display_raw_file__return_0519",
+          "aliases": [
+            "ovr_05248f_loc_0519"
+          ],
           "naming": {
-            "status": "unclassified",
-            "confidence": "none",
-            "evidence": "address-derived fallback; behavior has not yet been established"
+            "status": "contextual",
+            "confidence": "structural",
+            "evidence": "intraprocedural return in identified procedure display_raw_file"
           },
           "unit_span": [
             "0x0519",
@@ -745210,6 +745286,20 @@
           },
           {
             "kind": "overlay_call",
+            "to": "display_raw_file",
+            "target_address": "0821:002a",
+            "sites": [
+              "0x01d69",
+              "0x01d7d"
+            ],
+            "to_id": "bre0988:ovr:procedure:052767",
+            "site_ids": [
+              "bre0988:exe:site:01d69",
+              "bre0988:exe:site:01d7d"
+            ]
+          },
+          {
+            "kind": "overlay_call",
             "to": "ovr_0079c1_entry_1f1b",
             "target_address": "0259:002a",
             "sites": [
@@ -745242,20 +745332,6 @@
             "to_id": "bre0988:ovr:procedure:0159d5",
             "site_ids": [
               "bre0988:exe:site:01d1b"
-            ]
-          },
-          {
-            "kind": "overlay_call",
-            "to": "ovr_05248f_entry_02d8",
-            "target_address": "0821:002a",
-            "sites": [
-              "0x01d69",
-              "0x01d7d"
-            ],
-            "to_id": "bre0988:ovr:procedure:052767",
-            "site_ids": [
-              "bre0988:exe:site:01d69",
-              "bre0988:exe:site:01d7d"
             ]
           },
           {
@@ -745436,6 +745512,18 @@
           },
           {
             "kind": "overlay_call",
+            "to": "display_raw_file",
+            "target_address": "0821:002a",
+            "sites": [
+              "0x01e73"
+            ],
+            "to_id": "bre0988:ovr:procedure:052767",
+            "site_ids": [
+              "bre0988:exe:site:01e73"
+            ]
+          },
+          {
+            "kind": "overlay_call",
             "to": "ovr_01a2cc_entry_0ce6",
             "target_address": "0430:0034",
             "sites": [
@@ -745444,18 +745532,6 @@
             "to_id": "bre0988:ovr:procedure:01afb2",
             "site_ids": [
               "bre0988:exe:site:01ea2"
-            ]
-          },
-          {
-            "kind": "overlay_call",
-            "to": "ovr_05248f_entry_02d8",
-            "target_address": "0821:002a",
-            "sites": [
-              "0x01e73"
-            ],
-            "to_id": "bre0988:ovr:procedure:052767",
-            "site_ids": [
-              "bre0988:exe:site:01e73"
             ]
           },
           {
@@ -748807,6 +748883,18 @@
           },
           {
             "kind": "overlay_call",
+            "to": "display_raw_file",
+            "target_address": "0821:002a",
+            "sites": [
+              "0x0374d"
+            ],
+            "to_id": "bre0988:ovr:procedure:052767",
+            "site_ids": [
+              "bre0988:exe:site:0374d"
+            ]
+          },
+          {
+            "kind": "overlay_call",
             "to": "distribute_owed_regions",
             "target_address": "046a:002f",
             "sites": [
@@ -748913,18 +749001,6 @@
             "site_ids": [
               "bre0988:exe:site:03864",
               "bre0988:exe:site:03c29"
-            ]
-          },
-          {
-            "kind": "overlay_call",
-            "to": "ovr_05248f_entry_02d8",
-            "target_address": "0821:002a",
-            "sites": [
-              "0x0374d"
-            ],
-            "to_id": "bre0988:ovr:procedure:052767",
-            "site_ids": [
-              "bre0988:exe:site:0374d"
             ]
           },
           {
@@ -767879,7 +767955,7 @@
             ]
           },
           {
-            "from": "ovr_05248f_entry_02d8",
+            "from": "display_raw_file",
             "from_id": "bre0988:ovr:procedure:052767",
             "container": "ovr_05248f",
             "kind": "far_call",
@@ -795896,7 +795972,7 @@
             ]
           },
           {
-            "from": "ovr_05248f_entry_02d8",
+            "from": "display_raw_file",
             "from_id": "bre0988:ovr:procedure:052767",
             "container": "ovr_05248f",
             "kind": "far_call",
@@ -796279,7 +796355,7 @@
             ]
           },
           {
-            "from": "ovr_05248f_entry_02d8",
+            "from": "display_raw_file",
             "from_id": "bre0988:ovr:procedure:052767",
             "container": "ovr_05248f",
             "kind": "far_call",
@@ -796990,6 +797066,18 @@
             ]
           },
           {
+            "from": "display_raw_file",
+            "from_id": "bre0988:ovr:procedure:052767",
+            "container": "ovr_05248f",
+            "kind": "far_call",
+            "sites": [
+              "0x0332"
+            ],
+            "site_ids": [
+              "bre0988:ovr:site:0527c1"
+            ]
+          },
+          {
             "from": "display_script_file",
             "from_id": "bre0988:ovr:procedure:0529b5",
             "container": "ovr_05248f",
@@ -796999,18 +797087,6 @@
             ],
             "site_ids": [
               "bre0988:ovr:site:052a34"
-            ]
-          },
-          {
-            "from": "ovr_05248f_entry_02d8",
-            "from_id": "bre0988:ovr:procedure:052767",
-            "container": "ovr_05248f",
-            "kind": "far_call",
-            "sites": [
-              "0x0332"
-            ],
-            "site_ids": [
-              "bre0988:ovr:site:0527c1"
             ]
           },
           {
@@ -802074,25 +802150,7 @@
             ]
           },
           {
-            "from": "display_script_file",
-            "from_id": "bre0988:ovr:procedure:0529b5",
-            "container": "ovr_05248f",
-            "kind": "far_call",
-            "sites": [
-              "0x05bc",
-              "0x05e2",
-              "0x0637",
-              "0x068d"
-            ],
-            "site_ids": [
-              "bre0988:ovr:site:052a4b",
-              "bre0988:ovr:site:052a71",
-              "bre0988:ovr:site:052ac6",
-              "bre0988:ovr:site:052b1c"
-            ]
-          },
-          {
-            "from": "ovr_05248f_entry_02d8",
+            "from": "display_raw_file",
             "from_id": "bre0988:ovr:procedure:052767",
             "container": "ovr_05248f",
             "kind": "far_call",
@@ -802111,6 +802169,24 @@
               "bre0988:ovr:site:052923",
               "bre0988:ovr:site:05294d",
               "bre0988:ovr:site:0529a3"
+            ]
+          },
+          {
+            "from": "display_script_file",
+            "from_id": "bre0988:ovr:procedure:0529b5",
+            "container": "ovr_05248f",
+            "kind": "far_call",
+            "sites": [
+              "0x05bc",
+              "0x05e2",
+              "0x0637",
+              "0x068d"
+            ],
+            "site_ids": [
+              "bre0988:ovr:site:052a4b",
+              "bre0988:ovr:site:052a71",
+              "bre0988:ovr:site:052ac6",
+              "bre0988:ovr:site:052b1c"
             ]
           },
           {
@@ -809570,6 +809646,18 @@
             ]
           },
           {
+            "from": "display_raw_file",
+            "from_id": "bre0988:ovr:procedure:052767",
+            "container": "ovr_05248f",
+            "kind": "far_call",
+            "sites": [
+              "0x02de"
+            ],
+            "site_ids": [
+              "bre0988:ovr:site:05276d"
+            ]
+          },
+          {
             "from": "display_script_file",
             "from_id": "bre0988:ovr:procedure:0529b5",
             "container": "ovr_05248f",
@@ -809579,18 +809667,6 @@
             ],
             "site_ids": [
               "bre0988:ovr:site:0529bb"
-            ]
-          },
-          {
-            "from": "ovr_05248f_entry_02d8",
-            "from_id": "bre0988:ovr:procedure:052767",
-            "container": "ovr_05248f",
-            "kind": "far_call",
-            "sites": [
-              "0x02de"
-            ],
-            "site_ids": [
-              "bre0988:ovr:site:05276d"
             ]
           },
           {
@@ -818424,6 +818500,18 @@
             ]
           },
           {
+            "from": "display_raw_file",
+            "from_id": "bre0988:ovr:procedure:052767",
+            "container": "ovr_05248f",
+            "kind": "far_call",
+            "sites": [
+              "0x048f"
+            ],
+            "site_ids": [
+              "bre0988:ovr:site:05291e"
+            ]
+          },
+          {
             "from": "display_script_file",
             "from_id": "bre0988:ovr:procedure:0529b5",
             "container": "ovr_05248f",
@@ -818433,18 +818521,6 @@
             ],
             "site_ids": [
               "bre0988:ovr:site:052ac1"
-            ]
-          },
-          {
-            "from": "ovr_05248f_entry_02d8",
-            "from_id": "bre0988:ovr:procedure:052767",
-            "container": "ovr_05248f",
-            "kind": "far_call",
-            "sites": [
-              "0x048f"
-            ],
-            "site_ids": [
-              "bre0988:ovr:site:05291e"
             ]
           },
           {
@@ -820907,7 +820983,7 @@
             ]
           },
           {
-            "from": "ovr_05248f_entry_02d8",
+            "from": "display_raw_file",
             "from_id": "bre0988:ovr:procedure:052767",
             "container": "ovr_05248f",
             "kind": "far_call",
@@ -823241,7 +823317,7 @@
             ]
           },
           {
-            "from": "ovr_05248f_entry_02d8",
+            "from": "display_raw_file",
             "from_id": "bre0988:ovr:procedure:052767",
             "container": "ovr_05248f",
             "kind": "far_call",
@@ -833571,7 +833647,7 @@
             ]
           },
           {
-            "from": "ovr_05248f_entry_02d8",
+            "from": "display_raw_file",
             "from_id": "bre0988:ovr:procedure:052767",
             "container": "ovr_05248f",
             "kind": "far_call",
@@ -833860,7 +833936,7 @@
             ]
           },
           {
-            "from": "ovr_05248f_entry_02d8",
+            "from": "display_raw_file",
             "from_id": "bre0988:ovr:procedure:052767",
             "container": "ovr_05248f",
             "kind": "far_call",
@@ -834330,7 +834406,7 @@
             ]
           },
           {
-            "from": "ovr_05248f_entry_02d8",
+            "from": "display_raw_file",
             "from_id": "bre0988:ovr:procedure:052767",
             "container": "ovr_05248f",
             "kind": "far_call",
@@ -834898,7 +834974,7 @@
             ]
           },
           {
-            "from": "ovr_05248f_entry_02d8",
+            "from": "display_raw_file",
             "from_id": "bre0988:ovr:procedure:052767",
             "container": "ovr_05248f",
             "kind": "far_call",
@@ -868569,7 +868645,7 @@
             ]
           },
           {
-            "from": "ovr_05248f_entry_02d8",
+            "from": "display_raw_file",
             "from_id": "bre0988:ovr:procedure:052767",
             "container": "ovr_05248f",
             "kind": "far_call",
@@ -999442,7 +999518,7 @@
         },
         {
           "kind": "overlay_call",
-          "to": "ovr_05248f:ovr_05248f_entry_02d8",
+          "to": "ovr_05248f:display_raw_file",
           "logical_target": "0821:002a",
           "sites": [
             "0x01d69",
@@ -1028541,7 +1028617,7 @@
     }
   },
   "validation": {
-    "unique_names": 12696,
+    "unique_names": 12697,
     "overlay_blocks": 8495,
     "overlay_data_chunks": 319,
     "resident_blocks": 2921,

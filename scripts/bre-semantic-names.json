@@ -1379,6 +1379,11 @@
       "confidence": "high",
       "evidence": ["binary_strings: pause directive and continue prompt topics", "call_graph: shared display-file pause handler"]
     },
+    "0x052767": {
+      "name": "display_raw_file",
+      "confidence": "high",
+      "evidence": ["instruction_behavior: opens the named file, reads it in 4096-byte blocks and writes every byte to the output text file unchanged; a missing file or empty name returns silently", "instruction_behavior: when its byte argument is set, waiting input (resident_0980_025a) ends the display early", "call_graph: called by the attack, missile, pirate and traitor routines with the optional GAME\\*.DSP names bre.doc lists"]
+    },
     "0x0529b5": {
       "name": "display_script_file",
       "confidence": "medium",

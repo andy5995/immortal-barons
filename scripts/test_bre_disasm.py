@@ -288,11 +288,11 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(
             catalog["summary"]["semantic_coverage"],
             {
-                "procedures": {"identified": 407, "unclassified": 585},
+                "procedures": {"identified": 429, "unclassified": 563},
                 "blocks": {
-                    "contextual": 6950,
-                    "identified": 448,
-                    "unclassified": 4018,
+                    "contextual": 7155,
+                    "identified": 470,
+                    "unclassified": 3791,
                 },
                 "data_chunks": {
                     "identified": 282,
@@ -328,7 +328,7 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(
             bre.validate_catalog(catalog),
             {
-                "unique_names": 12675,
+                "unique_names": 12697,
                 "overlay_blocks": 8495,
                 "overlay_data_chunks": 319,
                 "resident_blocks": 2921,
