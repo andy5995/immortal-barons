@@ -1129,11 +1129,13 @@ resumed after a boot or a dropped connection goes on past the Attack Menu.
   Read from the code only; no capture shows a faction's holdings before and
   after a raid on a player.
 
-  **Gold** takes are tiny (38, 58, 258, 8,581) against treasuries in the
-  millions. The raid runs before the turn's income is credited (**When it
-  happens**, above), so it takes 1/33 of what was left in hand from the turn
-  before. The code settles the order; no capture shows the gold in hand just
-  before one of these takes.
+  **Gold** takes confirm the order (**When it happens**, above): a raid takes
+  1/33 of what was left in hand from the turn before. Of 130 gold raids in
+  `cap/`, 127 land in the 24,000–24,999 cap band. The other three match to the
+  gold piece, both in the take and in the gold in hand after the turn's income:
+  839 of 27,718 (`eots-ibbs-01.cap`), 89 of 2,962 (`kd3-01.cap`) and 4,891 of
+  161,424 (`121125-666H4H_Camembert_Public.cap`, where the gold before the raid
+  is worked back from the total after it).
   **A faction's army is nothing but stolen goods.** BRE keeps no strength stat for
   a faction: its defense is computed live from its loot as
   **`tanks + turrets/2 + troopers/3`** (`BRE.OVR` `0x3671b`). Apart from the
