@@ -93,10 +93,10 @@ func (w *World) takeLeagueReset(p Packet, knew bool) bool {
 	return true
 }
 
-// newerFreeze reports whether a freeze or thaw order is newer than the last
+// NewerFreeze reports whether a freeze or thaw order is newer than the last
 // this board applied and than the league game it is playing. A reset erases
 // FreezeSerial, and an order from before the reset is older than its game.
-func (w *World) newerFreeze(f *LeagueFreeze) bool {
+func (w *World) NewerFreeze(f *LeagueFreeze) bool {
 	return f.Serial > max(w.FreezeSerial, w.LeagueGame)
 }
 

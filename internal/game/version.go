@@ -113,7 +113,10 @@ const Version = "0.3.3-dev"
 //
 // Moved to 10 in v0.3.3 for Packet.Protect and Packet.ProtectAnswer (#450): an
 // older board would drop the order it cannot read and leave the realm open.
-// IPTradeReceipt.Protected rides it too.
+// IPTradeReceipt.Protected rides it too, and so does
+// LeagueConfig.MinTravelMinutes (#110). That one is omitted while a league sets no
+// minimum, but once one is set an older board would fail to verify the
+// Coordinator's orders, and would apply packets without waiting.
 const Protocol = 10
 
 // SpeaksOurProtocol reports whether a packet's format is one this build can

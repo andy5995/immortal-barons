@@ -194,7 +194,7 @@ func writeBulletins(cfg game.Config, w *game.World) {
 // for a command whose whole job is moving mail: a sysop cannot tell a run that
 // had nothing to do from one that read the wrong directory.
 func reportPlanetary(cfg game.Config, run store.PlanetaryRun) {
-	skipped := run.OtherLeague + run.MeshCopy + run.AlreadySeen + run.Refused + run.Held + run.HeldRules + run.HeldGame + run.Quarantined + run.Deferred + run.Bundles
+	skipped := skippedCount(run)
 	switch {
 	case run.Applied == 0 && skipped == 0:
 		fmt.Printf("No packets waiting in %s\n", cfg.Inbound())
@@ -288,11 +288,18 @@ func reportPlanetary(cfg game.Config, run store.PlanetaryRun) {
 	}
 }
 
+// skippedCount is how many packets the run did not apply, whatever the reason.
+func skippedCount(run store.PlanetaryRun) int {
+	return run.OtherLeague + run.MeshCopy + run.AlreadySeen + run.Refused +
+		run.Held + run.HeldRules + run.HeldGame + run.Quarantined +
+		run.Deferred + run.Bundles + run.Traveling
+}
+
 // skipSummary returns a human-readable breakdown of why packets were skipped,
 // e.g. "skipped 3: 2 already seen, 1 for another league". Each reason is shown
 // only when its count is above zero.
 func skipSummary(run store.PlanetaryRun) string {
-	skipped := run.OtherLeague + run.MeshCopy + run.AlreadySeen + run.Refused + run.Held + run.HeldRules + run.HeldGame + run.Quarantined + run.Deferred + run.Bundles
+	skipped := skippedCount(run)
 	if skipped == 0 {
 		return ""
 	}
@@ -316,6 +323,9 @@ func skipSummary(run store.PlanetaryRun) string {
 	}
 	if run.Bundles > 0 {
 		parts = append(parts, fmt.Sprintf("%d transport bundle(s) left for the next unwrap", run.Bundles))
+	}
+	if run.Traveling > 0 {
+		parts = append(parts, fmt.Sprintf("%d still traveling, waiting out the league's minimum travel time", run.Traveling))
 	}
 	// Held ranks next: nothing is lost, but the league is out of step and
 	// somebody has to act before those packets move.

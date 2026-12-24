@@ -6308,6 +6308,39 @@ display):
   30-column field with the figure straight after, between two 75-column inset
   rules.
 
+**A league can set a minimum travel time** (`Config.MinTravelMinutes`, #110,
+IB's own): minutes, 0 to 720 (`MaxTravelMinutes`), default 0 for none. BRE has no
+such rule; its leagues polled a few times a day, and an always-on link can carry
+a strike and its result in minutes, which leaves the target's players no time to
+answer.
+
+- It is a round trip, as the Travel Times figures are. Each packet takes at least
+  half of it.
+- It is a league rule, sent in the ruleset (`LeagueConfig.MinTravelMinutes`).
+- The receiving board enforces it. A packet stays in the inbound directory until
+  half the minimum has passed since `Packet.Sent`, so time in the mail counts
+  (`World.TravelTimeLeft`, `store.leftTraveling`).
+- Every packet but a freeze or thaw order is covered: results, probes and the
+  Coordinator's other orders included. A strike's forces are away for at least
+  the minimum, and Travel Times shows the wait as part of the round trip.
+- A hub passes on a packet for another board at once. The wait covers the
+  whole trip, not each hop.
+- One sender's packets are applied in the order it sent them, so a later packet
+  waits behind an earlier one. A receipt that listed the later one alone would
+  tell the sender the earlier one was lost.
+- A freeze order is applied on arrival, with whatever the Coordinator sent before
+  it. Nothing waits on a frozen board, so the league drains and a thaw counts at
+  once.
+- The lost-forces timer leaves an item alone while its answer waits
+  (`World.NoteAnswersWaiting`).
+- A send time in the future (the sender's clock is ahead) or missing is replaced
+  by the time the file arrived, so a packet waits at most the whole minimum here.
+- The ceiling keeps a round trip inside the shortest lost-forces wait, which can
+  be 24 hours.
+- A send time that is too early shortens the wait or skips it, and nothing
+  reports it. A sender whose clock is behind writes one, and so could a board
+  that runs a changed build.
+
 **IB adds two smaller units** (`TravelSecondsCutoff`, `TravelMinutesCutoff`): a
 round trip under a minute reads in seconds, under an hour in minutes, and a real
 measurement is never rounded down to zero. BRE never needed them — a league

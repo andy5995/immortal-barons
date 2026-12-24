@@ -119,6 +119,7 @@ const (
 	helpMaxTerrorOps       = "The most terrorist operations a player may launch in one day. Each agent sent counts as one operation. 0 means no limit."
 	helpMaxBombingOps      = "The most bombing operations a player may launch in one day. 0 means no limit."
 	helpLostForcesDays     = "Game days to wait for a result from another board before giving up. Packets go missing; this stops an army being lost for good. Troops and agents come home, but gold spent on special operations does not. Interplanetary trade deals and bids wait the same number of days. Set it longer than the slowest round trip in the league."
+	helpMinTravel          = "The least minutes a round trip to another board takes (default 0, no minimum; maximum 720). An attack and its result each take at least half of it. It counts from when the packet was sent, so one that has already spent its half in the mail does not wait. A packet is applied on the first planetary run after its time is up."
 	helpWorldReportDelay   = "Game days before a battle is listed in the World Report, on screen and in the bulletin files (default 3, maximum 10). It keeps other planets from reading that a realm was just beaten and attacking it too. A planet's own news still reports its battles at once. 0 lists them at once."
 	helpAttackCosts        = "How much gold an attack sent to another board costs to launch."
 	helpTerrorCosts        = "How much gold terrorist operations cost to launch."
@@ -290,6 +291,7 @@ func newConfigTUI(w *game.World) *configTUI {
 		t.addStatic(caps, 40, "GameOutbound", helpOutboundDir, c.OutboundDir)
 		t.addBool(caps, "Dupe Checking", helpDupeChecking, c.DupeChecking, func(c *game.Config, b bool) { c.DupeChecking = b })
 		t.addInt(caps, "Days before lost forces return", helpLostForcesDays, c.LostForcesDays, game.MinLostForcesDays, game.MaxLostForcesDays, func(c *game.Config, n int) { c.LostForcesDays = n })
+		t.addInt(caps, "Minimum travel time (min, 0=none)", helpMinTravel, c.MinTravelMinutes, 0, game.MaxTravelMinutes, func(c *game.Config, n int) { c.MinTravelMinutes = n })
 		t.addInt(caps, "World Report delay (0=none)", helpWorldReportDelay, c.WorldReportDelay, 0, game.MaxWorldReportDelay, func(c *game.Config, n int) { c.WorldReportDelay = n })
 	}
 	t.addInt(caps, "Idle timeout (sec, 0=never)", helpIdleTimeout, c.IdleTimeoutSecs, 0, 86400, func(c *game.Config, n int) { c.IdleTimeoutSecs = n })

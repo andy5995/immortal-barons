@@ -317,7 +317,7 @@ func gameSetup(s session.Session, w *ctx) Result {
 			weaponName{c.WeaponsOff.Undermine, "Investments"})
 		opsOff := !c.MissileOps || !c.BombingOps
 		extra := 0
-		for _, shown := range []bool{dated, len(missilesOff) > 0, opsOff, len(bombingOff) > 0} {
+		for _, shown := range []bool{dated, len(missilesOff) > 0, opsOff, len(bombingOff) > 0, c.MinTravelMinutes > 0} {
 			if shown {
 				extra++
 			}
@@ -329,6 +329,9 @@ func gameSetup(s session.Session, w *ctx) Result {
 		pair("Attack costs", tr(s, c.AttackCosts.String()),
 			"World Report delay", daysOr(c.WorldReportDelay, "None"))
 		row("S3-Sabre", tr(s, c.SabreHandling.String()))
+		if n := c.MinTravelMinutes; n > 0 {
+			row("Minimum travel time", plural(s, float64(n), "%.0f minute", "%.0f minutes"))
+		}
 		if opsOff {
 			pair("Missile ops", onOffStr(c.MissileOps), "Bombing ops", onOffStr(c.BombingOps))
 		}

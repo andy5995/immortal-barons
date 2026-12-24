@@ -121,3 +121,29 @@ func (w *World) TravelAge(board string) (age time.Duration, ok bool) {
 	}
 	return 0, true
 }
+
+// ClampMinTravel holds the league's minimum travel time to its bounds.
+func ClampMinTravel(minutes int) int { return min(max(minutes, 0), MaxTravelMinutes) }
+
+// TravelTimeLeft is how much longer packet p must wait here before it has
+// traveled its share of the league's minimum time (Config.MinTravelMinutes,
+// #110); 0 or less means it may be applied. The minimum is a round trip, as the
+// Travel Times figures are, so one packet's share is half of it. The time counts
+// from when p was sent, so hours spent in the mail are part of it.
+//
+// arrived is when the file reached this board. It stands in for a send time
+// that is missing or still in the future: the sender's clock is ahead, and
+// counting from its stamp could hold the packet for as long as the clock is
+// wrong. Either way p waits at most the whole minimum after it arrives.
+func (w *World) TravelTimeLeft(p Packet, arrived time.Time) time.Duration {
+	least := time.Duration(ClampMinTravel(w.Config.MinTravelMinutes)) * time.Minute / 2
+	if least == 0 {
+		return 0
+	}
+	now := timeNow()
+	from, ok := ParseStamp(p.Sent)
+	if !ok || from.After(now) {
+		from = arrived
+	}
+	return from.Add(least).Sub(now)
+}
