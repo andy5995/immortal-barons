@@ -484,12 +484,15 @@ func incomeReport(s session.Session, w *ctx) {
 	// The raid comes before the bank's lines, as in BRE, which resolves and
 	// reports it between production and the investment payment.
 	if len(raids) > 0 {
-		// A blank line before the raid notices. BRE runs them straight on from
-		// the production lines; separating them is IB's own readability choice
+		// A blank line on each side of the raid notices. BRE runs them straight
+		// on; separating them is IB's own readability choice
 		// (docs/dev/bre-screens.md).
 		fmt.Fprintln(s)
 		for _, r := range raids {
 			pirateHitLine(s, r)
+		}
+		if interest > 0 || invested > 0 || loanPaid > 0 {
+			fmt.Fprintln(s)
 		}
 	}
 	// The bank's two returns close the report, interest first (#216) and then the

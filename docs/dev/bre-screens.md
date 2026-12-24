@@ -1309,8 +1309,8 @@ the unit word white. No trailing punctuation. It names exactly ONE thing: the
 raid draws a single category (see `docs/mechanics-reference.md`). **Deliberate
 divergences:** IB writes "have captured", since the faction names are plural;
 indents the line two columns to sit with the rest of its income report; and puts
-a blank line above it, where BRE runs it straight on from the last production
-line.
+a blank line above it, and one below when bank lines follow, where BRE runs it
+straight on in both places.
 
 The closing line is one of a pair — `BRE.OVR` holds `You have  Years of
 Protection Left.` beside `This is year  of your freedom.`, so the same slot
