@@ -314,13 +314,16 @@ func (w *World) TurnStartOverflowAhead(e *Empire) int64 {
 }
 
 // StartTurn is the turn-start block every turn runs before anything is paid or
-// spent: industry production, income, the bank's per-turn payments and the
-// turn's food, then the per-turn penalties and region-buy count are cleared.
-// The player's turn and the computer barons' turn both call it, so the two
-// cannot drift apart.
+// spent: industry production, the pirates' chance at a raid, income, the bank's
+// per-turn payments and the turn's food, then the per-turn penalties and
+// region-buy count are cleared. The player's turn and the computer barons' turn
+// both call it, so the two cannot drift apart.
 func (w *World) StartTurn(e *Empire) {
 	e.TurnStartGoldLost = 0 // the credits below add what the cap cuts off
 	w.Manufacture(e)
+	// The raid falls between the two, as in process_economic_production: this
+	// turn's units can be taken, this turn's gold cannot (BRE.OVR 0x34b63).
+	w.maybePirateRaid(e)
 	w.CollectIncome(e)
 	w.CollectBankPayments(e)
 	w.GrowFood(e)

@@ -229,9 +229,9 @@ type Empire struct {
 	// it. A tally rather than one recap event per message, so a flood of mail at
 	// an absent player costs these few fields and not an event list without end.
 	MailLost   *MailLoss   `json:",omitempty"`
-	PirateHits []PirateHit // raids suffered since last play; shown in the income report
+	PirateHits []PirateHit // raids at the start of this turn; shown in the income report
 	// RaidersThisTurn is the pirate-faction slots (PirateHit.Slot) that raided
-	// since last play. Set alongside PirateHits at the same recap that drains
+	// this turn. Set alongside PirateHits at the same recap that drains
 	// it, but left standing afterward so the Attack Pirates menu can flag the
 	// raider for the rest of the turn; the next recap overwrites it, empty if
 	// no new raid landed.

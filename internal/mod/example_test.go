@@ -83,7 +83,7 @@ func TestExampleModScriptsRun(t *testing.T) {
 	w, e := scriptWorld(exampleRules(t, nil), 1)
 	raids := 0
 	for range 100 {
-		w.PlayTurn(e, "2026-11-23")
+		w.StartTurn(e)
 		for _, h := range e.PirateHits {
 			raids++
 			if h.Spoil != game.SpoilJets {
@@ -97,7 +97,7 @@ func TestExampleModScriptsRun(t *testing.T) {
 	poor, pe := scriptWorld(exampleRules(t, nil), 1)
 	pe.Jets = 1000
 	for range 100 {
-		poor.PlayTurn(pe, "2026-11-23")
+		poor.StartTurn(pe)
 		if len(pe.PirateHits) != 0 {
 			t.Fatalf("a realm with few jets was raided: %+v", pe.PirateHits)
 		}

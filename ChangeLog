@@ -47,6 +47,7 @@ Immortal Barons ChangeLog
   * More game text can be translated (#442), including covert operation and
     missile reports
   * Expanded test coverage of inter-BBS play
+  * Pirates raid at the start of a turn, before its income arrives (#447)
   * mods: -league-check reports a Coordinator whose mods a new board cannot
     receive (#419)
   * mods: -league-mods adds, updates or removes a league's mods without a reset

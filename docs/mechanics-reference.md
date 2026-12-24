@@ -1080,6 +1080,13 @@ resumed after a boot or a dropped connection goes on past the Attack Menu.
   here are what an unmodded game uses. The 1-in-10 retry is not a key: a retry
   chance of 1 in 1 would never end.
 
+  **When it happens** (BINARY-VERIFIED, `process_economic_production`, call at
+  `BRE.OVR` `0x34b63`): at the start of a turn, after the turn's units are built
+  and before its gold income is added to gold in hand (`+0x66`). This turn's
+  units can be taken and this turn's gold cannot. `process_end_of_turn` never
+  calls the raid. IB rolls it in `World.StartTurn`, between `Manufacture` and
+  `CollectIncome`; until v0.3.2 it rolled as the turn ended (#447).
+
   **How often**: the roll is `Random(20) <= min(6, regions/1200 + 2)`
   (`0x35db5`), so exposure RISES WITH THE REALM — 3-in-20 for a small realm up
   to a 7-in-20 ceiling at 4,800 regions. Afterward a 1-in-10
@@ -1122,11 +1129,11 @@ resumed after a boot or a dropped connection goes on past the Attack Menu.
   Read from the code only; no capture shows a faction's holdings before and
   after a raid on a player.
 
-  One capture detail unexplained: **Gold** takes are tiny (38, 58, 258, 8,581)
-  against treasuries in the millions, so the field a raid draws gold from is not
-  the treasury at the moment shown. The likely reading is that the raid resolves
-  early in the turn, before the turn's income is credited, so it takes 1/33 of
-  whatever was left in hand — but that is inference, not read from the binary.
+  **Gold** takes are tiny (38, 58, 258, 8,581) against treasuries in the
+  millions. The raid runs before the turn's income is credited (**When it
+  happens**, above), so it takes 1/33 of what was left in hand from the turn
+  before. The code settles the order; no capture shows the gold in hand just
+  before one of these takes.
   **A faction's army is nothing but stolen goods.** BRE keeps no strength stat for
   a faction: its defense is computed live from its loot as
   **`tanks + turrets/2 + troopers/3`** (`BRE.OVR` `0x3671b`). Apart from the
@@ -4085,9 +4092,9 @@ The bank menu (BRE "Crazy Gold Bank", IB "Goldie Luck's Bank"):
   gold at 5.0% over ten turns earns 1). IB truncated it until 2026-09-24. (This replaced IB's old flat ~1%/turn, which compounded to a much
   higher effective daily rate.) With the **Deposit gold at End of Turn**
   preference on, the deposit is banked *before* that turn's interest is credited,
-  so the turn's takings earn on the turn that made them. It still happens after
-  the turn's pirate raid, so banking early is no way to keep gold out of the
-  raiders' reach.
+  so the turn's takings earn on the turn that made them. The next pirate raid
+  is rolled at the start of the next turn, so banked gold is out of the raiders'
+  reach.
 - **Investments** are term deposits (like bonds): you choose an **amount**
   and a **number of days** — **2 to 10 days** (`MinInvestDays`=2, `MaxInvestDays`=10,
   live-BRE-verified: the bank prints "There is now a 2 day minimum on

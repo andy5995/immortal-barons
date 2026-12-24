@@ -63,7 +63,7 @@ func TestModPreferenceToggleChangesWhatTheScriptOrders(t *testing.T) {
 	menus := BuildMenus()
 	w := prefsModWorld(t)
 	p := w.Player()
-	w.World.PlayTurn(p, "2026-11-23")
+	w.World.StartTurn(p)
 	if len(p.PirateHits) != 0 {
 		t.Fatalf("raided before any choice: %+v", p.PirateHits)
 	}
@@ -82,7 +82,7 @@ func TestModPreferenceToggleChangesWhatTheScriptOrders(t *testing.T) {
 	if _, ok := p.ModPrefs["pirates/quiet"]; ok {
 		t.Error("a preference the player never touched was stored")
 	}
-	w.World.PlayTurn(p, "2026-11-23")
+	w.World.StartTurn(p)
 	if len(p.PirateHits) == 0 {
 		t.Error("the script did not see the toggled preference")
 	}

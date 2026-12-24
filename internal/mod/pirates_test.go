@@ -144,7 +144,7 @@ func TestScriptRaidShareAndLandReachTheRaid(t *testing.T) {
 	r := scriptRules(t, raidSized)
 	w, e := scriptWorld(r, 1)
 	land := w.Pirates[1].Land
-	w.PlayTurn(e, "2026-11-23")
+	w.StartTurn(e)
 	// 1,000,000 jets is past the cap: 24,000 plus the seed's jitter, halved.
 	want := []game.PirateHit{{Faction: w.Pirates[1].Name, Slot: 1, Spoil: game.SpoilJets, Amount: 12_040}}
 	if len(e.PirateHits) != 1 || e.PirateHits[0] != want[0] {

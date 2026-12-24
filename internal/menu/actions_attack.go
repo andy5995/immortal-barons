@@ -555,8 +555,8 @@ var pirateColors = []struct {
 	{"Ammonians", ansi.FgBrightCyan},       // 11 light cyan
 }
 
-// pirateRaiderMark FOLLOWS the name of whichever faction raided the player since
-// their last play (Empire.RaidersThisTurn) — IB's own addition, not BRE's;
+// pirateRaiderMark FOLLOWS the name of whichever faction raided the player at
+// the start of this turn (Empire.RaidersThisTurn) — IB's own addition, not BRE's;
 // see the online-baron mark it borrows its treatment from (actions_info.go).
 // Translatable like scoreOnlineMark, though an arrow is unlikely to need it.
 // CP437 174, pointing back at the name it marks — an arrow drawn `->` to the
@@ -614,7 +614,7 @@ func raiderMark(s session.Session, raided bool) string {
 }
 
 // raidedSlot reports whether slot is in raiders — the factions that hit the
-// player since their last play (Empire.RaidersThisTurn).
+// player at the start of this turn (Empire.RaidersThisTurn).
 func raidedSlot(raiders []int, slot int) bool {
 	for _, r := range raiders {
 		if r == slot {

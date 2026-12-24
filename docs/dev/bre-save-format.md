@@ -90,10 +90,11 @@ empire record (les di,[0x28d8])
                 tested everywhere because BRE initializes every unused slot
                 with the STARTING TEMPLATE, so an empty record still carries a
                 plausible region mix.
+  +0x66  int32  gold in hand. process_economic_production raises a negative
+                value to 0 (+0x0311) and adds the turn's income to it (+0x1008).
+                It was seen as 0 in a save; the likely reason, not checked, is
+                that the gold had been banked.
   +0x6a  int32  bank balance
-                (+0x66 is NOT gold on hand: the turn routine zeroes it every
-                 turn and it reads 0 in the save. The maintenance routine loads
-                 gold from it into a local, so it is a per-turn working field.)
   +0x6e  int32  food in store. The production routine adds each turn's yield
                 here; the allocation routine draws feeding out of it.
   +0x72  int32  gold earned this turn  (see below)

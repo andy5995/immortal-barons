@@ -41,25 +41,25 @@ def raid(realm, factions):
 func TestPrefDefaultAppliesUntilThePlayerChooses(t *testing.T) {
 	_, r := prefsMod(t, prefsManifest, fierceScript)
 	w, e := scriptWorld(r, 1)
-	w.PlayTurn(e, "2026-11-23")
+	w.StartTurn(e)
 	if len(e.PirateHits) != 0 {
 		t.Fatalf("default false still raided: %+v", e.PirateHits)
 	}
 	e.SetModPref("pirates", "fierce", true)
-	w.PlayTurn(e, "2026-11-23")
+	w.StartTurn(e)
 	if len(e.PirateHits) == 0 {
 		t.Fatal("a player who chose fierce raids was not raided")
 	}
 	// The default is a mod's to change: true, and an unset realm raids.
 	_, r = prefsMod(t, strings.Replace(prefsManifest, "default = false", "default = true", 1), fierceScript)
 	w, e = scriptWorld(r, 1)
-	w.PlayTurn(e, "2026-11-23")
+	w.StartTurn(e)
 	if len(e.PirateHits) == 0 {
 		t.Error("default true did not raid an unset realm")
 	}
 	e.PirateHits = nil
 	e.SetModPref("pirates", "fierce", false)
-	w.PlayTurn(e, "2026-11-23")
+	w.StartTurn(e)
 	if len(e.PirateHits) != 0 {
 		t.Error("an explicit false did not override a true default")
 	}
@@ -69,7 +69,7 @@ func TestAnotherModsPrefIsNotSeen(t *testing.T) {
 	_, r := prefsMod(t, prefsManifest, fierceScript)
 	w, e := scriptWorld(r, 1)
 	e.SetModPref("other", "fierce", true)
-	w.PlayTurn(e, "2026-11-23")
+	w.StartTurn(e)
 	if len(e.PirateHits) != 0 {
 		t.Error("a pref of another mod reached this mod's script")
 	}
@@ -79,7 +79,7 @@ func TestUnknownPrefFailsTheScriptAndFallsBack(t *testing.T) {
 	out := captureWarnings(t)
 	_, r := prefsMod(t, prefsManifest, "def raid(realm, factions):\n    return [{\"faction\": 1, \"take\": \"jets\"}] if realm.pref(\"nope\") else []\n")
 	w, e := scriptWorld(r, 1)
-	w.PlayTurn(e, "2026-11-23")
+	w.StartTurn(e)
 	if got := out.String(); !strings.Contains(got, `pref "nope" does not exist in this mod`) {
 		t.Errorf("warning %q does not name the unknown pref", got)
 	}

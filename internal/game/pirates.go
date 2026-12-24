@@ -159,9 +159,8 @@ func (w *World) pirateRaidChance(e *Empire) int {
 
 // maybePirateRaid gives one empire its per-turn exposure to pirates (#21 — BRE
 // rolls this per turn, not once a day). New-realm protection wards it off.
-// Called from PlayTurn so it applies uniformly to human and AI empires; a human
-// victim's notice surfaces at the next turn's income (BRE's "since your last
-// play" timing).
+// Called from StartTurn so it applies uniformly to human and AI empires; a human
+// victim reads the notice in the income report that follows.
 //
 // BRE writes the retry as a recursive call to its own entry point, so the loop
 // below is that recursion flattened: roll, maybe raid, then a 1-in-10 roll to

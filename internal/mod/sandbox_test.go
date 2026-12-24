@@ -28,7 +28,7 @@ func TestScriptErrorTextIsCleaned(t *testing.T) {
 	}
 	w, e := scriptWorld(r, 1)
 	for range 3 {
-		w.PlayTurn(e, "2026-11-23")
+		w.StartTurn(e)
 	}
 	out := buf.String()
 	if out == "" {

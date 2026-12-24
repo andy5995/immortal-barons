@@ -549,7 +549,7 @@ You lost 150 Troopers, 350 Jets, and 1000 Tanks.
 
 Then the captured-region picker (above) opens for the won regions.
 
-**IB marks a faction that raided you since your last play.** BRE's list has
+**IB marks a faction that raided you this turn.** BRE's list has
 no such flag. IB writes `«` after the name, one space clear of it — CP437 174,
 pointing back at the name it marks, in the `37` gray the online mark (`(O)`,
 above) gives the part that must carry its meaning alone. A faction that did not

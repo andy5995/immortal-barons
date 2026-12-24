@@ -257,7 +257,7 @@ def region(realm, row):
 			t.Errorf("food %d, want %d", got, wantFood)
 		}
 		w, e := scriptWorld(r, 1)
-		w.PlayTurn(e, "2026-11-23")
+		w.StartTurn(e)
 		if wantSlot < 0 {
 			if len(e.PirateHits) != 0 {
 				t.Errorf("raids %+v, want none", e.PirateHits)

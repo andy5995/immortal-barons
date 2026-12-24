@@ -22,8 +22,8 @@ You may open as many investments as you like.
 Interest is paid at the end of every turn, on whatever is in the bank at that
 moment. While Deposit gold at End of Turn is on in Preferences (a new realm
 starts with it on), your gold is put in the bank first, so the gold you earned
-this turn earns interest this turn. It goes in after the pirates have had their
-chance at it, so it is no protection against a raid.
+this turn earns interest this turn. It also keeps that gold safe from pirates,
+who can only take gold you hold when a turn starts.
 
 The start of your next turn tells you what the bank paid: the interest, and your
 share of the investments that matured today.

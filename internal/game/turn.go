@@ -19,9 +19,8 @@ func (w *World) PlayTurn(e *Empire, today string) {
 	// A played turn awards a flat 213 (binary-verified; see ScorePerTurn). Nothing
 	// in the economy touches Score — no riot or spoilage ding.
 	e.Score += ScorePerTurn
-	e.TurnsPlayed++      // lifetime count; the HeadQuarters price rises with it
-	w.maybePirateRaid(e) // ~1-in-5-turns pirate raid; notice surfaces next turn's income (#21)
-	w.advanceTech(e)     // Technology bonus builds up a little each turn (not instant)
+	e.TurnsPlayed++  // lifetime count; the HeadQuarters price rises with it
+	w.advanceTech(e) // Technology bonus builds up a little each turn (not instant)
 	w.processEconomy(e)
 	if e.Score < 0 {
 		e.Score = 0
@@ -220,7 +219,7 @@ func (w *World) advanceOneDay(today string, rep *MaintReport) {
 		// partners left it. Silent, as in the original — no news, no recap line.
 		w.freeTradeContagion()
 		w.aiPlay(w.LastMaintDate)
-		// Pirate raids are per-turn now (maybePirateRaid in PlayTurn), not a daily
+		// Pirate raids are per-turn now (maybePirateRaid in StartTurn), not a daily
 		// sweep — so they land randomly across turns (~1-in-5) instead of clustering
 		// on the day's first turn (#21).
 		for _, e := range w.Empires {
@@ -420,10 +419,10 @@ func (w *World) bankEndOfTurn(e *Empire) int64 {
 	// "Deposit gold at End of Turn" is banked HERE, ahead of the interest, so the
 	// turn's takings earn on the turn they were made rather than sitting idle
 	// until the next one. It ran in the menu flow after PlayTurn until 2026-08-25,
-	// which meant the deposit always missed that turn's interest. It stays behind
-	// the pirate raid at the top of PlayTurn — banking early must not become a way
-	// to keep gold out of the raiders' reach. Only a caller's realm has menu
-	// preferences; the AI manages its own treasury.
+	// which meant the deposit always missed that turn's interest. The next raid
+	// comes at the start of the next turn (StartTurn), so a deposit keeps gold out
+	// of the raiders' reach, as in the original (#447). Only a caller's realm has
+	// menu preferences; the AI manages its own treasury.
 	if e.Owner != "" && e.Prefs.DepositEndTurn && e.Gold > 0 {
 		_ = w.Deposit(e, e.Gold)
 	}

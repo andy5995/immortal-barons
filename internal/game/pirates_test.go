@@ -726,3 +726,41 @@ func TestRaidLostLineOmitsUnsentTypes(t *testing.T) {
 		t.Errorf("spared win = %q, want %q", got, want)
 	}
 }
+
+// Pirates come between the turn's production and its income (BRE.OVR 0x34b63),
+// so gold left in hand is exposed, this turn's income is not, and gold banked by
+// "Deposit gold at End of Turn" is safe (#447).
+func TestPiratesRaidBeforeIncome(t *testing.T) {
+	turn := func(raid bool) (w *World, e *Empire) {
+		b := &fakeBrain{}
+		if raid {
+			b.orders = []PirateOrder{{Slot: 1, Spoil: SpoilGold}}
+		}
+		w, e = brainWorld(b)
+		e.Gold = 33_000
+		w.StartTurn(e)
+		return w, e
+	}
+	_, calm := turn(false)
+	w, e := turn(true)
+	if calm.Gold <= 33_000 {
+		t.Fatalf("no income arrived: gold %d", calm.Gold)
+	}
+	if len(e.PirateHits) != 1 || e.PirateHits[0].Amount != 1000 {
+		t.Fatalf("hits %+v, want 1000 gold, 1/33 of what was in hand before income", e.PirateHits)
+	}
+	if calm.Gold-e.Gold != 1000 {
+		t.Errorf("the raid cost %d gold, want 1000", calm.Gold-e.Gold)
+	}
+
+	e.PirateHits = nil
+	e.Prefs.DepositEndTurn = true
+	w.PlayTurn(e, "2026-07-03")
+	if len(e.PirateHits) != 0 {
+		t.Fatalf("raided as the turn ended: %+v", e.PirateHits)
+	}
+	w.StartTurn(e)
+	if len(e.PirateHits) != 0 {
+		t.Errorf("banked gold was raided: %+v", e.PirateHits)
+	}
+}

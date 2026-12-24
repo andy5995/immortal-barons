@@ -61,7 +61,7 @@ def raid(realm, factions):
 
 func TestScriptRaidTakesWhatItOrders(t *testing.T) {
 	w, e := scriptWorld(scriptRules(t, raidJets), 1)
-	w.PlayTurn(e, "2026-11-23")
+	w.StartTurn(e)
 	// 1,000,000/33 is past the cap, so the take is 24,000 plus the seed's
 	// jitter roll.
 	want := []game.PirateHit{{Faction: w.Pirates[1].Name, Slot: 1, Spoil: game.SpoilJets, Amount: 24_081}}
@@ -73,7 +73,7 @@ func TestScriptRaidTakesWhatItOrders(t *testing.T) {
 func TestScriptEmptyListMeansNoRaid(t *testing.T) {
 	w, e := scriptWorld(scriptRules(t, "def raid(realm, factions):\n    return []\n"), 1)
 	for range 100 {
-		w.PlayTurn(e, "2026-11-23")
+		w.StartTurn(e)
 	}
 	if len(e.PirateHits) != 0 {
 		t.Errorf("%d raids, want none", len(e.PirateHits))
@@ -95,8 +95,8 @@ func TestFailingScriptFallsBack(t *testing.T) {
 			w, e := scriptWorld(scriptRules(t, c.script), 1)
 			plain, pe := scriptWorld(nil, 1)
 			for range 50 {
-				w.PlayTurn(e, "2026-11-23")
-				plain.PlayTurn(pe, "2026-11-23")
+				w.StartTurn(e)
+				plain.StartTurn(pe)
 			}
 			if len(pe.PirateHits) == 0 || !reflect.DeepEqual(e.PirateHits, pe.PirateHits) {
 				t.Errorf("raids differ from the built-in ones:\n%+v\n%+v", e.PirateHits, pe.PirateHits)
@@ -121,7 +121,7 @@ def raid(realm, factions):
     return [factions[99]]
 `), 1)
 	for range 3 {
-		w.PlayTurn(e, "2026-11-23")
+		w.StartTurn(e)
 		w.GameDay++
 	}
 	got := out.String()
@@ -136,7 +136,7 @@ func TestScriptWarningsAreCapped(t *testing.T) {
 	out := captureWarnings(t)
 	w, e := scriptWorld(scriptRules(t, "def raid(realm, factions):\n    return [factions[90 + day()]]\n"), 1)
 	for range ScriptWarnings + 5 {
-		w.PlayTurn(e, "2026-11-23")
+		w.StartTurn(e)
 		w.GameDay++
 	}
 	got := out.String()
@@ -178,7 +178,7 @@ func TestScriptGameReplaysForASeed(t *testing.T) {
 	play := func() []byte {
 		w, e := scriptWorld(r, 7)
 		for range 200 {
-			w.PlayTurn(e, "2026-11-23")
+			w.StartTurn(e)
 		}
 		if len(e.PirateHits) == 0 {
 			t.Fatal("the script never raided")
@@ -215,7 +215,7 @@ func TestRestoreRebuildsTheScript(t *testing.T) {
 		t.Fatalf("err %v, warnings %q", err, warnings)
 	}
 	w, e := scriptWorld(r, 1)
-	w.PlayTurn(e, "2026-11-23")
+	w.StartTurn(e)
 	if len(e.PirateHits) != 1 || e.PirateHits[0].Slot != 1 || e.PirateHits[0].Spoil != game.SpoilJets {
 		t.Errorf("hits %+v, want one jet raid by faction 1", e.PirateHits)
 	}
