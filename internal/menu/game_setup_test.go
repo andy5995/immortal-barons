@@ -99,13 +99,15 @@ func TestGameSetupPanelsFitTheScreen(t *testing.T) {
 	// Each row printed only when there is something to say, alone and then all
 	// of them at once.
 	cases := map[string]func(*game.Config){
-		"none":         func(*game.Config) {},
-		"dates":        func(c *game.Config) { c.GameStartDate = "2027-01-01" },
-		"missile ops":  func(c *game.Config) { c.MissileOps = false },
-		"missiles off": func(c *game.Config) { c.WeaponsOff.Nuclear = true },
-		"bombing off":  func(c *game.Config) { c.WeaponsOff.Undermine = true },
+		"none":                func(*game.Config) {},
+		"dates":               func(c *game.Config) { c.GameStartDate = "2027-01-01" },
+		"missile ops":         func(c *game.Config) { c.MissileOps = false },
+		"missiles off":        func(c *game.Config) { c.WeaponsOff.Nuclear = true },
+		"bombing off":         func(c *game.Config) { c.WeaponsOff.Undermine = true },
+		"minimum travel time": func(c *game.Config) { c.MinTravelMinutes = 60 },
 		"everything off": func(c *game.Config) {
 			c.GameStartDate, c.MissileOps, c.BombingOps, c.WeaponsOff = "2027-01-01", false, false, allOff
+			c.MinTravelMinutes = 60
 		},
 	}
 	for name, set := range cases {

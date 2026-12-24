@@ -83,6 +83,25 @@ editor. It is how many game days pass before a battle is listed in the World
 Report: 3 by default, 10 at most, and 0 lists battles at once. The Coordinator's
 setting is sent to every board.
 
+The **Minimum travel time**, also on that page, is the least time that a
+round trip to another board takes. It is in minutes: 0 by default, which means
+no minimum, and 720 (twelve hours) at most. The Coordinator's setting is sent to
+every board. Set it when your mail is so fast that a planet can be attacked many
+times before its players log in.
+
+- Everything takes at least half of it each way. With 60 minutes, an attack
+  lands after at least 30, and the forces are away for at least an hour.
+- It covers everything one board sends another: attacks, results, trades,
+  messages and the Coordinator's settings. A league freeze and thaw do not wait.
+- It counts from when the packet was sent. A packet that has already spent its
+  half in the mail does not wait.
+- A packet is applied on the first `-planetary` run after its time is up. A
+  board that runs `-planetary` every 15 minutes can add up to 15 minutes.
+- Packets from one board are applied in the order it sent them. A packet whose
+  time is up still waits for an earlier one from the same board.
+- Until then the packet file stays in `GameInbound`, and the run report counts it
+  as "still traveling". Do not delete it.
+
 The **Weapons** page has a switch for each missile and each bombing operation,
 all on by default. These are league rules too. Nuclear Missiles and Chemical
 Missiles cover both the missiles fired on a player's own planet and the ones
@@ -611,7 +630,9 @@ view stays complete.
 
 Run it as often as you like. More often means shorter travel times between
 planets. The in-game "Travel Times" screen shows players the average round trip
-to each planet, so they know how fast operations move.
+to each planet, so they know how fast operations move. If short travel times hurt
+the game, the League Coordinator can set a [minimum travel
+time](#how-a-league-works).
 
 ### If you are coming from Barren Realms Elite
 
@@ -852,11 +873,11 @@ Each board freezes on its next `-planetary` run. While the league is frozen:
 - the game day does not advance, and every deadline counted in real time
   (group attacks, a Gooie Kablooie, a trade deal's expiry) is moved on by the
   length of the freeze when it ends;
-- each board applies what reaches it and passes on what it relays, but sends
-  nothing of its own. What its game produces waits until the thaw. The
-  Coordinator can still send league settings and roster changes; a league reset
-  or a change of the league's mods is refused until the thaw, and so is `-reset`
-  on any board.
+- each board applies what reaches it, without waiting for the minimum travel
+  time, and passes on what it relays, but sends nothing of its own. What its
+  game produces waits until the thaw. The Coordinator can still send league
+  settings and roster changes; a league reset or a change of the league's mods
+  is refused until the thaw, and so is `-reset` on any board.
 
 Keep `-maint` or `-planetary` running on its schedule on every board: the runs
 are what deliver the last packets, and what later carry the thaw.
@@ -918,9 +939,12 @@ is printed by the `-planetary` run that receives it, and is kept in
 - the realm was not under your protection, so there was nothing to end;
 - the board has no living realm of that name.
 
-If no answer comes, the order was lost on the way. Run the command again. A realm
-on the Coordinator's own board is settled at once, and both commands are refused
-while the league is frozen.
+If the league has a minimum travel time, the order and the answer each wait for
+half of it. If no answer comes after that, the order was lost on the way. Run the
+command again.
+
+A realm on the Coordinator's own board is settled at once. Both commands are
+refused while the league is frozen.
 
 ### League reports
 

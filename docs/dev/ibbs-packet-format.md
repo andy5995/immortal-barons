@@ -81,11 +81,13 @@ Inbound publication is the mirror image:
    the game owns it.
 
 No lock shared with the game is required for this inbound handoff. A rename
-that lands before `ReadInbound` takes its directory snapshot is processed in
-that run; one that lands afterward waits intact for the next run. The atomic
-name transition makes both outcomes safe. A transport still needs its own lock
-or an equivalent no-replace publication primitive to keep two of its workers
-from racing through the collision check.
+that lands before `ReadInbound` takes its directory snapshot is read in that
+run; one that lands afterward waits intact for the next run. The atomic name
+transition makes both outcomes safe. In a league with a minimum travel time
+(#110), a packet can stay here under its final name for several runs. A
+transport must not take that for a failed run, or remove the file. A transport
+still needs its own lock or an equivalent no-replace publication primitive to
+keep two of its workers from racing through the collision check.
 
 This contract requires a filesystem whose same-directory rename has atomic,
 consistent visibility to every participating process. If a remote mount cannot
@@ -296,11 +298,12 @@ map of it, not a second definition.
   "Quiet": QuietReport,             // a frozen board's report to the coordinator:
                                      // { "Serial": 3, "QuietSince": "stamp" }
   "Seq": 7,                         // per-sender sequence, for replay detection (#53)
-  "Sent": "12/05/2026 14:28:56 UTC", // when Seq was assigned (signed). A number already applied
+  "Sent": "12/05/2026 14:28:56 UTC", // when it was stamped to go out (signed). A number already applied
                                      // is still applied if Sent is later than the packet applied
                                      // under it: a board put back from a backup reusing numbers.
                                      // A copy, resent or relayed, keeps the original's bytes and
                                      // so its Sent. Kept per number inside the replay window only.
+                                     // The league's minimum travel time counts from it too (#110)
   "Signature": "base64",            // ed25519 over the coordinator-authored parts
   "BoardSig": "base64",             // ed25519 by the SENDING board over the whole packet, so
                                      // FromBoard is proven rather than claimed (#118).
@@ -435,6 +438,11 @@ The verification half matters because staging happens before any
 signature is examined: without it, an origin could buy first-mover
 priority simply by setting `LeagueNodes` on an unsigned packet, no
 forged `FromNode`/`FromBoard` required.
+
+Orders still waiting out the league's minimum travel time (#110) do not
+qualify, or the Coordinator's ordinary packets ahead of them would go first in
+every batch. A new freeze order is the exception: it applies on arrival, with
+every packet the Coordinator sent before it.
 
 This only does what it is meant to when the verified-orders packets
 actually carry the lowest `Seq` in their group. `ExportNodeList`,

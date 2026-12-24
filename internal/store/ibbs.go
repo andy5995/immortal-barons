@@ -127,6 +127,7 @@ func RunPlanetary(w *game.World, inboundDir, outboundDir string, verbose bool, s
 	run.Quarantined = inResult.Quarantined
 	run.Deferred = inResult.Deferred
 	run.Bundles = inResult.Bundles
+	run.Traveling = inResult.Traveling
 	// A member board that just adopted the Coordinator's roster has to persist
 	// it: the roster is read from ibnodes.dat at startup, not from the world
 	// file (#64).
@@ -169,7 +170,8 @@ func RunPlanetary(w *game.World, inboundDir, outboundDir string, verbose bool, s
 		// nothing but its quiet report.
 		resendLost(w, outboundDir, game.Now())
 		// After the inbound packets, so a result that arrived this run is never
-		// overtaken by the recovery timer.
+		// overtaken by the recovery timer, even one left waiting out the minimum
+		// travel time (World.NoteAnswersWaiting).
 		// A board whose packets are held for a protocol difference is stalled, not
 		// gone, so the timer stops for what is waiting on it (#190).
 		w.ReturnLostForces(protocolHeldBoards(w))
@@ -291,6 +293,7 @@ type PlanetaryRun struct {
 	Quarantined   int      // packets that could not be parsed at all and were set aside
 	Deferred      int      // packets left untouched, too young to trust as a complete write
 	Bundles       int      // FTN transport bundles left in inbound for the unwrap to take (#230)
+	Traveling     int      // packets left in inbound until half the league's minimum travel time has passed (#110)
 	Released      int      // held packets this build can now read, returned to inbound
 	// RecoveryPaused names the boards whose packets are held for a protocol
 	// difference while forces, agents or gold still wait on them; the lost-forces

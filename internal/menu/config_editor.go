@@ -375,6 +375,11 @@ func configPages(ibbs bool) []cfgPage {
 		num(33, "Days before lost forces return", "Days before lost forces return",
 			func(c *game.Config) int { return c.LostForcesDays },
 			func(c *game.Config, v int) { c.LostForcesDays = v }, game.MinLostForcesDays, game.MaxLostForcesDays),
+		{n: 62, label: "Minimum travel time",
+			value: func(c *game.Config) string { return fmt.Sprintf("%d minutes (0 = none)", c.MinTravelMinutes) },
+			edit: func(s session.Session, c *game.Config) {
+				c.MinTravelMinutes = promptSuggested(s, "Least minutes a round trip to another board takes (0 = no minimum)", c.MinTravelMinutes, game.MaxTravelMinutes)
+			}},
 		{n: 54, label: "World Report delay",
 			value: func(c *game.Config) string { return fmt.Sprintf("%d days (0 = none)", c.WorldReportDelay) },
 			edit: func(s session.Session, c *game.Config) {
@@ -441,6 +446,7 @@ var ibbsOnlyFields = map[int]bool{
 	46: true, // Allow IP Allies to Trade at Market — meaningless off a league
 	47: true, // Required Version — a league rule, and only the LC's to set
 	44: true, // Dupe Checking
+	62: true, // Minimum travel time — a rule for packets between boards
 	54: true, // World Report delay — only a league board has the report
 	58: true, // Bomb Food Market — the bombing ops fly only between planets
 	59: true, // Bomb Trading Market

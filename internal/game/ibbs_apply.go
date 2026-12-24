@@ -239,7 +239,7 @@ func (w *World) acceptPacket(p Packet, outcome *ApplyOutcome) (in receivedPacket
 		if orders && reset != nil && (reset.Game > w.LeagueGame || w.takeLeagueMods(reset)) {
 			p.Reset = reset
 		}
-		if orders && freeze != nil && w.newerFreeze(freeze) {
+		if orders && freeze != nil && w.NewerFreeze(freeze) {
 			p.Freeze = freeze
 		}
 	}
@@ -350,7 +350,7 @@ func (w *World) applyCoordinatorOrders(p receivedPacket, outcome *ApplyOutcome) 
 			w.installLeagueMods(p.Reset)
 		}
 	}
-	if p.Freeze != nil && p.orders && w.newerFreeze(p.Freeze) {
+	if p.Freeze != nil && p.orders && w.NewerFreeze(p.Freeze) {
 		w.applyLeagueFreeze(p.Freeze)
 	}
 	if p.Quiet != nil && w.IsLeagueCoordinator() {

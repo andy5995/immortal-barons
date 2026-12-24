@@ -34,6 +34,7 @@ func LoadConfig(dataDir string) (game.Config, error) {
 	cfg.DataDir = dataDir
 	cfg.StartingRegions = game.ClampStartingRegions(cfg.StartingRegions)
 	cfg.LostForcesDays = game.LostForcesDaysInForce(cfg.LostForcesDays)
+	cfg.MinTravelMinutes = game.ClampMinTravel(cfg.MinTravelMinutes)
 	cfg.WorldReportDelay = game.ClampWorldReportDelay(cfg.WorldReportDelay)
 	// The S3-Sabre setting was renumbered onto the original's encoding, and 0
 	// changed meaning, so a file written before that has to be read through its

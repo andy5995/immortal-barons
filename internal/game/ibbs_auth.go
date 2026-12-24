@@ -448,8 +448,12 @@ func (w *World) StampOutbox() {
 		}
 		if w.Outbox[i].Seq == 0 {
 			w.Outbox[i].Seq = w.NextSeq()
-			w.Outbox[i].Sent = Recorded(timeNow())
 			w.Outbox[i].Game = w.LeagueGame
+		}
+		// Apart from the number: a reset, mods or freeze order is numbered when it
+		// is declared (nextOrderSeq), and its time in the mail counts too (#110).
+		if w.Outbox[i].Sent == "" {
+			w.Outbox[i].Sent = Recorded(timeNow())
 		}
 		w.stampReceipts(&w.Outbox[i])
 		w.awaitReceipt(w.Outbox[i])
