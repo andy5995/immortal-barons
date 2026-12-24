@@ -10,7 +10,8 @@ import "time"
 // the reset, is set aside; one from a later game, sent by a board that has
 // reset when this one has not yet, is held until this one does. A board's own
 // end-of-game reset (GameLength) does not change the number: only the
-// Coordinator's order begins a league game.
+// Coordinator's order begins a league game. Packets from before such a reset
+// are told by when they were sent (fromBeforeOwnGame).
 
 // knowsLeagueGame reports whether this board has a league game to compare a
 // packet with: it has taken a reset order, or applied a packet from the
@@ -107,6 +108,39 @@ func (w *World) NewerFreeze(f *LeagueFreeze) bool {
 // since a board still writing in an earlier game has missed it.
 func (w *World) setAsideEarlierGame(p Packet) {
 	w.resendLeagueOrder(p.FromBoard)
+}
+
+// beginOwnGame marks a game this board began by itself, so that what other
+// boards sent it in the old one is not applied to the new.
+func (w *World) beginOwnGame() {
+	w.OwnGameBegan = Recorded(timeNow())
+	w.forgetOldGamePackets()
+}
+
+// fromBeforeOwnGame reports whether p was sent before the game this board began
+// by itself, by the sender's clock. The league game number cannot say, since
+// such a reset does not change it. Stamps are whole seconds, so one from the
+// same second counts as before.
+func (w *World) fromBeforeOwnGame(p Packet) bool {
+	began, ok := ParseStamp(w.OwnGameBegan)
+	sent, known := ParseStamp(p.Sent)
+	return ok && known && !sent.After(began)
+}
+
+// leaguePartsOf is p with only what outlives a board's own game: the
+// Coordinator's orders, the answer to one, a freeze report and time checks. The
+// league's game goes on, and a reset or freeze order is not sent again (#398). It names what it
+// keeps, so a payload added to Packet later is discarded with the old game.
+func leaguePartsOf(p Packet) Packet {
+	return Packet{
+		FromBoard: p.FromBoard, FromNode: p.FromNode, ToBoard: p.ToBoard, ToNode: p.ToNode,
+		Date: p.Date, Sent: p.Sent, Seq: p.Seq, Game: p.Game, League: p.League,
+		Version: p.Version, Ruleset: p.Ruleset, Settings: p.Settings,
+		Signature: p.Signature, LeagueConfig: p.LeagueConfig, LeagueNodes: p.LeagueNodes,
+		Bulletins: p.Bulletins, Reset: p.Reset, Freeze: p.Freeze,
+		Protect: p.Protect, ProtectAnswer: p.ProtectAnswer,
+		Quiet: p.Quiet, TimeChecks: p.TimeChecks,
+	}
 }
 
 // OfferLeagueMods is the Coordinator sending the order that began the current
