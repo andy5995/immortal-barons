@@ -797,8 +797,10 @@ ledger: the `Game` of the last Coordinator reset it carried out. A packet's
   is behind or joins later gets the current mods. It also sends the order to a
   board that still writes under replaced mods a day after the change.
 
-A board's own end-of-game reset (`GameLength`) leaves the number alone. A
-reset or freeze order is judged by its own number rather than by packet order
+A board's own end-of-game reset (`GameLength`) leaves the number alone. It
+applies only the Coordinator orders, the answer to a protection order, the freeze
+report and the time checks of a packet whose `Sent` is earlier than its new game
+(`leaguePartsOf`). A reset or freeze order is judged by its own number rather than by packet order
 (#398): a late reset is carried out when its `Game` is above this board's, and
 a late freeze when its `Serial` is above both the last one applied and the
 board's game. A reset that arrives while the board is frozen waits for the

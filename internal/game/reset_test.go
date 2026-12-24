@@ -98,6 +98,19 @@ func TestResetErasesEverythingSaved(t *testing.T) {
 			}
 			continue
 		}
+		if f.Name == "NextAttackID" {
+			// Counting on keeps an old game's results off the new one's strikes.
+			if got != 7 {
+				t.Errorf("NextAttackID = %v after a reset, want 7 kept", got)
+			}
+			continue
+		}
+		if f.Name == "OwnGameBegan" {
+			if _, ok := ParseStamp(w.OwnGameBegan); !ok {
+				t.Errorf("OwnGameBegan = %q after a reset, want the time of it", w.OwnGameBegan)
+			}
+			continue
+		}
 		if f.Name == "PendingLeagueNumber" || f.Name == "PendingLeagueKey" {
 			continue // kept with PendingLeagueReset, checked below
 		}

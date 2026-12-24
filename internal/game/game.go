@@ -185,6 +185,10 @@ type World struct {
 	// cannot answer "when did this game start?" on its own. The opening menu
 	// shows this, the way BRE prints its start date above the menu.
 	StartedDate string
+	// OwnGameBegan is when this board last began a game by itself (Reset or
+	// endGame), Recorded, and empty after a league reset. Packets sent before
+	// it belong to the old game (fromBeforeOwnGame).
+	OwnGameBegan string `json:",omitempty"`
 	// LastMaintRun is the REAL date maintenance last actually ran, as distinct
 	// from LastMaintDate, which is the game's own clock. It guards against a
 	// second run on the same real date. The two no longer diverge for long:
@@ -344,7 +348,8 @@ type World struct {
 	GroupAttacks []GroupAttack
 	// NextAttackID is the wire key every interplanetary action takes its id from —
 	// group and individual attacks, special ops, trade deals, spy recon and terror
-	// ops all draw on it, and it is never reused within a game.
+	// ops all draw on it. It is never reused, and a reset leaves it counting: an
+	// answer to the old game's strike 1 would otherwise settle the new game's.
 	//
 	// That makes it a running total of everything the board has sent, which is
 	// exactly what a wire key wants and exactly what a player must not be shown
@@ -644,6 +649,7 @@ func (w *World) ResetForLeague(startDate string) {
 // default here, not in NewWorldSeed.
 func (w *World) initFreshGame() {
 	mods, pending, pendingNum, pendingKey := w.Mods, w.PendingLeagueReset, w.PendingLeagueNumber, w.PendingLeagueKey
+	lastID := w.NextAttackID
 	v := reflect.ValueOf(w).Elem()
 	for i := range v.NumField() {
 		if f := v.Type().Field(i); f.IsExported() && f.Tag.Get("json") != "-" {
@@ -654,6 +660,7 @@ func (w *World) initFreshGame() {
 	// applyLeagueReset clears it once an order is carried out.
 	w.Mods, w.PendingLeagueReset = mods, pending
 	w.PendingLeagueNumber, w.PendingLeagueKey = pendingNum, pendingKey
+	w.NextAttackID = lastID
 	w.Prices = w.defaultPrices()
 	w.InvestRate = DefaultInvestRate
 	w.FoodMarketSupply = FoodMarketDailySupply

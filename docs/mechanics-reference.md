@@ -8021,9 +8021,20 @@ reset, freeze and mods order it knows of (`nextOrderSeq`).
   number is ignored.
 
 A board's own end-of-game reset (`GameLength`) and a sysop's `-reset` do not
-change the number. Those still count every packet numbered up to the highest
-already applied from each board as seen, which drops what was in transit;
-a league reset does not, since the number separates the games exactly.
+change the number, since the league's game goes on. The board tells the old
+game's packets by the time they were sent (`World.OwnGameBegan`):
+
+- A packet sent before the new game began is discarded, strikes and results
+  alike. Its Coordinator orders still apply. A strike discarded this way gets no
+  answer. If the attacker's own game is still the one it was sent in, the
+  lost-forces timer returns the force; a new game there has already erased it.
+- A result sent after the new game began can still answer an old strike. Strike
+  numbers keep counting across a reset, so it matches nothing and is ignored.
+- Every packet numbered up to the highest already applied from each board counts
+  as seen, which stops a resent copy.
+
+The sending board's clock sets the time, so a board whose clock runs behind has
+what it sends discarded until its clock passes the start of the new game.
 
 ## Inter-BBS board identity (#105)
 

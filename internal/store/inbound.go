@@ -774,6 +774,8 @@ func applyHere(w *game.World, result *InboundResult, p game.Packet) (done string
 		done = "a refusal notice from that board (see planetary.log)"
 	case outcome.EarlierGame:
 		done = "set aside: written before the league game here began"
+	case outcome.BeforeOwnGame:
+		done = "set aside, except any Coordinator orders: sent before this board's own game began"
 	case late:
 		done = "applied, after a later packet from that board"
 	}
