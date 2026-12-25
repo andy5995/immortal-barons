@@ -19,12 +19,13 @@ the operations your sysop allows each day. The price of one agent is shown
 beside Terrorist Ops on the InterPlanetary menu. It goes up as your realm grows
 and with each operation you send that day.
 
-Agents are spent when you send them, whatever they achieve. The operation takes
+Agents that reach the target are spent, whatever they achieve. The operation takes
 place on the target's planet when the packet arrives there, so the result comes
 back a day or more later.
 
 New Realm Protection stops every operation. A protected realm loses nothing and
-is not told. You cannot send operations while your own realm is protected.
+is not told, and your agents and gold come back to you. The same happens when the
+realm is gone. You cannot send operations while your own realm is protected.
 
 ## What each operation does
 

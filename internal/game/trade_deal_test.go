@@ -371,6 +371,9 @@ func TestRemovingARealmReturnsTheEscrowToTheSender(t *testing.T) {
 	if from.Carriers != 1 {
 		t.Errorf("the fleet should come home too: %d carriers, want 1", from.Carriers)
 	}
+	if from.Gold != 300_000 {
+		t.Errorf("the fee should be refunded: %d gold, want 300000", from.Gold)
+	}
 	if got := from.Events[len(from.Events)-1].Text; !strings.Contains(got, "brought the goods home") {
 		t.Errorf("the sender should be told the goods came back, got %q", got)
 	}

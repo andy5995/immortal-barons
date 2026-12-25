@@ -43,7 +43,7 @@ tears the treaty up at the usual price in support and morale, and the agent is
 then sent. See Treaties and Alliances. Send Spy and Spy on Relations do not ask.
 
 If the realm you aimed at is gone by the time your agent arrives, the operation
-is abandoned and the fee is not returned.
+is abandoned. Your agent comes home and the fee is refunded.
 
 Each covert operation may be run once for every turn in the day, and you may
 spend that allowance whenever you like — all of it in one turn, or one at a time.

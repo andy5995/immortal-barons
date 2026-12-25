@@ -258,7 +258,7 @@ func (w *World) SupportDissensions(a, d *Empire) (Msg, error) {
 	if err := w.covertCost(a, d, OpSupportDissensions, CostSupportDissensions, true); err != nil {
 		return Msg{}, err
 	}
-	w.queueCovertOp(a, d, OpSupportDissensions, "")
+	w.queueCovertOp(a, d, OpSupportDissensions, "", CostSupportDissensions)
 	return covertSent(d), nil
 }
 
@@ -288,7 +288,7 @@ func (w *World) DemoralizeForces(a, d *Empire) (Msg, error) {
 	if err := w.covertCost(a, d, OpDemoralizeForces, CostDemoralizeForces, true); err != nil {
 		return Msg{}, err
 	}
-	w.queueCovertOp(a, d, OpDemoralizeForces, "")
+	w.queueCovertOp(a, d, OpDemoralizeForces, "", CostDemoralizeForces)
 	return covertSent(d), nil
 }
 
@@ -321,7 +321,7 @@ func (w *World) SetUp(a, d *Empire) (Msg, error) {
 	if p := w.setUpPartner(a, d); p != nil {
 		partner = p.Name
 	}
-	w.queueCovertOp(a, d, OpSetUp, partner)
+	w.queueCovertOp(a, d, OpSetUp, partner, CostSetUp)
 	return covertSent(d), nil
 }
 
@@ -500,7 +500,7 @@ func (w *World) Bribery(a, d *Empire) (Msg, error) {
 	if err := w.covertCost(a, d, OpBribery, CostBribery, true); err != nil {
 		return Msg{}, err
 	}
-	w.queueCovertOp(a, d, OpBribery, "")
+	w.queueCovertOp(a, d, OpBribery, "", CostBribery)
 	return covertSent(d), nil
 }
 
@@ -530,7 +530,7 @@ func (w *World) StirRevolts(a, d *Empire) (Msg, error) {
 	if err := w.covertCost(a, d, OpStirRevolts, CostStirRevolts, true); err != nil {
 		return Msg{}, err
 	}
-	w.queueCovertOp(a, d, OpStirRevolts, "")
+	w.queueCovertOp(a, d, OpStirRevolts, "", CostStirRevolts)
 	return covertSent(d), nil
 }
 
@@ -609,7 +609,7 @@ func (w *World) BombEnemyTargets(a, d *Empire) (Msg, error) {
 	if err := w.covertCost(a, d, OpBombEnemyTargets, CostBombEnemyTargets, true); err != nil {
 		return Msg{}, err
 	}
-	w.queueCovertOp(a, d, OpBombEnemyTargets, "")
+	w.queueCovertOp(a, d, OpBombEnemyTargets, "", CostBombEnemyTargets)
 	return covertSent(d), nil
 }
 

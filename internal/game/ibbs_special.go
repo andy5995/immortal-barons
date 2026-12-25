@@ -332,6 +332,7 @@ func (w *World) SendSpecialOp(e *Empire, targetBoard, targetEmpire string, op Sp
 		LaunchedDay:  w.GameDay,
 		Owner:        e.Owner,
 		Realm:        e.RealmID,
+		Paid:         goldPaid(nil).add(e, cost),
 		Op:           op,
 	})
 	p := w.outboxFor(targetBoard)
@@ -392,8 +393,7 @@ func (w *World) resolveRemoteSpecialOp(op RemoteSpecialOp) AttackResult {
 	from := fmt.Sprintf("%s of %s", op.FromEmpire, op.FromBoard)
 
 	// A weapon switched off here does nothing on arrival, whatever the sender's
-	// board allowed when it left. As with a protected realm, what it cost the
-	// sender is not given back. The group switches and Sabre Handling are about
+	// board allowed when it left. The group switches and Sabre Handling are about
 	// sending only, as in the original, so they are not read here.
 	if w.Config.WeaponsOff.Op(op.Op) {
 		res.Outcome = OutcomeRefused

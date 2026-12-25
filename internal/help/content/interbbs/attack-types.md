@@ -56,8 +56,10 @@ other planet's board resolves it and the answer travels back. When it does, you
 get a private report: what you sent, what came home, what it destroyed, and
 whether it found the target at all. Until then, Attacks Away on the
 InterPlanetary menu lists every attack your planet has in flight, group and
-individual, with how long each has been gone. A force that found no such realm, or found
-it still under New Realm Protection, is told so rather than counted as a defeat.
+individual, with how long each has been gone.
+
+A force that finds no such realm, or finds it under protection, does not fight.
+All of it comes home, and the gold you paid to send it is refunded.
 
 Regions you capture abroad have no type until you give them one, so they wait
 for you, and the region picker comes up at the start of your next turn — the
@@ -66,5 +68,6 @@ shared between the barons who paid for them, in proportion to what each
 committed.
 
 If the answer never arrives — a board goes quiet, a packet is lost — your forces
-come home by themselves after the number of days your sysop has set, and a
-report that turns up after that is thrown away rather than paid out twice.
+come home by themselves after the number of days your sysop has set. The gold is
+not refunded then. If the report turns up later, you still get the regions the
+force captured.

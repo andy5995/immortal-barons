@@ -26,9 +26,8 @@ func (w *World) refResolveRemoteAttack(atk RemoteAttack) AttackResult {
 		returnsPct = IndividualAttackReturnsPct
 	}
 	lossPct := w.Config.AttackDamage.InterplanetaryLossPct(kind.lossPct())
-	// Survivors return to their contributors whatever the outcome — the force
-	// bleeds on the way in, not only when it wins.
-	res.Survivors = survivorsOf(atk.Contributors, lossPct)
+	// Changed since (#450): a force that fought nobody goes home whole.
+	res.Survivors = atk.Contributors
 	if target == nil {
 		res.Outcome = OutcomeNotFound
 		return res

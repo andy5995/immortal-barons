@@ -236,6 +236,8 @@ type GroupAttack struct {
 	// saved before the field existed, which EnsureAttackSlots fills in.
 	Slot         int `json:",omitempty"`
 	Contributors []Contribution
+	// Paid is what each contributor paid to commit its detachment.
+	Paid goldPaid `json:",omitempty"`
 }
 
 // Due reports whether this attack's force has left by now. A pre-hours attack
@@ -521,6 +523,9 @@ type InFlightStrike struct {
 	Owner        string         // the sender of anything but an attack
 	Realm        int            `json:",omitempty"` // that sender's Empire.RealmID
 	Agents       int            // a terror op's committed agents
+	// Paid is what sending it cost each realm that sent it, refunded if the far
+	// board turns it back (turnedBack). A bid's escrow is Gold, below.
+	Paid goldPaid `json:",omitempty"`
 	// TerrorOp is which terrorist operation went out, so the returning report can
 	// name it even when the far board answers with none (#165). SpecialOp's own
 	// Op field below is a different menu's.
@@ -637,6 +642,7 @@ func (w *World) CreateGroupAttack(e *Empire, targetBoard, targetEmpire string, h
 		TargetEmpire: targetEmpire,
 		DepartAt:     DepartureAfter(timeNow(), hours),
 		Contributors: []Contribution{newContribution(e, f)},
+		Paid:         goldPaid(nil).add(e, cost),
 	})
 	g := &w.GroupAttacks[len(w.GroupAttacks)-1]
 	// A watcher from the target planet sees the force assembling and sends the
@@ -693,6 +699,7 @@ func (w *World) CreateIndividualAttack(e *Empire, targetBoard, targetEmpire stri
 		TargetEmpire: targetEmpire,
 		LaunchedDay:  w.GameDay,
 		Contributors: contributors,
+		Paid:         goldPaid(nil).add(e, cost),
 	})
 	return id, nil
 }
@@ -721,6 +728,7 @@ func (w *World) JoinGroupAttack(e *Empire, id int, f AttackForce) error {
 		}
 		e.Gold -= cost
 		ga.addContribution(e, f)
+		ga.Paid = ga.Paid.add(e, cost)
 		return nil
 	}
 	return ErrNoAttack
@@ -787,6 +795,7 @@ func (w *World) LaunchDueGroupAttacksAt(now time.Time) {
 			TargetEmpire: ga.TargetEmpire,
 			LaunchedDay:  w.GameDay,
 			Contributors: ga.Contributors,
+			Paid:         ga.Paid,
 			Group:        true,
 			Whole:        ga.TargetEmpire == "",
 		})
@@ -849,9 +858,8 @@ func (w *World) resolveRemoteAttack(atk RemoteAttack) AttackResult {
 		returnsPct = IndividualAttackReturnsPct
 	}
 	lossPct := w.Config.AttackDamage.InterplanetaryLossPct(kind.lossPct())
-	// Survivors return to their contributors whatever the outcome — the force
-	// bleeds on the way in, not only when it wins.
-	res.Survivors = survivorsOf(atk.Contributors, lossPct)
+	// The whole force goes home unless a battle is fought below.
+	res.Survivors = atk.Contributors
 	if target == nil {
 		res.Outcome = OutcomeNotFound
 		return res
@@ -1260,13 +1268,6 @@ func (w *World) arrivingBombers(a RemoteAttack, d *Empire) int {
 		n += int64(c.bombersAgainstSDI(sdi, w.rules().SDI))
 	}
 	return fitInt(n)
-}
-
-// survivorsOf returns each contributor's detachment reduced by lossPct — the
-// forces that come home after the strike. Used where no battle was fought (the
-// target had vanished, or was under New Realm Protection).
-func survivorsOf(cs []Contribution, lossPct int) []Contribution {
-	return survivorsOfFrac(cs, float64(lossPct)/100)
 }
 
 // remoteTarget finds the empire a remote attack should hit: the named baron, or

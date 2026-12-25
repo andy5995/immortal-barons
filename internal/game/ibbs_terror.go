@@ -126,6 +126,7 @@ func (w *World) SendTerror(e *Empire, targetBoard, targetEmpire string, agents i
 		Owner:        e.Owner,
 		Realm:        e.RealmID,
 		Agents:       agents,
+		Paid:         goldPaid(nil).add(e, cost),
 		TerrorOp:     op,
 	})
 	p := w.outboxFor(targetBoard)

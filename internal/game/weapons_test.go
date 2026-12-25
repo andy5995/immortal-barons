@@ -82,6 +82,7 @@ func TestArrivingWeaponThatIsOffIsRefused(t *testing.T) {
 			target.People = 100_000
 			target.Investments = []Investment{{Amount: 1_000_000, Return: 1_000_000, MaturesDay: to.GameDay + 1}}
 			landNextBombingRun(to)
+			attacker.Gold = 1_000_000_000 // under the money cap, so a refund fits
 			if err := from.SendSpecialOp(attacker, "Bravo BBS", target.Name, tc.op, 0); err != nil {
 				t.Fatal(err)
 			}
@@ -108,10 +109,12 @@ func TestArrivingWeaponThatIsOffIsRefused(t *testing.T) {
 			if !newsHas(from, "Bravo BBS refused Alpha Baron's ") {
 				t.Errorf("the sender's planet read %v", from.NewsToday)
 			}
-			// A bombing run's sender reads the planet news alone, as for any result.
-			told := len(attacker.Events) > events
-			if told != isMissileOp(tc.op) {
-				t.Errorf("sender told in person = %v, want %v", told, isMissileOp(tc.op))
+			// Everything it cost comes home, so the sender is told in person too.
+			if len(attacker.Events) != events+1 {
+				t.Errorf("sender got %d events, want 1", len(attacker.Events)-events)
+			}
+			if attacker.Gold != 1_000_000_000 || attacker.Bombers != 500 {
+				t.Errorf("sender holds %d gold and %d Bombers, want all of both back", attacker.Gold, attacker.Bombers)
 			}
 		})
 	}

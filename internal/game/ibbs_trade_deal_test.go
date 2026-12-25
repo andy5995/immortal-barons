@@ -282,7 +282,7 @@ func TestIPTradeDealReceiptReachesTheSender(t *testing.T) {
 		got := from.Events[before].Text
 		want := "Your trade deal reached Receiver of there: 5000 Troopers."
 		if !alive {
-			want = "Your trade deal to Receiver of there found no such realm there, and your trade fleet has brought the goods home."
+			want = "Your trade deal to Receiver of there found no such realm there, and your trade fleet has brought the goods home.\n5000 Troopers returned.\nThe 101,000 gold it cost has been refunded."
 		}
 		if got != want {
 			t.Errorf("alive=%v: sender was told %q, want %q", alive, got, want)

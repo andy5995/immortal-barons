@@ -26,6 +26,13 @@ type sentRow struct {
 	// giveUp brings home what the item committed when no answer came in time,
 	// and tells whoever sent it.
 	giveUp func(w *World, f InFlightStrike)
+	// home puts back into the sender's realm the units and goods f took, and
+	// lists them. Nil for an attack, returned per contributor
+	// (applyStrikeResult), and for a bid, which holds only gold.
+	home func(w *World, e *Empire, f InFlightStrike) []Msg
+	// unitsSpent marks a kind whose units giveUp leaves spent, so an answer
+	// that turns the item back still returns them when it comes late.
+	unitsSpent bool
 	// result applies the AttackResult that answers it. Nil for a kind answered
 	// by something else: a bid by its IPTradeFill (applyTradeFill), a deal by its
 	// IPTradeReceipt (applyTradeReceipt).
@@ -59,6 +66,7 @@ func init() {
 		},
 		SentTerror: {
 			giveUp: giveUpTerror,
+			home:   homeTerror,
 			result: (*World).applyTerrorResult,
 			op:     func(f InFlightStrike) string { return f.TerrorOp.String() },
 			summary: func(f InFlightStrike) string {
@@ -70,10 +78,12 @@ func init() {
 			},
 		},
 		SentSpecial: {
-			giveUp:  giveUpSpecial,
-			result:  func(w *World, sent InFlightStrike, res AttackResult, _ *SpyReport) { w.applySpecialOpResult(sent, res) },
-			op:      func(f InFlightStrike) string { return SpecialOpLabel(f.Op) },
-			summary: func(f InFlightStrike) string { return SpecialOpLabel(f.Op) },
+			giveUp:     giveUpSpecial,
+			home:       homeSpecial,
+			unitsSpent: true,
+			result:     func(w *World, sent InFlightStrike, res AttackResult, _ *SpyReport) { w.applySpecialOpResult(sent, res) },
+			op:         func(f InFlightStrike) string { return SpecialOpLabel(f.Op) },
+			summary:    func(f InFlightStrike) string { return SpecialOpLabel(f.Op) },
 		},
 		SentTrade: {
 			giveUp: giveUpTrade,
@@ -83,6 +93,7 @@ func init() {
 		},
 		SentDeal: {
 			giveUp: giveUpDeal,
+			home:   homeDeal,
 			summary: func(f InFlightStrike) string {
 				if f.Goods != nil {
 					return "trade deal: " + f.Goods.Summary()
@@ -133,20 +144,40 @@ func giveUpTrade(w *World, f InFlightStrike) {
 
 func giveUpDeal(w *World, f InFlightStrike) {
 	if e := w.homeFor(f.Owner, f.Realm); e != nil && f.Goods != nil {
-		w.addBasket(e, *f.Goods)
-		e.Carriers += f.Carriers
+		goods := homeDeal(w, e, f)
 		e.addEvent(say("No word came back from {board}. Your trade deal to {who} has come home: {goods}.",
-			"board", f.TargetBoard, "who", f.TargetEmpire, "goods", describeBasket(*f.Goods)))
+			"board", f.TargetBoard, "who", f.TargetEmpire, "goods", goods))
 	}
+}
+
+// homeDeal returns a deal's goods and the carriers that took them.
+func homeDeal(w *World, e *Empire, f InFlightStrike) []Msg {
+	if f.Goods == nil {
+		return nil
+	}
+	w.addBasket(e, *f.Goods)
+	e.Carriers += f.Carriers
+	return describeBasket(*f.Goods)
 }
 
 func giveUpTerror(w *World, f InFlightStrike) {
 	if e := w.homeFor(f.Owner, f.Realm); e != nil {
-		e.Agents += f.Agents
+		homeTerror(w, e, f)
 		e.addEvent(sayN("No word came back from {board}. Your {op} against {target} has come home: {n} agent.",
 			"No word came back from {board}. Your {op} against {target} has come home: {n} agents.", "n",
 			"board", f.TargetBoard, "op", say(f.TerrorOp.String()), "target", strikeAim(f), "n", f.Agents))
 	}
+}
+
+func homeTerror(_ *World, e *Empire, f InFlightStrike) []Msg {
+	e.Agents += f.Agents
+	return []Msg{counted(Agent, comma(f.Agents))}
+}
+
+// homeSpecial returns the Bombers that carried the payload.
+func homeSpecial(_ *World, e *Empire, _ InFlightStrike) []Msg {
+	e.Bombers = addUnits(e.Bombers, BombingBombersRequired)
+	return []Msg{counted(Bomber, comma(BombingBombersRequired))}
 }
 
 // giveUpSpecial hands nothing back. A Special Operation commits no agents, and

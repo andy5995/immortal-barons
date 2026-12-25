@@ -36,9 +36,9 @@ Protective Trade treaty with that realm makes the fee cheaper.
 The days you pay for are how long the offer stands. What you put in the deal
 leaves your realm the moment you send it, and so do the carriers. If the offer
 is accepted, the other realm gets it, you get what you asked for, and the
-carriers come home. If the offer is refused, nobody answers it before its days
-run out, or the realm falls before it replies, the goods and the carriers come
-back to you. Either way, the fee is spent.
+carriers come home. If the offer is refused, or nobody answers it before its days
+run out, the goods and the carriers come back to you, but the fee is spent. If
+the realm falls before it replies, the fee comes back too.
 
 ## Deals to another planet
 
@@ -49,9 +49,9 @@ use it.
 You cannot ask for anything back. The goods are a gift, and the realm you send
 them to has no say: they arrive and are added to what that realm holds. There is
 no offer to accept or refuse, so once delivered the goods are theirs. You are told
-when the deal arrives. The carriers always come home. If the realm is gone, or
-no word comes back from that planet in time, the goods come home too, but the
-fee does not. **Deals Out** on the InterPlanetary Trading menu lists the deals
+when the deal arrives. The carriers always come home. If the realm is gone, the
+goods and the fee come home too. If no word comes back from that planet in time,
+the goods come home, but the fee does not. **Deals Out** on the InterPlanetary Trading menu lists the deals
 still waiting for word, and when each comes home.
 
 You pay once, not per day, and you need no treaty with the realm or its planet.

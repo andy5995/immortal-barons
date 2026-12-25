@@ -62,12 +62,16 @@ func (w *World) applyStrikeResult(sent InFlightStrike, res AttackResult) {
 	for u, n := range w.capturedHome(res) {
 		unitShares[u] = splitSpoils(sent.Contributors, n)
 	}
+	o := res.outcome()
 	for i, c := range sent.Contributors {
 		e := w.homeFor(c.Owner, c.Realm)
 		if e == nil {
 			continue
 		}
 		back := survivorFor(res.Survivors, c).within(c.AttackForce)
+		if o.turnedBack() {
+			back = c.AttackForce
+		}
 		if !sent.late() {
 			e.creditForce(back)
 		}
@@ -84,7 +88,7 @@ func (w *World) applyStrikeResult(sent InFlightStrike, res AttackResult) {
 		// mod's effects took from the defenders, this realm's share as with its
 		// kills, and what they cost this realm (each contributor as if it had
 		// attacked alone), are told after it.
-		if o := res.outcome(); o == OutcomeWon || o == OutcomeRepelled {
+		if o == OutcomeWon || o == OutcomeRepelled {
 			took := remoteAttackTook(res.Won, res.Extra, frac, land)
 			var got unitCounts
 			for u, g := range MilitaryGoods {
@@ -99,7 +103,12 @@ func (w *World) applyStrikeResult(sent InFlightStrike, res AttackResult) {
 				unitsTaken(seizedOf(c.AttackForce, seized), short[int], msgid("The defenders captured {units} of your returning force.")))
 			cost = w.homeAttackEffects(remoteAttackKind(res.Won), e)
 		}
-		if sent.late() {
+		if o.turnedBack() {
+			if sent.late() {
+				report = lines(report, say("This result came late. Your whole force was already home."))
+			}
+			report = lines(report, w.turnedBack(e, sent))
+		} else if sent.late() {
 			// Ahead of the mod's cost, which a late result takes all the same.
 			report = lines(report, spoils,
 				say("This result came late. Your whole force was already home, so nothing more returns, and the losses above are not taken from you."), cost)
@@ -114,9 +123,9 @@ func (w *World) applyStrikeResult(sent InFlightStrike, res AttackResult) {
 	}
 }
 
-// applyTerrorResult is the returning half of a Terrorist Op: the agents are
-// spent either way, so only the report comes home. A late one costs none: the
-// lost-forces timer has given them back. It is the sender's alone —
+// applyTerrorResult is the returning half of a Terrorist Op: agents that reached
+// their target are spent either way, so only the report comes home. A late one
+// costs none: the lost-forces timer has given them back. It is the sender's alone —
 // the original's returning-report routine (process_terrorist_report, BRE.OVR
 // 0x04b38a) files recap entries and never calls the news writer, and IB posted
 // "Our terror op on …" to the planet until #285.
@@ -138,6 +147,9 @@ func (w *World) applyTerrorResult(sent InFlightStrike, res AttackResult, spy *Sp
 	}
 	if sent.late() {
 		report = lines(report, say("This result came late. Your agents were already home, and you keep them all."))
+	}
+	if res.outcome().turnedBack() {
+		report = lines(report, w.turnedBack(e, sent))
 	}
 	e.addEvent(report)
 }
@@ -449,6 +461,16 @@ func (w *World) applySpecialOpResult(sent InFlightStrike, res AttackResult) {
 		target = sent.TargetEmpire
 	}
 	news := func() { w.postNews(missileReturnNews(e.Name, missile, target, board, res)) }
+	if o := res.outcome(); o.turnedBack() {
+		e.addEvent(lines(specialTurnedBack(sent, o, board, target), w.turnedBack(e, sent)))
+		switch {
+		case !isMissileOp(sent.Op):
+			w.postNews(bombingReturnNews(e.Name, sent.Op, board, res))
+		case o != OutcomeNotFound:
+			news()
+		}
+		return
+	}
 	if res.Backfired {
 		// A backfire costs the firer NOTHING. The original's return path composes a
 		// report and writes no field of the firer's record at all
@@ -469,7 +491,8 @@ func (w *World) applySpecialOpResult(sent InFlightStrike, res AttackResult) {
 	// BINARY-VERIFIED: process_bombing_results (BRE.OVR 0x04a4a6) calls the
 	// news writer at +0x0622 and never the per-realm event writer. IB filed an
 	// event with the firer as well until 2026-10-01. A landed run's report is the
-	// share destroyed, which the news line names as the original's does.
+	// share destroyed, which the news line names as the original's does. A run
+	// turned back is the exception, above: its refund is the firer's own business.
 	if !isMissileOp(sent.Op) {
 		w.postNews(bombingReturnNews(e.Name, sent.Op, board, res))
 		return
@@ -478,22 +501,6 @@ func (w *World) applySpecialOpResult(sent InFlightStrike, res AttackResult) {
 	// chemical strike is. DELIBERATE DIVERGENCE: process_sabre_return (BRE.OVR
 	// 0x046045) skips that event for the Sabre alone (+0x1056), so a failed
 	// Sabre reached its firer only through the planet news.
-	switch res.outcome() {
-	case OutcomeNotFound:
-		e.addEvent(say("Your {missile} reached {board} and found no realm called {who}.",
-			"missile", say(missile), "board", sent.TargetBoard, "who", sent.TargetEmpire))
-		return
-	case OutcomeProtected:
-		e.addEvent(say("Your {missile} bounced off {who}'s New Realm Protection on {board}.",
-			"missile", say(missile), "who", target, "board", board))
-		news()
-		return
-	case OutcomeRefused:
-		e.addEvent(say("{board} refused your {missile}. That weapon is not part of its game.",
-			"missile", say(missile), "board", board))
-		news()
-		return
-	}
 	if res.Score > 0 {
 		addScore(e, res.Score)
 	}
@@ -504,6 +511,24 @@ func (w *World) applySpecialOpResult(sent InFlightStrike, res AttackResult) {
 	report = lines(report, w.missileComesHome(sent, res, e, target))
 	e.addEvent(report)
 	news()
+}
+
+// specialTurnedBack is why a Special Operation came back unused.
+func specialTurnedBack(sent InFlightStrike, o AttackOutcome, board, target string) Msg {
+	weapon := say(SpecialOpLabel(sent.Op))
+	if isMissileOp(sent.Op) {
+		weapon = say(missileNoun(sent.Op))
+	}
+	switch o {
+	case OutcomeNotFound:
+		return say("Your {missile} reached {board} and found no realm called {who}.",
+			"missile", weapon, "board", board, "who", target)
+	case OutcomeProtected:
+		return say("Your {missile} bounced off {who}'s New Realm Protection on {board}.",
+			"missile", weapon, "who", target, "board", board)
+	}
+	return say("{board} refused your {missile}. That weapon is not part of its game.",
+		"missile", weapon, "board", board)
 }
 
 // bombingReturnNews is the line the FIRER's planet reads when a bombing run's

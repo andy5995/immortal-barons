@@ -178,6 +178,7 @@ func (w *World) SendIPTradeDeal(from *Empire, toBoard, toEmpire string, goods Tr
 	w.sendOff(InFlightStrike{
 		ID: id, Kind: SentDeal, TargetBoard: toBoard, TargetEmpire: toEmpire,
 		LaunchedDay: w.GameDay, Owner: from.Owner, Realm: from.RealmID, Goods: &goods, Carriers: need,
+		Paid: goldPaid(nil).add(from, cost),
 	})
 	return nil
 }
@@ -238,7 +239,10 @@ func (w *World) applyTradeReceipt(by answerer, r IPTradeReceipt) {
 		if r.Delivered {
 			from.addEvent(say("Word came late from {board}: your trade deal reached {who} after all.",
 				"board", by.board, "who", r.ToEmpire))
+			return
 		}
+		from.addEvent(lines(say("Word came late from {board}: your trade deal to {who} found no such realm there.",
+			"board", by.board, "who", r.ToEmpire), w.turnedBack(from, sent)))
 		return
 	}
 	if r.Delivered {
@@ -253,10 +257,8 @@ func (w *World) applyTradeReceipt(by answerer, r IPTradeReceipt) {
 	// IB's own: a local deal whose target is gone comes home (returnDeal), so
 	// this one does too.
 	if sent.Goods != nil {
-		w.addBasket(from, *sent.Goods)
-		from.Carriers += sent.Carriers
-		from.addEvent(say("Your trade deal to {who} of {board} found no such realm there, and your trade fleet has brought the goods home.",
-			"who", r.ToEmpire, "board", by.board))
+		from.addEvent(lines(say("Your trade deal to {who} of {board} found no such realm there, and your trade fleet has brought the goods home.",
+			"who", r.ToEmpire, "board", by.board), w.turnedBack(from, sent)))
 	}
 }
 

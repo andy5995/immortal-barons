@@ -671,6 +671,9 @@ AttackResult  { "ID": 1, "TargetBoard": "BravoBBS", "TargetEmpire": "Victim",
                 // the same bytes and files its generic failure report.
                 // Either kind may answer "refused": the target board has that
                 // weapon switched off (LeagueConfig.WeaponsOff).
+                // "notfound", "protected" and "refused" mean nothing happened.
+                // The origin returns everything from its own record and refunds
+                // the gold (#450); Survivors lists the whole force then.
                 // Enemy is what the strike destroyed, by unit type; absent
                 // likewise, and an absent one reports nothing destroyed rather
                 // than guessing.
@@ -798,10 +801,10 @@ broadcast, is applied payload by payload:
   roster number, which covers a board renamed since. The item stays in place for
   the real answer, and the sysop is told.
 - **Trade receipts** give the sender of an interplanetary trade deal its
-  carriers back, and its goods too when no realm was there to take them. The
-  receipt echoes the deal's `ID` (Protocol 5). A receipt for a deal the
-  lost-forces timer already returned pays nothing, and the sender is told once
-  if the deal was delivered after all.
+  carriers back, and its goods and fee too when no realm was there to take them.
+  The receipt echoes the deal's `ID` (Protocol 5). A receipt for a deal the
+  lost-forces timer already returned brings no goods, and the sender is told
+  once if the deal was delivered after all.
 - **Recon requests** are answered from live figures.
 - **IP messages** are delivered to the mailboxes they name.
 - **Time checks** naming this board are echoed back untouched; one of this

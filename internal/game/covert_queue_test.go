@@ -94,17 +94,13 @@ func TestDrainingTheQueueResolvesAndReports(t *testing.T) {
 
 // A realm that dies between the agent leaving and the agent arriving cannot be
 // struck. BRE re-checks the target's stored ID against the realm in that slot
-// and abandons the record; nothing is refunded either way. The attacker is told,
-// so 200,000 gold does not vanish without explanation.
+// and abandons the record. IB brings the agent and the fee home, and says so.
 func TestQueuedOpAgainstADeadRealmIsAbandoned(t *testing.T) {
 	w, a, d := newAttackerAndTarget(t)
 	a.Gold, a.Agents = 1_000_000_000, 500
-	goldAfterFee := int64(0)
-
 	if _, err := w.Bribery(a, d); err != nil {
 		t.Fatal(err)
 	}
-	goldAfterFee = a.Gold
 	d.Alive = false
 
 	w.resolveCovertQueue()
@@ -115,8 +111,8 @@ func TestQueuedOpAgainstADeadRealmIsAbandoned(t *testing.T) {
 	if a.hasBribed(d.Name) {
 		t.Error("an abandoned operation must not take effect")
 	}
-	if a.Gold != goldAfterFee || a.Agents != 499 {
-		t.Error("an abandoned operation refunds nothing, as the original refunds nothing")
+	if a.Gold != 1_000_000_000 || a.Agents != 500 {
+		t.Errorf("the attacker holds %d gold and %d agents, want both as before", a.Gold, a.Agents)
 	}
 }
 

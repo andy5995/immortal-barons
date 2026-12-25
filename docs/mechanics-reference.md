@@ -1468,8 +1468,7 @@ or a ruleset without the field has every weapon.
 - An arriving Special Operation of a kind that is off here is refused. It does
   nothing, this planet's news says so, and the answer goes home as `refused`:
   the sender's planet reads a news line, and a missile's owner gets an event.
-  The gold and the 500 Bombers are not given back, as for a missile that meets
-  New Realm Protection. The boards of a league share one ruleset, so this
+  The gold and the 500 Bombers are given back (see "Turned back"). The boards of a league share one ruleset, so this
   happens mainly to an operation sent just before the switch changed.
 - The refusal reads only the weapon's own switch. The group switches and Sabre
   Handling are not tested on arrival, as in the original.
@@ -2194,8 +2193,8 @@ caught line would say who carried out the rest. Where the evidence sits:
   (`0x04BF3D-0x04BF6A`, branching to `0x04BF5C` and out). Nothing is refunded. IB
   compares the `RealmID` kept with the name for the same reason, since a new
   realm may take a removed one's name. It also checks that the realm is still
-  alive, refunds nothing, and files a line telling the attacker why — otherwise
-  the fee would vanish unexplained. An agent whose sender has been replaced is
+  alive. Unlike the original, it returns the agent and the fee and tells the
+  attacker why (see "Turned back"). An agent whose sender has been replaced is
   discarded.
 - **BRE's own manual corroborates the split**, singling Send Spy out with "This
   operation takes place immediately" and telling the other operations no such
@@ -4921,9 +4920,8 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   jets, tanks and bombers (deducted from their army); the pooled detachments are
   the strike's offense, valued by the combat table (trooper 1, jet 2, tank 4,
   bombers not at all — see the air battle below). Survivors return to each contributor,
-  reduced by `GroupAttackLossPct` — including when the strike is refused, so
-  attacking a realm that turns out to be protected still costs a slice of the
-  force. A group attack gets **no type choice** (confirmed by a live capture —
+  reduced by what the battle cost. A strike that meets a protected realm, or no
+  realm, fights nobody and comes home whole (see "Turned back"). A group attack gets **no type choice** (confirmed by a live capture —
   its picker goes straight from the target to the force prompts), so it fights
   on the Normal Attack's terms. Its departure delay is set in **hours, floor 12
   and ceiling 120** — BINARY-VERIFIED (BRE.OVR 0x2c38a/0x2c391 push the bounds,
@@ -5169,7 +5167,7 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
      on `World.InFlight`, which is what makes step 4 possible.
   2. **It lands.** The target board resolves it on its own planetary run
      (`resolveRemoteAttack`): protection is re-checked *on arrival*, since it
-     can lapse in transit; both sides then spend the type's retreat share of
+     can lapse in transit. If a battle is fought, both sides spend the type's retreat share of
      what they brought — the **defender bleeds units too**, by unit type,
      through the local battle's own `loseForces` — and a winner takes land.
   3. **The answer comes home.** The result carries the survivors per
@@ -5259,6 +5257,34 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   says a late return is processed as though the assault was never made. The
   target has lost its land all the same, so there the land is gone from both
   planets.
+
+  **Turned back: nothing happened there, so nothing is spent — DELIBERATE
+  DIVERGENCE** (#450). Three answers say the far board did nothing with an item:
+  the target was under protection (`protected`), no such realm was there
+  (`notfound`), or the weapon is switched off there (`refused`). Each returns
+  everything the sender committed, and the gold it cost:
+
+  | Sent | What comes home |
+  | --- | --- |
+  | individual or group attack | the whole force, and each baron's own gold |
+  | terrorist op | the agents and the fee |
+  | Special Operation | the 500 Bombers and the price |
+  | trade deal | the goods, the carriers and the fee |
+
+  On the realm's own planet the same goes for a trade deal and a covert
+  operation whose target is gone before the deal is answered or the agent
+  arrives.
+
+  The original gives none of the gold back, and a strike lost its retreat share
+  of the force to a target it never fought. One helper serves every kind
+  (`World.turnedBack`), from the sending board's own record (`InFlightStrike`,
+  with the gold in `Paid`), so the answer only has to say why. The day's
+  allowance the item used is not given back.
+
+  The lost-forces timer refunds no gold, because the far board may have acted
+  before its answer was lost. If such an item is then answered late as turned
+  back, the gold is refunded at that point, and the Bombers of a Special
+  Operation with it.
 
   **What comes home goes to the realm that sent it, or to nobody** (#436).
   Every realm has a number of its own (`Empire.RealmID`), never reused within a
@@ -5734,16 +5760,16 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   `World.InFlight` and returns the goods and the carriers when no receipt comes
   home within its wait, as it does for a strike (see "Days before 'lost' forces
   returned"). The fee is not returned. A receipt that arrives
-  after that pays nothing, but a delivered one tells the sender the deal reached
-  the realm after all. The deal carries an `ID` that the receipt echoes,
+  after that returns no goods. A delivered one tells the sender the deal reached
+  the realm after all, and one that found no realm refunds the fee. The deal carries an `ID` that the receipt echoes,
   which is what moved the packet protocol to 5. Deals Out, on the InterPlanetary
   Trading menu, lists a baron's deals still waiting for a receipt.
 
   **IB's own — the lost receipt.** When no living realm of that name is there to
   take the deal, the original destroys the goods and the carriers and sends no
   report, so its sender cannot tell a lost deal from one still in transit. IB
-  sends a receipt saying so, and the sender gets the goods and the carriers
-  back, as a local deal does when its target is gone. A deal sent before
+  sends a receipt saying so, and the sender gets the goods, the carriers and the
+  fee back (see "Turned back"). A deal sent before
   Protocol 5 has no record to return, so its goods stay lost.
 
   **DELIBERATE DIVERGENCE — protection.** The original destroys a deal aimed at a
@@ -7153,7 +7179,7 @@ identified.
 A target that has left the world — eliminated, abdicated, reaped as idle — is
 settled when it leaves (`World.returnPendingDeals`, #248), where the original
 waits for the next turn to sweep the record and find the target gone. The goods
-are the same either way.
+are the same either way. IB returns the fee as well (see "Turned back").
 
 **A pending deal is put again on every entry, and out of turns is asked
 nothing.** `run_player_turn` calls `process_trade_offer` behind a
@@ -7562,7 +7588,7 @@ checking IB against a capture:
 - **A planet-wide group attack cannot be aimed at a fully protected planet.**
   The original's `create_group_attack` and the two pickers it calls carry no
   protection refusal for the Entire Planet choice (read from their strings), so
-  the strike goes out and bleeds on arrival for nothing. IB refuses it at
+  the strike goes out for nothing. IB refuses it at
   creation when every realm on the planet's last scores packet is protected.
   Should it still find every realm protected when it lands (the one open realm
   died meanwhile), the attackers read `Your forces found their target was in

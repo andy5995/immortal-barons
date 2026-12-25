@@ -36,14 +36,16 @@ type QueuedCovertOp struct {
 	Op            CovertOp
 	// Day is the game day the agent set out, kept for the recap line.
 	Day int
+	// Paid is the fee, refunded if the operation never takes place.
+	Paid int64 `json:",omitempty"`
 }
 
 // queueCovertOp puts an agent in the field. The fee, the agent and the
 // once-per-turn slot have already been taken by covertCost; nothing else happens
 // until resolveCovertQueue runs.
-func (w *World) queueCovertOp(a, d *Empire, op CovertOp, partner string) {
+func (w *World) queueCovertOp(a, d *Empire, op CovertOp, partner string, paid int64) {
 	rec := QueuedCovertOp{
-		Attacker: a.Name, Target: d.Name, Partner: partner, Op: op, Day: w.GameDay,
+		Attacker: a.Name, Target: d.Name, Partner: partner, Op: op, Day: w.GameDay, Paid: paid,
 		AttackerRealm: a.RealmID, TargetRealm: d.RealmID,
 	}
 	if p := w.FindByName(partner); p != nil {
@@ -71,12 +73,12 @@ func covertSent(d *Empire) Msg {
 // the original files a line per record.
 //
 // A record whose attacker is gone is discarded silently — there is nobody left
-// to report to. A record whose TARGET is gone is reported to the attacker and
-// nothing else: BRE re-checks the target's stored player ID against the realm
+// to report to. A record whose TARGET is gone is turned back, with its agent and
+// fee (covertTurnedBack). That is IB's own: BRE re-checks the target's stored player ID against the realm
 // sitting in that slot and abandons the operation when they differ (BRE.OVR
 // 0x04BF3D-0x04BF6A, which jumps clear of the whole resolution), and it refunds
 // nothing. IB checks the RealmID the same way, and that the realm is still
-// alive, and files a line rather than leaving the fee unexplained.
+// alive.
 func (w *World) resolveCovertQueue() {
 	queue := w.CovertQueue
 	w.CovertQueue = nil
@@ -98,7 +100,7 @@ func (w *World) resolveCovertQueue() {
 		}
 		d := w.realmNamed(rec.Target, rec.TargetRealm)
 		if d == nil || !d.Alive {
-			a.addEvent(say("Your agent reached {who} to find the realm gone; the {op} was abandoned.",
+			w.covertTurnedBack(a, rec, say("Your agent reached {who} to find the realm gone; the {op} was abandoned.",
 				"who", rec.Target, "op", say(string(rec.Op))))
 			continue
 		}

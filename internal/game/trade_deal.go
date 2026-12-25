@@ -144,6 +144,9 @@ type TradeDeal struct {
 	// as the original's record keeps the count apart from the goods (+0x52).
 	// Read it through transport.
 	Carriers int `json:",omitempty"`
+	// Fee is the gold paid to send it, refunded when the deal cannot be
+	// delivered (returnPendingDeals).
+	Fee int64 `json:",omitempty"`
 }
 
 // releaseTradeDeals lifts the arrival gate from every pending deal at the turn
@@ -247,6 +250,7 @@ func (w *World) SendTradeDeal(from, to *Empire, send, demand TradeBasket, days i
 		Expires:       timeNow().AddDate(0, 0, clampTradeDealDays(days)),
 		ArrivesOnTurn: w.TurnOfDay(from),
 		Carriers:      carriers,
+		Fee:           cost,
 	})
 	// The offer mails nothing: the recipient meets it at turn start, where the
 	// baskets and the accept prompt are. Same reason a treaty proposal stopped
@@ -332,7 +336,7 @@ func notifyTrader(from, to *Empire, answer string) {
 // (+0x0509) and a target that is gone (+0x0564). It credits each of the nine
 // goods in the record back to the sender, capped at two billion, then the
 // carrier count at +0x52, provided the sender's slot still holds the same
-// realm. Only the fee is spent. The spec said the reverse from #174 until
+// realm. A deal answered or left unanswered spends its fee. The spec said the reverse from #174 until
 // 2026-10-08, from reading that helper as part of the accept branch.
 //
 // IB differs in two small ways: it finds the sender by name rather than checking
@@ -393,14 +397,16 @@ func (w *World) ExpireTradeDeals(now time.Time) {
 // The original returns these too, but only when the next turn sweeps the record
 // and finds the target gone (process_trade_offer +0x0562, through returnDeal's
 // helper). Nothing on its elimination path clears a trade record, so IB settles
-// them as the realm leaves instead, which comes to the same goods.
+// them as the realm leaves instead, which comes to the same goods. The fee
+// comes back too, which is IB's own (turnback.go).
 func (w *World) returnPendingDeals(e *Empire) {
 	for _, d := range e.TradeDeals {
 		if d.From == e.Name {
 			continue
 		}
 		if from := w.returnDeal(d); from != nil {
-			from.addEvent(say("Your trade fleet could not find {who}, and has brought the goods home.", "who", e.Name))
+			from.addEvent(lines(say("Your trade fleet could not find {who}, and has brought the goods home.", "who", e.Name),
+				w.refund(from, d.Fee)))
 		}
 	}
 	e.TradeDeals = nil
