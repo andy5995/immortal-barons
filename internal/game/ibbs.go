@@ -635,7 +635,32 @@ func (w *World) ApplyPacketOutcome(p Packet) (Packet, ApplyOutcome) {
 	return reply, outcome
 }
 
+// receivedPacket is a packet this board has accepted, with what the origin
+// checks established about it.
+type receivedPacket struct {
+	Packet
+	knew         bool // the board already knew its league game when the packet came
+	claimsOrders bool // it carries something only the Coordinator may send
+	orders       bool // and the Coordinator's signature on it holds
+}
+
+// applyPacket takes one packet in three steps: accept or refuse it, carry out
+// the Coordinator's orders in it, then apply what the game sent.
 func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
+	in, bounce, ok := w.acceptPacket(p, outcome)
+	if !ok {
+		return bounce
+	}
+	w.offerModsAgain(in.Packet)
+	w.applyCoordinatorOrders(in, outcome)
+	return w.applyGameContents(in)
+}
+
+// acceptPacket decides whether p is applied here at all, and records its
+// arrival. A refused packet comes back with ok false, and with the answer to
+// send to a board whose version the league does not accept. An accepted one
+// comes back without whatever in it is out of date.
+func (w *World) acceptPacket(p Packet, outcome *ApplyOutcome) (in receivedPacket, bounce Packet, ok bool) {
 	// Origin BEFORE anything is recorded about the packet, including replay
 	// bookkeeping (#118). SeenPacket raises HighSeq[FromBoard], so checking it
 	// first would let a forged packet with a large sequence number poison the
@@ -654,18 +679,18 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	// is the remaining gap, and it closes as rosters gain keys.
 	if p.UnsafeIdentity() {
 		w.noteSysop("A packet naming a board with a control character in it was refused.")
-		return Packet{}
+		return in, Packet{}, false
 	}
 	if ok, checked := w.VerifyBoardOrigin(p); checked && !ok {
 		if roster, ok := w.OriginNameMismatch(p); ok {
 			w.noteSysop("A packet from node %d named its board %q, but the roster calls node %d %q, so it was refused. The two must match exactly.", p.FromNode, p.FromBoard, p.FromNode, roster)
-			return Packet{}
+			return in, Packet{}, false
 		}
 		w.noteSysop("A packet claiming to be from %s did not match that board's key and was refused.", p.FromBoard)
-		return Packet{}
+		return in, Packet{}, false
 	}
 	if w.RefusedUnnumbered(p) {
-		return Packet{}
+		return in, Packet{}, false
 	}
 	// Applying the same packet twice would pay out a strike's results, a
 	// broadcast or a reset all over again, so a packet already seen here is
@@ -673,7 +698,7 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	late := w.ArrivedLate(p)
 	knew := w.knowsLeagueGame()
 	if w.SeenPacket(p) {
-		return Packet{}
+		return in, Packet{}, false
 	}
 	w.noteReceipts(p, late)
 	// Checked before anything is taken out of the packet: the signature covers
@@ -710,7 +735,7 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	// whole league hostage to one stale board is too destructive to copy on a
 	// maybe. Recorded in docs/mechanics-reference.md as unverified.
 	if p.FromBoard != "" && p.FromBoard != w.Config.BoardID && !w.BoardMeetsMinVersion(p.Version) {
-		return w.bounceVersion(p)
+		return in, w.bounceVersion(p), false
 	}
 	// Past every guard, so this records packets actually ACCEPTED — a forged or
 	// replayed one must not make a silent board look like it is still talking,
@@ -750,7 +775,7 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	// both refuse each other from bouncing the same packet back and forth.
 	if p.Notice != "" {
 		w.noteSysop("%s refused our packet: %s", p.FromBoard, p.Notice)
-		return Packet{}
+		return in, Packet{}, false
 	}
 	// Written in a league game before this board's, so nothing in it belongs
 	// to the game here (#396). A packet from a later game never gets here: the
@@ -758,17 +783,24 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	if p.Game < w.LeagueGame {
 		outcome.EarlierGame = true
 		w.setAsideEarlierGame(p)
-		return Packet{}
+		return in, Packet{}, false
 	}
-	w.offerModsAgain(p)
-	// Anything that dictates to this board has to be signed by the Coordinator.
-	// Positional trust — believing whoever names themselves node 1 — is what this
-	// replaces, because the board name in a packet is just a string a file can
-	// claim (#53).
-	// The Coordinator rebroadcasts on every run, so the news only carries what
-	// actually changed here — otherwise a quiet league fills the planet's paper
-	// with the same line once per exchange.
-	if p.LeagueConfig != nil && orders {
+	return receivedPacket{Packet: p, knew: knew, claimsOrders: claimsOrders, orders: orders}, Packet{}, true
+}
+
+// applyCoordinatorOrders carries out what the League Coordinator dictates to
+// every board, and keeps the records of a freeze. An order for one realm
+// (Protect) waits for applyGameContents, which answers it.
+//
+// Anything that dictates to this board has to be signed by the Coordinator.
+// Positional trust — believing whoever names themselves node 1 — is what this
+// replaces, because the board name in a packet is just a string a file can
+// claim (#53).
+// The Coordinator rebroadcasts on every run, so the news only carries what
+// actually changed here — otherwise a quiet league fills the planet's paper
+// with the same line once per exchange.
+func (w *World) applyCoordinatorOrders(p receivedPacket, outcome *ApplyOutcome) {
+	if p.LeagueConfig != nil && p.orders {
 		// Compared as adopted, not as sent: applying raises an out-of-range value,
 		// and the raw broadcast would then differ on every run.
 		before := *w.Config.leagueRuleset()
@@ -782,7 +814,7 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	// range is applied here as well (#180) — otherwise a number the file format
 	// rejects could still reach this board over the wire and last until the next
 	// restart, when re-reading the written file would silently drop it.
-	if len(p.LeagueNodes) > 0 && orders {
+	if len(p.LeagueNodes) > 0 && p.orders {
 		if nodes := usableNodes(p.LeagueNodes); !SameRoster(w.LeagueNodes, nodes) {
 			// A key change is adopted like any other, but players cannot see a
 			// key, so it is not news.
@@ -792,37 +824,43 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 			w.LeagueNodes = nodes
 		}
 	}
-	if p.Reset != nil && orders {
-		if w.takeLeagueReset(p, knew) {
+	if p.Reset != nil && p.orders {
+		if w.takeLeagueReset(p.Packet, p.knew) {
 			w.applyLeagueReset(p.Reset)
 		} else if w.takeLeagueMods(p.Reset) {
 			w.installLeagueMods(p.Reset)
 		}
 	}
-	if p.Freeze != nil && orders && w.newerFreeze(p.Freeze) {
+	if p.Freeze != nil && p.orders && w.newerFreeze(p.Freeze) {
 		w.applyLeagueFreeze(p.Freeze)
 	}
 	if p.Quiet != nil && w.IsLeagueCoordinator() {
 		w.fileQuietReport(p.FromBoard, *p.Quiet)
 	}
-	w.noteFrozenTraffic(p)
+	w.noteFrozenTraffic(p.Packet)
 	// The league's bulletins travel with the ruleset and the roster, under the
 	// same guard: the Coordinator sends the whole set every run, and this board
 	// files news only for what actually changed here (see bulletin.go).
-	if p.Bulletins != nil && orders {
+	if p.Bulletins != nil && p.orders {
 		w.applyBulletins(*p.Bulletins)
 	}
-	if claimsOrders && !orders {
+	if p.claimsOrders && !p.orders {
 		outcome.OrdersRefused = true
 		w.noteSysop("A packet from %s claimed to carry League Coordinator orders and was refused: %s.",
-			p.FromBoard, w.CoordRefusalReason(p))
+			p.FromBoard, w.CoordRefusalReason(p.Packet))
 	}
+}
+
+// applyGameContents applies what the game on the sending board wrote: its scores,
+// the answers to what this board sent, then what is aimed at this one. It returns
+// the packet that answers the last.
+func (w *World) applyGameContents(p receivedPacket) Packet {
 	if len(p.Scores) > 0 || p.NoRealms {
 		w.ImportBoard(RemoteBoard{BoardID: p.FromBoard, Date: p.Date, Scores: p.Scores, Market: p.Market})
 		w.applyDupeCheck(p.FromBoard, p.Scores)
 	}
 	// Outcomes of our own strikes, returning from the target board.
-	spies := w.spyIntelIndex(p)
+	spies := w.spyIntelIndex(p.Packet)
 	for i, res := range p.Results {
 		var spy *SpyReport
 		if spies[i] >= 0 {
@@ -842,7 +880,7 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	// BRE.OVR) files an event, not news. The packet does not mark which
 	// intel came from a spy, so spyIntelIndex works it out from the results;
 	// anything past that (a sweep landing in the same packet) keeps its line.
-	w.fileReconReports(p, spies)
+	w.fileReconReports(p.Packet, spies)
 	for _, m := range p.IPMessages {
 		w.deliverIPMessage(m)
 	}
@@ -860,8 +898,8 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	// know the sender's name (StampOutbox).
 	result := Packet{FromBoard: w.Config.BoardID, ToBoard: p.FromBoard, ToNode: p.FromNode, Date: w.LastMaintDate}
 	// Before anything in this packet lands on the realm it names.
-	if p.Protect != nil && orders && p.Protect.Node == w.NodeNumber(w.Config.BoardID) {
-		a := w.applyProtectOrder(p)
+	if p.Protect != nil && p.orders && p.Protect.Node == w.NodeNumber(w.Config.BoardID) {
+		a := w.applyProtectOrder(p.Packet)
 		result.ProtectAnswer = &a
 	}
 	// One-way shipments land straight on the realm they name (#195). The
