@@ -32,7 +32,7 @@ where the time goes.
 very little.** New-realm protection is the worked example: `World.Attack` has no
 protection check at all and will happily fight a protected defender. The gate is
 `game.Targets` plus `menu.blockedByProtection`
-(`internal/menu/actions_attack.go:175`). A `game` harness therefore answers
+(`internal/menu/actions_attack.go`). A `game` harness therefore answers
 "can a protected realm be attacked?" with a confident **yes**, which is wrong for
 every question a player or sysop is actually asking. Ask "would a player ever
 reach this?" — if yes, script the menu.
