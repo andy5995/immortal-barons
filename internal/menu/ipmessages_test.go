@@ -6,6 +6,7 @@ import (
 
 	"github.com/andy5995/immortal-barons/internal/ansi"
 	"github.com/andy5995/immortal-barons/internal/game"
+	"github.com/andy5995/immortal-barons/internal/session"
 )
 
 // ipWorld is a test ctx on a named board with two other planets in the league
@@ -19,6 +20,14 @@ func ipWorld() *ctx {
 		{Number: 4, Name: "The Eclipse", City: "Sydney", State: "NS", Country: "AUS"},
 	}
 	return w
+}
+
+// givePlayers files a scores packet's worth of one player for each board.
+func givePlayers(w *ctx, boards ...string) {
+	for _, b := range boards {
+		w.RemoteBoards = append(w.RemoteBoards, game.RemoteBoard{
+			BoardID: b, Scores: []game.RemoteScore{{Empire: "Iron Dominion", Land: 900}}})
+	}
 }
 
 // TestIPMessageSinglePlanetReachesEditorAndQueues drives the whole screen: the
@@ -58,6 +67,7 @@ func TestIPMessageSinglePlanetReachesEditorAndQueues(t *testing.T) {
 func TestIPMessageAllPlanetsQueuesEachPlanet(t *testing.T) {
 	f := &fakeSession{keys: []rune("Hello league.\r/s")}
 	w := ipWorld()
+	givePlayers(w, "Eye of the Storm", "The Eclipse")
 	ipMessageAll(f, w)
 	if !strings.Contains(f.out.String(), "lines for your message") {
 		t.Fatalf("All Planets did not reach the editor:\n%s", f.out.String())
@@ -84,6 +94,7 @@ func TestIPMessageAllPlanetsQueuesEachPlanet(t *testing.T) {
 func TestIPMessageSelectPlanetsStopsOnEmptyLine(t *testing.T) {
 	f := &fakeSession{keys: []rune("3\r3\r\rTerms.\r/s")}
 	w := ipWorld()
+	givePlayers(w, "Eye of the Storm")
 	ipMessageSelect(f, w)
 	out := f.out.String()
 	if !strings.Contains(out, "To end selection, hit enter at the prompt.") {
@@ -194,7 +205,7 @@ func TestPlanetPromptKeepsTheFirstTypedCharacter(t *testing.T) {
 // place it.
 func unroutableWorld() *ctx {
 	w := ipWorld()
-	w.RemoteBoards = []game.RemoteBoard{{BoardID: "local"}}
+	givePlayers(w, "local")
 	return w
 }
 
@@ -235,6 +246,7 @@ func TestThePickerDoesNotOfferAnUnroutablePlanet(t *testing.T) {
 func TestAllPlanetsSkipsAnUnroutablePlanet(t *testing.T) {
 	f := &fakeSession{keys: []rune("Hello league.\r/s")}
 	w := unroutableWorld()
+	givePlayers(w, "Eye of the Storm", "The Eclipse")
 	ipMessageAll(f, w)
 	if !strings.Contains(f.out.String(), "lines for your message") {
 		t.Fatalf("All Planets did not reach the editor:\n%s", f.out.String())
@@ -697,5 +709,62 @@ func TestIPMessagePicksByHomeLetter(t *testing.T) {
 	}
 	if got := ipQueuedTo(w, "The Eclipse"); len(got) != 1 || got[0] != "Gap Origix" {
 		t.Errorf("queued for %v, want Gap Origix alone", got)
+	}
+}
+
+// A planet with no known player is not written to in any mode: the message could
+// only bounce. The Eclipse has reported an empty roster; Eye of the Storm has a
+// player, which proves each script got as far as sending.
+func TestNoMessageGoesToAPlanetWithNoPlayers(t *testing.T) {
+	const refusal = "No players are known at The Eclipse yet"
+	for _, tc := range []struct {
+		name    string
+		do      func(session.Session, *ctx) Result
+		keys    string
+		refused bool
+		queued  int
+	}{
+		{"all", ipMessageAll, "Hello.\r/s", false, 1},
+		{"allied", ipMessageAllied, "Hello.\r/s", false, 1},
+		{"select", ipMessageSelect, "4\r 3\r\rHello.\r/s", true, 1},
+		{"single", ipMessageSingle, "4\r ", true, 0},
+		{"coordinator", ipMessageCoordinator, "4\r ", true, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := ipWorld()
+			givePlayers(w, "Eye of the Storm")
+			w.RemoteBoards = append(w.RemoteBoards, game.RemoteBoard{BoardID: "The Eclipse"})
+			w.SetPlanetRelationWith("Eye of the Storm", game.PlanetAllied)
+			w.SetPlanetRelationWith("The Eclipse", game.PlanetAllied)
+			f := &fakeSession{keys: []rune(tc.keys)}
+			tc.do(f, w)
+			out := stripANSI(f.out.String())
+			if strings.Contains(out, refusal) != tc.refused {
+				t.Errorf("refusal shown = %v, want %v:\n%s", !tc.refused, tc.refused, out)
+			}
+			if len(w.Outbox) != tc.queued {
+				t.Fatalf("%d packets queued, want %d:\n%s", len(w.Outbox), tc.queued, out)
+			}
+			for _, p := range w.Outbox {
+				if p.ToBoard != "Eye of the Storm" {
+					t.Errorf("a message was queued for %s", p.ToBoard)
+				}
+			}
+		})
+	}
+}
+
+// With no player known on any other planet, All Planets refuses rather than
+// report a message sent that only this board would see.
+func TestAllPlanetsRefusesWhenNoOtherPlanetHasPlayers(t *testing.T) {
+	f := &fakeSession{keys: []rune(" Hello.\r/s")}
+	w := ipWorld()
+	ipMessageAll(f, w)
+	out := stripANSI(f.out.String())
+	if !strings.Contains(out, "No players are known at Eye of the Storm, The Eclipse yet") {
+		t.Errorf("no refusal:\n%s", out)
+	}
+	if strings.Contains(out, "lines for your message") || len(w.Player().Mail) != 0 {
+		t.Errorf("the message was still written:\n%s", out)
 	}
 }

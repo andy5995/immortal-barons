@@ -6356,11 +6356,12 @@ months. IB reads the letter from the scores packet, which lists only living
 human realms, so its rosters skip letters the same way. It lettered the rows of
 the packet from A with no gaps until v0.3.2 (#332). See "Realm slots", above.
 
-**IB diverges on one point.** A planet **no scores packet has arrived from** has
-no roster to letter, so IB refuses to send there, since no player there is
-known: a board sends no scores while it has no human realm, and a newly listed
-one may not have sent its first yet. BRE has the array either way and always
-asks.
+**IB diverges on one point.** A planet with **no known player** is not written
+to, in any of the five modes: All Planets and Allied Planets leave it out, and
+the other three refuse it by name. Its last scores packet said it has no human
+realm, or, for a newly listed board, none has arrived yet. BRE has every
+planet's array either way and always asks. A planet that emptied after its last
+scores packet can still be written to, and that message bounces (below).
 
 **Arriving mail posts no news, on either planet.** BRE's inbound handler
 (`process_interbbs_message_packet`) writes `DATA\MSG.BRF` and touches no news

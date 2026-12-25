@@ -76,6 +76,27 @@ func addressable(w *ctx, boards []string) []string {
 	return out
 }
 
+// withPlayers keeps the boards a message could be read on: this one, and every
+// board whose last scores packet named a player. Any other has sent no scores
+// since it joined, or has no human realm to list, so a message there is only
+// going to bounce (game.BounceNobodyAlive). When none is left it refuses, naming
+// them all.
+func withPlayers(s session.Session, w *ctx, boards ...string) []string {
+	var out []string
+	w.Read(func() {
+		scored := w.ScoredBoards()
+		for _, b := range boards {
+			if b == w.Config.BoardID || slices.Contains(scored, b) {
+				out = append(out, b)
+			}
+		}
+	})
+	if len(out) == 0 {
+		ok(s, "No players are known at %s yet, so there is no one to write to.", strings.Join(boards, ", "))
+	}
+	return out
+}
+
 // pickAddressee is pickPlanetNamed for a screen that will send a packet to the
 // planet chosen, so an unroutable one is never offered.
 func pickAddressee(s session.Session, w *ctx, want []string) string {
@@ -462,6 +483,9 @@ func ipMessageToOnePlanet(s session.Session, w *ctx, toCoordinator bool) Result 
 	if p == nil {
 		return Stay
 	}
+	if len(withPlayers(s, w, p.Name)) == 0 {
+		return Stay
+	}
 	if toCoordinator {
 		return composeIPMessage(s, w, []string{p.Name}, true)
 	}
@@ -473,12 +497,6 @@ func ipMessageToOnePlanet(s session.Session, w *ctx, toCoordinator bool) Result 
 		return composeIPMessage(s, w, []string{p.Name}, false)
 	}
 	rows := remoteRecipients(w, p.Name)
-	if len(rows) == 0 {
-		// No scores packet has arrived from that board: it has sent none since it
-		// joined, or it has no human realm to list. No player there is known.
-		ok(s, "No players are known at %s yet, so there is no one to write to.", p.Name)
-		return Stay
-	}
 	picked := runPicker(s, w, rows, 0, pickOpts{
 		prompt: "Send to:", allowAll: true,
 		title: fmt.Sprintf(tr(s, "Players at %s"), p.Name),
@@ -554,7 +572,7 @@ func ipMessageSelect(s session.Session, w *ctx) Result {
 		if p == nil {
 			break
 		}
-		if !slices.Contains(chosen, p.Name) {
+		if !slices.Contains(chosen, p.Name) && len(withPlayers(s, w, p.Name)) > 0 {
 			chosen = append(chosen, p.Name)
 		}
 	}
@@ -565,12 +583,17 @@ func ipMessageSelect(s session.Session, w *ctx) Result {
 }
 
 // ipMessageAll writes to the whole league, this board included: its own realms
-// are delivered here at once, as a message addressed home always is (sendIP).
+// are delivered here at once, as a message addressed home always is (sendIP). A
+// planet with no known player is left out, and with no player known anywhere
+// else there is no league to write to.
 func ipMessageAll(s session.Session, w *ctx) Result {
 	var home string
 	var all []string
 	w.Read(func() { home, all = w.Config.BoardID, w.PlayerBoards() })
 	if noPlanets(s, len(all)) {
+		return Stay
+	}
+	if all = withPlayers(s, w, all...); len(all) == 0 {
 		return Stay
 	}
 	return composeIPMessage(s, w, append([]string{home}, all...), false)
@@ -583,6 +606,9 @@ func ipMessageAllied(s session.Session, w *ctx) Result {
 	w.Read(func() { allied = w.AlliedPlanetNames() })
 	if len(allied) == 0 {
 		ok(s, "We have no allied planets.")
+		return Stay
+	}
+	if allied = withPlayers(s, w, allied...); len(allied) == 0 {
 		return Stay
 	}
 	fmt.Fprintf(s, "\n%s%s %s%s%s\n", ansi.FgWhite, tr(s, "Writing to:"),

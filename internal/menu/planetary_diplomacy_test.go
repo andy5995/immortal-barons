@@ -94,9 +94,10 @@ func TestAlliedPlanetsMessageTarget(t *testing.T) {
 	}
 
 	w.SetPlanetRelationWith("The Eclipse", game.PlanetAllied)
+	givePlayers(w, "The Eclipse")
 	// Abort at the message editor: the addressing is what is under test.
-	out := drive(t, w, "/A\r", ipMessageAllied).out.String()
-	if !strings.Contains(out, "The Eclipse") {
+	out := stripANSI(drive(t, w, "/A\r", ipMessageAllied).out.String())
+	if !strings.Contains(out, "Writing to: The Eclipse") {
 		t.Errorf("allied planet not addressed:\n%s", out)
 	}
 	if strings.Contains(out, "Nova Hub") {
