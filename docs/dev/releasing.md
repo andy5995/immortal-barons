@@ -178,4 +178,7 @@ release with no assets is a release nobody can use.
    noticed, and again at v0.1.0, which shipped with the formula still on
    v0.0.10. Both times the release itself was clean and only the tap was
    stale, so nothing failed — the formula just went on installing the
-   previous version. Nothing reports this; it is caught by reading this step.
+   previous version. The Homebrew workflow now checks the pin: its run for a
+   newly published release fails, as expected, because the formula still names
+   the one before. Re-running it cannot pass, since it checks out the tag; the
+   run for the bump commit on trunk is the one that has to.
