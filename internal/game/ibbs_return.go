@@ -361,7 +361,7 @@ func strikeHeadTarget(sent InFlightStrike, res AttackResult) Msg {
 // which the answer alone cannot: a whole-planet strike has no named realm on
 // the way out, and one that found nothing has none on the way back either.
 //
-// strikeAim (ibbs_attack.go) is the same decision for a notice that has already
+// strikeAim (ibbs_lost.go) is the same decision for a notice that has already
 // named the board and so wants the target alone — hence "the whole planet"
 // there against "the whole of <board>" here. The wordings differ because the
 // sentences do; the whole-planet test is the part that must not.
