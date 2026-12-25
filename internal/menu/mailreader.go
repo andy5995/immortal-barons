@@ -188,9 +188,9 @@ func pickedNames(w *ctx, picked []*game.Empire) []string {
 // ignoreMail marks m passed over for the rest of this session.
 func (w *ctx) ignoreMail(m game.Message) {
 	if w.ignoredMail == nil {
-		w.ignoredMail = map[game.Message]bool{}
+		w.ignoredMail = map[string]bool{}
 	}
-	w.ignoredMail[m] = true
+	w.ignoredMail[m.Key()] = true
 }
 
 // mailCount is Read Messages' count: the received mail the stop at the head of
@@ -204,7 +204,7 @@ func mailCount(w *ctx) int {
 	}
 	n := 0
 	for _, m := range p.Mail {
-		if !m.Sent && !w.ignoredMail[m] {
+		if !m.Sent && !w.ignoredMail[m.Key()] {
 			n++
 		}
 	}
@@ -218,7 +218,7 @@ func unreadMail(w *ctx, skipIgnored, sent bool) []game.Message {
 	var mail []game.Message
 	withPlayer(w, func(p *game.Empire) {
 		for _, m := range p.Mail {
-			if m.Sent != sent || (skipIgnored && w.ignoredMail[m]) {
+			if m.Sent != sent || (skipIgnored && w.ignoredMail[m.Key()]) {
 				continue
 			}
 			mail = append(mail, m)
@@ -237,8 +237,9 @@ func applyMailActions(w *ctx, deleted []game.Message, replies []mailReply) {
 	when := game.StoredStamp(game.Now())
 	w.mutatePlayer(func(p *game.Empire) error {
 		for _, d := range deleted {
+			key := d.Key()
 			for i, m := range p.Mail {
-				if m == d {
+				if m.Key() == key {
 					p.Mail = append(p.Mail[:i], p.Mail[i+1:]...)
 					break
 				}

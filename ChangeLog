@@ -2,6 +2,7 @@ Immortal Barons ChangeLog
 
 (in-progress:)
   * BREAKING: packet protocol 9
+  * bugfix: undelivered-message notices came back after Delete or Ignore
   * Pirates raid at the start of a turn, before its income arrives (#447)
   * The World Report lists a battle 3 game days after it is fought; the League
     Coordinator can set 0 to 10 days (#348)

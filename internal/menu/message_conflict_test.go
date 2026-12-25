@@ -72,3 +72,30 @@ func TestConcurrentMailBothLand(t *testing.T) {
 		t.Fatalf("inbox = %v, want both the other node's message and Alethia's — a message was lost", v.Mail)
 	}
 }
+
+// A door reloads the world between reading a message and acting on it, and a
+// bounce holds its reason through a pointer the reload replaces. Delete and
+// Ignore must still find it; under MemStore the pointer survives, so only a
+// FileStore shows this.
+func TestBounceIsDeletedAndIgnoredAcrossAReload(t *testing.T) {
+	for _, tc := range []struct {
+		key  string
+		kept int
+	}{{"d", 0}, {"i", 1}} {
+		a, _, cfg := twoNodeWorld(t, "alice", "Alethia", nil, func(e *game.Empire) {
+			e.Mail = []game.Message{{FromBoard: "Zero", To: "A", Body: "Anyone home?",
+				Bounce: &game.MailBounce{Reason: game.BounceNobodyAlive, To: []string{"Rome"}}}}
+		})
+		f := &fakeSession{keys: []rune(tc.key)}
+		mailReader(f, a, true, false)
+		if !strings.Contains(f.out.String(), "Anyone home?") {
+			t.Fatalf("%s: the bounce was never shown:\n%s", tc.key, f.out.String())
+		}
+		if got := len(committedEmpire(t, cfg, "alice").Mail); got != tc.kept {
+			t.Errorf("%s: %d messages on disk, want %d", tc.key, got, tc.kept)
+		}
+		if got := len(unreadMail(a, true, false)); got != 0 {
+			t.Errorf("%s: the bounce comes back at the next turn", tc.key)
+		}
+	}
+}

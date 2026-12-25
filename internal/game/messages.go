@@ -32,9 +32,19 @@ type Message struct {
 	// given to a new realm once its holder is swept from the map, so a public
 	// reply checks these names rather than trusting today's letters, and a
 	// stranger who inherited a letter does not receive a reply to mail it was
-	// never sent. A string rather than a slice keeps Message comparable: the
-	// reader keys a map on it. Empty on mail sent before it existed.
+	// never sent. Empty on mail sent before it existed.
 	ToNames string `json:",omitempty"`
+}
+
+// Key identifies m by its contents, so a message read before the world was
+// reloaded still matches itself after. Comparing two Messages with == does not:
+// Bounce is a pointer, and every reload allocates a new one.
+func (m Message) Key() string {
+	b, err := json.Marshal(m)
+	if err != nil {
+		panic(err) // strings and a bool only: cannot fail
+	}
+	return string(b)
 }
 
 // WentTo reports whether e was on m's address. It matches e's current name or
