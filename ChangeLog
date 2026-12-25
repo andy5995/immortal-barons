@@ -1,72 +1,64 @@
 Immortal Barons ChangeLog
 
-(in-progress:)
+2026-12-25 (v0.3.2)
   * BREAKING: packet protocol 9
-  * bugfix: undelivered-message notices came back after Delete or Ignore
-  * bugfix: messages were sent to planets that have no players
+  * Updating from v0.1.0 or later needs no game reset
   * Pirates raid at the start of a turn, before its income arrives (#447)
   * The World Report lists a battle 3 game days after it is fought; the League
     Coordinator can set 0 to 10 days (#348)
-  * Realms on other planets keep their home letter on every list (#332)
-  * Reset settings can turn off each missile and bombing operation (#362)
-  * A strike result that arrives after the forces were given back still brings
-    its land and report (#392)
+  * New preference: decontaminate without asking when it costs 5% (default),
+    10% or 25% of gold in hand, or less (#395)
+  * The Spending menu can decontaminate waste, within the turn's allowance
+  * A bid on an allied market offers the bank when gold in hand falls short
   * When a trade bid fills after its gold was returned, the buyer is asked on
     the next turn whether to pay for the goods
-  * A bid on an allied market offers the bank when gold in hand falls short
   * Strike and battle loss reports are reworded, with their figures grouped
-  * Forces, spoils and trades returning for a removed realm no longer go to a
-    new realm under the same handle (#436)
-  * A removed realm's forces leave group attacks that have not departed (#436)
-  * A covert operation sent by or at a removed realm no longer reaches a new
-    realm of the same name
-  * A strike, operation or trade is answered only by the board it was sent to
-  * A strike, operation, trade or message is always credited to the board that
-    sent it
+  * Help has a Preferences topic, which (?) on the Preferences menu opens
+  * More game text can be translated (#442), including covert operation and
+    missile reports
+  * bugfix: undelivered-message notices came back after Delete or Ignore
+  * bugfix: messages were sent to planets that have no players
+  * bugfix: a strike result that arrived after the forces were given back lost
+    its land and report (#392)
+  * bugfix: realms on other planets could show the wrong letter (#332)
+  * bugfix: forces, trades and covert operations of a removed realm could reach
+    a new realm with the same handle or name (#436)
+  * bugfix: a removed realm's forces stayed in waiting group attacks (#436)
+  * bugfix: Directives from CO outlasted the realm that wrote them (#344)
+  * bugfix: news of a bombing run that never arrived implied that defenses
+    stopped it (#327)
+  * bugfix: an unreadable bulletin file ended logins and inter-BBS runs (#341)
+  * bugfix: 32-bit builds miscounted huge armies in interplanetary attacks
+  * bugfix: a board could send or answer a strike, trade or message in another
+    board's name
+  * bugfix: a new League Coordinator's reset, freeze or thaw could be ignored
+  * bugfix: packets in transit during a rules change were held for one run
+  * bugfix: a sysop command on a folder with no game left a game.lock (#431)
+  * Reset settings can turn off each missile and bombing operation (#362)
   * Days before lost forces return is at least 1; a game set to 0 (never) now
     uses 3 (#390)
   * Interplanetary trade bids and deals wait as many days for an answer as
     strikes do (#391)
-  * Boards accept a reset, freeze or thaw from a board that has taken over as
-    League Coordinator
   * A held-packet notice says whether the other board's settings or its mods
     differ from the league's (#418)
-  * Packets on their way during a league rules change are no longer held for
-    one run
-  * New preference: decontaminate without asking when it costs 5% (default),
-    10% or 25% of gold in hand, or less (#395)
-  * Help has a Preferences topic, which (?) on the Preferences menu opens
-  * The Spending menu can decontaminate waste, within the turn's allowance
-  * A sysop command run on a folder with no game leaves no game.lock (#431)
-  * An unreadable bulletin file no longer stops callers from logging in; Game
-    Bulletins names it (#341)
-  * An unreadable bulletin file no longer stops a board's inter-BBS run
-  * 32-bit builds: very large armies are counted correctly in an interplanetary
-    attack, on both sides
-  * Directives from CO come down when the realm that wrote them is removed
-    (#344)
-  * News of a bombing run that never arrived names what it was sent at and
-    gives no cause (#327)
-  * More game text can be translated (#442), including covert operation and
-    missile reports
   * Expanded test coverage of inter-BBS play
-  * mods: -league-check reports a Coordinator whose mods a new board cannot
-    receive (#419)
   * mods: -league-mods adds, updates or removes a league's mods without a reset
     (#425)
-  * mods: a changed option reaches callers who are already playing
+  * mods: an [sdi] section sets the SDI program's cost, its allowance, its
+    strength and what it stops (#361)
   * mods: missiles sent to another planet may use capture_regions and an
     attacker table (#422)
   * mods: waste regions can spread each turn (#364)
-  * mods: a stand-alone game plays each mod as its folder is now, so an edit
-    needs no -reload-mods (#434)
-  * mods: Game Setup shows each mod's description, now limited to 320
-    characters; an option's description is limited to 75
-  * mods: a same-planet missile misfire is reported in the planet news
-  * mods: an [sdi] section sets the SDI program's cost, its allowance, its
-    strength and what it stops (#361)
   * mods: capture_regions never takes waste, and is a share of the regions held
     before the attack
+  * mods: a stand-alone game plays each mod as its folder is now, so an edit
+    needs no -reload-mods (#434)
+  * mods: a changed option reaches callers who are already playing
+  * mods: a same-planet missile misfire is reported in the planet news
+  * mods: Game Setup shows each mod's description, now limited to 320
+    characters; an option's description is limited to 75
+  * mods: -league-check reports a Coordinator whose mods a new board cannot
+    receive (#419)
 
 2026-12-20 (v0.3.1)
   * Updating from v0.1.0 or later needs no game reset

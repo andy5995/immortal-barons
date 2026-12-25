@@ -138,7 +138,7 @@ var since = map[string][]sinceNote{
 	"mod.toml|`description`":    {{version: "0.3.2", note: "it has a length limit."}},
 	"Options|`description`":     {{version: "0.3.2", note: "it has a length limit."}},
 	"Region script#2|`spread`":  {{version: "0.3.2"}},
-	"mod.toml|`mod_api`":        {{version: "0.3.1", note: "it has a minor version, written `mod_api = \"1.1\"`; a whole number is the major alone."}, {version: "0.3.2", wording: true}},
+	"mod.toml|`mod_api`":        {{version: "0.3.1", note: "it has a minor version, written `mod_api = \"1.1\"`; a whole number is the major alone."}},
 }
 
 // Reference is the text of docs/mod-reference.md.
