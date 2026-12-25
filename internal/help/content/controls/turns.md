@@ -23,6 +23,11 @@ New players get New Realm Protection: a number of turns during which you cannot
 attack or be attacked. It only ticks down on turns you actually play, so you are
 safe while you learn the game.
 
+In a league, the League Coordinator can also place a realm under protection. This
+one counts days, whether you play or not. Until it ends you cannot be attacked,
+and you cannot attack, trade or run covert operations. Your status screen shows
+the days left, and you cannot end it yourself.
+
 A realm still under protection shows its letter in square brackets in the lists
 of realms — `[C]`, where every other realm shows `(C)` — so you can see who
 cannot be attacked yet. In the interplanetary score rankings, a protected

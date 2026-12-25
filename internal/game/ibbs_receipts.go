@@ -63,10 +63,12 @@ type Await struct {
 }
 
 // CarriesAnswers says whether p answers in-flight items from another board:
-// strike results, trade fills or trade receipts. Those are the only packets
-// sent again when lost, since the board that wrote them has already acted.
+// strike results, trade fills or trade receipts, or the Coordinator's protection
+// order. Those are the only packets sent again when lost, since the board that
+// wrote them has already acted.
 func (p Packet) CarriesAnswers() bool {
-	return len(p.Results) > 0 || len(p.TradeFills) > 0 || len(p.TradeReceipts) > 0
+	return len(p.Results) > 0 || len(p.TradeFills) > 0 || len(p.TradeReceipts) > 0 ||
+		p.ProtectAnswer != nil
 }
 
 // destinations are the boards packet p goes to: its addressee, or for an

@@ -258,7 +258,10 @@ func reportPlanetary(cfg game.Config, run store.PlanetaryRun) {
 	for _, n := range run.Notices {
 		fmt.Println(textwrap.Wrap("  "+n, textwrap.Console, "  "))
 	}
-	if len(run.Notices) > 0 {
+	for _, r := range run.Reports {
+		fmt.Println(textwrap.Wrap("  "+r, textwrap.Console, "  "))
+	}
+	if len(run.Notices)+len(run.Reports) > 0 {
 		fmt.Printf("  (also recorded in %s)\n", filepath.Join(cfg.DataDir, store.PlanetaryLogFile))
 	}
 	if run.Frozen {

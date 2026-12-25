@@ -217,7 +217,7 @@ func sendTradeDeal(s session.Session, w *ctx) Result {
 	var shielded bool
 	w.Read(func() {
 		if r := findRealm(w, to.Name); r != nil {
-			shielded = r.Protection > 0
+			shielded = r.Protected()
 		}
 	})
 	if shielded {

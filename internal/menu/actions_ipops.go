@@ -103,7 +103,7 @@ func sendSpyGuy(s session.Session, w *ctx) Result {
 	if !affordOrBank(s, w, perDay*int64(days), game.ErrCantAfford) {
 		return Stay
 	}
-	err := w.mutatePlayer(func(p *game.Empire) error {
+	err := w.mutateAttacker(func(p *game.Empire) error {
 		return w.World.SendSpyGuy(p, board, days)
 	})
 	if err != nil {
@@ -266,7 +266,7 @@ func ipSpecialOp(op game.SpecialOp) func(session.Session, *ctx) Result {
 		if !affordOrBank(s, w, cost, game.ErrCantAfford) {
 			return Stay
 		}
-		err := w.mutatePlayer(func(p *game.Empire) error {
+		err := w.mutateAttacker(func(p *game.Empire) error {
 			return w.World.SendSpecialOp(p, board, baron, op, dial)
 		})
 		if err != nil {
@@ -320,7 +320,7 @@ func sendBombingRuns(s session.Session, w *ctx, op game.SpecialOp, board string)
 	if !affordOrBank(s, w, cost, game.ErrCantAfford) {
 		return Stay
 	}
-	err := w.mutatePlayer(func(p *game.Empire) error {
+	err := w.mutateAttacker(func(p *game.Empire) error {
 		return w.World.SendBombingRuns(p, board, op, runs)
 	})
 	if err != nil {
@@ -700,7 +700,7 @@ func sendTerrorOp(s session.Session, w *ctx, t terrorTarget, op game.TerrorOpTyp
 	if !affordOrBank(s, w, cost, game.ErrCantAfford) {
 		return Stay
 	}
-	err := w.mutatePlayer(func(p *game.Empire) error {
+	err := w.mutateAttacker(func(p *game.Empire) error {
 		var err error
 		agents, err = w.World.SendTerror(p, t.board, t.baron, agents, op)
 		return err

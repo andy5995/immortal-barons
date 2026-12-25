@@ -212,6 +212,7 @@ func (w *World) advanceOneDay(today string, rep *MaintReport) {
 			rep.step("Resolving covert operations")
 		}
 		w.resolveCovertQueue()
+		w.countLeagueProtection()
 		if len(w.AIEmpires()) > 0 {
 			rep.step("Playing the computer barons' turns")
 		}

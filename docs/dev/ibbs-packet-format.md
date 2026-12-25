@@ -281,6 +281,18 @@ map of it, not a second definition.
                                      // rises with each -league-mods (#425)
   "Freeze": LeagueFreeze,           // coordinator's freeze or thaw order (signed):
                                      // { "Serial": 3, "Frozen": true, "Message": "..." }
+  "Protect": ProtectOrder,          // coordinator's order for one realm (signed, #450):
+                                     // { "Node": 2, "Realm": "Asgard", "Days": 3 }, Days 0
+                                     // to end it. Node is the board it is for: any other
+                                     // ignores it, whoever the packet is addressed to.
+                                     // An order numbered below the last one the same
+                                     // board gave for that realm is not carried out
+  "ProtectAnswer": ProtectAnswer,   // that board's answer: { "Realm": "Asgard", "Days": 3,
+                                     // "Result": 1 }. Result: 1 done, 2 the realm is under
+                                     // New Realm Protection, 3 nothing to end, 4 no living
+                                     // realm of that name, 5 a later order came first.
+                                     // Written again when lost, like the other answers.
+                                     // A lost order is not: the Coordinator gives it again
   "Quiet": QuietReport,             // a frozen board's report to the coordinator:
                                      // { "Serial": 3, "QuietSince": "stamp" }
   "Seq": 7,                         // per-sender sequence, for replay detection (#53)
@@ -333,7 +345,7 @@ map of it, not a second definition.
                                      // below the asking packet that it no longer asks about is
                                      // forgotten, so the answer stays small. Signed. Only packets
                                      // carrying strikes, bids, deals or answers to them (Results,
-                                     // TradeFills, TradeReceipts) are asked about. One left out
+                                     // TradeFills, TradeReceipts, ProtectAnswer) are asked about. One left out
                                      // while a later one is named was lost. A lost strike, bid or
                                      // deal is not sent again: the lost-forces timer brings it home.
                                      // A lost answer is written again from its copy in sent/, byte
@@ -398,7 +410,7 @@ does.)
 
 Only the packets in that group that actually carry something only the
 Coordinator may send (`LeagueConfig`, `LeagueNodes`, `Reset`, `Bulletins`,
-or `Freeze` — the same `CarriesCoordinatorOrders` check
+`Freeze`, or `Protect` — the same `CarriesCoordinatorOrders` check
 `SignAsCoordinator`/`VerifyCoordinatorOrders` use, so there is one
 definition of "league-wide state" instead of two) *and verify* against
 this board's Coordinator public key are applied ahead of the rest of the
@@ -470,7 +482,7 @@ misinterpreting it, and its barons simply never see the Trading menu.
 
 The Coordinator's `Signature` covers a payload of its own, not the whole packet:
 `FromBoard`, `Seq`, `LeagueConfig`, `LeagueNodes`, `Reset`, `Bulletins`,
-`Freeze`, `Game`, in that order. `Game` is there so that a board that has just
+`Freeze`, `Game`, `Protect`, in that order. `Game` is there so that a board that has just
 joined, which takes the league game number from the Coordinator's orders, takes
 one nobody changed on the way (#396). `omitempty` cannot do for it what it does for the packet — the payload is
 assembled from named fields, so adding one changes the bytes of every packet, and
@@ -480,7 +492,8 @@ board built since verified six, and each refused the other's league orders
 silently.
 
 A receiver therefore verifies against every payload shape a released build signed,
-newest first — today the eight fields above, then the seven without `Game`, the
+newest first — today the nine fields above, then the eight without `Protect`, the
+seven without `Game`, the
 six without `Freeze`, and the five without `Bulletins`. A
 shorter shape is accepted only when the packet leaves every field beyond it empty:
 a signature taken before `Bulletins` existed cannot have covered a bulletin set,
@@ -560,7 +573,7 @@ IPTradeBid    { "ID": 12, "FromBoard": "AlphaBBS", "FromOwner": "khan",
                 // The ALLIANCE is judged on arrival too, not as the buyer saw it
                 // — one broken while the packet was in transit closes the market
                 // and the gold goes home, the same arrival-time rule an incoming
-                // strike's New Realm Protection check follows.
+                // strike's protection check follows.
 IPTradeFill   { "ID": 12, "Filled": true, "Good": "Tank", "Qty": 40,
                 "Gold": 0, "ReasonMsg": Msg }
                 // The answer. Gold is the refund for whatever did not fill (the
@@ -578,7 +591,7 @@ RemoteScore   { "Empire": "Asgard", "NetWorth": 1281, "Land": 100, "Score": 940,
                 "Protected": true, "OwnerHash": "3f6a1c09b2d84e57",
                 "FormerName": "Vanaheim", "PriorNames": [ "Midgard" ],
                 "Founded": "10/01/2026 18:04:11 UTC", "Letter": "C" }
-                // Protected = still under New Realm Protection, so the boards
+                // Protected = under New Realm Protection or the Coordinator's, so the boards
                 // that read this leave it off their target lists. Absent in a
                 // packet written before the field existed, which reads as
                 // unprotected. Advisory: the target board still refuses an

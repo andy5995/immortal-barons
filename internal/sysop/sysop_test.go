@@ -163,6 +163,16 @@ func TestArgs(t *testing.T) {
 	if strings.Join(got, " ") != "-data /d -league-reset 2026-10-01" {
 		t.Errorf("-league-reset = %v", got)
 	}
+	for flag, args := range map[string]map[string]bool{
+		"-league-protect":   {"2:Asgard:3": true, "Bravo BBS:The: Realm:14": true, "2:Asgard": false, "2:Asgard:0": false, "Asgard": false},
+		"-league-unprotect": {"2:Asgard": true, "Asgard": false},
+	} {
+		for arg, ok := range args {
+			if _, err := command(flag).Args("/d", false, arg); (err == nil) != ok {
+				t.Errorf("%s %q: err %v, want accepted %v", flag, arg, err, ok)
+			}
+		}
+	}
 	for _, c := range Commands {
 		if c.Flag == "-reset" {
 			t.Error("-reset is interactive and must not be offered")

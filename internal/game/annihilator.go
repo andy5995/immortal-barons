@@ -451,7 +451,7 @@ func (w *World) tickOneAnnihilator(d *Annihilator) {
 	}
 	total := 0
 	for _, e := range w.Empires {
-		if !e.Alive || e.Protection > 0 {
+		if !e.Alive || e.Protected() {
 			continue
 		}
 		lost := pctOf(e.Land, pct)

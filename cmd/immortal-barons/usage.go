@@ -22,7 +22,7 @@ var usageGroups = []struct {
 	{"Play", []string{"local", "name", "dropfile", "data"}},
 	{"Terminal (output)", []string{"utf8", "cp437", "ascii", "no-ansi"}},
 	{"Sysop / game admin", []string{"set-dropfile", "reset", "reset-from-config", "maint", "players", "init-mod", "check-mod", "reload-mods", "print-base-mod"}},
-	{"Inter-BBS", []string{"ibbs-reset", "board-id", "game-inbound", "game-outbound", "import-bbs-cfg", "planetary", "full", "detailed", "league-config", "league-check", "league-routes", "ftn-status", "gen-coord-key", "coord-key", "gen-board-key", "league-reset", "league-mods", "league-freeze", "league-thaw", "lastpacket", "bbsinfo", "playerlist"}},
+	{"Inter-BBS", []string{"ibbs-reset", "board-id", "game-inbound", "game-outbound", "import-bbs-cfg", "planetary", "full", "detailed", "league-config", "league-check", "league-routes", "ftn-status", "gen-coord-key", "coord-key", "gen-board-key", "league-reset", "league-mods", "league-freeze", "league-thaw", "league-protect", "league-unprotect", "lastpacket", "bbsinfo", "playerlist"}},
 	// Development tools, kept out of the sysop section: a board never needs
 	// these, and they advance, expose or override game state.
 	{"Testing and balance", []string{"dump", "spectate", "sim-mod", "sim-days", "sim-seeds", "sim-realms", "sim-csv", "mod-option", "dupe-check"}},

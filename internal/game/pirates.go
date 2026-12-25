@@ -167,7 +167,7 @@ func (w *World) pirateRaidChance(e *Empire) int {
 // go round again with a freshly picked faction. A missed roll reaches the
 // retry; a raid that took nothing does not.
 func (w *World) maybePirateRaid(e *Empire) {
-	if !w.Config.Pirates || !e.Alive || e.Protection > 0 || len(w.Pirates) == 0 {
+	if !w.Config.Pirates || !e.Alive || e.Protected() || len(w.Pirates) == 0 {
 		return
 	}
 	if b := w.rules().Pirates; b != nil {

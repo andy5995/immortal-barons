@@ -92,7 +92,7 @@ func TestInterplanetaryDealRefusesAProtectedRealm(t *testing.T) {
 	if !strings.Contains(out, "Fresh Realm") {
 		t.Fatalf("the protected realm was not even listed:\n%s", out)
 	}
-	if !strings.Contains(out, "New Realm Protection") {
+	if !strings.Contains(out, "is under protection") {
 		t.Fatalf("picking a protected realm was not refused:\n%s", out)
 	}
 	var queued int

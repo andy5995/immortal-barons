@@ -212,7 +212,7 @@ func (w *World) CovertOpsLeft(a *Empire, op CovertOp) int {
 // nothing to send them at a treaty partner. The menu still asks before the
 // breach; by the time this runs the answer was yes.
 func (w *World) covertCost(a, d *Empire, op CovertOp, cost int64, capped bool) error {
-	if capped && a.Protection > 0 {
+	if capped && a.Protected() {
 		return ErrCovertInProtection
 	}
 	if a.Agents < 1 {
@@ -410,7 +410,7 @@ var ErrNoBribedAgents = errors.New("You hold no bribed agents to work through.")
 // half of the routine, since nothing else writes ExposedFrom. The reasoning is
 // laid out in docs/mechanics-reference.md; IB shields the realm you picked.
 func (w *World) ExposeEnemyOps(a, d *Empire) (Msg, error) {
-	if a.Protection > 0 {
+	if a.Protected() {
 		return Msg{}, ErrCovertInProtection
 	}
 	if !a.hasBribed(d.Name) {

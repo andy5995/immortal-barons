@@ -123,7 +123,7 @@ func TestProtectedRemoteBaronIsListedAndRefused(t *testing.T) {
 	if !strings.Contains(plain, "Iron Dominion") {
 		t.Errorf("the open baron went missing from the list:\n%s", plain)
 	}
-	if !strings.Contains(plain, "New Realm Protection") {
+	if !strings.Contains(plain, "is under protection") {
 		t.Errorf("picking the protected baron was not refused:\n%s", plain)
 	}
 	if len(w.Outbox) != 0 {
@@ -184,7 +184,7 @@ func TestInterplanetarySpyingIsRefusedOnAProtectedBaron(t *testing.T) {
 	if !strings.Contains(out, "Fresh Realm") {
 		t.Fatalf("never reached a baron list holding the protected realm:\n%s", out)
 	}
-	if !strings.Contains(out, "New Realm Protection") {
+	if !strings.Contains(out, "is under protection") {
 		t.Errorf("spying on a protected baron was not refused:\n%s", out)
 	}
 	var queued int
@@ -219,7 +219,7 @@ func TestGroupAttackRefusesAFullyProtectedPlanet(t *testing.T) {
 		if !strings.Contains(out, "Entire Planet") {
 			t.Fatalf("open=%v: never answered the one-or-all question:\n%s", open, out)
 		}
-		refused := strings.Contains(out, "Every realm on Far BBS is under New Realm Protection")
+		refused := strings.Contains(out, "Every realm on Far BBS is under protection")
 		asked := strings.Contains(out, "Wait how many Hours")
 		if refused == open || asked != open {
 			t.Errorf("open=%v: refused=%v, asked for the wait=%v:\n%s", open, refused, asked, out)

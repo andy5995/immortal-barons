@@ -1,6 +1,9 @@
 Immortal Barons ChangeLog
 
 (in-progress:)
+  * PROTOCOL: bump to 10
+  * The League Coordinator can place a realm under protection for a number of
+    days with -league-protect, and end it with -league-unprotect (#450)
   * Strikes, operations and trade deals that find their target protected or gone
     come home whole, with their gold refunded (#450)
 

@@ -25,6 +25,8 @@
 - A realm under new-realm protection is listed as a target with its letter in
   square brackets, `[C]` where other realms show `(C)`, so you can see who cannot
   be attacked yet. BRE gives no sign.
+- In a league, the League Coordinator can place a realm under protection for a
+  number of days. BRE has no such command.
 - When a sysop starts a fresh game, they can keep their old settings. Those
   settings are stored in a `config.json` file. Running
   `immortal-barons -reset-from-config` clears the world but reuses that file, so

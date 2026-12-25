@@ -423,11 +423,11 @@ func (w *World) resolveRemoteSpecialOp(op RemoteSpecialOp) AttackResult {
 		return res
 	}
 	res.TargetEmpire = target.Name
-	if target.Protection > 0 {
+	if target.Protected() {
 		res.Outcome = OutcomeProtected
 		missile := missileNoun(op.Op)
-		target.addEvent(say("Your New Realm Protection turned aside a {missile} from {from}.", "missile", say(missile), "from", from))
-		w.postNews(fmt.Sprintf("%s's New Realm Protection turned aside the %s from %s.",
+		target.addEvent(say("Your realm's protection turned aside a {missile} from {from}.", "missile", say(missile), "from", from))
+		w.postNews(fmt.Sprintf("%s's protection turned aside the %s from %s.",
 			target.Name, missile, from))
 		return res
 	}

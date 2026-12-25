@@ -24,7 +24,7 @@ import (
 
 // protectedNoDeal is the refusal for a realm the last scores packet had under
 // New Realm Protection. Takes the realm name.
-const protectedNoDeal = "%s is under New Realm Protection and cannot receive a deal yet."
+const protectedNoDeal = "%s is under protection and cannot receive a deal yet."
 
 // sendIPTradeDeal runs the original's order: the planet, then a realm on it,
 // then the goods, then the price and the confirm.

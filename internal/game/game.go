@@ -61,7 +61,7 @@ type RemoteScore struct {
 	NetWorth int
 	Land     int
 	Score    int // BRE cumulative score (Empire.Score); 0 in pre-Score packets
-	// Protected marks a realm still under New Realm Protection, so the boards
+	// Protected marks a realm under protection (Empire.Protected), so the boards
 	// that read this packet can leave it off their target lists — the same
 	// courtesy a local attack list extends. It can go stale in transit (a strike
 	// takes days, protection counts down), so the target board still refuses an
@@ -250,6 +250,10 @@ type World struct {
 	// for them — no player can act on one, and a fault that repeats every
 	// exchange would bury the day's real events.
 	SysopNotices []string `json:"-"`
+	// SysopReports are for the same reader and drained the same way, but report
+	// no fault, so they raise no alarm: a board's answer to a Coordinator's
+	// protection order.
+	SysopReports []string `json:"-"`
 
 	// LastFaultNotices is the previous run's notices, kept so a run can tell a
 	// NEW fault from one it has already reported (#187). A fault that persists

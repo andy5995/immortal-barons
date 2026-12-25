@@ -205,6 +205,7 @@ func RunPlanetary(w *game.World, inboundDir, outboundDir string, verbose bool, s
 	// Drained, not copied: they belong to this run, and leaving them on the
 	// world would repeat them in the next one.
 	run.Notices, w.SysopNotices = w.SysopNotices, nil
+	run.Reports, w.SysopReports = w.SysopReports, nil
 	// Which of them the sysop has not been alarmed about yet (#187). Compared by
 	// the notice text, which names the board and the fault, so a fault that
 	// changes boards or changes kind is a new one and a fault that persists
@@ -228,6 +229,9 @@ func RunPlanetary(w *game.World, inboundDir, outboundDir string, verbose bool, s
 	logNotices := run.Notices
 	if inResult.OrderNotice != "" {
 		logNotices = append(append([]string(nil), run.Notices...), inResult.OrderNotice)
+	}
+	if len(run.Reports) > 0 {
+		logNotices = append(append([]string(nil), logNotices...), run.Reports...)
 	}
 	// Logged but not counted as a fault: the hold that causes it already was.
 	if len(run.RecoveryPaused) > 0 {
@@ -303,6 +307,8 @@ type PlanetaryRun struct {
 	// planet's news: no player can act on one, and a repeating fault would
 	// bury the day's real events.
 	Notices []string
+	// Reports are for the sysop too, and report no fault (World.SysopReports).
+	Reports []string
 }
 
 // writeOutbox atomically publishes each packet in World.Outgoing and Transit as

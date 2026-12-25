@@ -23,7 +23,7 @@ Agents that reach the target are spent, whatever they achieve. The operation tak
 place on the target's planet when the packet arrives there, so the result comes
 back a day or more later.
 
-New Realm Protection stops every operation. A protected realm loses nothing and
+Protection stops every operation. A protected realm loses nothing and
 is not told, and your agents and gold come back to you. The same happens when the
 realm is gone. You cannot send operations while your own realm is protected.
 
@@ -66,7 +66,7 @@ instead.
 
 Of an operation against another realm on your planet, you learn no more than
 its target does. A spy that got in is not listed, and neither is an operation
-stopped by New Realm Protection. The sender is named only when agents were
+stopped by protection. The sender is named only when agents were
 caught.
 
 ## Getting through

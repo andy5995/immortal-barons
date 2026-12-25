@@ -29,7 +29,7 @@ func marketGoodByKey(k byte) int {
 // in BRE. Mirrors BRE's screen: a Your Prices / Owned / For Sale / Total For Sale
 // table, then per-good [C]hange setup or [B]uy from Market.
 func tradingMarket(s session.Session, w *ctx) Result {
-	if p := w.Player(); p == nil || p.Protection > 0 {
+	if p := w.Player(); p == nil || p.Protected() {
 		fail(s, fmt.Errorf("Your dominion is still under protection."))
 		return Stay
 	}

@@ -213,7 +213,7 @@ func TestProtectedBaronIsRefusedAtTheTerrorPrompt(t *testing.T) {
 		t.Fatalf("script ran dry: %v\n%s", err, stripANSI(f.out.String()))
 	}
 	out := stripANSI(f.out.String())
-	if want := "The Empire of Queg is under New Realm Protection"; !strings.Contains(out, want) {
+	if want := "The Empire of Queg is under protection"; !strings.Contains(out, want) {
 		t.Fatalf("missing %q:\n%s", want, out)
 	}
 	if strings.Contains(out, "[Terrorist Ops]") {

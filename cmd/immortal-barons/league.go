@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -150,6 +151,55 @@ func runLeagueFreeze(cfg game.Config, frozen bool, message string) error {
 			} else {
 				fmt.Println("League thawed, and the order is on its way to the other boards.")
 			}
+		})
+}
+
+// runLeagueProtect is the Coordinator placing one realm under protection.
+func runLeagueProtect(cfg game.Config, arg string) error {
+	i := strings.LastIndex(arg, ":")
+	if i < 0 || !strings.Contains(arg[:i], ":") {
+		return errors.New(`give the realm and the days as "<planet>:<realm>:<days>"`)
+	}
+	days, err := strconv.Atoi(strings.TrimSpace(arg[i+1:]))
+	if err != nil || days < 1 {
+		return game.ErrProtectDays
+	}
+	return orderProtection(cfg, "-league-protect", arg[:i], days)
+}
+
+// runLeagueUnprotect is the Coordinator taking that protection off again.
+func runLeagueUnprotect(cfg game.Config, arg string) error {
+	if !strings.Contains(arg, ":") {
+		return errors.New(`give the realm as "<planet>:<realm>"`)
+	}
+	return orderProtection(cfg, "-league-unprotect", arg, 0)
+}
+
+// orderProtection sends the order for the realm target names, as
+// "<planet>:<realm>" with the planet by roster number or name. Only the first
+// colon divides them, since a realm name may hold one.
+func orderProtection(cfg game.Config, name, target string, days int) error {
+	planet, realm, _ := strings.Cut(target, ":")
+	planet = strings.TrimSpace(planet)
+	var answer *game.ProtectAnswer
+	return runCoordinatorOrder(cfg, name,
+		func(w *game.World) (err error) {
+			node := w.NodeNumber(planet)
+			if n, convErr := strconv.Atoi(planet); node == 0 && convErr == nil {
+				node = n
+			}
+			if node != 0 {
+				planet = w.NodeName(node)
+			}
+			answer, err = w.DeclareProtection(node, realm, days)
+			return err
+		},
+		func(*game.World) {
+			if answer != nil {
+				fmt.Println(answer.Summary(planet))
+				return
+			}
+			fmt.Printf("The order is on its way to %s. A -planetary run here reports its answer when it arrives.\n", planet)
 		})
 }
 

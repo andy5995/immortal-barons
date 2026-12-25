@@ -293,7 +293,7 @@ func TestFiringPlanetReadsProtectionAndOldFailures(t *testing.T) {
 	before := len(from.NewsToday)
 	from.applyResultHome(answer.Results[0], nil)
 	if got := from.NewsToday[before:]; len(got) != 1 ||
-		got[0].Text != "New Realm Protection turned aside Alpha Baron's chemical missile." {
+		got[0].Text != "Bravo Hold's protection turned aside Alpha Baron's chemical missile." {
 		t.Errorf("protected: firer read %v", got)
 	}
 

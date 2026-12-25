@@ -165,7 +165,7 @@ func terrorReturnReport(sent InFlightStrike, res AttackResult) Msg {
 		return say("Your agents reached {board} and found no realm called {who}, so they came home.",
 			"board", res.TargetBoard, "who", res.TargetEmpire)
 	case OutcomeProtected:
-		return say("Your {op} bounced off {who}'s New Realm Protection on {board}.",
+		return say("Your {op} bounced off {who}'s protection on {board}.",
 			"op", op, "who", res.TargetEmpire, "board", res.TargetBoard)
 	}
 	if res.Report != nil {
@@ -524,7 +524,7 @@ func specialTurnedBack(sent InFlightStrike, o AttackOutcome, board, target strin
 		return say("Your {missile} reached {board} and found no realm called {who}.",
 			"missile", weapon, "board", board, "who", target)
 	case OutcomeProtected:
-		return say("Your {missile} bounced off {who}'s New Realm Protection on {board}.",
+		return say("Your {missile} bounced off {who}'s protection on {board}.",
 			"missile", weapon, "who", target, "board", board)
 	}
 	return say("{board} refused your {missile}. That weapon is not part of its game.",
@@ -605,7 +605,7 @@ func missileReturnNews(firer, missile, target, board string, res AttackResult) s
 	case OutcomeNegligible:
 		return fmt.Sprintf("%s's %s barely scratched %s of %s.", firer, missile, target, board)
 	case OutcomeProtected:
-		return fmt.Sprintf("New Realm Protection turned aside %s's %s.", firer, missile)
+		return fmt.Sprintf("%s's protection turned aside %s's %s.", target, firer, missile)
 	case OutcomeRefused:
 		return fmt.Sprintf("%s refused %s's %s. That weapon is not part of its game.", board, firer, missile)
 	}

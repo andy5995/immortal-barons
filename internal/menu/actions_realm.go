@@ -96,13 +96,13 @@ func endProtection(s session.Session, w *ctx) Result {
 }
 
 // changeRealmName renames the realm, once in its life (IB's own — BRE has no
-// rename). It is refused while the realm is under New Realm Protection: a realm
+// rename). It is refused while the realm is under protection: a realm
 // nobody can touch should not also be able to shed the name its rivals know it
 // by. The item stays on the menu, drawn dim, until the rename is spent, so a
 // player who reads about it under protection can find it again afterward.
 func changeRealmName(s session.Session, w *ctx) Result {
 	p := w.Player()
-	if p.Protection > 0 {
+	if p.Protected() {
 		fail(s, game.ErrRenameProtected)
 		return Stay
 	}

@@ -47,7 +47,7 @@ func scoreRows(w *ctx) (rows []ScoreRow, lastMaster string) {
 			// bright-yellow name. The '+' played-today marker is also
 			// suppressed: your own status is obvious from context.
 			self := e == w.Player()
-			rows = append(rows, ScoreRow{e.Name, e.Letter(), e.Alive, self, presenceOf(w, e, self, w.Today), e.Alive && e.Protection > 0, e.Land, e.Score, nw})
+			rows = append(rows, ScoreRow{e.Name, e.Letter(), e.Alive, self, presenceOf(w, e, self, w.Today), e.Alive && e.Protected(), e.Land, e.Score, nw})
 		}
 		lastMaster = w.LastMaster
 	})

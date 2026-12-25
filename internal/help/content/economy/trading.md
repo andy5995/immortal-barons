@@ -56,7 +56,7 @@ still waiting for word, and when each comes home.
 
 You pay once, not per day, and you need no treaty with the realm or its planet.
 The fee depends on what is in the deal, and it is shown before you confirm. You
-cannot send to a realm that is still under new-realm protection, and you cannot
+cannot send to a realm that is under protection, and you cannot
 send to your own planet — for that, use the deal above.
 
 ## Getting the most from trade

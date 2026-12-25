@@ -23,6 +23,8 @@ type Command struct {
 	Detailed bool
 	// Arg names the value the flag takes, "" for none. The panel asks for it.
 	Arg string
+	// Form is what the value must look like, nil for any text.
+	Form *regexp.Regexp
 	// Confirm is asked before running, for a command that acts on every board
 	// in the league. "" runs it straight away.
 	Confirm string
@@ -46,11 +48,15 @@ var Commands = []Command{
 		Confirm: "This freezes play on EVERY board in the league until -league-thaw."},
 	{Flag: "-league-thaw", Coordinator: true, Help: "End a league freeze on every board",
 		Confirm: "This resumes play on every board in the league."},
-	{Flag: "-league-reset", Coordinator: true, Arg: "start date, YYYY-MM-DD",
+	{Flag: "-league-reset", Coordinator: true, Arg: "start date, YYYY-MM-DD", Form: regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`),
 		Help:    "Reset every board in the league",
 		Confirm: "This ends the current game on EVERY board in the league. It cannot be undone."},
 	{Flag: "-league-mods", Coordinator: true, Help: "Put this board's mods into the league's current game on every board",
 		Confirm: "This changes the mods of the current game on EVERY board in the league to the ones this board's config.json lists."},
+	{Flag: "-league-protect", Coordinator: true, Arg: "planet:realm:days", Form: regexp.MustCompile(`^[^:]+:.+:\s*[1-9]\d*$`),
+		Help: "Place one realm under protection for a number of game days"},
+	{Flag: "-league-unprotect", Coordinator: true, Arg: "planet:realm", Form: regexp.MustCompile(`^[^:]+:.+$`),
+		Help: "Take off the protection -league-protect gave a realm"},
 	{Flag: "-gen-coord-key", Coordinator: true, Help: "Create the league's Coordinator key"},
 }
 
@@ -60,19 +66,14 @@ var Commands = []Command{
 var CheckMod = Command{Flag: "-check-mod", Arg: "mod name",
 	Help: "Check one mod and print what it changes"}
 
-var dateArg = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
-
 // Args is the command line for c against dataDir. It refuses a missing or
 // malformed value rather than let the game read the next flag as one.
 func (c Command) Args(dataDir string, detailed bool, arg string) ([]string, error) {
 	args := []string{"-data", dataDir, c.Flag}
 	if c.Arg != "" {
 		arg = strings.TrimSpace(arg)
-		if arg == "" {
+		if arg == "" || c.Form != nil && !c.Form.MatchString(arg) {
 			return nil, errors.New(c.Flag + " needs a " + c.Arg)
-		}
-		if c.Flag == "-league-reset" && !dateArg.MatchString(arg) {
-			return nil, errors.New("-league-reset takes a date as YYYY-MM-DD")
 		}
 		args = append(args, arg)
 	}

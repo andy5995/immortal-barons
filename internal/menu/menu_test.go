@@ -954,7 +954,7 @@ func TestChangeRealmNameLockedWhileProtected(t *testing.T) {
 	if !strings.Contains(out, "Change Realm Name") {
 		t.Errorf("a protected realm should still see the item listed:\n%s", out)
 	}
-	if !strings.Contains(out, "New Realm Protection") {
+	if !strings.Contains(out, "under protection") {
 		t.Errorf("choosing it should say why it is refused:\n%s", out)
 	}
 	if p.Name != "Testland" || p.FormerName != "" {

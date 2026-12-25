@@ -4470,8 +4470,8 @@ menus off and the automations on.
 ### Renaming a realm (IB's own; BRE has none)
 
 A realm may be renamed **once**, from the Preferences menu, and never again.
-The item is listed from the start but refuses while the realm is under New
-Realm Protection — a realm nobody may touch should not also be able to shed the
+The item is listed from the start but refuses while the realm is under either
+protection — a realm nobody may touch should not also be able to shed the
 name its rivals know it by — and disappears from the menu once the rename is
 spent. `Empire.FormerName` holds the previous name and is what makes it
 once-only. The planet is told in the news.
@@ -5272,8 +5272,8 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   | trade deal | the goods, the carriers and the fee |
 
   On the realm's own planet the same goes for a trade deal and a covert
-  operation whose target is gone before the deal is answered or the agent
-  arrives.
+  operation whose target is gone, or placed under the League Coordinator's
+  protection, before the deal is answered or the agent arrives.
 
   The original gives none of the gold back, and a strike lost its retreat share
   of the force to a target it never fought. One helper serves every kind
@@ -5401,6 +5401,24 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   no protection, so a protected baron can be picked and sent at, and the
   shield is found only when the agents arrive (`process_terrorist_report`).
   IB refuses at the baron prompt, as its other strike lists do.
+- **The League Coordinator's protection (IB's own, #450).** `-league-protect`
+  puts one realm on any board under protection for 1 to
+  `MaxLeagueProtectionDays` game days. `Empire.LeagueProtection` holds the days
+  left, apart from New Realm Protection's turns (`Empire.Protection`), and
+  `Empire.Protected` asks about both. It stops everything New Realm Protection
+  stops, in both directions, locally and between planets. What differs:
+
+  - daily maintenance counts it down, after the day's covert agents arrive
+    (`countLeagueProtection`), so it runs whether the realm plays or not
+  - the player cannot waive it, and End Protection is not on the menu
+  - it changes no price, payment, vote or random event: those tests read New
+    Realm Protection alone
+
+  An order for a realm under New Realm Protection changes nothing, and the
+  Coordinator is told so. What was on its way to the realm is turned back as it
+  arrives (see "Turned back"); the realm's own market listings stay up, and what
+  it sent before the order carries on. The order and its answer are in
+  `docs/dev/ibbs-packet-format.md`.
 - **The caller's own shield gates this menu too.** The InterPlanetary menu tests
   it on the same predicate the covert menu uses, at `BRE.OVR 0x020F88`, for
   digits 2, 3, 4, 6, 8 and 9 — Terrorist Ops, Send Trade Deal, Create Group
@@ -5777,9 +5795,9 @@ InterBBS ops run over file-drop packets. IB matches BRE's player-facing model
   checks and returns, so the goods and the fee are gone and neither side is told
   anything. IB refuses that target at the picker instead, where the sender can
   still act on it, and the target lists bracket the realm's letter to make it
-  visible (#214). Nothing is destroyed and no arrival guard is needed: protection
-  only counts DOWN and delivery is keyed by realm name, so a realm that was clear
-  when the deal left cannot be protected when it lands.
+  visible (#214). A realm clear when the deal left can still be protected when it
+  lands, by the League Coordinator (#450). The deal is then turned back, and
+  `IPTradeReceipt.Protected` tells the sender why.
 
   **On the wire:** `Packet.TradeDeals` out and `Packet.TradeReceipts` back, both
   `json:",omitempty"`. The receipt moved `Protocol` to 4.

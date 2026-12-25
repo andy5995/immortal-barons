@@ -284,6 +284,15 @@ These options are for games that link several BBSes together (a "league"). See
   [Freezing the league](inter-bbs.md#freezing-the-league-for-an-update).
 - **`-league-thaw`** — End a league freeze, then exit. Only the coordinator
   uses this, once its own board runs the new release.
+- **`-league-protect "<planet>:<realm>:<days>"`** — Place one realm on any
+  board under protection for this many game days, 1 to 365, then exit. Only the
+  coordinator uses this. The planet is a roster number or a name. The realm is a
+  name or its letter. The realm's board answers, and the coordinator's next
+  `-planetary` run to receive the answer prints it. It is refused while the
+  league is frozen. See
+  [Protecting a realm](inter-bbs.md#protecting-a-realm).
+- **`-league-unprotect "<planet>:<realm>"`** — End that protection early, then
+  exit. Only the coordinator uses this. It cannot end New Realm Protection.
 - **`-lastpacket`** — Write `LASTPACKET.LST`, then exit: when a packet from each
   other board was last processed here. Use it to find a board that has gone
   quiet.

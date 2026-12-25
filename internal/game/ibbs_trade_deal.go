@@ -27,10 +27,8 @@ import (
 // returns — the goods and the fee are gone, and neither side is told anything
 // (resolve_received_trade_offer, BRE.OVR 0x043df1). IB refuses the target at the
 // picker instead, where the sender can still do something about it, and #214
-// made protection visible on exactly those lists. Nothing is destroyed, and
-// nothing needs an arrival guard: protection only ever counts DOWN, and delivery
-// is keyed by realm name, so a realm that was clear when the deal left cannot be
-// protected when it lands.
+// made protection visible on exactly those lists. A realm the League Coordinator
+// has protected since the deal left turns it back on arrival (ibbs_protect.go).
 
 // ErrTradeDealOwnPlanet is returned when an interplanetary deal is addressed to
 // the sender's own planet, which the original's planet picker refuses.
@@ -143,7 +141,7 @@ func (w *World) SendIPTradeDeal(from *Empire, toBoard, toEmpire string, goods Tr
 	if toEmpire == "" {
 		return ErrTradeDealNoRealm
 	}
-	if from.Protection > 0 {
+	if from.Protected() {
 		return ErrInProtection
 	}
 	if goods.IsEmpty() {
@@ -200,6 +198,10 @@ func (w *World) deliverIPTradeDeal(d IPTradeDeal) IPTradeReceipt {
 	if to == nil {
 		return r
 	}
+	if to.Protected() {
+		r.Protected = true
+		return r
+	}
 	w.addBasket(to, d.Goods)
 	to.addEvent(say("{who} of {board} shipped you a trade deal: {goods}.",
 		"who", d.FromEmpire, "board", d.FromBoard, "goods", describeBasket(d.Goods)))
@@ -218,7 +220,10 @@ type IPTradeReceipt struct {
 	FromEmpire string // the sender, on the board the receipt is addressed to
 	ToEmpire   string
 	Goods      TradeBasket
-	Delivered  bool // false: no living realm of that name was there to take it
+	Delivered  bool // false: the goods were not taken, and come home
+	// Protected says why: the realm is under protection. Without it, no living
+	// realm of that name was there.
+	Protected bool `json:",omitempty"`
 }
 
 // applyTradeReceipt files a returning receipt on its sender's recap. by is
@@ -241,8 +246,13 @@ func (w *World) applyTradeReceipt(by answerer, r IPTradeReceipt) {
 				"board", by.board, "who", r.ToEmpire))
 			return
 		}
-		from.addEvent(lines(say("Word came late from {board}: your trade deal to {who} found no such realm there.",
-			"board", by.board, "who", r.ToEmpire), w.turnedBack(from, sent)))
+		why := say("Word came late from {board}: your trade deal to {who} found no such realm there.",
+			"board", by.board, "who", r.ToEmpire)
+		if r.Protected {
+			why = say("Word came late from {board}: your trade deal to {who} found the realm under protection.",
+				"board", by.board, "who", r.ToEmpire)
+		}
+		from.addEvent(lines(why, w.turnedBack(from, sent)))
 		return
 	}
 	if r.Delivered {
@@ -257,8 +267,13 @@ func (w *World) applyTradeReceipt(by answerer, r IPTradeReceipt) {
 	// IB's own: a local deal whose target is gone comes home (returnDeal), so
 	// this one does too.
 	if sent.Goods != nil {
-		from.addEvent(lines(say("Your trade deal to {who} of {board} found no such realm there, and your trade fleet has brought the goods home.",
-			"who", r.ToEmpire, "board", by.board), w.turnedBack(from, sent)))
+		why := say("Your trade deal to {who} of {board} found no such realm there, and your trade fleet has brought the goods home.",
+			"who", r.ToEmpire, "board", by.board)
+		if r.Protected {
+			why = say("Your trade deal to {who} of {board} found the realm under protection, and your trade fleet has brought the goods home.",
+				"who", r.ToEmpire, "board", by.board)
+		}
+		from.addEvent(lines(why, w.turnedBack(from, sent)))
 	}
 }
 

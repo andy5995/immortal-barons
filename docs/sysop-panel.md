@@ -116,7 +116,8 @@ to reverse the order.
   **Detailed** adds `-detailed`, and is grayed out for commands that ignore it.
   The League Coordinator's commands appear only on node #1. Those that act on
   every board's game, such as `-league-freeze`, `-league-reset` and
-  `-league-mods`, ask before they run.
+  `-league-mods`, ask before they run. `-league-protect` and
+  `-league-unprotect` ask for the planet and the realm.
 - **bbs.cfg:** the board's `bbs.cfg`. **Edit in default editor** opens it in
   your desktop's default editor. When the panel cannot find one, it says so and
   names the file. A board with no `bbs.cfg` gets one written from its current

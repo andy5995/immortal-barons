@@ -448,6 +448,65 @@ func TestAdvisorsHealthyEmpire(t *testing.T) {
 	}
 }
 
+// The League Coordinator's protection is not the player's to end: X is not on the
+// System menu and does nothing, the status screen counts the days, and an attack
+// is refused by naming whose protection it is.
+func TestLeagueProtectionCannotBeEndedByThePlayer(t *testing.T) {
+	w := newWorld()
+	p := w.Player()
+	p.Protection, p.LeagueProtection = 0, 4
+	f := newStepSession([]step{{"Abdicate", "X"}, {"", "0"}})
+	if err := Run(f, w, BuildMenus().System); err != nil {
+		t.Fatal(err)
+	}
+	if out := stripANSI(f.out.String()); strings.Contains(out, "End Protection") {
+		t.Errorf("End Protection is offered:\n%s", out)
+	}
+	if p.LeagueProtection != 4 {
+		t.Errorf("X left %d days, want 4", p.LeagueProtection)
+	}
+	if got := stripANSI(reignLine(f, p)); got != "Days left under the League Coordinator's protection: 4" {
+		t.Errorf("status line = %q", got)
+	}
+	a := &fakeSession{keys: []rune(" ")}
+	regularAttack(a, w)
+	if out := a.out.String(); !strings.Contains(out, "Your realm is under the League Coordinator's protection.") {
+		t.Errorf("the attack was not refused:\n%s", out)
+	}
+}
+
+// protectOnPrompt places the caller's realm under protection when the screen first
+// shows want, as a -planetary run on another node would.
+type protectOnPrompt struct {
+	*fakeSession
+	want string
+	p    *game.Empire
+}
+
+func (s *protectOnPrompt) ReadKey() (rune, error) {
+	if strings.Contains(s.out.String(), s.want) {
+		s.p.LeagueProtection = 3
+	}
+	return s.fakeSession.ReadKey()
+}
+
+// Protection placed while the player is choosing a force stops the attack.
+func TestProtectionPlacedAtTheAttackPromptStopsTheAttack(t *testing.T) {
+	w := newWorld()
+	p, target := w.Player(), w.Empires[0]
+	p.Protection, target.Protection = 0, 0
+	p.Troopers, target.Troopers = 5000, 100
+	s := &protectOnPrompt{&fakeSession{keys: []rune(strings.ToLower(target.Letter()) + "\r\r\r\r\r\r\r\r\r")}, "Send this Attack?", p}
+	regularAttack(s, w)
+	out := stripANSI(s.out.String())
+	if p.LeagueProtection != 3 {
+		t.Fatalf("the script never reached the last prompt:\n%s", out)
+	}
+	if !strings.Contains(out, errLeagueProtected.Error()) || p.Troopers != 5000 || target.Troopers != 100 {
+		t.Errorf("the attack went ahead: %d and %d troopers left:\n%s", p.Troopers, target.Troopers, out)
+	}
+}
+
 // TestEndProtectionEarly: confirming ends new-realm protection (one-way);
 // declining leaves it; a realm not under protection is a no-op.
 func TestEndProtectionEarly(t *testing.T) {

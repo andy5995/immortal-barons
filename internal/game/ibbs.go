@@ -155,6 +155,10 @@ type Packet struct {
 	// a frozen board's report back to it (ibbs_freeze.go).
 	Freeze *LeagueFreeze `json:",omitempty"`
 	Quiet  *QuietReport  `json:",omitempty"`
+	// Protect is the Coordinator's order about one realm on ToBoard, and
+	// ProtectAnswer that board's answer to one (ibbs_protect.go).
+	Protect       *ProtectOrder  `json:",omitempty"`
+	ProtectAnswer *ProtectAnswer `json:",omitempty"`
 	// League is the Coordinator's league number, so a board playing in two
 	// leagues that share one inbound directory can tell the traffic apart.
 	League int
@@ -238,6 +242,8 @@ func (p Packet) PacketType() string {
 		return "reset"
 	case p.Bulletins != nil:
 		return "bulletins"
+	case p.Protect != nil:
+		return "protection order"
 	case len(p.Attacks) > 0 && len(p.Results) > 0:
 		return "attacks, results"
 	case len(p.Attacks) > 0:
@@ -272,6 +278,8 @@ func (p Packet) PacketType() string {
 		return "trade deals"
 	case len(p.Market) > 0:
 		return "market"
+	case p.ProtectAnswer != nil:
+		return "protection answer"
 	case p.Notice != "":
 		return "notice"
 	default:
@@ -320,6 +328,8 @@ func (p Packet) Contents() string {
 		{p.Reset != nil && p.Reset.ModsSerial != 0, "league mods"},
 		{p.Freeze != nil, "freeze"},
 		{p.Quiet != nil, "quiet report"},
+		{p.Protect != nil, "protection order"},
+		{p.ProtectAnswer != nil, "protection answer"},
 		{p.Notice != "", "notice"},
 	} {
 		if f.on {
@@ -343,7 +353,7 @@ func (p Packet) HasPayload() bool {
 		len(p.SpyGuys) > 0 || len(p.News) > 0 || len(p.Threats) > 0 || p.ThreatsFull ||
 		len(p.TradeBids) > 0 || len(p.TradeFills) > 0 || len(p.TradeDeals) > 0 || len(p.TradeReceipts) > 0 || p.Notice != "" ||
 		len(p.LeagueNodes) > 0 || p.LeagueConfig != nil || p.Annihilator != nil || p.Reset != nil ||
-		p.Freeze != nil || p.Quiet != nil
+		p.Freeze != nil || p.Quiet != nil || p.Protect != nil || p.ProtectAnswer != nil
 }
 
 // LeagueReset is the Coordinator's order for every board to wipe and start a
@@ -454,7 +464,8 @@ func (w *World) outboxFor(board string) *Packet {
 	for i := range w.Outbox {
 		// Never a bounce: the far board reads its notice and applies nothing
 		// else in it, so a strike or probe added there was discarded unread.
-		if w.Outbox[i].ToBoard == board && w.Outbox[i].Notice == "" {
+		// Nor a protection order, which is read ahead of other packets.
+		if w.Outbox[i].ToBoard == board && w.Outbox[i].Notice == "" && w.Outbox[i].Protect == nil {
 			return &w.Outbox[i]
 		}
 	}
@@ -583,7 +594,9 @@ func (w *World) spyIntelIndex(p Packet) []int {
 // list, and every Coordinator order. Applied, an older roster or ruleset would
 // undo the newer one. The ruleset, roster and bulletins come again on the
 // Coordinator's next run; a reset or freeze does not, and ApplyPacket puts one
-// back when its own number says it is newer than the last applied (#398).
+// back when its own number says it is newer than the last applied (#398). A
+// protection order stays: applyProtectOrder judges it against the last one for
+// the same realm.
 // What is left — strikes, results, trades, mail, recon, threat records —
 // happened once, and is lost if refused.
 func withoutStaleState(p Packet) Packet {
@@ -840,9 +853,17 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 	for _, r := range p.TradeReceipts {
 		w.applyTradeReceipt(p.answerer(), r)
 	}
+	if p.ProtectAnswer != nil {
+		w.noteProtectAnswer(p.FromBoard, *p.ProtectAnswer)
+	}
 	// Addressed by node as well as name, for when this board's roster does not
 	// know the sender's name (StampOutbox).
 	result := Packet{FromBoard: w.Config.BoardID, ToBoard: p.FromBoard, ToNode: p.FromNode, Date: w.LastMaintDate}
+	// Before anything in this packet lands on the realm it names.
+	if p.Protect != nil && orders && p.Protect.Node == w.NodeNumber(w.Config.BoardID) {
+		a := w.applyProtectOrder(p)
+		result.ProtectAnswer = &a
+	}
 	// One-way shipments land straight on the realm they name (#195). The
 	// recipient gets no say; the sender gets a receipt.
 	for _, d := range p.TradeDeals {

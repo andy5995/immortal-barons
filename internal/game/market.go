@@ -10,7 +10,7 @@ var (
 	// reset help defines the setting as the turns for which a new empire "is
 	// unable to attack, trade, and be attacked". Every path that moves goods
 	// between realms checks this.
-	ErrInProtection  = errors.New("You cannot trade while under new realm protection.")
+	ErrInProtection  = errors.New("You cannot trade while your realm is under protection.")
 	ErrTheyProtected = errors.New("That realm is still in protection.")
 	// BRE refuses a trade deal between realms with no relation at all.
 	ErrNoRelations = errors.New("You need a pact with that realm to send it a trade deal.")
@@ -93,7 +93,7 @@ func (w *World) MarketSellers(good, exclude string) []*MarketListing {
 // clamped to what e can back (current inventory + already-listed). A newQty of 0
 // removes the listing and returns the goods to inventory.
 func (w *World) SetMarketListing(e *Empire, good string, newQty, price int) error {
-	if e.Protection > 0 {
+	if e.Protected() {
 		return ErrInProtection
 	}
 	f := marketField(e, good)
@@ -141,7 +141,7 @@ func (w *World) removeListing(realm, good string) {
 // listing and to what the buyer can afford. Buying your own listing is refused
 // (as in BRE).
 func (w *World) BuyFromMarket(buyer *Empire, seller, good string, n int) error {
-	if buyer.Protection > 0 {
+	if buyer.Protected() {
 		return ErrInProtection
 	}
 	bf := marketField(buyer, good)

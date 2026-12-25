@@ -24,6 +24,10 @@ var errRealmChanged = errors.New("The realm has changed — try again.")
 // another node between the target pick and the write.
 var errTargetGone = errors.New("Your target is no longer there.")
 
+// errLeagueProtected refuses an action against another realm while the player's
+// own is under the League Coordinator's protection.
+var errLeagueProtected = errors.New("Your realm is under the League Coordinator's protection.")
+
 // buyGood is the Spending menu's action for one row of the goods table (#209):
 // the row carries the label, the price and the stock, so the three cannot be
 // paired up wrongly at the call site the way twelve hand-written items could.

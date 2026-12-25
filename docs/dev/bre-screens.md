@@ -311,6 +311,11 @@ change, since the forcing rested on a claim this capture disproves.
 
 ## New Realm Protection refusals — distinct strings, scoped by situation
 
+**IB's own:** a realm under the League Coordinator's protection (#450) reads one
+line for every refusal of its own actions, `Your realm is under the League
+Coordinator's protection.`, since several of the strings below name New Realm
+Protection. A shielded TARGET is refused in the same words either way.
+
 The original does not have one protection message. It has several, and each
 belongs to the routine that prints it — read out of the binary 2026-09-21, with
 `find-string` naming the referring routine for each. IB prints each one in its
@@ -1319,7 +1324,8 @@ a turn count it prints as years. **Deliberate divergences:** IB writes the first
 as `You have N turns of protection left.`, naming the unit `Empire.Protection`
 actually holds — Andy has confirmed the altered wording. And it writes the second
 as `This is year N of your reign.` "Freedom" reads as though the realm had been
-captive, when what ended was the shield.
+captive, when what ended was the shield. Under the League Coordinator's
+protection the line is `Days left under the League Coordinator's protection: N`.
 
 ### Crazy Gold Bank
 

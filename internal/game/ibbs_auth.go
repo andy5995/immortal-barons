@@ -60,6 +60,7 @@ func signedFields(p Packet) []signedField {
 		{"Bulletins", p.Bulletins, p.Bulletins != nil},
 		{"Freeze", p.Freeze, p.Freeze != nil},
 		{"Game", p.Game, p.Game != 0},
+		{"Protect", p.Protect, p.Protect != nil},
 	}
 }
 
@@ -79,7 +80,10 @@ func signedFields(p Packet) []signedField {
 // verifying each other. Signing always uses the newest shape.
 const (
 	// shapeCurrent is the whole of signedFields.
-	shapeCurrent = 8
+	shapeCurrent = 9
+	// shapePreProtect is what builds before the Coordinator's protection order
+	// (#450) signed: the same fields without Protect.
+	shapePreProtect = 8
 	// shapePreGame is what builds before the league game number (#396) signed:
 	// the same fields without Game.
 	shapePreGame = 7
@@ -91,7 +95,7 @@ const (
 	shapePreBulletins = 5
 )
 
-var payloadShapes = []int{shapeCurrent, shapePreGame, shapePreFreeze, shapePreBulletins}
+var payloadShapes = []int{shapeCurrent, shapePreProtect, shapePreGame, shapePreFreeze, shapePreBulletins}
 
 // shapeCovers reports whether a signature of the given shape could legitimately
 // have covered p. This is the whole security argument for the fallback: an older
@@ -143,7 +147,7 @@ func signingBytes(p Packet, shape int) ([]byte, error) {
 // Coordinator may send. Those parts are the ones that need a signature.
 func CarriesCoordinatorOrders(p Packet) bool {
 	return p.LeagueConfig != nil || len(p.LeagueNodes) > 0 || p.Reset != nil || p.Bulletins != nil ||
-		p.Freeze != nil
+		p.Freeze != nil || p.Protect != nil
 }
 
 // SignAsCoordinator signs a packet's coordinator-authored parts. A no-op for a

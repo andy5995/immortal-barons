@@ -257,6 +257,14 @@ func main() {
 		exitOn("-league-thaw", runLeagueFreeze(cfg, false, ""))
 		return
 	}
+	if *o.leagueProtect != "" {
+		exitOn("-league-protect", runLeagueProtect(cfg, *o.leagueProtect))
+		return
+	}
+	if *o.leagueUnprotect != "" {
+		exitOn("-league-unprotect", runLeagueUnprotect(cfg, *o.leagueUnprotect))
+		return
+	}
 
 	if *o.boardID != "" || *o.inboundDir != "" || *o.outboundDir != "" || *o.importBoardCfg != "" {
 		if !*o.ibbsReset {

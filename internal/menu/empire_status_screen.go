@@ -257,5 +257,8 @@ func reignLine(s session.Session, p *game.Empire) string {
 	if p.Protection > 0 {
 		return fmt.Sprintf(tr(s, "You have %s turns of protection left."), hiFigure(formatGold(p.Protection, p.Language)))
 	}
+	if p.LeagueProtection > 0 {
+		return fmt.Sprintf(tr(s, "Days left under the League Coordinator's protection: %s"), hiFigure(formatGold(p.LeagueProtection, p.Language)))
+	}
 	return fmt.Sprintf(tr(s, "This is year %s of your reign."), hiFigure(formatGold(p.TurnsPlayed, p.Language)))
 }

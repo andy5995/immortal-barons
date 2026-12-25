@@ -68,6 +68,7 @@ func TestWhatIsTurnedBackCostsNothing(t *testing.T) {
 		want AttackOutcome
 	}{
 		{"protected", func(v *Empire) { v.Protection = 5 }, OutcomeProtected},
+		{"protected by the Coordinator", func(v *Empire) { v.LeagueProtection = 5 }, OutcomeProtected},
 		{"gone", func(v *Empire) { v.Alive = false }, OutcomeNotFound},
 	}
 	for _, s := range sends {

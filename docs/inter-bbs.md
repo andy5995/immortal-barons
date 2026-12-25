@@ -876,6 +876,52 @@ Coordinator ends the freeze:
 immortal-barons -league-thaw -data /path/to/data
 ```
 
+### Protecting a realm
+
+The League Coordinator can place one realm on any board under protection for a
+number of game days:
+
+```
+immortal-barons -league-protect "2:Asgard:3" -data /path/to/data
+```
+
+This protects the realm Asgard on node 2 for 3 game days. The planet can be a
+roster number or a name, and the realm a name or its letter.
+
+While the protection lasts:
+
+- nobody can attack the realm, and it cannot attack, trade or run covert
+  operations;
+- a strike, operation or trade deal that was already on its way to the realm
+  comes home whole. The sender gets the gold back too, and is told why;
+- a trade offer from a neighbor comes home at once, and a covert agent when the
+  day turns, each with its gold;
+- the player cannot end it from the System menu.
+
+Two things are not stopped. Goods the realm already has on its market stay for
+sale, and what it sent before the order carries on.
+
+The protection ends by itself. Each daily maintenance on the realm's board counts
+one day, so 1 day lasts until that board's next maintenance. A new
+`-league-protect` replaces the days that are left. To end the protection sooner:
+
+```
+immortal-barons -league-unprotect "2:Asgard" -data /path/to/data
+```
+
+The order reaches the other board in a packet, and that board answers. The answer
+is printed by the `-planetary` run that receives it, and is kept in
+`planetary.log`. It says what was done, or why nothing was:
+
+- the realm is already under New Realm Protection, which this command neither
+  adds to nor ends;
+- the realm was not under your protection, so there was nothing to end;
+- the board has no living realm of that name.
+
+If no answer comes, the order was lost on the way. Run the command again. A realm
+on the Coordinator's own board is settled at once, and both commands are refused
+while the league is frozen.
+
 ### League reports
 
 `-lastpacket`, `-bbsinfo` and `-playerlist` each write a `.LST` report into the

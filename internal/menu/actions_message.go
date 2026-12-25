@@ -109,7 +109,7 @@ func pickRows(w *ctx, opts pickOpts) (rows []pickRow, allies int) {
 			row := pickRow{
 				e: e, letter: rune('A' + e.Slot - 1), name: e.Name,
 				presence:  presenceOf(w, e, false, w.Today),
-				protected: e.Protection > 0,
+				protected: e.Protected(),
 				land:      e.Land, score: e.Score, nw: w.NetWorth(e),
 			}
 			if opts.relations {

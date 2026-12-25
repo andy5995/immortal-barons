@@ -36,6 +36,8 @@ Packet:
   Reset
   Freeze `json:",omitempty"`
   Quiet `json:",omitempty"`
+  Protect `json:",omitempty"`
+  ProtectAnswer `json:",omitempty"`
   League
   Hops
   Protocol `json:",omitempty"`
@@ -299,6 +301,7 @@ IPTradeReceipt:
   ToEmpire
   Goods
   Delivered
+  Protected `json:",omitempty"`
 BulletinSet:
   Files
 BulletinFile:
@@ -325,6 +328,14 @@ LeagueFreeze:
 QuietReport:
   Serial
   QuietSince
+ProtectOrder:
+  Node
+  Realm
+  Days `json:",omitempty"`
+ProtectAnswer:
+  Realm
+  Days `json:",omitempty"`
+  Result
 BattleLogEntry:
   Date
   Planet

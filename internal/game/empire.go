@@ -189,7 +189,14 @@ type Empire struct {
 	// Serialized (NOT json:"-"): surviving a cross-boot process restart is the whole
 	// point. Cleared at turn-commit (PlayTurn) and on daily rollover (DailyMaintenance).
 	TurnProgress TurnProgress
-	Protection   int
+	// Protection is the turns of New Realm Protection left, LeagueProtection the
+	// game days the League Coordinator's protection has left, and
+	// ProtectOrderFrom and ProtectOrderSeq the board and packet number of the
+	// Coordinator's last order about this realm (ibbs_protect.go).
+	Protection       int
+	LeagueProtection int    `json:",omitempty"`
+	ProtectOrderFrom string `json:",omitempty"`
+	ProtectOrderSeq  uint64 `json:",omitempty"`
 	// Score is BRE's cumulative score (shown on the scores board, distinct from
 	// Net Worth): += ScorePerTurn once per turn played, plus combat/covert score.
 	// Seeded 0, and nothing in the economy takes it away — riots and spoilage do

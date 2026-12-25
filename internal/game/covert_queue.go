@@ -74,11 +74,12 @@ func covertSent(d *Empire) Msg {
 //
 // A record whose attacker is gone is discarded silently — there is nobody left
 // to report to. A record whose TARGET is gone is turned back, with its agent and
-// fee (covertTurnedBack). That is IB's own: BRE re-checks the target's stored player ID against the realm
-// sitting in that slot and abandons the operation when they differ (BRE.OVR
+// fee (covertTurnedBack). That is IB's own: BRE re-checks the target's stored
+// player ID against the realm sitting in that slot and abandons the operation when they differ (BRE.OVR
 // 0x04BF3D-0x04BF6A, which jumps clear of the whole resolution), and it refunds
 // nothing. IB checks the RealmID the same way, and that the realm is still
-// alive.
+// alive. An agent whose target the Coordinator has protected since is turned
+// back too.
 func (w *World) resolveCovertQueue() {
 	queue := w.CovertQueue
 	w.CovertQueue = nil
@@ -102,6 +103,11 @@ func (w *World) resolveCovertQueue() {
 		if d == nil || !d.Alive {
 			w.covertTurnedBack(a, rec, say("Your agent reached {who} to find the realm gone; the {op} was abandoned.",
 				"who", rec.Target, "op", say(string(rec.Op))))
+			continue
+		}
+		if d.LeagueProtection > 0 {
+			w.covertTurnedBack(a, rec, say("Your agent found {who} under the League Coordinator's protection; the {op} was abandoned.",
+				"who", d.Name, "op", say(string(rec.Op))))
 			continue
 		}
 		e := w.resolveCovertOp(a, d, rec)

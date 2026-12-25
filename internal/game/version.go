@@ -110,7 +110,11 @@ const Version = "0.3.3-dev"
 // a message goes to. LeagueConfig.WeaponsOff (#362), Packet.Settings (#418) and
 // LeagueReset.ModsSerial (#425) ride it too, and so do Contribution.Realm (#436)
 // and AttackResult.Missile (#422).
-const Protocol = 9
+//
+// Moved to 10 in v0.3.3 for Packet.Protect and Packet.ProtectAnswer (#450): an
+// older board would drop the order it cannot read and leave the realm open.
+// IPTradeReceipt.Protected rides it too.
+const Protocol = 10
 
 // SpeaksOurProtocol reports whether a packet's format is one this build can
 // apply. A packet that states no protocol is NOT one of them — see Protocol.

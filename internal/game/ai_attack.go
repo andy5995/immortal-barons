@@ -12,7 +12,7 @@ import "slices"
 // Realm Protection, the league's Local Attacks switch and the sysop's daily
 // cap — and to its own daily pacing.
 func (w *World) aiMayAttack(e *Empire) bool {
-	return e.Protection == 0 && w.LocalAttacksAllowed() && w.CanAttackLocally(e) &&
+	return !e.Protected() && w.LocalAttacksAllowed() && w.CanAttackLocally(e) &&
 		e.LocalAttacksToday < AIMaxLocalAttacksPerDay
 }
 

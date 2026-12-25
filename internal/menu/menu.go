@@ -174,6 +174,18 @@ func (c *ctx) mutatePlayer(fn func(p *game.Empire) error) error {
 	return err
 }
 
+// mutateAttacker is mutatePlayer for an action against another realm. The League
+// Coordinator can protect the player's realm while they are at its prompts, after
+// the menu's own check (refuseInProtection), so it is checked again in the save.
+func (c *ctx) mutateAttacker(fn func(p *game.Empire) error) error {
+	return c.mutatePlayer(func(p *game.Empire) error {
+		if p.LeagueProtection > 0 {
+			return errLeagueProtected
+		}
+		return fn(p)
+	})
+}
+
 // cp437SafeLangs records, per language code, whether that whole catalog maps to
 // CP437 — computed once at startup (catalogs are static). A CP437 door can then
 // render the catalogs that fit the code page (e.g. German) and fall back to

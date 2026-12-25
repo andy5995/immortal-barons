@@ -237,7 +237,7 @@ func (w *World) aiCovertOps(e *Empire) {
 	}
 	spare := e.Gold - w.aiReserve(e)
 	w.aiSpy(e, spare)
-	if e.Protection > 0 || w.aiDraw(e, 93, 100) >= AICovertOpPct {
+	if e.Protected() || w.aiDraw(e, 93, 100) >= AICovertOpPct {
 		return
 	}
 	spare = e.Gold - w.aiReserve(e)

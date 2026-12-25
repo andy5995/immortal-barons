@@ -478,7 +478,7 @@ const (
 	OutcomeWon       AttackOutcome = "success"
 	OutcomeRepelled  AttackOutcome = "failure"
 	OutcomeNotFound  AttackOutcome = "notfound"  // no such realm on the target board
-	OutcomeProtected AttackOutcome = "protected" // shielded by New Realm Protection
+	OutcomeProtected AttackOutcome = "protected" // the target was under protection
 
 	OutcomeMisfire     AttackOutcome = "misfire"     // a missile that failed on its own
 	OutcomeIntercepted AttackOutcome = "intercepted" // a missile the target's SDI shot down
@@ -898,20 +898,20 @@ func (w *World) resolveRemoteAttack(atk RemoteAttack) AttackResult {
 			res.Outcome = OutcomeNotFound
 			if w.anyLivingRealm() {
 				res.Outcome = OutcomeProtected
-				w.postNews(fmt.Sprintf("A strike by %s broke on the planet's New Realm Protection.", raider(atk)))
+				w.postNews(fmt.Sprintf("A strike by %s found every realm on the planet under protection.", raider(atk)))
 			}
 			return res
 		}
 	}
 	res.TargetEmpire = target.Name
-	// A target still under New Realm Protection is shielded, same as an incoming
-	// terror op (resolveRemoteTerror). Protection counts down in transit, so this
+	// A target under protection is shielded, same as an incoming terror op
+	// (resolveRemoteTerror). Protection can end or be placed in transit, so this
 	// arrival-time check — not the sender's view days earlier — is authoritative.
 	// planetDefenders has already left protected realms out of the pool.
-	if !planetWide && target.Protection > 0 {
+	if !planetWide && target.Protected() {
 		res.Outcome = OutcomeProtected
-		target.addEvent(say("An interplanetary strike from {board} was stopped by your New Realm Protection.", "board", atk.FromBoard))
-		w.postNews(fmt.Sprintf("A strike by %s broke on %s's New Realm Protection.", raider(atk), target.Name))
+		target.addEvent(say("An interplanetary strike from {board} was stopped by your realm's protection.", "board", atk.FromBoard))
+		w.postNews(fmt.Sprintf("A strike by %s broke on %s's protection.", raider(atk), target.Name))
 		return res
 	}
 	// Measure the defense BEFORE the battle costs it — the fight is decided by
@@ -1301,13 +1301,13 @@ func (w *World) remoteTarget(name string) *Empire {
 // against the single strongest baron, which made a planet-wide attack far
 // cheaper than the original's and left everyone else untouched.
 //
-// Realms under New Realm Protection are left out of the pool: the loop skips a
+// Realms under protection are left out of the pool: the loop skips a
 // realm on a per-letter flag whose meaning is not read, and protection is what
 // excludes a realm from every other arriving strike.
 func (w *World) planetDefenders() []*Empire {
 	var out []*Empire
 	for _, e := range w.Empires {
-		if e.Alive && e.Owner != "" && e.Protection <= 0 {
+		if e.Alive && e.Owner != "" && !e.Protected() {
 			out = append(out, e)
 		}
 	}

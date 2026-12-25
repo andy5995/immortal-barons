@@ -77,7 +77,7 @@ func (l targetList) prompts(ask string) targetPrompt {
 		// menu and the trade offer have their own, and a returning strike that
 		// finds its target shielded has a fifth. Do not reuse one for another.
 		refuse:  "That empire is in protection.",
-		nothing: "None of these realms can be attacked — they are all under New Realm Protection.",
+		nothing: "None of these realms can be attacked — they are all under protection.",
 	}
 }
 
@@ -100,7 +100,7 @@ func snapshotTargets(w *ctx) []targetRow {
 			if e == p || !e.Alive {
 				continue
 			}
-			protected := e.Protection > 0
+			protected := e.Protected()
 			attackable := !protected
 			rows = append(rows, targetRow{
 				name: e.Name, letter: e.Letter(),
@@ -156,13 +156,18 @@ func blockedByIPProtection(s session.Session, w *ctx) bool {
 }
 
 // refuseInProtection prints refusal and reports true while the player's New
-// Realm Protection lasts.
+// Realm Protection lasts. The refusals are the original's and some name that
+// protection, so the League Coordinator's has a line of its own.
 func refuseInProtection(s session.Session, w *ctx, refusal string) bool {
-	if w.Player().Protection > 0 {
+	switch p := w.Player(); {
+	case p.LeagueProtection > 0:
+		ok(s, errLeagueProtected.Error())
+	case p.Protection > 0:
 		ok(s, refusal)
-		return true
+	default:
+		return false
 	}
-	return false
+	return true
 }
 
 func regularAttack(s session.Session, w *ctx) Result {
@@ -218,7 +223,7 @@ func regularAttack(s session.Session, w *ctx) Result {
 	var report string
 	var captured int
 	var trimmed bool
-	err := w.mutatePlayer(func(p *game.Empire) error {
+	err := w.mutateAttacker(func(p *game.Empire) error {
 		d := warTargets.find(w, p, name)
 		if d == nil {
 			return errTargetGone
@@ -307,7 +312,7 @@ type targetPrompt struct {
 // a neighbor dies, so the key that attacked one realm yesterday attacks a
 // different one today.
 //
-// A realm under New Realm Protection KEEPS ITS LETTER and wears it in brackets
+// A realm under protection KEEPS ITS LETTER and wears it in brackets
 // (#214). It withheld the letter until 2026-08-26, which said only that
 // something about the row was different and left the player to guess what; the
 // bracket says it outright, and pressing the letter now answers with the reason
@@ -413,7 +418,7 @@ func confirmBreach(s session.Session, w *ctx, rows []targetRow, name string) boo
 		return false
 	}
 	var broke string
-	w.mutatePlayer(func(p *game.Empire) error {
+	w.mutateAttacker(func(p *game.Empire) error {
 		if d := warTargets.find(w, p, name); d != nil {
 			broke = w.World.BreachTreaty(p, d)
 		}
@@ -475,7 +480,7 @@ func pickAndStrike(s session.Session, w *ctx, label string, price costOf, endsTu
 	}
 	var report game.Msg
 	var seized int
-	err := w.mutatePlayer(func(p *game.Empire) error {
+	err := w.mutateAttacker(func(p *game.Empire) error {
 		d := list.find(w, p, name)
 		if d == nil {
 			return errTargetGone
@@ -672,7 +677,7 @@ func attackPirates(s session.Session, w *ctx) Result {
 	var report game.Msg
 	var captured int
 	var trimmed bool
-	err := w.mutatePlayer(func(fp *game.Empire) error {
+	err := w.mutateAttacker(func(fp *game.Empire) error {
 		// Like regularAttack: the committed force was typed against pre-prompt
 		// holdings; RaidFaction clamps to the fresh stock, so say when it did.
 		trimmed = troopers > fp.Troopers || jets > fp.Jets || tanks > fp.Tanks
@@ -822,7 +827,7 @@ func fundAnnihilatorPrompt(s session.Session, w *ctx, d *game.Annihilator) {
 		return
 	}
 	var done *game.Annihilator
-	err := w.mutatePlayer(func(p *game.Empire) error {
+	err := w.mutateAttacker(func(p *game.Empire) error {
 		if _, e := w.World.FundAnnihilator(p, millions); e != nil {
 			return e
 		}
@@ -867,7 +872,7 @@ func startAnnihilator(s session.Session, w *ctx) Result {
 		return Stay
 	}
 	var d *game.Annihilator
-	err := w.mutatePlayer(func(p *game.Empire) error {
+	err := w.mutateAttacker(func(p *game.Empire) error {
 		if e := w.World.StartAnnihilator(p, board); e != nil {
 			return e
 		}

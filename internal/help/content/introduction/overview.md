@@ -18,7 +18,7 @@ names you. When every seat is taken, a new caller is turned away until a realm
 falls. A sysop may also seat fewer than 25 players.
 
 You name your realm when you first call, and you may change that name once —
-from the Preferences menu, after your New Realm Protection has ended. Only
+from the Preferences menu, after your protection has ended. Only
 once: the option disappears afterward, and the whole planet is told of the
 change.
 

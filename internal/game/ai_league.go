@@ -113,7 +113,7 @@ func (w *World) aiLeagueTurn(e *Empire) {
 		return
 	}
 	w.aiPlaceSpoils(e, e.PendingRegions)
-	if e.Protection > 0 || w.TurnOfDay(e) < 2 {
+	if e.Protected() || w.TurnOfDay(e) < 2 {
 		return
 	}
 	boards := w.ScoredBoards()

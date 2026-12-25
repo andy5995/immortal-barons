@@ -40,6 +40,19 @@ type preGamePayload struct {
 	Freeze       *LeagueFreeze
 }
 
+// preProtectPayload is the shape signed from the league game number until the
+// Coordinator's protection order (#450).
+type preProtectPayload struct {
+	FromBoard    string
+	Seq          uint64
+	LeagueConfig *LeagueConfig
+	LeagueNodes  []LeagueNode
+	Reset        *LeagueReset
+	Bulletins    *BulletinSet
+	Freeze       *LeagueFreeze
+	Game         uint64
+}
+
 // currentPayload is the same fixture for the shape signed today.
 type currentPayload struct {
 	FromBoard    string
@@ -50,6 +63,7 @@ type currentPayload struct {
 	Bulletins    *BulletinSet
 	Freeze       *LeagueFreeze
 	Game         uint64
+	Protect      *ProtectOrder
 }
 
 // signLegacy signs p the way a Coordinator running a pre-bulletins build did.
@@ -89,9 +103,33 @@ func TestSignedPayloadBytesMatchTheStructFormTheyReplaced(t *testing.T) {
 		Bulletins:    &BulletinSet{Files: []BulletinFile{{Name: "rules.txt", Title: "House rules", Data: []byte("play nice")}}},
 		Freeze:       &LeagueFreeze{Serial: 2, Frozen: true, Message: "back soon"},
 		Game:         5,
+		Protect:      &ProtectOrder{Node: 2, Realm: "Bravo Hold", Days: 3},
 	}
 
 	want, err := json.Marshal(currentPayload{
+		FromBoard:    p.FromBoard,
+		Seq:          p.Seq,
+		LeagueConfig: p.LeagueConfig,
+		LeagueNodes:  p.LeagueNodes,
+		Reset:        p.Reset,
+		Bulletins:    p.Bulletins,
+		Freeze:       p.Freeze,
+		Game:         p.Game,
+		Protect:      p.Protect,
+	})
+	if err != nil {
+		t.Fatalf("marshalling the fixture: %v", err)
+	}
+	got, err := signingBytes(p, shapeCurrent)
+	if err != nil {
+		t.Fatalf("signingBytes: %v", err)
+	}
+	if string(got) != string(want) {
+		t.Errorf("current shape renders\n %s\nwant\n %s", got, want)
+	}
+
+	p.Protect = nil
+	want, err = json.Marshal(preProtectPayload{
 		FromBoard:    p.FromBoard,
 		Seq:          p.Seq,
 		LeagueConfig: p.LeagueConfig,
@@ -104,12 +142,12 @@ func TestSignedPayloadBytesMatchTheStructFormTheyReplaced(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshalling the fixture: %v", err)
 	}
-	got, err := signingBytes(p, shapeCurrent)
+	got, err = signingBytes(p, shapePreProtect)
 	if err != nil {
 		t.Fatalf("signingBytes: %v", err)
 	}
 	if string(got) != string(want) {
-		t.Errorf("current shape renders\n %s\nwant\n %s", got, want)
+		t.Errorf("pre-protect shape renders\n %s\nwant\n %s", got, want)
 	}
 
 	p.Game = 0

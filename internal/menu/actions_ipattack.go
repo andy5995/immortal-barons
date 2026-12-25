@@ -66,7 +66,7 @@ func createGroupAttack(s session.Session, w *ctx) Result {
 	// on arrival for nothing. Refused here, from the same last scores packet that
 	// bars a protected realm in the one-baron list.
 	if all && allProtected(scores[board]) {
-		fail(s, fmt.Errorf(tr(s, "Every realm on %s is under New Realm Protection and cannot be attacked."), board))
+		fail(s, fmt.Errorf(tr(s, "Every realm on %s is under protection and cannot be attacked."), board))
 		return Stay
 	}
 	pick := tr(s, "the whole planet")
@@ -99,7 +99,7 @@ func createGroupAttack(s session.Session, w *ctx) Result {
 	if !affordOrBank(s, w, w.AttackGoldCost(p, force), game.ErrCantAfford) {
 		return Stay
 	}
-	err := w.mutatePlayer(func(p *game.Empire) error {
+	err := w.mutateAttacker(func(p *game.Empire) error {
 		_, e := w.World.CreateGroupAttack(p, board, target, hours, force)
 		return e
 	})
@@ -173,7 +173,7 @@ func joinGroupAttack(s session.Session, w *ctx) Result {
 	// (ErrNoAttack), not yet have departed (ErrDeparted), and the baron must still
 	// hold the committed units (ErrCantAfford) and the carriers to lift the jets
 	// (ErrJetsNeedCarriers).
-	err := w.mutatePlayer(func(p *game.Empire) error {
+	err := w.mutateAttacker(func(p *game.Empire) error {
 		return w.World.JoinGroupAttack(p, id, force)
 	})
 	if err != nil {
@@ -250,7 +250,7 @@ func indivAttackForce(s session.Session, w *ctx) Result {
 	if !affordOrBank(s, w, w.AttackGoldCost(w.Player(), force), game.ErrCantAfford) {
 		return Stay
 	}
-	err := w.mutatePlayer(func(p *game.Empire) error {
+	err := w.mutateAttacker(func(p *game.Empire) error {
 		_, e := w.World.CreateIndividualAttack(p, board, target, kind, force)
 		return e
 	})
@@ -311,7 +311,7 @@ func promptAttackKind(s session.Session, w *ctx) (kind game.AttackKind, chose bo
 
 // protectedNoStrike is the refusal a war list gives for a realm the last scores
 // packet had under New Realm Protection. Takes the realm name.
-const protectedNoStrike = "%s is under New Realm Protection and cannot be attacked."
+const protectedNoStrike = "%s is under protection and cannot be attacked."
 
 // allProtected reports whether every baron on a planet's last scores packet was
 // under New Realm Protection. A planet with no barons listed is not: there is

@@ -337,7 +337,7 @@ func (w *World) dropEmpires(gone func(*Empire) bool) {
 		w.forgetRelations(e.Name)
 		w.forgetMarketPosition(e.Name)
 		w.forgetLocalSpyReports(e.Name)
-		w.returnPendingDeals(e)
+		w.returnPendingDeals(e, msgid("Your trade fleet could not find {who}, and has brought the goods home."))
 		w.forgetSentDeals(e.Name)
 		w.withdrawFromAttacks(e)
 		if w.Directives != nil && w.Directives.From == e.Name {
@@ -545,7 +545,7 @@ func (w *World) Targets(attacker *Empire) []*Empire {
 func (w *World) OathBreakerTargets(attacker *Empire) []*Empire {
 	var r []*Empire
 	for _, e := range w.Empires {
-		if e != attacker && e.Alive && e.Protection == 0 {
+		if e != attacker && e.Alive && !e.Protected() {
 			r = append(r, e)
 		}
 	}

@@ -79,7 +79,7 @@ func ipScoreRowsLocked(w *ctx) []ipScoreRow {
 				score:     e.Score,
 				nw:        w.NetWorth(e),
 				land:      e.Land,
-				protected: e.Protection > 0,
+				protected: e.Protected(),
 				letter:    e.Letter(),
 			})
 		}

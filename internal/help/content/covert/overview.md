@@ -23,7 +23,7 @@ Each operation also costs gold. The menu shows the price next to each one, and
 the footer shows how much gold and how many agents you have. You pay the gold
 when you send the operation. If you cannot pay, the operation does not run.
 
-While your realm is under New Realm Protection, your agents may not move against
+While your realm is under protection, your agents may not move against
 another realm: every operation that has an effect on its target is refused, and
 the refusal costs nothing — no gold, no agent, no turn. Send Spy and Spy on
 Relations only gather information, so those two stay open to you for as long as

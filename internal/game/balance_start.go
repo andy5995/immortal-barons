@@ -27,5 +27,10 @@ const (
 	StartTax     = 15
 )
 
+// MaxLeagueProtectionDays is the longest protection, in game days, that the
+// League Coordinator can place on a realm (#450). IB's own number: long enough
+// for any game, and short enough to catch a slip of the finger.
+const MaxLeagueProtectionDays = 365
+
 // MaxStartingRegions bounds the Starting Regions setting. IB's own number.
 const MaxStartingRegions = 20_000

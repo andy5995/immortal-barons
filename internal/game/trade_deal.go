@@ -215,10 +215,10 @@ func (w *World) TradeDealCostBetween(from, to *Empire, send TradeBasket, days in
 // if both baskets are empty, `from` lacks the offered goods, lacks the transport
 // carriers, or can't afford the fee.
 func (w *World) SendTradeDeal(from, to *Empire, send, demand TradeBasket, days int) error {
-	if from.Protection > 0 {
+	if from.Protected() {
 		return ErrInProtection
 	}
-	if to.Protection > 0 {
+	if to.Protected() {
 		return ErrTheyProtected
 	}
 	if !w.HasPact(from, to) {
@@ -336,8 +336,8 @@ func notifyTrader(from, to *Empire, answer string) {
 // (+0x0509) and a target that is gone (+0x0564). It credits each of the nine
 // goods in the record back to the sender, capped at two billion, then the
 // carrier count at +0x52, provided the sender's slot still holds the same
-// realm. A deal answered or left unanswered spends its fee. The spec said the reverse from #174 until
-// 2026-10-08, from reading that helper as part of the accept branch.
+// realm. A deal answered or left unanswered spends its fee. The spec said the
+// reverse from #174 until 2026-10-08, from reading that helper as part of the accept branch.
 //
 // IB differs in two small ways: it finds the sender by name rather than checking
 // the slot, and only the gold is capped. addBasket returns the goods, so gold
@@ -391,21 +391,22 @@ func (w *World) ExpireTradeDeals(now time.Time) {
 }
 
 // returnPendingDeals hands each escrowed shipment back to the realm that sent
-// it, and says so. Called when e leaves the world — eliminated, abdicated or
-// reaped as idle (#248).
+// it, and says why, with e as {who}. Called when e leaves the world —
+// eliminated, abdicated or reaped as idle (#248) — and when the League
+// Coordinator protects it (ibbs_protect.go).
 //
 // The original returns these too, but only when the next turn sweeps the record
 // and finds the target gone (process_trade_offer +0x0562, through returnDeal's
 // helper). Nothing on its elimination path clears a trade record, so IB settles
 // them as the realm leaves instead, which comes to the same goods. The fee
 // comes back too, which is IB's own (turnback.go).
-func (w *World) returnPendingDeals(e *Empire) {
+func (w *World) returnPendingDeals(e *Empire, why string) {
 	for _, d := range e.TradeDeals {
 		if d.From == e.Name {
 			continue
 		}
 		if from := w.returnDeal(d); from != nil {
-			from.addEvent(lines(say("Your trade fleet could not find {who}, and has brought the goods home.", "who", e.Name),
+			from.addEvent(lines(say(why, "who", e.Name),
 				w.refund(from, d.Fee)))
 		}
 	}

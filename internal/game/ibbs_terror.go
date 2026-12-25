@@ -151,7 +151,7 @@ func (w *World) resolveRemoteTerror(t RemoteTerror) AttackResult {
 	// BINARY-VERIFIED: the original tests protection (BRE.OVR 0x04a96b +0x373)
 	// and jumps straight to writing the sender's result, filing nothing for the
 	// target. IB told the target which board had tried until 2026-10-01.
-	if target.Protection > 0 {
+	if target.Protected() {
 		res.Outcome = OutcomeProtected
 		return res
 	}

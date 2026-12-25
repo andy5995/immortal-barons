@@ -305,7 +305,7 @@ func BuildMenus() *Menus {
 		{Key: 'P', Label: "Attack Pirates", Do: attackPirates,
 			// Hidden while under new-realm protection — a protected realm can't
 			// raid — and on a board whose sysop has turned the pirates off.
-			Hidden: func(w *ctx) bool { return !w.Config.Pirates || w.Player().Protection > 0 }},
+			Hidden: func(w *ctx) bool { return !w.Config.Pirates || w.Player().Protected() }},
 		{Key: 'A', Label: "Alliance Strength", Do: allianceStrength},
 		{Key: 'V', Label: "Visit Bank", Do: gotoMenu(bank)},
 		{Key: '0', Label: "Quit", Do: back},
@@ -555,7 +555,7 @@ func BuildMenus() *Menus {
 		}, Do: pickTimeZone},
 		{Key: 'N', Label: "Change Realm Name", Do: changeRealmName,
 			Hidden: func(w *ctx) bool { return w.Player().FormerName != "" },
-			Dimmed: func(w *ctx) bool { return w.Player().Protection > 0 }},
+			Dimmed: func(w *ctx) bool { return w.Player().Protected() }},
 		{Key: '?', Label: "Help", Do: showPreferencesHelp},
 		{Key: '0', Label: "Quit", Do: back},
 	}...)

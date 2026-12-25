@@ -32,6 +32,8 @@ type opts struct {
 	leagueMods      *bool
 	leagueFreeze    *string
 	leagueThaw      *bool
+	leagueProtect   *string
+	leagueUnprotect *string
 	leagueCheck     *bool
 	leagueRoutes    *bool
 	ftnStatus       *bool
@@ -94,6 +96,8 @@ func defineFlags(lang string, preDoor store.DoorConfig) *opts {
 		leagueMods:      flag.Bool("league-mods", false, i18n.T(lang, "put the mods config.json lists into the league's current game on every board, without starting a new one (node #1 only), then exit")),
 		leagueFreeze:    flag.String("league-freeze", "", i18n.T(lang, "freeze the whole league for an update so every board's packets can drain; callers are shown `\"<string>\"` (node #1 only), then exit")),
 		leagueThaw:      flag.Bool("league-thaw", false, i18n.T(lang, "end a league freeze and let play resume on every board (node #1 only), then exit")),
+		leagueProtect:   flag.String("league-protect", "", i18n.T(lang, "place one realm under protection for a number of game days, given as `\"<planet>:<realm>:<days>\"` (node #1 only), then exit")),
+		leagueUnprotect: flag.String("league-unprotect", "", i18n.T(lang, "take off the protection -league-protect gave a realm, given as `\"<planet>:<realm>\"` (node #1 only), then exit")),
 		leagueCheck:     flag.Bool("league-check", false, i18n.T(lang, "check this board's league setup — roster, board name, packet directories, keys — and report everything wrong at once, then exit")),
 		leagueRoutes:    flag.Bool("league-routes", false, i18n.T(lang, "print which board each planet's packets are handed to, and the directory they are written in, then exit")),
 		ftnStatus:       flag.Bool("ftn-status", false, i18n.T(lang, "report what the FTN transport's spools are holding and why, changing nothing, then exit")),
@@ -140,6 +144,6 @@ func (o *opts) explicitMode() bool {
 		*o.leagueCheck || *o.reset || *o.resetFromConfig || *o.ibbsReset ||
 		*o.lastPacket || *o.bbsInfo || *o.playerList || *o.players ||
 		*o.dump || *o.checkMod != "" || *o.initMod != "" || *o.printBaseMod || *o.reloadMods || *o.spectate > 0 || *o.simMod != "" || *o.local || *o.setDrop ||
-		*o.leagueReset != "" || *o.leagueMods || *o.leagueFreeze != "" || *o.leagueThaw ||
+		*o.leagueReset != "" || *o.leagueMods || *o.leagueFreeze != "" || *o.leagueThaw || *o.leagueProtect != "" || *o.leagueUnprotect != "" ||
 		*o.genCoordKey || *o.genBoardKey || *o.coordPub != ""
 }

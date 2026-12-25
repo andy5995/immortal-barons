@@ -27,9 +27,9 @@ const RealmNameMaxChars = 30
 var (
 	// ErrRenameUsed is returned when the realm has already been renamed once.
 	ErrRenameUsed = errors.New("Your realm has already been renamed once. The name it carries now is permanent.")
-	// ErrRenameProtected is returned while the realm is still under new-realm
-	// protection: a realm that cannot be attacked cannot slip its name either.
-	ErrRenameProtected = errors.New("You may not rename your realm while it is under New Realm Protection.")
+	// ErrRenameProtected is returned while the realm is under protection: a realm
+	// that cannot be attacked cannot slip its name either.
+	ErrRenameProtected = errors.New("You may not rename your realm while it is under protection.")
 	// ErrRealmNameInvalid is returned for a name with too few alphanumerics.
 	ErrRealmNameInvalid = errors.New("A realm name needs at least three letters or digits.")
 	// ErrRealmNameTooLong is returned for a name past RealmNameMaxChars.
@@ -101,7 +101,7 @@ func (w *World) RenameEmpire(e *Empire, newName string) error {
 	switch {
 	case e.FormerName != "":
 		return ErrRenameUsed
-	case e.Protection > 0:
+	case e.Protected():
 		return ErrRenameProtected
 	}
 	old, err := w.setRealmName(e, newName)

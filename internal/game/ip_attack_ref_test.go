@@ -66,7 +66,7 @@ func (w *World) refResolveRemoteAttack(atk RemoteAttack) AttackResult {
 			res.Outcome = OutcomeNotFound
 			if w.anyLivingRealm() {
 				res.Outcome = OutcomeProtected
-				w.postNews(fmt.Sprintf("A strike by %s broke on the planet's New Realm Protection.", raider(atk)))
+				w.postNews(fmt.Sprintf("A strike by %s found every realm on the planet under protection.", raider(atk)))
 			}
 			return res
 		}
@@ -78,8 +78,8 @@ func (w *World) refResolveRemoteAttack(atk RemoteAttack) AttackResult {
 	// planetDefenders has already left protected realms out of the pool.
 	if !planetWide && target.Protection > 0 {
 		res.Outcome = OutcomeProtected
-		target.addEvent(say("An interplanetary strike from {board} was stopped by your New Realm Protection.", "board", atk.FromBoard))
-		w.postNews(fmt.Sprintf("A strike by %s broke on %s's New Realm Protection.", raider(atk), target.Name))
+		target.addEvent(say("An interplanetary strike from {board} was stopped by your realm's protection.", "board", atk.FromBoard))
+		w.postNews(fmt.Sprintf("A strike by %s broke on %s's protection.", raider(atk), target.Name))
 		return res
 	}
 	// Measure the defense BEFORE the battle costs it — the fight is decided by
