@@ -4,23 +4,22 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
-# Only when the formula or the build it drives changes. Nothing here checks the
-# game itself -- ci.yml does that -- so there is no reason to run it for a
-# change under internal/ that leaves the build files alone.
+# The formula builds a published tarball, never this checkout, so a change to the
+# game's own files gives these jobs nothing new to test. The weekly run is for
+# what changes outside the repo: Homebrew itself and the formula's dependencies.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '23 9 * * 1'
   # A publish is the moment the formula goes stale: the release exists and the
   # pin still names the one before it. Nothing pushes a commit then, so without
-  # this the pin check would not run until the next unrelated change.
+  # this the pin check would wait for the weekly run.
   release:
     types: [ published ]
   push:
     branches: [ trunk ]
     paths: &shared_paths
       - 'HomebrewFormula/**'
-      - 'go.mod'
-      - 'go.sum'
-      - 'cmd/**'
       - '.github/workflows/homebrew.yml'
 
   pull_request:
@@ -62,7 +61,7 @@ jobs:
         fi
 
   formula:
-    name: ${{ matrix.label }}-formula
+    name: formula
     # A publish changes no files, so the builds have nothing new to test --
     # the pin job is the whole point of running on that event.
     if: github.event_name != 'release'
@@ -71,9 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { label: macos, runner: macos-latest }
-          - { label: linux, runner: ubuntu-24.04 }
+        runner: [macos-latest, ubuntu-24.04]
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
