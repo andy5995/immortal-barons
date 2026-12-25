@@ -666,6 +666,7 @@ barons_scenario() {
 		elif [ -n "${RIG_MODS:-}" ] && ((day == first + 3)); then
 			coordinator_mods 2 20 rig-missiles rig-tanks
 		fi
+		((day == first + 2)) && coordinator_protects "$W"
 		for pass in 1 2; do
 			exchange "$day"
 			for i in 0 1 2; do
@@ -676,9 +677,50 @@ barons_scenario() {
 	done
 	log "checking"
 	check_traffic "${BOARD_DIR[@]}"
+	check_protection "${BOARD_DIR[@]}"
 	[ -n "${RIG_MODS:-}" ] && check_mods "${BOARD_DIR[@]}"
 	local RIG_OPS=() # no fixed operations in this run, only check_binkd's other checks
 	check_binkd "$W"
+}
+
+# coordinator_protects DIR  -- node 1 places board 3's small realm (letter B),
+# which the barons strike, under protection for two days while things are on their
+# way to it, and asks board 2 to lift protection from a realm that has none.
+coordinator_protects() {
+	local order log=$1/protect.log
+	for order in "-league-protect 3:B:2" "-league-unprotect 2:B"; do
+		# shellcheck disable=SC2086 # the flag and its value are two words
+		IB_CLOCK_OFFSET=$RIG_OFFSET timeout 60 "$IB" $order -data "${BOARD_DATA[0]}" >>"$log" 2>&1 ||
+			die "$order failed: $(tail -5 "$log")"
+	done
+}
+
+# check_protection DIR...  -- both boards' answers reached node 1, the
+# protection ended by itself, and what was turned back came home refunded.
+check_protection() {
+	local log=$1/data/planetary.log
+	grep -q "Hamlet 3 of Charlie BBS is under your protection for 2 game days" "$log" ||
+		die "node 1 has no answer to its protection order; see $log"
+	grep -q "Hamlet 2 of Bravo BBS is not under your protection" "$log" ||
+		die "node 1 has no answer to the order that changes nothing; see $log"
+	# Taken by a later attack, the realm has no record left; nothing could have
+	# taken it while the protection held.
+	local realm
+	realm=$(status_of "$3/data" weak3 2>&1) || true
+	grep -q -e "protection of your realm has ended" -e 'no realm for "weak3"' <<<"$realm" ||
+		die "Hamlet 3's protection did not end"
+	python3 - "$@" <<'PY' || exit 1
+import json, os, sys
+back = set()
+for d in sys.argv[1:]:
+    with open(os.path.join(d, "traffic.jsonl")) as f:
+        for line in f:
+            back.update(ev for b in json.loads(line)["barons"] for ev in b["events"]
+                        if "Hamlet 3" in ev and "protection" in ev and "has been refunded" in ev)
+if not back:
+    sys.exit("RIG FAILED: nothing on its way to Hamlet 3 came home with its gold")
+print(f"  the Coordinator's protection of Hamlet 3 was answered and ended by itself; {len(back)} kind(s) of action came home with their gold")
+PY
 }
 
 # check_traffic DIR...  -- reads each board's traffic.jsonl, one IB_RIG_TRAFFIC

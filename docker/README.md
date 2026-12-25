@@ -110,6 +110,11 @@ attacks are off, so only another planet takes it. It passes when:
 - every attack type, group attack form, terrorist op and Special Operation crossed,
   and every board received a message and a SpyGuy
 - a bid was filled, an attack took land, and a baron placed land it had won
+- node 1 put board 3's small realm under protection for two days
+  (`-league-protect`) with actions on their way to it: the board's answer
+  reached node 1, the protection ended by itself, and something sent at the
+  realm came home with its gold. The answer to an order that changes nothing
+  reached node 1 too
 - the binkd, `-lastpacket` and `-league-check` checks hold
 
 World seeds differ from run to run. A Gooie Kablooie
