@@ -746,16 +746,33 @@ func lastVerifiedOrdersIndex(w *game.World, group []stagedPacket) int {
 // same run, such as a trade bid or a land claim.
 func ReadInbound(w *game.World, dir string, verbose bool) (InboundResult, error) {
 	var result InboundResult
+	groups, scanned, err := stageInbound(w, &result, dir, verbose)
+	if err != nil {
+		return result, err
+	}
+	var batch []stagedPacket
+	batch, result.OrderNotice = orderInbound(w, groups, scanned)
+	for _, sp := range batch {
+		if err := applyStagedPacket(w, &result, sp.path, sp.packet, sp.raw, verbose); err != nil {
+			return result, err
+		}
+	}
+	reportRulesHolds(w, &result)
+	return result, nil
+}
+
+// stageInbound reads and parses every packet file in dir, grouped by origin and
+// each group in Seq order. scanned is the groups' keys in the order their first
+// files were listed. A file it cannot read is set aside or left for later.
+func stageInbound(w *game.World, result *InboundResult, dir string, verbose bool) (groups map[string][]stagedPacket, scanned []string, err error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return result, nil
+			return nil, nil, nil
 		}
-		return result, err
+		return nil, nil, err
 	}
-
-	groups := map[string][]stagedPacket{}
-	var groupOrder []string
+	groups = map[string][]stagedPacket{}
 
 	for _, e := range entries {
 		if e.IsDir() || !IsPacketFile(e.Name()) {
@@ -774,7 +791,7 @@ func ReadInbound(w *game.World, dir string, verbose bool) (InboundResult, error)
 			// permanently-blocked batch the parse path below was fixed to
 			// avoid. Same defer-or-quarantine treatment as an unparseable
 			// packet gets.
-			deferOrQuarantine(w, &result, path, e, err, verbose)
+			deferOrQuarantine(w, result, path, e, err, verbose)
 			continue
 		}
 		// A bundle is left for the unwrap step, which runs before this one on a
@@ -792,7 +809,7 @@ func ReadInbound(w *game.World, dir string, verbose bool) (InboundResult, error)
 			// Corrupt JSON, a truncated transfer, or a foreign file dropped in
 			// the wrong directory must not block every other packet behind it
 			// (#178) — set it aside for a sysop to look at and move on.
-			deferOrQuarantine(w, &result, path, e, err, verbose)
+			deferOrQuarantine(w, result, path, e, err, verbose)
 			continue
 		}
 		// Before anything prints or logs the packet's board names, and before
@@ -808,7 +825,7 @@ func ReadInbound(w *game.World, dir string, verbose bool) (InboundResult, error)
 		}
 		key := originKey(p)
 		if _, seen := groups[key]; !seen {
-			groupOrder = append(groupOrder, key)
+			scanned = append(scanned, key)
 		}
 		groups[key] = append(groups[key], stagedPacket{path, p, data})
 	}
@@ -816,7 +833,13 @@ func ReadInbound(w *game.World, dir string, verbose bool) (InboundResult, error)
 	for _, g := range groups {
 		sort.SliceStable(g, func(a, b int) bool { return g[a].packet.Seq < g[b].packet.Seq })
 	}
+	return groups, scanned, nil
+}
 
+// orderInbound puts the staged groups in the order this run applies them: the
+// Coordinator's verified orders, then everything else in an order drawn afresh.
+// notice names that order when there was a choice to make.
+func orderInbound(w *game.World, groups map[string][]stagedPacket, scanned []string) (batch []stagedPacket, notice string) {
 	// A board never sends a packet with FromBoard blank — every export path
 	// sets it explicitly at construction, the Coordinator's included — so the
 	// Coordinator's real group key is always "b"+CoordinatorBoardID once this
@@ -852,7 +875,7 @@ func ReadInbound(w *game.World, dir string, verbose bool) (InboundResult, error)
 			// exists to prevent. Requiring the verified-orders check to pass
 			// HERE too, not just after the loop, is what lets the loop skip
 			// a false match and keep looking instead of stopping on it.
-			for _, key := range groupOrder {
+			for _, key := range scanned {
 				claimsFromNode1 := false
 				for _, sp := range groups[key] {
 					if sp.packet.FromNode == 1 {
@@ -879,10 +902,9 @@ func ReadInbound(w *game.World, dir string, verbose bool) (InboundResult, error)
 	// lastVerifiedOrdersIndex for why the split lands after the LAST
 	// verified-orders packet rather than the first.
 	coordFullyApplied := false
-	var appliedFirst []stagedPacket
 	if coordKey != "" {
 		if idx := lastVerifiedOrdersIndex(w, groups[coordKey]); idx >= 0 {
-			appliedFirst = groups[coordKey][:idx+1]
+			batch = groups[coordKey][:idx+1]
 			if idx+1 == len(groups[coordKey]) {
 				coordFullyApplied = true
 			} else {
@@ -893,19 +915,13 @@ func ReadInbound(w *game.World, dir string, verbose bool) (InboundResult, error)
 		}
 	}
 	var rest []string
-	for _, key := range groupOrder {
+	for _, key := range scanned {
 		if coordKey != "" && key == coordKey && coordFullyApplied {
 			continue // fully consumed by the priority prefix; nothing left to shuffle
 		}
 		rest = append(rest, key)
 	}
-	haveCoordGroup := len(appliedFirst) > 0
-	for _, sp := range appliedFirst {
-		if err := applyStagedPacket(w, &result, sp.path, sp.packet, sp.raw, verbose); err != nil {
-			return result, err
-		}
-	}
-
+	haveCoordGroup := len(batch) > 0
 	shuffleGroupOrder(rest, inboundShuffleSrc)
 	// The order actually applied, the Coordinator's group included: a
 	// league dispute is settled from this line, so it has to name every
@@ -939,18 +955,14 @@ func ReadInbound(w *game.World, dir string, verbose bool) (InboundResult, error)
 		// "groups", not "origins": a split Coordinator group can make one
 		// origin legitimately appear twice, so counting entries as origins
 		// overstates how many distinct boards were actually involved.
-		result.OrderNotice = fmt.Sprintf(
+		notice = fmt.Sprintf(
 			"Inbound batch: %d groups applied in this order: %s", len(order), strings.Join(names, ", "))
 	}
+	batch = slices.Clip(batch) // a prefix of a group whose remainder is in rest
 	for _, key := range rest {
-		for _, sp := range groups[key] {
-			if err := applyStagedPacket(w, &result, sp.path, sp.packet, sp.raw, verbose); err != nil {
-				return result, err
-			}
-		}
+		batch = append(batch, groups[key]...)
 	}
-	reportRulesHolds(w, &result)
-	return result, nil
+	return batch, notice
 }
 
 // reportRulesHolds records the batch's ruleset holds, tells the sysop and
@@ -1022,91 +1034,122 @@ func deferOrQuarantine(w *game.World, result *InboundResult, path string, e os.D
 	}
 }
 
-// applyStagedPacket runs the checks and effects for one already-parsed
-// inbound packet: the league check, the addressed-here/forward/mesh check,
-// the protocol-hold check, the replay check, and finally OriginRefused plus
-// ApplyPacket itself. Factored out of ReadInbound so staging and ordering
-// packets ahead of applying them did not have to change what happens to any
-// one packet, only when.
+// packetFate is what this board does with a packet that has arrived.
+type packetFate int
+
+const (
+	fateOtherLeague packetFate = iota // another league's, sharing this directory
+	fateMeshCopy                      // for another board, which got its own copy
+	fateInTransit                     // for another board, passed on by this hub
+	fateHeld                          // waits in HeldDir
+	fateUnnumbered                    // deleted: no number or no board name
+	fateSeen                          // deleted: applied here before
+	fateApplied
+)
+
+// decideFate is the one place that decides whether a packet is ours, waits, or is
+// applied. It reads w and changes nothing. held is the answer of holdReason for a
+// packet addressed here, "" for any other; an unnumbered packet and a copy
+// already seen are deleted whatever it says, unless this build cannot read them.
+func decideFate(w *game.World, p game.Packet) (fate packetFate, held HeldReason) {
+	switch {
+	case w.Config.LeagueNumber != 0 && p.League != 0 && p.League != w.Config.LeagueNumber:
+		return fateOtherLeague, ""
+	// Asked before any hold: a hub passes on bytes it never interprets, and
+	// holding one in transit would stall delivery to a board that reads it
+	// perfectly well.
+	case !w.AddressedToMe(p) && w.Routed():
+		return fateInTransit, ""
+	case !w.AddressedToMe(p):
+		return fateMeshCopy, ""
+	}
+	held = holdReason(w, p)
+	switch {
+	case held == HeldProtocol:
+		return fateHeld, held
+	case p.Unnumbered():
+		return fateUnnumbered, held
+	case w.IsPacketSeen(p):
+		return fateSeen, held
+	case held != HeldClear:
+		return fateHeld, held
+	}
+	return fateApplied, held
+}
+
+// applyStagedPacket carries out decideFate for one already-parsed inbound packet.
+// Factored out of ReadInbound so staging and ordering packets ahead of applying
+// them did not have to change what happens to any one packet, only when.
 func applyStagedPacket(w *game.World, result *InboundResult, path string, p game.Packet, raw []byte, verbose bool) error {
-	if w.Config.LeagueNumber != 0 && p.League != 0 && p.League != w.Config.LeagueNumber {
-		result.OtherLeague++
-		if verbose {
-			fmt.Printf("  Skipped packet from %s (wrong league)\n", p.FromBoard)
-		}
-		return nil // another league's game, sharing this directory
-	}
-	if !w.AddressedToMe(p) {
-		if !w.Routed() {
-			result.MeshCopy++
-			if verbose {
-				fmt.Printf("  Skipped packet from %s (not addressed here)\n", p.FromBoard)
-			}
-			return nil // a mesh fans every packet out; this is a copy for someone else
-		}
-		// In transit. The file goes either way, so a packet that has run out
-		// of hops is not re-read on every later run.
-		fate := "passed on for " + p.ToBoard
-		if !w.ForwardPacket(p, raw) {
-			fate = "destroyed, not passed on for " + p.ToBoard + " (see planetary.log)"
-		}
-		if verbose {
-			fmt.Printf("  Forwarded packet from %s to %s (%s, dated %s)\n",
-				p.FromBoard, p.ToBoard, p.PacketType(), p.Date)
-		}
-		result.discard(p, path, fate)
-		return nil
-	}
-	// Held, not applied: this build cannot read the format. See HeldDir.
-	// Checked only for a packet addressed HERE — a hub passes on bytes it
-	// never interprets, and holding one in transit would stall delivery to a
-	// board that reads it perfectly well.
-	reason := holdReason(w, p)
-	if reason == HeldProtocol {
-		result.Held++
-		w.NoteProtocolHold(p.FromBoard, p.Protocol)
-		return result.settle(p, fmt.Sprintf("held: protocol %d", p.Protocol), holdPacket(w.Config.DataDir, path))
-	}
-	// Only once its origin is known, so a forged packet cannot name a lost
-	// answer as arrived and stop its resend (#393). A protocol hold cannot be
-	// checked, and counts when it is released and read again.
-	switch reason {
-	case HeldSignature:
+	fate, held := decideFate(w, p)
+	// An arrival counts only once its origin is known, so a forged packet cannot
+	// name a lost answer as arrived and stop its resend (#393). A protocol hold
+	// cannot be checked, and counts when it is released and read again.
+	switch held {
+	case "", HeldProtocol, HeldSignature:
 	case HeldRules, HeldGame:
 		w.NoteHeld(p)
 	default:
 		w.NoteArrival(p)
 	}
-	if w.RefusedUnnumbered(p) {
+	say := func(format string, a ...any) {
 		if verbose {
-			fmt.Printf("  Deleted packet from %s: it has no sequence number or board name\n", p.FromBoard)
+			fmt.Printf("  "+format+"\n", a...)
 		}
+	}
+	switch fate {
+	case fateOtherLeague:
+		result.OtherLeague++
+		say("Skipped packet from %s (wrong league)", p.FromBoard)
+	case fateMeshCopy:
+		result.MeshCopy++
+		say("Skipped packet from %s (not addressed here)", p.FromBoard)
+	case fateInTransit:
+		// The file goes either way, so a packet that has run out of hops is not
+		// re-read on every later run.
+		done := "passed on for " + p.ToBoard
+		if !w.ForwardPacket(p, raw) {
+			done = "destroyed, not passed on for " + p.ToBoard + " (see planetary.log)"
+		}
+		say("Forwarded packet from %s to %s (%s, dated %s)", p.FromBoard, p.ToBoard, p.PacketType(), p.Date)
+		result.discard(p, path, done)
+	case fateUnnumbered:
+		w.RefusedUnnumbered(p) // tells the sysop
+		say("Deleted packet from %s: it has no sequence number or board name", p.FromBoard)
 		result.discard(p, path, "deleted: no sequence number or board name")
-		return nil
-	}
-	if w.IsPacketSeen(p) {
+	case fateSeen:
 		result.AlreadySeen++
-		if verbose {
-			fmt.Printf("  Skipped packet from %s (already seen)\n", p.FromBoard)
-		}
+		say("Skipped packet from %s (already seen)", p.FromBoard)
 		result.discard(p, path, "deleted: already seen")
-		return nil
+	case fateHeld:
+		why := noteHold(w, result, p, held, say)
+		return result.settle(p, "held: "+why, holdPacket(w.Config.DataDir, path))
+	case fateApplied:
+		done := applyHere(w, result, p)
+		say("Applied packet from %s (%s, dated %s)", p.FromBoard, p.PacketType(), p.Date)
+		result.discard(p, path, done)
 	}
-	// Asked BEFORE ApplyPacket, which posts the refusal to the planet's
-	// news and then returns the same empty packet it returns for a
-	// replay or for anything with no reply to send.
-	refused := reason == HeldSignature
-	// Held for the same reason and by the same means as a protocol mismatch: a
-	// board playing by rules the Coordinator never sent is playing a different
+	return nil
+}
+
+// noteHold counts and reports a packet about to be set aside, and returns the
+// reason for the packet log.
+func noteHold(w *game.World, result *InboundResult, p game.Packet, held HeldReason, say func(string, ...any)) (why string) {
+	switch held {
+	case HeldProtocol:
+		result.Held++
+		w.NoteProtocolHold(p.FromBoard, p.Protocol)
+		return fmt.Sprintf("protocol %d", p.Protocol)
+	// A board playing by rules the Coordinator never sent is playing a different
 	// game, and its scores, strikes and trades would carry that into every other
-	// board's. holdReason asks it AFTER the origin check.
+	// board's.
 	//
 	// The test is on the fingerprint the PACKET carries — the rules it was
 	// written under — so a packet produced under rules the league never agreed is
 	// never applied, whatever its board does afterward: it is held, re-checked
 	// on every later run, and expires at Config.HeldMaxAge. Packets in flight across a
 	// legitimate rules change are the case RulesetGraceDays covers.
-	if reason == HeldRules {
+	case HeldRules:
 		result.HeldRules++
 		if result.rulesHeld == nil {
 			result.rulesHeld = map[string]game.Packet{}
@@ -1114,66 +1157,55 @@ func applyStagedPacket(w *game.World, result *InboundResult, path string, p game
 		if have, ok := result.rulesHeld[p.FromBoard]; !ok || p.Seq > have.Seq {
 			result.rulesHeld[p.FromBoard] = p
 		}
-		if verbose {
-			fmt.Printf("  Held packet from %s (%s): it was written under rules that are not the league's\n",
-				p.FromBoard, p.PacketType())
-		}
-		return result.settle(p, "held: not the league's rules", holdPacket(w.Config.DataDir, path))
-	}
-	if reason == HeldGame {
+		say("Held packet from %s (%s): it was written under rules that are not the league's", p.FromBoard, p.PacketType())
+		return "not the league's rules"
+	case HeldGame:
 		result.HeldGame++
-		if verbose {
-			fmt.Printf("  Held packet from %s (%s): it is from a league game this board has not begun\n",
-				p.FromBoard, p.PacketType())
-		}
-		return result.settle(p, "held: from a later league game", holdPacket(w.Config.DataDir, path))
+		say("Held packet from %s (%s): it is from a league game this board has not begun", p.FromBoard, p.PacketType())
+		return "from a later league game"
 	}
-	late := w.ArrivedLate(p)
-	applyResult, outcome := w.ApplyPacketOutcome(p)
-	if applyResult.HasPayload() {
-		w.Outbox = append(w.Outbox, applyResult)
+	// HeldSignature. HELD, not destroyed (#185): ApplyPacket refuses the origin
+	// BEFORE it records anything, so the packet was never marked seen, and it can
+	// take the ordinary inbound path again with every check run afresh. That
+	// matters most for a ruleset broadcast: the Coordinator re-sends its roster and
+	// bulletins on every planetary run, but -league-config is a manual command, so
+	// a ruleset refused once used to be gone for good and a re-send would then be
+	// discarded as a duplicate. Config.HeldMaxAge bounds the wait for a board that
+	// is simply forging.
+	w.ApplyPacket(p) // applies nothing, and tells the sysop of the refusal
+	result.Refused++
+	why = "does not match that board's key"
+	if roster, ok := w.OriginNameMismatch(p); ok {
+		why = fmt.Sprintf("names its board differently from the roster's %q for node %d", roster, p.FromNode)
 	}
-	if refused {
-		result.Refused++
-		why := "does not match that board's key"
-		if roster, ok := w.OriginNameMismatch(p); ok {
-			why = fmt.Sprintf("names its board differently from the roster's %q for node %d", roster, p.FromNode)
-		}
-		if verbose {
-			fmt.Printf("  Held packet from %s (%s): it %s\n", p.FromBoard, p.PacketType(), why)
-		}
-		// HELD, not destroyed (#185). ApplyPacket returns empty on an origin
-		// refusal BEFORE it records anything — nothing was applied and the
-		// packet was never marked seen — so setting it aside and letting it
-		// take the ordinary inbound path again is safe, and every check runs
-		// afresh. That matters most for a ruleset broadcast: the Coordinator
-		// re-sends its roster and bulletins on every planetary run, but
-		// -league-config is a manual command, so a ruleset refused once used to
-		// be gone for good and a re-send would then be discarded as a
-		// duplicate. Config.HeldMaxAge bounds the wait for a board that is simply
-		// forging.
-		return result.settle(p, "held: "+why, holdPacket(w.Config.DataDir, path))
+	say("Held packet from %s (%s): it %s", p.FromBoard, p.PacketType(), why)
+	return why
+}
+
+// applyHere applies p, queues whatever answers it, and returns what became of it
+// for the packet log.
+func applyHere(w *game.World, result *InboundResult, p game.Packet) (done string) {
+	late := w.ArrivedLate(p) // asked before the packet is recorded as arrived
+	reply, outcome := w.ApplyPacketOutcome(p)
+	if reply.HasPayload() {
+		w.Outbox = append(w.Outbox, reply)
 	}
 	result.Applied++
-	fate := "applied"
+	done = "applied"
 	switch {
-	case applyResult.Notice != "":
-		fate = "refused, and the sender told why"
+	case reply.Notice != "":
+		done = "refused, and the sender told why"
 	case p.Notice != "":
-		fate = "a refusal notice from that board (see planetary.log)"
+		done = "a refusal notice from that board (see planetary.log)"
 	case outcome.EarlierGame:
-		fate = "set aside: written before the league game here began"
+		done = "set aside: written before the league game here began"
 	case late:
-		fate = "applied, after a later packet from that board"
+		done = "applied, after a later packet from that board"
 	}
 	if outcome.OrdersRefused {
-		fate += "; its Coordinator orders were refused (see planetary.log)"
+		done += "; its Coordinator orders were refused (see planetary.log)"
 	}
-	if verbose {
-		fmt.Printf("  Applied packet from %s (%s, dated %s)\n", p.FromBoard, p.PacketType(), p.Date)
-	}
-	result.discard(p, path, fate)
-	return nil
+	return done
 }
 
 // newNotices returns the notices in now that were not in before. Order is

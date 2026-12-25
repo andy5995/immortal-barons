@@ -338,12 +338,16 @@ func (w *World) forgetOldGamePackets() {
 	}
 }
 
+// Unnumbered reports whether p names no board or carries no number, so nothing
+// could tell a second copy of it from the first.
+func (p Packet) Unnumbered() bool { return p.Seq == 0 || p.FromBoard == "" }
+
 // RefusedUnnumbered refuses a packet with no sequence number or no board name,
 // telling the sysop, and reports whether it did. Replay protection rests on the
 // two, which every board stamps on everything it sends (StampOutbox); a packet
 // without them could be applied any number of times.
 func (w *World) RefusedUnnumbered(p Packet) bool {
-	if p.Seq > 0 && p.FromBoard != "" {
+	if !p.Unnumbered() {
 		return false
 	}
 	w.noteSysop("A packet from %s carried no sequence number or board name and was refused.",

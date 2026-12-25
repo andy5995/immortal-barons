@@ -232,9 +232,8 @@ const (
 	HeldClear HeldReason = "clear"
 )
 
-// holdReason is why applyStagedPacket holds p, or HeldClear when it would apply
-// it. It is the one copy of that decision: applyStagedPacket acts on it, and
-// HeldPackets reports it, so a new hold cannot be listed as clear. It reads w
+// holdReason is why decideFate holds p, or HeldClear when it would apply it. It is
+// the one copy of that decision: decideFate acts on it, and HeldPackets reports it, so a new hold cannot be listed as clear. It reads w
 // and changes nothing.
 func holdReason(w *game.World, p game.Packet) HeldReason {
 	switch {
