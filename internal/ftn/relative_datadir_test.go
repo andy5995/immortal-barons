@@ -28,7 +28,9 @@ func TestAttachSubjectIsAbsoluteWithARelativeDataDir(t *testing.T) {
 
 	// Moved somewhere short: an absolute subject has to fit FTN's 71 bytes,
 	// and Go's per-test temp paths alone come close to that.
-	short, err := os.MkdirTemp("", "ib")
+	// GOTMPDIR is where t.TempDir puts data, and a rename cannot leave its
+	// filesystem; unset, both use the system default.
+	short, err := os.MkdirTemp(os.Getenv("GOTMPDIR"), "ib")
 	if err != nil {
 		t.Fatal(err)
 	}
