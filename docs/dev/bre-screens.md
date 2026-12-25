@@ -796,7 +796,7 @@ this change.
 **IB's menus draw fading rules; BRE's are plain `─`.** Both rules of every
 titled box a player sees, engine-drawn or hand-drawn, run from a `■` at each
 edge through `≡`, `═` and `─` to a broken `─ ─ ·` toward the center
-(`titleRule` / `closingRule` in `internal/menu/menu.go`). The title rule leaves
+(`titleRule` / `closingRule` in `internal/menu/menu_draw.go`). The title rule leaves
 the title in that gap and the closing rule meets at a center dot. A box too
 narrow for the whole pattern shortens the broken part first, so `[Attack]` at
 23 columns still fades. Widths and colors stay BRE's. The sysop's Configuration

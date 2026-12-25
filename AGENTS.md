@@ -320,7 +320,7 @@ to output helpers via a per-session `langSession` wrapper set in `menu.Run`, so
   width.** Two things are easy to get wrong on a hand-drawn screen, and both
   make it look unlike the rest of the game. The **closing rule** is not
   optional and is drawn in `dim(accent)`, never bare — the engine closes every
-  menu box that way, from a live capture (`menu.go`, `draw`). And **BRE sizes
+  menu box that way, from a live capture (`menu_draw.go`, `draw`). And **BRE sizes
   each box to its own content**: its captures run 23 to 76 columns, so there is
   no house width to reach for. Take the width from that screen's capture in
   `docs/dev/bre-screens.md` (Industrial Production 46, Spending 44, System 75,
