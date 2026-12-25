@@ -68,7 +68,8 @@ Each operation has its own topic. Some of the topics in this section cover
 InterPlanetary Special Operations instead, which are aimed at another planet
 and need Bombers to deliver their payloads; each says so. The four bombing
 operations can send several runs at once. Each run costs its own price and
-its own Bombers, and counts against the day's limit.
+its own Bombers, and counts against the day's limit. Your sysop can turn off
+any of them.
 
 Меню Тайные операции появляется во время вашего хода, перед меню Расходы и
 Атака, если у вас есть хотя бы один агент и в меню Настройки включён пункт

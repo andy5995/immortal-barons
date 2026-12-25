@@ -45,8 +45,14 @@ wie viel Gold dafür zurückgelegt ist. Dieses Gold ist sonst nirgends sichtbar,
 hier schauen Sie also nach, wenn Ihre Schatzkammer knapp wirkt.
 
 Nothing is lost if a packet goes missing. A bid that never gets an answer is
-given up on after at least three full days, and your gold is returned. If
-the answer turns up later than that, it is ignored rather than paid twice.
+given up on after a number of days your league sets, and your gold is
+returned.
+
+The answer may still arrive later. If the other planet did sell to you, the
+goods wait for you. At the start of your next turn, the game asks if you
+want to pay for them. If you do not have enough gold in hand, you can take
+it from the bank.  The game asks only once. If you do not pay, the goods are
+lost.
 
 ## Zweierlei, das man wissen sollte
 

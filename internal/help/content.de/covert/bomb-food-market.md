@@ -7,8 +7,7 @@ title: 'Nahrungsmarkt bombardieren'
 
 # Nahrungsmarkt bombardieren
 
-Nahrungsmarkt bombardieren ist eine interplanetare Operation im Menü
-Spezialoperationen. Sie zerstört einen großen Teil des Nahrungsmarktbestands
-eines anderen Planeten. Ein großer Verlust kann auf diesem ganzen Planeten
-eine Nahrungsknappheit auslösen. Die meisten Angriffe werden abgewehrt,
-bevor sie ihn erreichen, und bewirken nichts.
+Bomb Food Market is an InterPlanetary operation, on the Special Operations
+menu. It destroys much of another planet's food market supply. A large loss
+can start a food shortage across that whole planet. Most runs never reach it
+and do nothing.

@@ -76,7 +76,8 @@ Each operation has its own topic. Some of the topics in this section cover
 InterPlanetary Special Operations instead, which are aimed at another planet
 and need Bombers to deliver their payloads; each says so. The four bombing
 operations can send several runs at once. Each run costs its own price and
-its own Bombers, and counts against the day's limit.
+its own Bombers, and counts against the day's limit. Your sysop can turn off
+any of them.
 
 Het menu Geheime Operaties verschijnt tijdens uw beurt, voor de menu's
 Uitgaven en Aanval, als u minstens één agent hebt en "Geheim menu tonen" aan

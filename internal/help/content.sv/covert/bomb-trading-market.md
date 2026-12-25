@@ -7,7 +7,7 @@ title: 'Bomba handelsmarknaden'
 
 # Bomba handelsmarknaden
 
-Bomba handelsmarknaden är en interplanetär operation, i
-Specialoperationer-menyn. Den förstör en liten andel av allt som är listat
-på en annan planets handelsmarknad. Guldet säljarna där väntar på rörs
-inte. De flesta försök drivs bort innan de når den och gör ingenting.
+Bomb Trading Market is an InterPlanetary operation, on the Special
+Operations menu. It destroys a small share of everything listed on another
+planet's trading market. The gold sellers there are waiting on is not
+touched. Most runs never reach that planet and do nothing.

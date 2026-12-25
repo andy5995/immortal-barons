@@ -20,12 +20,11 @@ que pagam de volta numa mesma data podem devolver no máximo dois bilhões de
 ouro somados, então o banco oferece só o que ainda cabe para a data que você
 escolher.  Você pode abrir quantos investimentos quiser.
 
-Os juros são pagos no fim de cada turno, sobre o que estiver no banco
-naquele momento. Enquanto Depositar ouro no fim do turno estiver ligado nas
-Preferências (um reino novo começa com ele ligado), seu ouro vai para o
-banco antes, então o ouro que você ganhou neste turno rende juros neste
-turno. Ele entra depois de os piratas terem tido a sua chance, então não
-protege contra um assalto.
+Interest is paid at the end of every turn, on whatever is in the bank at
+that moment. While Deposit gold at End of Turn is on in Preferences (a new
+realm starts with it on), your gold is put in the bank first, so the gold
+you earned this turn earns interest this turn. It also keeps that gold safe
+from pirates, who can only take gold you hold when a turn starts.
 
 O começo do seu próximo turno diz quanto o banco pagou: os juros, e a sua
 parte dos investimentos que venceram hoje.

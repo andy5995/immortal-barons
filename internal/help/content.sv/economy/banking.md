@@ -21,11 +21,11 @@ ge tillbaka högst två miljarder guld, så banken erbjuder bara det som
 fortfarande ryms för det datum du väljer.  Du får öppna så många
 investeringar du vill.
 
-Ränta betalas ut vid slutet av varje drag, på vad som finns i banken just
-då. Medan Sätt in guld vid dragets slut är på i Inställningar (ett nytt rike
-börjar med det på), sätts ditt guld in i banken först, så guldet du tjänade
-detta drag ger ränta redan detta drag. Det sätts in efter att piraterna har
-fått sin chans på det, så det ger inget skydd mot en räd.
+Interest is paid at the end of every turn, on whatever is in the bank at
+that moment. While Deposit gold at End of Turn is on in Preferences (a new
+realm starts with it on), your gold is put in the bank first, so the gold
+you earned this turn earns interest this turn. It also keeps that gold safe
+from pirates, who can only take gold you hold when a turn starts.
 
 Början av ditt nästa drag talar om vad banken betalade: räntan, och din
 andel av de investeringar som förföll idag.

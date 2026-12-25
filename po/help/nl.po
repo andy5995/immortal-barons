@@ -6,7 +6,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: andy 5995\n"
-"POT-Creation-Date: 2026-12-22 12:15-0600\n"
+"POT-Creation-Date: 2026-12-25 04:51-0600\n"
 "PO-Revision-Date: 2026-09-17 04:27-0500\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -493,11 +493,17 @@ msgstr "De voedselmarkt bombarderen"
 
 #. type: Plain text
 #: internal/help/content/covert/bomb-food-market.md:13
+#, fuzzy
+#| msgid ""
+#| "Bomb Food Market is an InterPlanetary operation, on the Special "
+#| "Operations menu. It destroys much of another planet's food market supply. "
+#| "A large loss can start a food shortage across that whole planet. Most "
+#| "runs are driven off before they reach it and do nothing."
 msgid ""
 "Bomb Food Market is an InterPlanetary operation, on the Special Operations "
 "menu. It destroys much of another planet's food market supply. A large loss "
-"can start a food shortage across that whole planet. Most runs are driven off "
-"before they reach it and do nothing."
+"can start a food shortage across that whole planet. Most runs never reach it "
+"and do nothing."
 msgstr ""
 "De voedselmarkt bombarderen is een interplanetaire operatie, in het menu "
 "Speciale operaties. Die vernietigt een groot deel van de voorraad op de "
@@ -514,14 +520,23 @@ msgstr "Handelsroutes bombarderen"
 
 #. type: Plain text
 #: internal/help/content/covert/bomb-trade-routes.md:17
+#, fuzzy
+#| msgid ""
+#| "Bomb Trade Routes is an InterPlanetary operation on the Special "
+#| "Operations menu. It hits the trade deals in transit on another planet. "
+#| "Most runs are driven off before they reach that planet. A run that gets "
+#| "through hits about two deals in three. A deal the bombers reach loses a "
+#| "few percent of every good it is sending, gold included. What the deal "
+#| "asks for in return is not touched, and neither are standing treaties. "
+#| "Both realms trading a deal that was hit are told how much it lost."
 msgid ""
 "Bomb Trade Routes is an InterPlanetary operation on the Special Operations "
-"menu. It hits the trade deals in transit on another planet. Most runs are "
-"driven off before they reach that planet. A run that gets through hits about "
-"two deals in three. A deal the bombers reach loses a few percent of every "
-"good it is sending, gold included. What the deal asks for in return is not "
-"touched, and neither are standing treaties. Both realms trading a deal that "
-"was hit are told how much it lost."
+"menu. It hits the trade deals in transit on another planet. Most runs never "
+"reach it and do nothing. A run that arrives hits about two deals in three. A "
+"deal the bombers reach loses a few percent of every good it is sending, gold "
+"included. What the deal asks for in return is not touched, and neither are "
+"standing treaties. Both realms trading a deal that was hit are told how much "
+"it lost."
 msgstr ""
 "Handelsroutes bombarderen is een interplanetaire operatie in het menu "
 "Speciale operaties. Die treft de handelsovereenkomsten die op een andere "
@@ -553,11 +568,17 @@ msgstr "De handelsmarkt bombarderen"
 
 #. type: Plain text
 #: internal/help/content/covert/bomb-trading-market.md:13
+#, fuzzy
+#| msgid ""
+#| "Bomb Trading Market is an InterPlanetary operation, on the Special "
+#| "Operations menu. It destroys a small share of everything listed on "
+#| "another planet's trading market. The gold sellers there are waiting on is "
+#| "not touched. Most runs are driven off before they reach it and do nothing."
 msgid ""
 "Bomb Trading Market is an InterPlanetary operation, on the Special "
 "Operations menu. It destroys a small share of everything listed on another "
 "planet's trading market. The gold sellers there are waiting on is not "
-"touched. Most runs are driven off before they reach it and do nothing."
+"touched. Most runs never reach that planet and do nothing."
 msgstr ""
 "De handelsmarkt bombarderen is een interplanetaire operatie, in het menu "
 "Speciale operaties. Die vernietigt een klein deel van alles wat op de "
@@ -837,7 +858,7 @@ msgstr ""
 "betrappen."
 
 #. type: Plain text
-#: internal/help/content/covert/overview.md:71
+#: internal/help/content/covert/overview.md:72
 #, fuzzy
 #| msgid ""
 #| "Each operation has its own topic. Some of the topics in this section "
@@ -848,7 +869,8 @@ msgid ""
 "InterPlanetary Special Operations instead, which are aimed at another planet "
 "and need Bombers to deliver their payloads; each says so. The four bombing "
 "operations can send several runs at once. Each run costs its own price and "
-"its own Bombers, and counts against the day's limit."
+"its own Bombers, and counts against the day's limit. Your sysop can turn off "
+"any of them."
 msgstr ""
 "Elke operatie heeft haar eigen onderwerp. Sommige onderwerpen in dit deel "
 "gaan in plaats daarvan over Interplanetaire Speciale Operaties, die op een "
@@ -856,7 +878,7 @@ msgstr ""
 "te leveren; dat staat er steeds bij."
 
 #. type: Plain text
-#: internal/help/content/covert/overview.md:75
+#: internal/help/content/covert/overview.md:76
 msgid ""
 "The Covert Operations menu appears during your turn, before the Spending and "
 "Attack menus, when you hold at least one agent and \"Visit Covert Menu\" is "
@@ -1137,12 +1159,18 @@ msgstr "Investeringen Ondermijnen"
 
 #. type: Plain text
 #: internal/help/content/covert/undermine-investments.md:13
+#, fuzzy
+#| msgid ""
+#| "Undermine Investments is an InterPlanetary operation, on the Special "
+#| "Operations menu. It damages the bank investments of every realm on "
+#| "another planet that are due within a few days, trimming a few percent off "
+#| "the money they were due to get back. Most runs are driven off before they "
+#| "reach it and do nothing."
 msgid ""
 "Undermine Investments is an InterPlanetary operation, on the Special "
 "Operations menu. It damages the bank investments of every realm on another "
 "planet that are due within a few days, trimming a few percent off the money "
-"they were due to get back. Most runs are driven off before they reach it and "
-"do nothing."
+"they were due to get back. Most runs never reach that planet and do nothing."
 msgstr ""
 "Investeringen Ondermijnen is een interplanetaire operatie, in het menu "
 "Speciale operaties. Het beschadigt de bankinvesteringen van elk rijk op een "
@@ -1491,12 +1519,20 @@ msgstr ""
 
 #. type: Plain text
 #: internal/help/content/economy/banking.md:27
+#, fuzzy
+#| msgid ""
+#| "Interest is paid at the end of every turn, on whatever is in the bank at "
+#| "that moment. While Deposit gold at End of Turn is on in Preferences (a "
+#| "new realm starts with it on), your gold is put in the bank first, so the "
+#| "gold you earned this turn earns interest this turn. It goes in after the "
+#| "pirates have had their chance at it, so it is no protection against a "
+#| "raid."
 msgid ""
 "Interest is paid at the end of every turn, on whatever is in the bank at "
 "that moment. While Deposit gold at End of Turn is on in Preferences (a new "
 "realm starts with it on), your gold is put in the bank first, so the gold "
-"you earned this turn earns interest this turn. It goes in after the pirates "
-"have had their chance at it, so it is no protection against a raid."
+"you earned this turn earns interest this turn. It also keeps that gold safe "
+"from pirates, who can only take gold you hold when a turn starts."
 msgstr ""
 "Aan het eind van elke beurt wordt rente uitbetaald over wat er op dat moment "
 "in de bank staat. Zolang Goud storten aan einde beurt aan staat in "
@@ -2578,7 +2614,7 @@ msgstr ""
 "zichtbaar, dus kijk hier als uw schatkist te krap lijkt.\n"
 
 #. type: Plain text
-#: internal/help/content/interbbs/allied-markets.md:44
+#: internal/help/content/interbbs/allied-markets.md:43
 #, fuzzy
 #| msgid ""
 #| "Nothing is lost if a packet goes missing. A bid that never gets an answer "
@@ -2587,8 +2623,8 @@ msgstr ""
 #| "than that, it is ignored rather than paid twice."
 msgid ""
 "Nothing is lost if a packet goes missing. A bid that never gets an answer is "
-"given up on after at least three full days, and your gold is returned. If "
-"the answer turns up later than that, it is ignored rather than paid twice."
+"given up on after a number of days your league sets, and your gold is "
+"returned."
 msgstr ""
 "Er gaat niets verloren als een pakket zoekraakt. Een bod dat nooit antwoord "
 "krijgt wordt opgegeven na hetzelfde aantal dagen dat uw sysop voor "
@@ -2596,14 +2632,24 @@ msgstr ""
 "antwoord later alsnog, dan wordt het genegeerd in plaats van tweemaal "
 "uitbetaald."
 
+#. type: Plain text
+#: internal/help/content/interbbs/allied-markets.md:48
+msgid ""
+"The answer may still arrive later. If the other planet did sell to you, the "
+"goods wait for you. At the start of your next turn, the game asks if you "
+"want to pay for them. If you do not have enough gold in hand, you can take "
+"it from the bank.  The game asks only once. If you do not pay, the goods are "
+"lost."
+msgstr ""
+
 #. type: Title ##
-#: internal/help/content/interbbs/allied-markets.md:45
+#: internal/help/content/interbbs/allied-markets.md:49
 #, no-wrap
 msgid "Two things worth knowing"
 msgstr "Twee dingen om te weten"
 
 #. type: Plain text
-#: internal/help/content/interbbs/allied-markets.md:50
+#: internal/help/content/interbbs/allied-markets.md:54
 msgid ""
 "Each planet keeps its own list of who it is allied with. A planet can "
 "therefore stop selling to you before you have heard about it, and your bid "
@@ -2614,7 +2660,7 @@ msgstr ""
 "dan komt uw bod geweigerd terug. Dat is geen fout."
 
 #. type: Plain text
-#: internal/help/content/interbbs/allied-markets.md:52
+#: internal/help/content/interbbs/allied-markets.md:56
 msgid ""
 "Your sysop can turn this feature off for the whole league, in which case "
 "Trade does not appear on the InterPlanetary Operations menu."
@@ -3928,21 +3974,23 @@ msgid "World Report"
 msgstr "Moreel en Steun"
 
 #. type: Plain text
-#: internal/help/content/introduction/overview.md:83
+#: internal/help/content/introduction/overview.md:84
 msgid ""
 "In a league game, **World Report** on the opening menu lists the recent "
 "attacks and WMD strikes from across the league that your board has heard "
-"about, newest first, with who won."
+"about, newest first, with who won. A battle is listed some days after it is "
+"fought: three, unless your League Coordinator set another number. Game Setup "
+"shows it."
 msgstr ""
 
 #. type: Title ##
-#: internal/help/content/introduction/overview.md:84
+#: internal/help/content/introduction/overview.md:85
 #, no-wrap
 msgid "Reading the rest"
 msgstr "De rest lezen"
 
 #. type: Plain text
-#: internal/help/content/introduction/overview.md:89
+#: internal/help/content/introduction/overview.md:90
 msgid ""
 "The sections that follow explain each part of the game in turn: the "
 "controls, your military, your economy, warfare, covert operations, "
@@ -5163,6 +5211,13 @@ msgstr ""
 
 #. type: Plain text
 #: internal/help/content/warfare/attacks.md:15
+msgid ""
+"Your sysop can turn some weapons off. A weapon that is off is not on the "
+"menus, and Game Setup lists it."
+msgstr ""
+
+#. type: Plain text
+#: internal/help/content/warfare/attacks.md:18
 msgid ""
 "You can also be attacked while you are playing. If that happens, a notice "
 "appears when you finish your current action. An order you already typed is "

@@ -7,7 +7,7 @@ title: 'Бомбить рынок еды'
 
 # Бомбить рынок еды
 
-Бомбить рынок еды — межпланетная операция из меню Спецоперации. Она
-уничтожает большую часть запасов рынка еды на другой планете. Крупная потеря
-может вызвать нехватку еды на всей той планете. Большинство налётов отбивают
-до цели, и они ничего не дают.
+Bomb Food Market is an InterPlanetary operation, on the Special Operations
+menu. It destroys much of another planet's food market supply. A large loss
+can start a food shortage across that whole planet. Most runs never reach it
+and do nothing.

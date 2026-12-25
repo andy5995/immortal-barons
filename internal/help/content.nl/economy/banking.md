@@ -19,12 +19,11 @@ past. De investeringen die op één datum uitbetalen mogen samen hoogstens
 twee miljard goud teruggeven, dus de bank biedt alleen aan wat nog past voor
 de datum die u kiest.  U mag zoveel investeringen openen als u wilt.
 
-Aan het eind van elke beurt wordt rente uitbetaald over wat er op dat moment
-in de bank staat. Zolang Goud storten aan einde beurt aan staat in
-Voorkeuren (een nieuw rijk begint ermee aan), gaat uw goud eerst de bank in,
-zodat het goud dat u deze beurt verdiende deze beurt rente oplevert. Het
-gaat erin nadat de piraten hun kans hebben gehad, dus het is geen
-bescherming tegen een overval.
+Interest is paid at the end of every turn, on whatever is in the bank at
+that moment. While Deposit gold at End of Turn is on in Preferences (a new
+realm starts with it on), your gold is put in the bank first, so the gold
+you earned this turn earns interest this turn. It also keeps that gold safe
+from pirates, who can only take gold you hold when a turn starts.
 
 Het begin van uw volgende beurt vertelt u wat de bank heeft uitbetaald: de
 rente, en uw deel van de investeringen die vandaag zijn afgelopen.

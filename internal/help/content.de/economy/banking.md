@@ -20,12 +20,11 @@ werden, dürfen zusammen höchstens zwei Milliarden Gold zurückbringen, daher
 bietet die Bank nur an, was für das gewählte Datum noch passt.  Sie dürfen
 so viele Investitionen eröffnen, wie Sie möchten.
 
-Zinsen werden am Ende jedes Zuges auf das gezahlt, was in diesem Augenblick
-auf der Bank liegt. Solange Gold am Zugende einzahlen in den Einstellungen
-eingeschaltet ist (ein neues Reich beginnt damit eingeschaltet), wird Ihr
-Gold zuerst zur Bank gebracht, so dass das in diesem Zug verdiente Gold in
-diesem Zug Zinsen bringt. Es geht erst hinein, nachdem die Piraten ihre
-Gelegenheit daran hatten, es ist also kein Schutz vor einem Überfall.
+Interest is paid at the end of every turn, on whatever is in the bank at
+that moment. While Deposit gold at End of Turn is on in Preferences (a new
+realm starts with it on), your gold is put in the bank first, so the gold
+you earned this turn earns interest this turn. It also keeps that gold safe
+from pirates, who can only take gold you hold when a turn starts.
 
 Der Beginn Ihres nächsten Zuges sagt Ihnen, was die Bank gezahlt hat: die
 Zinsen und Ihren Anteil an den heute fällig gewordenen Investitionen.

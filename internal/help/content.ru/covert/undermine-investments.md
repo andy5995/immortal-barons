@@ -7,8 +7,7 @@ title: 'Подрыв инвестиций'
 
 # Подрыв инвестиций
 
-Подорвать вклады — межпланетная операция из меню Спецоперации. Она портит
-банковские вклады всех держав другой планеты, срок которых истекает в
-ближайшие несколько дней, и срезает несколько процентов суммы, которую те
-должны были получить обратно. Большинство налётов отбивают до цели, и они
-ничего не дают.
+Undermine Investments is an InterPlanetary operation, on the Special
+Operations menu. It damages the bank investments of every realm on another
+planet that are due within a few days, trimming a few percent off the money
+they were due to get back. Most runs never reach that planet and do nothing.

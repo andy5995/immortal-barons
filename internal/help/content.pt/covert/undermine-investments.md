@@ -7,8 +7,7 @@ title: 'Minar os Investimentos'
 
 # Minar os Investimentos
 
-Minar os Investimentos é uma operação interplanetária, no menu de Operações
-Especiais. Ela prejudica os investimentos bancários de todos os reinos de
-outro planeta que vencem em poucos dias, cortando alguns por cento do
-dinheiro que eles teriam de volta. A maioria dos ataques é repelida antes de
-chegar e não faz nada.
+Undermine Investments is an InterPlanetary operation, on the Special
+Operations menu. It damages the bank investments of every realm on another
+planet that are due within a few days, trimming a few percent off the money
+they were due to get back. Most runs never reach that planet and do nothing.

@@ -7,7 +7,7 @@ title: 'Bomba matmarknaden'
 
 # Bomba matmarknaden
 
-Bomba matmarknaden är en interplanetär operation, i
-Specialoperationer-menyn. Den förstör mycket av en annan planets
-matmarknadslager. En stor förlust kan starta en matbrist över hela den
-planeten. De flesta försök drivs bort innan de når den och gör ingenting.
+Bomb Food Market is an InterPlanetary operation, on the Special Operations
+menu. It destroys much of another planet's food market supply. A large loss
+can start a food shortage across that whole planet. Most runs never reach it
+and do nothing.

@@ -7,7 +7,7 @@ title: 'Бомбить торговый рынок'
 
 # Бомбить торговый рынок
 
-Бомбить торговый рынок — межпланетная операция из меню Спецоперации. Она
-уничтожает небольшую часть всего, что выставлено на торговом рынке другой
-планеты. Золото, которого ждут тамошние продавцы, не
-затрагивается. Большинство налётов отбивают до цели, и они ничего не дают.
+Bomb Trading Market is an InterPlanetary operation, on the Special
+Operations menu. It destroys a small share of everything listed on another
+planet's trading market. The gold sellers there are waiting on is not
+touched. Most runs never reach that planet and do nothing.

@@ -7,8 +7,7 @@ title: 'Bombardear o Mercado de Comida'
 
 # Bombardear o Mercado de Comida
 
-Bombardear o Mercado de Comida é uma operação interplanetária, no menu de
-Operações Especiais. Ela destrói boa parte do estoque do mercado de comida
-de outro planeta. Uma perda grande pode começar uma falta de comida no
-planeta inteiro. A maioria dos ataques é repelida antes de chegar e não faz
-nada.
+Bomb Food Market is an InterPlanetary operation, on the Special Operations
+menu. It destroys much of another planet's food market supply. A large loss
+can start a food shortage across that whole planet. Most runs never reach it
+and do nothing.

@@ -7,8 +7,7 @@ title: 'De voedselmarkt bombarderen'
 
 # De voedselmarkt bombarderen
 
-De voedselmarkt bombarderen is een interplanetaire operatie, in het menu
-Speciale operaties. Die vernietigt een groot deel van de voorraad op de
-voedselmarkt van een andere planeet. Een groot verlies kan op die hele
-planeet een voedseltekort veroorzaken. De meeste aanvallen worden verdreven
-voordat ze hun doel bereiken en doen niets.
+Bomb Food Market is an InterPlanetary operation, on the Special Operations
+menu. It destroys much of another planet's food market supply. A large loss
+can start a food shortage across that whole planet. Most runs never reach it
+and do nothing.

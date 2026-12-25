@@ -7,8 +7,7 @@ title: 'Investitionen untergraben'
 
 # Investitionen untergraben
 
-Investitionen untergraben ist eine interplanetare Operation im Menü
-Spezialoperationen. Sie schädigt die Bankanlagen jedes Reiches auf einem
-anderen Planeten, die innerhalb weniger Tage fällig werden, und streicht ein
-paar Prozent des Geldes, das sie zurückerhalten sollten. Die meisten
-Angriffe werden abgewehrt, bevor sie ihn erreichen, und bewirken nichts.
+Undermine Investments is an InterPlanetary operation, on the Special
+Operations menu. It damages the bank investments of every realm on another
+planet that are due within a few days, trimming a few percent off the money
+they were due to get back. Most runs never reach that planet and do nothing.

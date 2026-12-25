@@ -7,14 +7,13 @@ title: 'Bomba handelsvägar'
 
 # Bomba handelsvägar
 
-Bomba handelsvägar är en interplanetär operation i menyn
-Specialoperationer. Den träffar handelsavtalen som är på väg på en annan
-planet. De flesta anfall drivs bort innan de når den planeten. Ett anfall
-som tar sig igenom träffar ungefär två avtal av tre. Ett avtal som
-bombplanen når förlorar några procent av varje vara det skickar, guld
-inräknat. Det avtalet begär i gengäld påverkas inte, och inte heller
-gällande fördrag. Båda rikena i ett avtal som träffades får veta hur mycket
-det förlorade.
+Bomb Trade Routes is an InterPlanetary operation on the Special Operations
+menu. It hits the trade deals in transit on another planet. Most runs never
+reach it and do nothing. A run that arrives hits about two deals in three. A
+deal the bombers reach loses a few percent of every good it is sending, gold
+included. What the deal asks for in return is not touched, and neither are
+standing treaties. Both realms trading a deal that was hit are told how much
+it lost.
 
 Ett avtal skonas när de två riken som handlar det har Skyddshandel med
 varandra. Dina egna avtal med målet betyder ingenting här, så en partner kan

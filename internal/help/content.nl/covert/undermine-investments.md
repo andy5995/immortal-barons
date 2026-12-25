@@ -7,8 +7,7 @@ title: 'Investeringen Ondermijnen'
 
 # Investeringen Ondermijnen
 
-Investeringen Ondermijnen is een interplanetaire operatie, in het menu
-Speciale operaties. Het beschadigt de bankinvesteringen van elk rijk op een
-andere planeet die binnen enkele dagen aflopen, en haalt een paar procent af
-van het geld dat zij zouden terugkrijgen. De meeste aanvallen worden
-verdreven voordat ze hun doel bereiken en doen niets.
+Undermine Investments is an InterPlanetary operation, on the Special
+Operations menu. It damages the bank investments of every realm on another
+planet that are due within a few days, trimming a few percent off the money
+they were due to get back. Most runs never reach that planet and do nothing.

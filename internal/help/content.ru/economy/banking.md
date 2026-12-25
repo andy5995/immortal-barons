@@ -20,12 +20,11 @@ title: Банк
 не больше двух миллиардов золота, поэтому банк предлагает только то, что ещё
 помещается в выбранную вами дату.  Открывать можно сколько угодно вкладов.
 
-Проценты начисляются в конце каждого хода на то, что лежит в банке в этот
-момент. Пока в Настройках включено «Вносить золото в конце хода» (у новой
-державы оно включено), ваше золото сначала попадает в банк, так что
-заработанное за этот ход приносит проценты в этом же ходу. Оно уходит туда
-уже после того, как своё попробуют взять пираты, так что от налёта это не
-защита.
+Interest is paid at the end of every turn, on whatever is in the bank at
+that moment. While Deposit gold at End of Turn is on in Preferences (a new
+realm starts with it on), your gold is put in the bank first, so the gold
+you earned this turn earns interest this turn. It also keeps that gold safe
+from pirates, who can only take gold you hold when a turn starts.
 
 В начале следующего хода вам сообщают, что заплатил банк: проценты и вашу
 долю вкладов, срок которых истёк сегодня.

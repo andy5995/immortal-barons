@@ -7,8 +7,7 @@ title: 'Handelsmarkt bombardieren'
 
 # Handelsmarkt bombardieren
 
-Handelsmarkt bombardieren ist eine interplanetare Operation im Menü
-Spezialoperationen. Sie zerstört einen kleinen Teil von allem, was auf dem
-Handelsmarkt eines anderen Planeten angeboten wird. Das Gold, auf das die
-Verkäufer dort warten, wird nicht berührt. Die meisten Angriffe werden
-abgewehrt, bevor sie ihn erreichen, und bewirken nichts.
+Bomb Trading Market is an InterPlanetary operation, on the Special
+Operations menu. It destroys a small share of everything listed on another
+planet's trading market. The gold sellers there are waiting on is not
+touched. Most runs never reach that planet and do nothing.
