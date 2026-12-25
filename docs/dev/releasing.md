@@ -137,7 +137,7 @@ release with no assets is a release nobody can use.
    Set it when a release changes gameplay a league would notice.
 
    **The ChangeLog says so the moment it moves, not here.** The commit that
-   bumps `Protocol` adds `BREAKING: packet protocol N` as the first line of the
+   bumps `Protocol` adds `PROTOCOL: bump to N` as the first line of the
    in-progress block, so anyone building from trunk in between sees it. This step only checks it is there.
 
    **If it did move, the release notes say what a staggered upgrade costs.**
