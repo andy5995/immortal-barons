@@ -439,7 +439,7 @@ func TestAdvisorsHealthyEmpire(t *testing.T) {
 	// No warning line fires for a healthy empire.
 	for _, warn := range []string{
 		"no HeadQuarters", "more jets than our carriers", "desert",
-		"will not last", "support is low", "riot breaks out", "treasury is empty",
+		"will not last", "support is low", "treasury is empty",
 		"no covert agents",
 	} {
 		if strings.Contains(out, warn) {

@@ -385,21 +385,6 @@ func (w *World) Specialize(e *Empire, g *Good) error {
 	return nil
 }
 
-// riotWeight is how many of RiotChanceDenom's draws raise a riot at this tax
-// rate: tax² above RiotTaxFloor, none at or below it (see processEconomy).
-func riotWeight(tax int) int {
-	if tax <= RiotTaxFloor {
-		return 0
-	}
-	return tax * tax
-}
-
-// RiotChancePct is the chance of a riot each turn at this tax rate, in whole
-// percent, for a screen that quotes it. It is the roll's own weight.
-func RiotChancePct(tax int) int {
-	return min(riotWeight(tax)*100/RiotChanceDenom, 100)
-}
-
 // savingsInterest is one turn's interest on a bank balance: bank × rate / 1000 /
 // turnsPerDay, rounded half up. BINARY-VERIFIED (process_end_of_turn, BRE.OVR
 // unit 0xbdc6 +0x16be): BRE takes Round() of that quotient in Turbo Pascal
@@ -574,8 +559,7 @@ func (w *World) processEconomy(e *Empire) {
 // the wrong figure.
 func (w *World) endOfTurnSupport(e *Empire) {
 	e.LastRiot = false
-	// The weight is zero at or below the floor, and the draw is skipped there.
-	if rw := riotWeight(e.Tax); rw > 0 && rw >= w.rng.Intn(RiotChanceDenom) {
+	if e.Tax > RiotTaxFloor && e.Tax*e.Tax >= w.rng.Intn(RiotChanceDenom) {
 		e.LastRiot = true
 		e.PendingSupportPenalty += e.Tax / RiotSupportDivisor
 		e.People -= e.People / RiotPeopleDivisor

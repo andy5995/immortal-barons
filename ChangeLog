@@ -6,6 +6,7 @@ Immortal Barons ChangeLog
     days with -league-protect, and end it with -league-unprotect (#450)
   * Strikes, operations and trade deals that find their target protected or gone
     come home whole, with their gold refunded (#450)
+  * The Civilian advisor no longer gives the chance of a riot
 
 2026-12-25 (v0.3.2)
   * BREAKING: packet protocol 9

@@ -306,9 +306,6 @@ func advisorReport(s session.Session, d advisorData, dom advisorDomain) []adviso
 		if p.Support < 50 {
 			advise(tr(s, "Popular support is low. It cuts our coastal income and the number of people our land can hold. Lower taxes or spend on their support."))
 		}
-		if pct := game.RiotChancePct(p.Tax); pct > 0 {
-			advise(fmt.Sprintf(tr(s, "At a %d%% tax rate, a riot breaks out in about %d%% of turns. Each riot costs us people and support."), p.Tax, pct))
-		}
 	case advisorEconomic:
 		add(fmt.Sprintf(tr(s, "We have %s gold in hand and %s in the bank."), num(p.Gold), num(p.Bank)))
 		if p.Debt > 0 {
