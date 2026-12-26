@@ -7,6 +7,8 @@ Immortal Barons ChangeLog
   * Strikes, operations and trade deals that find their target protected or gone
     come home whole, with their gold refunded (#450)
   * The Civilian advisor no longer gives the chance of a riot
+  * The Technology advisor shows the share of land doing research, how much of
+    technology's full potential is reached, and the turns to reach 50% or 90%
 
 2026-12-25 (v0.3.2)
   * BREAKING: packet protocol 9

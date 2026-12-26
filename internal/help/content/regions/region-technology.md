@@ -12,6 +12,11 @@ instant: it builds up slowly the longer you hold Technology regions, and it
 builds faster when they are a larger share of your regions. Bigger empires need
 more Technology regions to reach the same level.
 
+The Technology advisor shows what share of your land is Technology, and how much
+of the full potential you have reached. It also estimates the turns to 50%, and
+then to 90%, if your land stays as it is. A small share can take hundreds of
+turns.
+
 Technology helps in several ways:
 
 - Your army fights harder.

@@ -400,6 +400,11 @@ const (
 // against the Real48 0.8 (BRE.OVR ovr_031379 +0xd62–0xe10) (#239).
 const AdvisorCarrierWarnPct = 80
 
+// AdvisorTechGoals are the marks of technology's potential, in percent, that
+// the Technology advisor estimates the turns to: the first one not yet reached.
+// IB's own; the original gives no estimate.
+var AdvisorTechGoals = []int{50, 90}
+
 // Combat effectiveness is MoraleCombatFloor + morale x MoraleCombatSlope/100
 // percent. BINARY-VERIFIED (BRE.OVR 0xF37B): morale x 0.6 + 50, so a fully
 // motivated army fights at 110%, not merely at par — IB previously derived the

@@ -766,6 +766,10 @@ NOTE: Technology levels are relative to the number of regions
       maintain the same efficiency as smaller realms.
 ```
 
+**IB adds three lines above the NOTE**, deliberately: the research land's share
+of the realm, how much of technology's full potential has been reached, and the
+turns to 50% or 90% of it at the present rate.
+
 ---
 
 ## Second capture (full IBBS turn, 2026-07)

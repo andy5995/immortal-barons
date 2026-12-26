@@ -2881,6 +2881,18 @@ probably how the belief in a separate decay formula arises. But the curve is a
 consequence of the inversion, not evidence of a second formula, and reading the
 call sites settles it either way.
 
+The research loop, the total-regions sum and `technology_factor` were read again
+on 2026-12-25 and agree with IB: x4 on own research, one point per pass into
+`random(15)`, all nine region types in the denominator, `+1`, clamp at -50.
+
+**IB's Technology advisor adds figures the original does not show.** One is
+the share of land that does research, which sets the speed. The other is the
+potential reached: the mean of `1 − exp(−level / (totalRegions + 1))` over the six
+slots that have an effect. The share does not cap the potential. A realm whose
+size and share hold steady gets closer to 100% every turn, slowly at a small share.
+A third line estimates the turns to 50%, then to 90%, at the present research rate
+(partners included), or says the share earns no points at all.
+
 **There is no decay.** The 15 research counters live at record offset `0xbe`,
 four bytes each, and a sweep of BOTH binaries for every idiom that reaches them
 — the `-0xeaf` displacement other realms are read through, and the `add reg,0xbe`

@@ -39,6 +39,11 @@ type advisorData struct {
 	// research: Mountain and Technology under the base rules, but a mod may
 	// move either, so the advice names what the rules say.
 	boostTypes, researchTypes []*game.Region
+	// techGoal is the next mark of technology's potential, in percent, and
+	// techTurns the turns to it; techGoal is 0 past the last mark. techStuck
+	// is a research share too small to earn a point.
+	techGoal, techTurns int
+	techStuck           bool
 	// hqUnits are the units a HeadQuarters strengthens: tanks, unless a mod
 	// gives others an hq_bonus.
 	hqUnits     []*game.Good
@@ -68,6 +73,17 @@ func gatherAdvisorData(w *ctx) advisorData {
 		d.boostTypes = w.RegionTypesWith(&d.p, func(r game.RegionRules) bool { return r.ProductionBoost > 0 })
 		d.hqUnits = w.UnitsWithHQBonus()
 		d.researchTypes = w.RegionTypesWith(&d.p, func(r game.RegionRules) bool { return r.Research > 0 })
+		for _, goal := range game.AdvisorTechGoals {
+			turns, ok := w.TurnsToTechPotential(w.Player(), goal)
+			if !ok {
+				d.techStuck = true
+				break
+			}
+			if turns > 0 {
+				d.techGoal, d.techTurns = goal, turns
+				break
+			}
+		}
 		d.foodEaten = w.FoodDue(&d.p)
 		d.foodAtCap = w.FoodUpkeepAtCapacity(&d.p)
 		d.income = w.IncomeThisTurn(&d.p).Gold()
@@ -400,7 +416,10 @@ func advisorReport(s session.Session, d advisorData, dom advisorDomain) []adviso
 			add(fmt.Sprintf(tr(s, "We have no %s regions."), regionList(s, d.researchTypes, false)))
 			advise(tr(s, "Building some would raise our military strength, income, and food output, and lower our upkeep — a benefit that builds up over time."))
 		case !researched:
-			add(fmt.Sprintf(tr(s, "Our %s regions are new. Their benefits will build up as we hold them."), regionList(s, researching, false)))
+			// A share that earns no points builds up nothing; the lines below say so.
+			if !d.techStuck {
+				add(fmt.Sprintf(tr(s, "Our %s regions are new. Their benefits will build up as we hold them."), regionList(s, researching, false)))
+			}
 		default:
 			add(fmt.Sprintf(tr(s, "Our {military forces} are functioning at %d%% strength."), mil))
 			add(fmt.Sprintf(tr(s, "Our {gold producing regions} are at %d%% of normal production."), gold))
@@ -412,9 +431,33 @@ func advisorReport(s session.Session, d advisorData, dom advisorDomain) []adviso
 			if len(researching) == 0 {
 				add(tr(s, "Our research has halted, since none of our land does research — but what we have already learned is not lost."))
 			}
-			// BRE closes this advisor with a set-apart NOTE saying the same
-			// thing, so it is the last line whether or not research has halted.
+			// BRE closes this advisor with a set-apart NOTE on dilution
+			// by realm size, the last line whether or not research has halted.
 			note(tr(s, "Technology levels are relative to the number of regions in the empire. A larger realm needs more advanced technology to hold the same efficiency as a smaller one."))
+		}
+		// IB's own lines: the land share sets how fast research goes, and
+		// the potential is how much of it has arrived. The share does not limit
+		// the potential, so no line may say it does.
+		if len(researching) > 0 {
+			land := 0
+			for _, g := range researching {
+				land += *g.Count(&p.Regions)
+			}
+			share := int((int64(land)*1000 + int64(p.Regions.Total())/2) / int64(p.Regions.Total()))
+			brk(fmt.Sprintf(tr(s, "Our %s regions are %s%% of our land. The larger that share, the faster our research."), regionList(s, researching, true), game.PctTenths(share)))
+		}
+		if researched || len(researching) > 0 {
+			add(fmt.Sprintf(tr(s, "We have reached %s%% of the {full potential} of technology."), game.PctTenths(p.TechPotentialTenths())))
+		}
+		switch {
+		case len(researching) == 0:
+		case d.techStuck:
+			add(tr(s, "That share is too small for our research to advance."))
+			advise(fmt.Sprintf(tr(s, "More %s regions would get our research moving."), regionList(s, d.researchTypes, true)))
+		case d.techGoal > 0:
+			add(pluralOf(s, "At this rate, we will reach %[2]d%% in about %[1]s turn.",
+				"At this rate, we will reach %[2]d%% in about %[1]s turns.",
+				d.techTurns, count(d.techTurns), d.techGoal))
 		}
 	}
 	return out

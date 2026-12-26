@@ -43,6 +43,44 @@ func TestTechnologyAdvisorClosesWithBREsNoteBlock(t *testing.T) {
 	}
 }
 
+// The Technology advisor gives the research land's share and how much of the
+// full effect has been reached. A level equal to total regions + 1 is 1 - 1/e.
+func TestTechnologyAdvisorReportsShareAndPotential(t *testing.T) {
+	report := func(tech, level int) string {
+		w := newWorld()
+		w.With(func() {
+			p := w.Player()
+			p.Regions = game.RegionMix{Coastal: 999 - tech, Technology: tech}
+			for i := range p.TechSlots {
+				p.TechSlots[i] = level
+			}
+		})
+		f := &fakeSession{}
+		renderAdvisor(f, w, advisorTechnology)
+		return strings.Join(strings.Fields(stripANSI(f.out.String())), " ")
+	}
+	const share, potential = "Technology regions are 3.2% of our land", "reached 63.2% of the full potential"
+	if out := report(32, 1000); !strings.Contains(out, share) || !strings.Contains(out, potential) {
+		t.Errorf("want %q and %q, got:\n%s", share, potential, out)
+	}
+	// 4 x round((32^2/999)^0.75) = 4 points a turn, so 1000/(4/15) turns carry
+	// each e-fold: ln(e^-1/0.1) = 1.3026 of them to 90%, ln 2 to 50%.
+	if out := report(32, 1000); !strings.Contains(out, "reach 90% in about 4,885 turns") {
+		t.Errorf("want the turns to 90%%, got:\n%s", out)
+	}
+	if out := report(32, 0); !strings.Contains(out, "reach 50% in about 2,600 turns") {
+		t.Errorf("want the turns to 50%%, got:\n%s", out)
+	}
+	if out := report(5, 0); !strings.Contains(out, "too small for our research to advance") ||
+		!strings.Contains(out, "More Technology regions would") || strings.Contains(out, "will build up") {
+		t.Errorf("a share that earns nothing: want it named, with advice and no promise, got:\n%s", out)
+	}
+	// Research land sold: the share goes, the banked potential stays.
+	if out := report(0, 1000); strings.Contains(out, "of our land.") || strings.Contains(out, "At this rate") || !strings.Contains(out, potential) {
+		t.Errorf("halted research: want only %q, got:\n%s", potential, out)
+	}
+}
+
 // The Military advisor quotes the Mountain industry boost, which is a share of
 // the realm rather than a count — the dilution is the part a player cannot see
 // anywhere else.
