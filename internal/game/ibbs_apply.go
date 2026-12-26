@@ -138,6 +138,9 @@ type ApplyOutcome struct {
 	// EarlierGame means the packet was written in a league game before this
 	// board's and nothing in it was applied (#396).
 	EarlierGame bool
+	// BeforeOwnGame means the packet was sent before the game this board began by
+	// itself, and only its league parts were applied (leaguePartsOf).
+	BeforeOwnGame bool
 }
 
 // ApplyPacket applies an inbound packet to this board and returns a result
@@ -171,6 +174,10 @@ func (w *World) applyPacket(p Packet, outcome *ApplyOutcome) Packet {
 		return bounce
 	}
 	w.offerModsAgain(in.Packet)
+	if w.fromBeforeOwnGame(in.Packet) {
+		outcome.BeforeOwnGame = true
+		in.Packet = leaguePartsOf(in.Packet)
+	}
 	w.applyCoordinatorOrders(in, outcome)
 	return w.applyGameContents(in)
 }
@@ -239,7 +246,7 @@ func (w *World) acceptPacket(p Packet, outcome *ApplyOutcome) (in receivedPacket
 		if orders && reset != nil && (reset.Game > w.LeagueGame || w.takeLeagueMods(reset)) {
 			p.Reset = reset
 		}
-		if orders && freeze != nil && w.newerFreeze(freeze) {
+		if orders && freeze != nil && w.NewerFreeze(freeze) {
 			p.Freeze = freeze
 		}
 	}
@@ -350,7 +357,7 @@ func (w *World) applyCoordinatorOrders(p receivedPacket, outcome *ApplyOutcome) 
 			w.installLeagueMods(p.Reset)
 		}
 	}
-	if p.Freeze != nil && p.orders && w.newerFreeze(p.Freeze) {
+	if p.Freeze != nil && p.orders && w.NewerFreeze(p.Freeze) {
 		w.applyLeagueFreeze(p.Freeze)
 	}
 	if p.Quiet != nil && w.IsLeagueCoordinator() {

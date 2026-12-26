@@ -188,6 +188,7 @@ LeagueConfig:
   StartingRegions `json:",omitempty"`
   WorldReportDelay
   WeaponsOff `json:",omitzero"`
+  MinTravelMinutes `json:",omitempty"`
 WeaponsOff:
   Nuclear `json:",omitempty"`
   Chemical `json:",omitempty"`

@@ -36,7 +36,9 @@ func travelTimes(s session.Session, w *ctx) Result {
 		aged bool
 	}
 	var planets []planet
+	var least int
 	w.Read(func() {
+		least = w.World.Config.MinTravelMinutes
 		for _, name := range w.KnownBoards() {
 			p := planet{name: name, days: w.TravelTimes[name]}
 			p.age, p.aged = w.TravelAge(name)
@@ -55,6 +57,12 @@ func travelTimes(s session.Session, w *ctx) Result {
 			col, label, ansi.Reset, staleNote(s, p.days, p.age, p.aged))
 	}
 	fmt.Fprintf(s, "%s\n", rule)
+	// Only where the league sets one, so the screen is the original's otherwise.
+	if least > 0 {
+		note := plural(s, float64(least), "A round trip takes at least %.0f minute.",
+			"A round trip takes at least %.0f minutes.")
+		fmt.Fprintf(s, "%s%s%s\n", ansi.FgWhite, WrapIndented(note, ""), ansi.Reset)
+	}
 	pause(s)
 	return Stay
 }

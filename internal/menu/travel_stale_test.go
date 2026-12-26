@@ -85,3 +85,24 @@ func TestTravelTimesStaleNoteSurvivesWithoutColor(t *testing.T) {
 		}
 	}
 }
+
+// A league's minimum travel time is on the screen that reports travel times,
+// and a league without one sees the original's screen (#110).
+func TestTravelTimesNameTheLeagueMinimum(t *testing.T) {
+	for _, tc := range []struct {
+		minutes int
+		want    bool
+	}{{0, false}, {60, true}} {
+		w := travelWorld(t)
+		w.With(func() { w.World.Config.MinTravelMinutes = tc.minutes })
+		f := &fakeSession{keys: []rune(" ")}
+		travelTimes(f, w)
+		out := stripANSI(f.out.String())
+		if !strings.Contains(out, "Fresh Board") {
+			t.Fatalf("the screen was not reached:\n%s", out)
+		}
+		if got := strings.Contains(out, "A round trip takes at least 60 minutes."); got != tc.want {
+			t.Errorf("minimum %d: named on the screen = %v, want %v:\n%s", tc.minutes, got, tc.want, out)
+		}
+	}
+}

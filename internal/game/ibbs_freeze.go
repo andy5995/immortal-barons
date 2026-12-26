@@ -86,7 +86,7 @@ func (w *World) DeclareLeagueFreeze(frozen bool, message string) error {
 
 // applyLeagueFreeze carries out a freeze or thaw order. A replayed copy never
 // reaches it, since the packet ledger drops it first, and ApplyPacket calls it
-// only for an order newer than the last applied (newerFreeze, #398).
+// only for an order newer than the last applied (NewerFreeze, #398).
 func (w *World) applyLeagueFreeze(f *LeagueFreeze) {
 	w.FreezeSerial = f.Serial
 	now := timeNow()

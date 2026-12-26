@@ -43,8 +43,10 @@ new_board() {
 	# RIG_LOST_FORCES_DAYS, when set, lengthens the lost-forces timer for a run
 	# that delays packets on purpose and must not be decided by the timer.
 	# RIG_NO_LOCAL_ATTACKS, when set, turns attacks within a planet off.
-	printf '{ "IBBS": true, "TurnsPerDay": 20, "ProtectionTurns": 0%s%s }\n' \
-		"${RIG_LOST_FORCES_DAYS:+, \"LostForcesDays\": $RIG_LOST_FORCES_DAYS}" "${RIG_NO_LOCAL_ATTACKS:+, \"LocalAttacks\": false}" >"$d/config.json"
+	# RIG_MIN_TRAVEL, when set, is the league's minimum travel time in minutes.
+	printf '{ "IBBS": true, "TurnsPerDay": 20, "ProtectionTurns": 0%s%s%s }\n' \
+		"${RIG_LOST_FORCES_DAYS:+, \"LostForcesDays\": $RIG_LOST_FORCES_DAYS}" "${RIG_NO_LOCAL_ATTACKS:+, \"LocalAttacks\": false}" \
+		"${RIG_MIN_TRAVEL:+, \"MinTravelMinutes\": $RIG_MIN_TRAVEL}" >"$d/config.json"
 	{
 		printf 'BoardID       %s\n' "$name"
 		printf 'LeagueNumber  %s\n' "$LEAGUE"

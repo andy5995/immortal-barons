@@ -88,6 +88,7 @@ A run that skipped anything names each reason:
 | refused, not matching the sender's key | the packet claimed to be from a board whose roster key it does not match | see [Refused packets](#refused-packets) |
 | could not be read at all | corrupt, truncated, or not a game packet | see [Quarantined packets](#quarantined-packets) |
 | left in place, too new to trust as complete | the file is under five minutes old and may still be mid-transfer | nothing; the next run picks it up |
+| still traveling, waiting out the league's minimum travel time | the League Coordinator has set a minimum travel time, and these packets were sent less than half of it ago | nothing; a later run applies them |
 | held for a protocol this build does not read | the two boards are on different releases | see [Held packets](#held-packets) |
 | already seen | a duplicate of a packet already applied, or one so far behind the sender's newest that it cannot be checked | nothing; this is the replay guard working |
 | for another league | its league number is not yours | nothing, if you share an inbound directory with another league. Otherwise, check `LeagueNumber` in `bbs.cfg` on both boards |
@@ -433,8 +434,9 @@ you are still working out what is wrong.
 
 - `Unwrapped N packet(s) from the mailer's inbound.` is the count that should
   be matched by the same run's **Applied**. If packets are unwrapped and the
-  planetary step applies none, they are in `GameInbound` and were refused, held,
-  or quarantined — read the run report and the log, above.
+  planetary step applies none, they were refused, held or quarantined, or they
+  are still traveling and wait in `GameInbound` — read the run report and the
+  log, above.
 - `Queued <packet> for <next hop> (<address>) as <message>` names the file the
   transport handed over and to whom. That is the point where the packet stops
   being the game's problem and starts being your mailer's: if a queue line

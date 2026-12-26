@@ -218,7 +218,8 @@ type Packet struct {
 	// in-flight items it carries out rather than letting the lost-forces timer
 	// bring them home while the far board might yet act on them.
 	Holding map[string][]uint64 `json:",omitempty"`
-	// Sent is when the packet was numbered (Recorded), signed with the rest. A
+	// Sent is when the packet was stamped to go out (Recorded), signed with the
+	// rest. The league's minimum travel time counts from it (TravelTimeLeft). A
 	// board put back from a backup numbers its next packets again from where
 	// the backup left off; a receiver tells one of those from a copy of the
 	// packet it already applied under that number because it was sent later
