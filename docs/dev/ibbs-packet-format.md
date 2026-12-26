@@ -843,6 +843,20 @@ A reply packet is written whenever it carries anything at all
 (`Packet.HasPayload`) — an answer that is only an echoed probe, or only recon
 reports, still has to go out.
 
+Replies that are nothing but echoed probes share a packet (`World.QueueReply`).
+A board back from downtime finds a probe from every run each other board made
+while it was away, and answering each in its own packet once wrote more than
+650 packets to one board in one run. An echo-only reply joins the previous
+reply to the same board and node when that one is echo-only too and not yet
+numbered; any other reply goes in a packet of its own and ends the run of
+echoes before it, so replies leave in the order their packets were applied.
+That keeps out of every merge what cares which packet it rides in: answers
+resent by number (`CarriesAnswers`), a bounce, and recon reports, which the
+receiver pairs with the results beside them by position. A merge that would
+pass `MaxPacketSize` starts another packet instead. The original also echoes
+every probe addressed to it, older ones included (`process_time_check_packet`),
+and appends each record it writes to an existing packet file.
+
 ## Node list: `ibnodes.dat`
 
 Plain text, one board per six-line block, blank line between blocks (BRE's

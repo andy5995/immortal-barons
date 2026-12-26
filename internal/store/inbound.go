@@ -655,9 +655,7 @@ func noteHold(w *game.World, result *InboundResult, p game.Packet, held HeldReas
 func applyHere(w *game.World, result *InboundResult, p game.Packet) (done string) {
 	late := w.ArrivedLate(p) // asked before the packet is recorded as arrived
 	reply, outcome := w.ApplyPacketOutcome(p)
-	if reply.HasPayload() {
-		w.Outbox = append(w.Outbox, reply)
-	}
+	w.QueueReply(reply, MaxPacketSize-stampRoom)
 	result.Applied++
 	done = "applied"
 	switch {
