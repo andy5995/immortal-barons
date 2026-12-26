@@ -2885,13 +2885,17 @@ The research loop, the total-regions sum and `technology_factor` were read again
 on 2026-12-25 and agree with IB: x4 on own research, one point per pass into
 `random(15)`, all nine region types in the denominator, `+1`, clamp at -50.
 
-**IB's Technology advisor adds figures the original does not show.** One is
-the share of land that does research, which sets the speed. The other is the
-potential reached: the mean of `1 − exp(−level / (totalRegions + 1))` over the six
-slots that have an effect. The share does not cap the potential. A realm whose
-size and share hold steady gets closer to 100% every turn, slowly at a small share.
-A third line estimates the turns to 50%, then to 90%, at the present research rate
-(partners included), or says the share earns no points at all.
+**IB's Technology advisor adds three figures the original does not show:**
+
+- **Research share** — the share of land that does research, which sets the speed.
+- **Potential reached** — the mean of `1 − exp(−level / (totalRegions + 1))` over
+  the six slots that have an effect.
+- **Turns to the next mark** — 50%, then 90% of the potential, at the present
+  research rate (partners included). A share that earns no points is told so
+  instead.
+
+The share does not cap the potential. A realm whose size and share hold steady
+gets closer to 100% every turn, slowly at a small share.
 
 **There is no decay.** The 15 research counters live at record offset `0xbe`,
 four bytes each, and a sweep of BOTH binaries for every idiom that reaches them

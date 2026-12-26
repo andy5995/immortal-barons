@@ -14,8 +14,8 @@ more Technology regions to reach the same level.
 
 The Technology advisor shows what share of your land is Technology, and how much
 of the full potential you have reached. It also estimates the turns to 50%, and
-then to 90%, if your land stays as it is. A small share can take hundreds of
-turns.
+then to 90%, if your land stays as it is. In a large realm, a small share can
+take thousands of turns.
 
 Technology helps in several ways:
 
