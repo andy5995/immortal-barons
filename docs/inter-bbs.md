@@ -847,8 +847,8 @@ immortal-barons -league-freeze "Updating. Please check back in 2-48 hours." -dat
 
 Each board freezes on its next `-planetary` run. While the league is frozen:
 
-- callers see the splash screen, a line saying the league is paused, and your
-  message, and nobody can play;
+- callers see the splash screen, the game's version and start date, a line
+  saying the league is paused, and your message, and nobody can play;
 - the game day does not advance, and every deadline counted in real time
   (group attacks, a Gooie Kablooie, a trade deal's expiry) is moved on by the
   length of the freeze when it ends;
