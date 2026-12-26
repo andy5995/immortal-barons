@@ -8,6 +8,7 @@ import (
 
 	"github.com/andy5995/immortal-barons/internal/ansi"
 	"github.com/andy5995/immortal-barons/internal/numfmt"
+	"github.com/andy5995/immortal-barons/internal/session"
 )
 
 // format.go holds how a figure REACHES the screen: the menu-side names for
@@ -23,6 +24,9 @@ import (
 
 // formatGold renders n in full with lang's thousands separator, however large.
 func formatGold[T numfmt.Number](n T, lang string) string { return numfmt.Format(n, lang) }
+
+// localNum is formatGold in the session's language.
+func localNum[T numfmt.Number](s session.Session, n T) string { return formatGold(n, sessionLang(s)) }
 
 // comma formats n with English thousands separators.
 func comma[T numfmt.Number](n T) string { return numfmt.Comma(n) }
