@@ -129,10 +129,6 @@ type advisorLine struct {
 	Text string
 	Hi   string // figure highlight color for this line
 	Emph string // color for {braced} key terms ("" = none)
-	// Note marks the Technology advisor's closing remark, which BRE sets apart
-	// from the report above it: a blank line, a bright-cyan "NOTE:" and a cyan
-	// body indented to hang under the label (docs/dev/bre-screens.md).
-	Note bool
 	// Advice marks a line that suggests something rather than reports it. The
 	// advice is gathered below the figures, each line marked with a », so a
 	// reader can find what to do without reading the report again.
@@ -234,10 +230,6 @@ func (r *reportLines) warn(text string) {
 
 func (r *reportLines) advise(text string) {
 	r.lines = append(r.lines, advisorLine{Text: text, Hi: ansi.FgBrightYellow, Emph: r.emph, Advice: true})
-}
-
-func (r *reportLines) note(text string) {
-	r.lines = append(r.lines, advisorLine{Text: text, Hi: r.fig, Note: true})
 }
 
 // advisorReport builds the lines one advisor speaks: the figures for its domain
@@ -467,13 +459,11 @@ func technologyReport(s session.Session, d advisorData, r *reportLines) {
 		if len(researching) == 0 {
 			r.add(tr(s, "Our research has halted, since none of our land does research — but what we have already learned is not lost."))
 		}
-		// BRE closes this advisor with a set-apart NOTE on dilution
-		// by realm size, the last line whether or not research has halted.
-		r.note(tr(s, "Technology levels are relative to the number of regions in the empire. A larger realm needs more advanced technology to hold the same efficiency as a smaller one."))
 	}
 	// IB's own lines: the land share sets how fast research goes, and
 	// the potential is how much of it has arrived. The share does not limit
-	// the potential, so no line may say it does.
+	// the potential, so no line may say it does. BRE closes with a NOTE that
+	// a larger realm needs more technology; IB says that in the help topic.
 	if len(researching) > 0 {
 		land := 0
 		for _, g := range researching {
@@ -610,7 +600,7 @@ func renderAdvisor(s session.Session, w *ctx, d advisorDomain) {
 	fmt.Fprint(s, "\n")
 	firstFact := true
 	for _, line := range lines {
-		if line.Advice || line.Note {
+		if line.Advice {
 			continue
 		}
 		if line.Break && !firstFact {
@@ -637,17 +627,6 @@ func renderAdvisor(s session.Session, w *ctx, d advisorDomain) {
 		// "  » " is four columns, the same as the hang, so every line of the
 		// advice starts at one column.
 		hang(line, "  "+marker)
-	}
-	for _, line := range lines {
-		if !line.Note {
-			continue
-		}
-		// BRE's own shape: a blank line, "NOTE:" in bright cyan, and the body
-		// in cyan hanging under the label.
-		fmt.Fprint(s, "\n")
-		label := "  " + ansi.FgBrightCyan + "NOTE:" + ansi.Reset + " "
-		cyan := func(t string) string { return ansi.FgCyan + t + ansi.Reset }
-		fmt.Fprintln(s, wrapTerms(line.Text, advisorWidth-10, label, "        ", cyan))
 	}
 	fmt.Fprintln(s, closingRule(ansi.FgMagenta, advisorWidth))
 }

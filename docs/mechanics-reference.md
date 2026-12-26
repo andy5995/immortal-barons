@@ -2909,7 +2909,7 @@ Technology regions only trips the gate, so research stops; the level itself
 regions held identical advisor percentages across four further turns.
 
 **But the benefit dilutes as the realm grows**, since total regions is the
-denominator — which is what the in-game note means by "larger empires need more
+denominator — which is what BRE's advisor NOTE means by "larger empires need more
 advanced technology to maintain the same efficiency." Confirmed live: with the
 level frozen at zero Technology regions, buying 500 regions moved food decay from
 72% to 89%, matching the formula's prediction exactly.
