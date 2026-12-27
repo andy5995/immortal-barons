@@ -131,7 +131,12 @@ DROPPING=0
 # RIG_LOSE=restore puts node 3's world and ledger back to a copy taken at
 # launch, so whatever it applied and answered in between is gone from its side;
 # the strikes on it from nodes 1 and 2 may end either way, and are not checked.
+#
+# RIG_MIN_TRAVEL leaves out node 2's strike on node 3: both strikes on Carthage
+# would land in one run, before its own win brings land home, and could take
+# every region it has. Carthage's spy on Brigantia still crosses the relay.
 skipped_op() { # BOARD TARGET_BOARD
+	[ -n "${RIG_MIN_TRAVEL:-}" ] && (($1 == 1)) && return 0
 	[ "${RIG_DROP:-}" = results ] && (($1 == 2)) && return 0
 	[ "${RIG_LOSE:-}" = restore ] && (($1 != 2)) && [ "$2" = "Charlie BBS" ]
 }
@@ -346,10 +351,13 @@ binkd_rig() {
 		return 0
 	fi
 
-	log "launching strikes: Alethia -> Carthage (node 1 to 3), Brigantia -> Carthage (node 2 to 3, relayed through node 1)"
 	local off=$RIG_OFFSET
-	IB_CLOCK_OFFSET=$off IB_RIG_ATTACK="bob:Charlie BBS:Carthage" "$IB" -data "${BOARD_DATA[1]}" ||
-		die "could not launch the strike on board 2"
+	if [ -z "${RIG_MIN_TRAVEL:-}" ]; then
+		log "launching: Brigantia -> Carthage (node 2 to 3, relayed through node 1)"
+		IB_CLOCK_OFFSET=$off IB_RIG_ATTACK="bob:Charlie BBS:Carthage" "$IB" -data "${BOARD_DATA[1]}" ||
+			die "could not launch the strike on board 2"
+	fi
+	log "launching: Alethia -> Carthage (node 1 to 3)"
 	IB_CLOCK_OFFSET=$off IB_RIG_ATTACK="alice:Charlie BBS:Carthage" "$IB" -data "${BOARD_DATA[0]}" ||
 		die "could not launch the strike on board 1"
 	log "launching: a group strike Dacia+Alethia -> Brigantia (node 1 to 2)"
@@ -367,7 +375,8 @@ binkd_rig() {
 		mkdir -p "$W/b3-snapshot"
 		cp "${BOARD_DATA[2]}/world.json" "${BOARD_DATA[2]}/packet-ledger.json" "$W/b3-snapshot/"
 	fi
-	local lose_day=$((day + 1))
+	local lose_day=$((day + 1)) launched
+	launched=$(status_of "${BOARD_DATA[0]}" alice | python3 -c 'import json,sys; print(json.load(sys.stdin)["game_day"])') || die "status for alice failed"
 	[ -n "${RIG_DROP:-}" ] && DROPPING=1
 	[ -n "${RIG_MANGLE:-}" ] && MANGLING=1
 	local done_=0
@@ -392,6 +401,7 @@ binkd_rig() {
 		echo "  $DROPPED file(s) from node 3 were removed, and its resends delivered the results"
 	fi
 	[ -n "${RIG_MANGLE:-}" ] && check_mangled
+	[ -n "${RIG_MIN_TRAVEL:-}" ] && check_travel "$launched"
 	log "binkd rig passed"
 }
 
@@ -881,6 +891,28 @@ check_binkd() {
 		d=${BOARD_DIR[i]}
 		if ls "$d"/out/*.bsy >/dev/null 2>&1; then die "board $((i + 1)): stale .bsy in outbound"; fi
 	done
+}
+
+# check_travel GAME_DAY: the minimum travel time was obeyed on every board.
+# GAME_DAY is node 1's when the strikes were launched; they leave on the next
+# day's first exchange. The two exchanges of a day are seconds apart, so
+# with no minimum a strike lands on the day it leaves and its result is home on
+# the day after. With one, each takes until the next day, which is a day more.
+check_travel() {
+	local i st
+	for i in 0 1 2; do
+		grep -q "still traveling" "${BOARD_DIR[i]}/maint.log" ||
+			die "board $((i + 1)) never made a packet wait; see ${BOARD_DIR[i]}/maint.log"
+	done
+	st=$(status_of "${BOARD_DATA[0]}" alice) || die "status for alice failed"
+	python3 - "$st" "$1" <<'PY' || exit 1
+import json, sys
+st, launched = json.loads(sys.argv[1]), int(sys.argv[2])
+days = [e["day"] for e in st["ends"] if e["target_board"] == "Charlie BBS"]
+if not days or min(days) < launched + 3:
+    sys.exit(f"RIG FAILED: launched on game day {launched}, home on {days}; want day {launched + 3} or later")
+print(f"  minimum travel time: every board made packets wait, and Alethia's strike took until game day {min(days)}")
+PY
 }
 
 # check_mangled: the mangling really happened, and the strikes each came home

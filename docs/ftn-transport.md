@@ -640,7 +640,7 @@ quiet — see [Inter-BBS Troubleshooting](inter-bbs-troubleshooting.md).
 | `IncomingFileDir`, listed by `-ftn-status` as unclaimed | Attach bundles whose `.msg` envelope never arrives here — see [Per-peer links](#per-peer-links) | `unzip -p FILE manifest.json` to confirm `"delivery": "attach"`; have the sender switch that link to `Obox` or `BSO` |
 | a subdirectory of `IncomingFileDir`, named by `-ftn-status` | The mailer filed an unauthenticated session's files apart from the rest; the unwrap step reads each `IncomingFileDir` and nothing below it | Give that subdirectory its own `IncomingFileDir` line, or fix the session password for that peer and move the waiting files up |
 | `ftn-spool/in` | Local publication or transit handoff is incomplete | Correct the named target; the next run resumes it |
-| `GameInbound` | The planetary step has not applied the unwrapped packets | Run `immortal-barons -planetary` |
+| `GameInbound` | The planetary step has not applied the unwrapped packets, or they are waiting out the league's [minimum travel time](inter-bbs.md#how-a-league-works) | Run `immortal-barons -planetary`; packets it counts as "still traveling" are applied by a later run |
 | `GameInbound`, a bundle | The unwrap did not run, another run held the transport lock, or the bundle's sender is not on this board's roster yet | Run `immortal-barons -planetary` and read its warnings |
 | `ftn-spool/bad` | An outbound packet was malformed/unroutable, an inbound bundle contained a rejected member, or a file in `GameInbound` started like a bundle and could not be read | Preserve it for diagnosis; correct the producing board, route, league, or roster |
 

@@ -34,7 +34,9 @@ matters.
 - Travel Times — how long a message or a strike actually takes to reach each
   planet and get an answer back. Boards trade mail on their sysops' schedule, so
   check it before you aim anything: against a planet with a three-day round
-  trip, you will not hear how your forces did for three days.
+  trip, you will not hear how your forces did for three days. Your League
+  Coordinator can also set a minimum travel time. If there is one, this screen
+  shows it, and your attack and its report take at least that long together.
 
 Five of these items are shut until you have played a turn this visit: Send Trade
 Deal, Create Group Attack, Join Group Attack, Indiv. Attack Force and Special

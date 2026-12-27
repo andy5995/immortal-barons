@@ -67,7 +67,8 @@ type LeagueConfig struct {
 	FullBankStart      bool       `json:",omitempty"` // omitted while off, so such a league's packets are unchanged
 	StartingRegions    int        `json:",omitempty"` // 0 = StartRegions, so a league at the default sends what it sent before
 	WorldReportDelay   int        // game days; 0 = none (Protocol 9)
-	WeaponsOff         WeaponsOff `json:",omitzero"` // omitted while every weapon is on (Protocol 9)
+	WeaponsOff         WeaponsOff `json:",omitzero"`  // omitted while every weapon is on (Protocol 9)
+	MinTravelMinutes   int        `json:",omitempty"` // omitted while there is no minimum (Protocol 10)
 }
 
 // leagueRuleset extracts the league-wide rules from this board's config, for the
@@ -123,6 +124,7 @@ func (c Config) leagueRuleset() *LeagueConfig {
 		StartingRegions:      leagueStartingRegions(ClampStartingRegions(c.StartingRegions)),
 		WorldReportDelay:     ClampWorldReportDelay(c.WorldReportDelay),
 		WeaponsOff:           c.WeaponsOff,
+		MinTravelMinutes:     ClampMinTravel(c.MinTravelMinutes),
 	}
 }
 
@@ -187,6 +189,7 @@ func (c *Config) applyLeagueRuleset(lc *LeagueConfig) {
 	c.StartingRegions = ClampStartingRegions(lc.StartingRegions)
 	c.WorldReportDelay = ClampWorldReportDelay(lc.WorldReportDelay)
 	c.WeaponsOff = lc.WeaponsOff
+	c.MinTravelMinutes = ClampMinTravel(lc.MinTravelMinutes)
 }
 
 // CoordinatorBoardID is the name of node #1 in the roster — the League

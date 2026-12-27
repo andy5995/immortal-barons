@@ -6,7 +6,7 @@ package game
 // which is a separate event.
 func (w *World) Reset() {
 	w.initFreshGame()
-	w.forgetOldGamePackets()
+	w.beginOwnGame()
 }
 
 // endGame ends a timed league: crown the Planetary Master (planetMaster, the
@@ -22,7 +22,7 @@ func (w *World) endGame() {
 	order := w.LeagueResetOrder
 	w.initFreshGame()
 	w.LeagueResetOrder = order
-	w.forgetOldGamePackets()
+	w.beginOwnGame()
 	if best != "" {
 		w.LastMaster = best // crown after the reset so the trophy survives it
 	}

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# rig binkd | binkd-lossy | binkd-resend | binkd-ledger | binkd-restore | binkd-dup | binkd-reorder | binkd-late | gooie | barons | barons-mods | sbbs | nova | all
+# rig binkd | binkd-lossy | binkd-resend | binkd-ledger | binkd-restore | binkd-dup | binkd-reorder | binkd-late | binkd-travel | gooie | barons | barons-mods | sbbs | nova | all
 # Runs the integration rigs inside the container. Exit status is non-zero on
 # any failure; each rig has a hard time limit.
 set -uo pipefail
@@ -89,6 +89,10 @@ binkd-late)
 	# that has been removed.
 	RIG_SCENARIO=late run_bounded "$BINKD_LIMIT" binkd_rig
 	;;
+binkd-travel)
+	# The league has a minimum travel time of an hour, half of it each way (#110).
+	RIG_MIN_TRAVEL=60 run_bounded "$BINKD_LIMIT" binkd_rig
+	;;
 binkd-reorder)
 	# Half the deliveries arrive after files that left later than they did. A
 	# relayed strike crosses four hops, each held up to a day, so the lost-forces
@@ -104,6 +108,7 @@ all)
 	"$0" binkd-dup || exit 1
 	"$0" binkd-reorder || exit 1
 	"$0" binkd-late || exit 1
+	"$0" binkd-travel || exit 1
 	"$0" gooie || exit 1
 	"$0" barons || exit 1
 	"$0" barons-mods || exit 1
@@ -111,7 +116,7 @@ all)
 	run_bounded "$NOVA_LIMIT" nova_rig || exit 1
 	;;
 *)
-	echo "usage: rig binkd|binkd-lossy|binkd-resend|binkd-ledger|binkd-restore|binkd-dup|binkd-reorder|binkd-late|gooie|barons|barons-mods|sbbs|nova|all" >&2
+	echo "usage: rig binkd|binkd-lossy|binkd-resend|binkd-ledger|binkd-restore|binkd-dup|binkd-reorder|binkd-late|binkd-travel|gooie|barons|barons-mods|sbbs|nova|all" >&2
 	exit 2
 	;;
 esac

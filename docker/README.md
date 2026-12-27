@@ -87,6 +87,13 @@ one of the two realms is removed and its caller founds a new one. The files are
 then delivered. It passes when the realm that stayed gets the land and one
 report, with no second army, and the new realm gets nothing of the old one's.
 
+**binkd-travel**. A minimum travel time (#110). The league's is an
+hour, so each packet waits half of one. The clock moves a day at a time and each
+day has two exchanges seconds apart, so a packet read on the day it was sent
+must wait for the next day. Node 2's strike on node 3 is left out. It passes on
+the binkd checks, plus: every board reported packets still traveling, and the
+strike on node 3 came home a day later than it does with no minimum.
+
 **gooie**. The Incoming view's intelligence (#6, #405), with no strikes: node 2
 posts a SpyGuy on node 1, which builds a Gooie Kablooie aimed at node 2. Node 2
 must hold a report with no hour while it is being paid for, one with a launch

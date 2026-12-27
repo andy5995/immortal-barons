@@ -56,6 +56,14 @@ type InboundResult struct {
 	// here was not unwrapped this run, and parsing it as a packet would set a
 	// readable bundle aside as corrupt (#230).
 	Bundles int
+	// Traveling counts packets left in inbound because they have not traveled
+	// their half of the league's minimum time yet (#110). See leftTraveling.
+	Traveling int
+	// waiting is the senders (originKey) with a packet counted in Traveling.
+	waiting map[string]bool
+	// freezing is set while the Coordinator's packets up to a new freeze order
+	// are applied: none of them waits.
+	freezing bool
 	// OrderNotice, when non-empty, names the order groups were actually
 	// applied in for a batch contested by more than one origin — the line
 	// a league dispute would be settled from. Deliberately separate from
@@ -145,6 +153,10 @@ var inboundShuffleSrc io.Reader = rand.Reader
 // of "league-wide state" instead of two drifting out of sync) AND verifies
 // against this board's CoordPub. Returns -1 if no packet in group qualifies.
 //
+// Orders still waiting out the minimum travel time do not count, a new freeze
+// aside: the Coordinator sends some on every run, so its ordinary packets ahead
+// of them would go first in every batch.
+//
 // VerifyCoordinatorOrders alone is not enough on its own — it returns true
 // for a packet carrying no coordinator orders at all — so both checks are
 // required together, closing the spoofable gap where staging runs before any
@@ -172,7 +184,8 @@ var inboundShuffleSrc io.Reader = rand.Reader
 func lastVerifiedOrdersIndex(w *game.World, group []stagedPacket) int {
 	last := -1
 	for i, sp := range group {
-		if game.CarriesCoordinatorOrders(sp.packet) && w.VerifyCoordinatorOrders(sp.packet) {
+		if game.CarriesCoordinatorOrders(sp.packet) && w.VerifyCoordinatorOrders(sp.packet) &&
+			(startsFreeze(w, sp.packet) || !traveling(w, sp.path, sp.packet)) {
 			last = i
 		}
 	}
@@ -218,13 +231,25 @@ func ReadInbound(w *game.World, dir string, verbose bool) (InboundResult, error)
 	if err != nil {
 		return result, err
 	}
-	var batch []stagedPacket
-	batch, result.OrderNotice = orderInbound(w, groups, scanned)
-	for _, sp := range batch {
-		if err := applyStagedPacket(w, &result, sp.path, sp.packet, sp.raw, verbose); err != nil {
-			return result, err
+	var applied []string
+	for _, g := range orderInbound(w, groups, scanned) {
+		// A freeze order does not wait, or boards would stop hours apart. The packets
+		// the Coordinator sent before it go with it, to keep them in order.
+		result.freezing = g.orders && slices.ContainsFunc(g.packets, func(sp stagedPacket) bool {
+			return startsFreeze(w, sp.packet) && w.VerifyCoordinatorOrders(sp.packet)
+		})
+		before := result.Traveling
+		for _, sp := range g.packets {
+			if err := applyStagedPacket(w, &result, sp.path, sp.packet, sp.raw, verbose); err != nil {
+				return result, err
+			}
+		}
+		// A group whose every packet is still traveling was not applied.
+		if result.Traveling-before < len(g.packets) {
+			applied = append(applied, g.name())
 		}
 	}
+	result.OrderNotice = orderNotice(applied)
 	reportRulesHolds(w, &result)
 	return result, nil
 }
@@ -304,10 +329,53 @@ func stageInbound(w *game.World, result *InboundResult, dir string, verbose bool
 	return groups, scanned, nil
 }
 
+// inboundGroup is one origin's staged packets, applied together. orders marks the
+// Coordinator's packets up to its last verified orders, which go first.
+type inboundGroup struct {
+	key     string // originKey
+	orders  bool
+	packets []stagedPacket
+}
+
+// name is the group's name in the order notice. The Coordinator's orders are
+// named apart from any deferred remainder of the same origin: when the split
+// leaves packets behind, the Coordinator appears twice, and a sysop reading
+// "Coordinator BBS, Coordinator BBS, Honest BBS" could not tell which entry
+// carried the verified orders.
+func (g inboundGroup) name() string {
+	var name string
+	switch {
+	case g.key == "":
+		name = "(unidentified)"
+	case g.key[0] == 'n':
+		name = "node " + g.key[1:]
+	default:
+		name = g.key[1:]
+	}
+	if g.orders {
+		name += " (verified orders)"
+	}
+	return name
+}
+
+// orderNotice names the order the groups were actually applied in, the
+// Coordinator's included: a league dispute is settled from this line. It is empty
+// when there was no choice to make, since one origin's batch applies in the same
+// order regardless, and logging that every run buries the runs where the order
+// mattered.
+func orderNotice(applied []string) string {
+	if len(applied) < 2 {
+		return ""
+	}
+	// "groups", not "origins": a split Coordinator group can make one
+	// origin legitimately appear twice, so counting entries as origins
+	// overstates how many distinct boards were actually involved.
+	return fmt.Sprintf("Inbound batch: %d groups applied in this order: %s", len(applied), strings.Join(applied, ", "))
+}
+
 // orderInbound puts the staged groups in the order this run applies them: the
 // Coordinator's verified orders, then everything else in an order drawn afresh.
-// notice names that order when there was a choice to make.
-func orderInbound(w *game.World, groups map[string][]stagedPacket, scanned []string) (batch []stagedPacket, notice string) {
+func orderInbound(w *game.World, groups map[string][]stagedPacket, scanned []string) (ordered []inboundGroup) {
 	// A board never sends a packet with FromBoard blank — every export path
 	// sets it explicitly at construction, the Coordinator's included — so the
 	// Coordinator's real group key is always "b"+CoordinatorBoardID once this
@@ -372,7 +440,7 @@ func orderInbound(w *game.World, groups map[string][]stagedPacket, scanned []str
 	coordFullyApplied := false
 	if coordKey != "" {
 		if idx := lastVerifiedOrdersIndex(w, groups[coordKey]); idx >= 0 {
-			batch = groups[coordKey][:idx+1]
+			ordered = append(ordered, inboundGroup{key: coordKey, orders: true, packets: groups[coordKey][:idx+1]})
 			if idx+1 == len(groups[coordKey]) {
 				coordFullyApplied = true
 			} else {
@@ -389,48 +457,74 @@ func orderInbound(w *game.World, groups map[string][]stagedPacket, scanned []str
 		}
 		rest = append(rest, key)
 	}
-	haveCoordGroup := len(batch) > 0
 	shuffleGroupOrder(rest, inboundShuffleSrc)
-	// The order actually applied, the Coordinator's group included: a
-	// league dispute is settled from this line, so it has to name every
-	// group that ran and the order they ran in, not just the shuffled tail.
-	// Only worth a line at all when there was an
-	// actual choice to make — one origin's batch applies in the same order
-	// regardless, and logging that every run buries the runs where the
-	// order mattered.
-	order := rest
-	if haveCoordGroup {
-		// Named apart from any deferred remainder of the same origin: when
-		// the split leaves packets behind, coordKey legitimately appears
-		// twice in order (once here, once again inside rest at its
-		// shuffled position), and the two entries are not interchangeable
-		// — a sysop reading "Coordinator BBS, Coordinator BBS, Honest BBS"
-		// cannot tell which entry carried the verified orders.
-		order = append([]string{coordKey + " (verified orders)"}, rest...)
-	}
-	if len(order) > 1 {
-		names := make([]string, len(order))
-		for i, k := range order {
-			switch {
-			case k == "":
-				names[i] = "(unidentified)"
-			case k[0] == 'n':
-				names[i] = "node " + k[1:]
-			default:
-				names[i] = k[1:]
-			}
-		}
-		// "groups", not "origins": a split Coordinator group can make one
-		// origin legitimately appear twice, so counting entries as origins
-		// overstates how many distinct boards were actually involved.
-		notice = fmt.Sprintf(
-			"Inbound batch: %d groups applied in this order: %s", len(order), strings.Join(names, ", "))
-	}
-	batch = slices.Clip(batch) // a prefix of a group whose remainder is in rest
 	for _, key := range rest {
-		batch = append(batch, groups[key]...)
+		ordered = append(ordered, inboundGroup{key: key, packets: groups[key]})
 	}
-	return batch, notice
+	return ordered
+}
+
+// traveling reports whether p, in the file at path, has yet to travel its half
+// of the league's minimum time (World.TravelTimeLeft, #110). Nothing waits on a
+// frozen board: its game is stopped, and the freeze is there to let everything
+// in flight arrive.
+func traveling(w *game.World, path string, p game.Packet) bool {
+	return w.Config.MinTravelMinutes > 0 && !w.Frozen && w.TravelTimeLeft(p, arrivedAt(path)) > 0
+}
+
+// startsFreeze reports whether p carries a freeze order this board has not
+// carried out. The caller verifies the order. A frozen board is asked too: a
+// thaw ahead of p in the same batch ends its freeze before p is reached.
+func startsFreeze(w *game.World, p game.Packet) bool {
+	return p.Freeze != nil && p.Freeze.Frozen && w.NewerFreeze(p.Freeze)
+}
+
+// leftTraveling reports whether p, addressed here and about to be applied,
+// must stay in inbound for a later run, neither applied nor recorded as arrived.
+// It is asked when p's turn comes, so a roster, ruleset, freeze or thaw applied
+// earlier in the batch counts.
+//
+// Once one packet waits, every later one from that sender waits behind it, even
+// if its own time is up. Receipts depend on it: a sender that hears of a later
+// packet and not an earlier one takes the earlier one for lost
+// (World.noteReceipts).
+func leftTraveling(w *game.World, result *InboundResult, path string, p game.Packet) bool {
+	if result.freezing {
+		return false
+	}
+	key := originKey(p)
+	// Asked even of a packet that waits anyway: arrivedAt may have to record the
+	// arrival, and must do it on the first run that sees the file.
+	if !traveling(w, path, p) && !result.waiting[key] {
+		return false
+	}
+	if result.waiting == nil {
+		result.waiting = map[string]bool{}
+	}
+	result.waiting[key] = true
+	result.Traveling++
+	w.NoteAnswersWaiting(p)
+	return true
+}
+
+// arrivedAt is when the packet file at path reached this board: its
+// modification time. A mailer may keep the sender's, and a clock that is ahead
+// there leaves it in the future, so a future one is set to now and the wait
+// counts from this run. The zero time, long past any wait, is returned when the
+// file cannot be read or set, so that no packet waits forever.
+func arrivedAt(path string) time.Time {
+	info, err := os.Stat(path)
+	if err != nil {
+		return time.Time{}
+	}
+	at, now := info.ModTime(), game.Now()
+	if !at.After(now) {
+		return at
+	}
+	if err := os.Chtimes(path, now, now); err != nil {
+		return time.Time{}
+	}
+	return now
 }
 
 // reportRulesHolds records the batch's ruleset holds, tells the sysop and
@@ -512,6 +606,7 @@ const (
 	fateHeld                          // waits in HeldDir
 	fateUnnumbered                    // deleted: no number or no board name
 	fateSeen                          // deleted: applied here before
+	fateTraveling                     // stays in inbound for a later run (leftTraveling)
 	fateApplied
 )
 
@@ -519,6 +614,8 @@ const (
 // applied. It reads w and changes nothing. held is the answer of holdReason for a
 // packet addressed here, "" for any other; an unnumbered packet and a copy
 // already seen are deleted whatever it says, unless this build cannot read them.
+// Only the league's minimum travel time is asked elsewhere (leftTraveling), since
+// the answer depends on the packets before it in the batch.
 func decideFate(w *game.World, p game.Packet) (fate packetFate, held HeldReason) {
 	switch {
 	case w.Config.LeagueNumber != 0 && p.League != 0 && p.League != w.Config.LeagueNumber:
@@ -550,6 +647,13 @@ func decideFate(w *game.World, p game.Packet) (fate packetFate, held HeldReason)
 // them did not have to change what happens to any one packet, only when.
 func applyStagedPacket(w *game.World, result *InboundResult, path string, p game.Packet, raw []byte, verbose bool) error {
 	fate, held := decideFate(w, p)
+	// Asked before its arrival counts. A packet that fails its origin check does not
+	// wait, so a forged one cannot make the real sender's packets wait behind it,
+	// and neither does one this build cannot read.
+	waits := fate == fateApplied || (fate == fateHeld && held != HeldProtocol && held != HeldSignature)
+	if waits && leftTraveling(w, result, path, p) {
+		fate, held = fateTraveling, ""
+	}
 	// An arrival counts only once its origin is known, so a forged packet cannot
 	// name a lost answer as arrived and stop its resend (#393). A protocol hold
 	// cannot be checked, and counts when it is released and read again.
@@ -589,6 +693,9 @@ func applyStagedPacket(w *game.World, result *InboundResult, path string, p game
 		result.AlreadySeen++
 		say("Skipped packet from %s (already seen)", p.FromBoard)
 		result.discard(p, path, "deleted: already seen")
+	case fateTraveling:
+		say("Left packet from %s (%s): the league's minimum travel time is %d minutes there and back, and it was sent %s",
+			p.FromBoard, p.PacketType(), w.Config.MinTravelMinutes, logSafe(p.Sent))
 	case fateHeld:
 		why := noteHold(w, result, p, held, say)
 		return result.settle(p, "held: "+why, holdPacket(w.Config.DataDir, path))
@@ -667,6 +774,8 @@ func applyHere(w *game.World, result *InboundResult, p game.Packet) (done string
 		done = "a refusal notice from that board (see planetary.log)"
 	case outcome.EarlierGame:
 		done = "set aside: written before the league game here began"
+	case outcome.BeforeOwnGame:
+		done = "set aside, except any Coordinator orders: sent before this board's own game began"
 	case late:
 		done = "applied, after a later packet from that board"
 	}

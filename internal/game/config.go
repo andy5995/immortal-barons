@@ -335,6 +335,7 @@ type Config struct {
 	MaxTerrorOps         int    // most terrorist ops a player may launch per day; 0 = unlimited
 	MaxBombingOps        int    // most bombing ops a player may launch per day; 0 = unlimited
 	LostForcesDays       int    // days before a strike with no result packet gives its forces back (#96); at least MinLostForcesDays
+	MinTravelMinutes     int    // least minutes a round trip to another board takes, half of it each way; 0 = no minimum (IB's own, #110)
 	WorldReportDelay     int    // game days a battle is held back from the World Report; 0 = shown at once (IB's own, #348)
 	// The three league-play policies BRE groups with the switches above. All
 	// default ON except LocalAttackScoring, which BRE ships Disabled and its help
@@ -427,7 +428,12 @@ const (
 	// log, which holds every entry not yet shown, to a bounded size.
 	DefaultWorldReportDelay = 3
 	MaxWorldReportDelay     = 10
-	MaxPlayerTaxRate        = 50 // ceiling for MaxTaxRate (IB's own cap; BRE has none, its prompt is [0-100])
+	// MaxTravelMinutes caps the minimum travel time (IB's own, #110). It is a
+	// round trip, a strike and its result, and the shortest lost-forces wait
+	// (MinLostForcesDays) can be 24 hours, so twelve hours leaves twelve for the
+	// two boards' schedules.
+	MaxTravelMinutes = 12 * 60
+	MaxPlayerTaxRate = 50 // ceiling for MaxTaxRate (IB's own cap; BRE has none, its prompt is [0-100])
 	// The two bank rates are stated over ten days, so the value is tenths of a
 	// percent per day. Both ranges are BRE's own, read off its config-help
 	// screens: "(50; 200)" and "(35; 100)". The floors matter — a league set to

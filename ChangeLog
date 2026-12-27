@@ -6,6 +6,10 @@ Immortal Barons ChangeLog
     days with -league-protect, and end it with -league-unprotect (#450)
   * Strikes, operations and trade deals that find their target protected or gone
     come home whole, with their gold refunded (#450)
+  * The League Coordinator can set a minimum round-trip travel time between
+    boards, up to 12 hours (#110, with ideas from lime-red)
+  * Strikes, results, trades and mail sent before a board's own game ended are
+    discarded
   * The Civilian advisor no longer gives the chance of a riot
   * The Technology advisor shows the share of land doing research, how much of
     technology's full potential is reached, and the turns to reach 50% or 90%

@@ -79,10 +79,10 @@ func TestConfigPagesCoverEveryFieldAndFit(t *testing.T) {
 	// count, retired with the barons themselves in v0.2.0, and its number is held
 	// back the same way. 49 (local attacks per day) and 50 (the S3-Sabre Constant
 	// Dial), 51 (Full Bank Start) and 52 (Starting Regions) are IB's own, as is
-	// 54 (World Report delay) and 55 to 61 (a switch for each weapon). 53 (Mods) is on a stand-alone board's Mods page, which configPages(true)
+	// 54 (World Report delay) and 55 to 61 (a switch for each weapon) and 62 (minimum travel time). 53 (Mods) is on a stand-alone board's Mods page, which configPages(true)
 	// does not build; TestConfigEditorModsPage covers it.
-	const fields = 57
-	for n := 1; n <= 61; n++ {
+	const fields = 58
+	for n := 1; n <= 62; n++ {
 		if n == 21 || n == 22 || n == 48 || n == 53 {
 			continue
 		}

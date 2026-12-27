@@ -254,6 +254,29 @@ func (w *World) noteDelivered(ids []int, now time.Time) {
 	}
 }
 
+// NoteAnswersWaiting stamps the in-flight items that p answers as confirmed
+// arrived. p waits in inbound for the league's minimum travel time (#110), and
+// the lost-forces timer must not bring home what it is about to settle. Every
+// run stamps them anew, unlike noteDelivered: a wait counted from the first run
+// could pass ReceiptAge while p is still held.
+func (w *World) NoteAnswersWaiting(p Packet) {
+	var ids []int
+	for _, r := range p.Results {
+		ids = append(ids, r.ID)
+	}
+	for _, f := range p.TradeFills {
+		ids = append(ids, f.ID)
+	}
+	for _, r := range p.TradeReceipts {
+		ids = append(ids, r.ID)
+	}
+	for i, f := range w.InFlight {
+		if slices.Contains(ids, f.ID) && w.answers(p.answerer(), f) {
+			w.InFlight[i].Delivered = Recorded(timeNow())
+		}
+	}
+}
+
 // noteHeldThere marks the in-flight items in ids as held, or no longer held, by
 // their target board for their ruleset (#397).
 func (w *World) noteHeldThere(ids []int, held bool) {
