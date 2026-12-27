@@ -363,6 +363,66 @@ func TestPaymentStageHiddenDeconPromptKeepsAutoPay(t *testing.T) {
 	}
 }
 
+// onKeySession calls onKey each time the game waits for a key.
+type onKeySession struct {
+	fakeSession
+	onKey func()
+}
+
+func (s *onKeySession) ReadKey() (rune, error) {
+	s.onKey()
+	return s.fakeSession.ReadKey()
+}
+
+// The status block at its tallest leaves no room for the payment lines under it
+// when uncleaned waste adds one, so the turn pauses first. One row of block or
+// one payment line fewer, and the realm's name stays without a pause. The charge
+// is in before the pause waits: another node may attack the realm meanwhile, and
+// a bill figured beforehand would then be underpaid without the player asked.
+func TestPaymentStagePausesBeforeTheNameScrollsOff(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		waste, agents int
+		pause         bool
+	}{
+		{"waste, tallest", 50, 1, true},
+		{"waste, one row shorter", 50, 0, false},
+		{"no waste, tallest", 0, 1, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld()
+			p := w.Player()
+			p.Prefs.AutoPayMaint, p.Prefs.HideDeconPrompt = true, true
+			p.Support, p.Morale = 100, 100
+			p.Gold, p.Bank, p.Food, p.Agents, p.HQ = 10_000_000_000, 1, 1, tc.agents, 40
+			p.Troopers, p.Jets, p.Turrets, p.Tanks, p.Bombers, p.Carriers = 1, 1, 1, 1, 1, 1
+			const n = 250_000 // wide enough to wrap the region cells onto a third row
+			p.Regions = game.RegionMix{Coastal: n, River: n, Agricultural: n, Desert: n,
+				Industrial: n, Urban: n, Mountain: n, Technology: n, Waste: tc.waste}
+			for i := range p.TechSlots {
+				p.TechSlots[i] = n
+			}
+			p.Land = p.Regions.Total()
+			p.SDIFunding = 30 * 30 * game.SDIStrengthLandDivisor * int64(p.Land+1)
+			f := &onKeySession{fakeSession: fakeSession{keys: []rune(" ")}, onKey: func() {
+				if !w.Player().TurnProgress.MaintPaid {
+					t.Error("the pause waits with the maintenance still unpaid")
+				}
+			}}
+
+			paymentStage(f, w, BuildMenus().Bank)
+
+			before, _, paid := strings.Cut(stripANSI(f.out.String()), "Gold paid.")
+			if !paid {
+				t.Fatalf("Auto-Pay did not run:\n%s", before)
+			}
+			if got := strings.Contains(before, "Paused"); got != tc.pause {
+				t.Errorf("paused before the payment lines = %v, want %v:\n%s", got, tc.pause, before)
+			}
+		})
+	}
+}
+
 // Auto-Pay Decon (#395) cleans a turn's allowance without asking, on the silent
 // path and in the pay-by-hand sequence alike, and wins over a hidden prompt.
 // The player still chooses the cleaned land's types.

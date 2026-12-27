@@ -1,6 +1,7 @@
 package menu
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -35,6 +36,9 @@ func TestEmpireStatusMatchesTheCapturedFieldOrder(t *testing.T) {
 		Industrial: 3, Urban: 2, Mountain: 1, Technology: 7, Waste: 9,
 	}
 	p.Protection = 100
+	for i := range p.TechSlots {
+		p.TechSlots[i] = p.Regions.Total() + 1 // 1 - 1/e of the potential
+	}
 
 	want := []string{
 		"─────══════════════───────────────────────────────────────────────────",
@@ -51,7 +55,7 @@ func TestEmpireStatusMatchesTheCapturedFieldOrder(t *testing.T) {
 		"Military: [42,259 Troopers] [300 Jets] [12 Turrets]",
 		"          [4 Tanks] [5 Bombers] [6 Carriers]",
 		"          [Morale: [▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒] 100%]",
-		"SDI Strength: [▒▒▒▒▒▒              ] 30%",
+		"SDI Strength: [▒▒▒       ] 30%  Technology: [▒▒▒▒▒▒░   ] 63.2%",
 		"Regions:  [24 Coastal] [14 River] [5 Agricultural] [4 Desert]",
 		"          [3 Industrial] [2 Urban] [1 Mountain] [7 Technology]",
 		"          [9 Waste]",
@@ -123,13 +127,32 @@ func TestEmpireStatusOmitsZeroFields(t *testing.T) {
 	p.Troopers, p.Jets, p.Turrets, p.Tanks, p.Bombers, p.Carriers = 0, 0, 0, 0, 0, 0
 
 	out := strings.Join(statusLines(w), "\n")
-	for _, gone := range []string{"Gold:", "Bank:", "Food:", "Agents:", "Headquarters:", "SDI Strength:", "Morale"} {
+	for _, gone := range []string{"Gold:", "Bank:", "Food:", "Agents:", "Headquarters:", "SDI Strength:", "Technology:", "Morale"} {
 		if strings.Contains(out, gone) {
 			t.Errorf("%q should be omitted at zero:\n%s", gone, out)
 		}
 	}
 	if !strings.Contains(out, "Military: None") {
 		t.Errorf("an empty army should read \"Military: None\":\n%s", out)
+	}
+}
+
+// Technology has tenths where the other bars have whole percents, so a remainder
+// under 1% must still draw. With no SDI it has the line alone.
+func TestEmpireStatusTechnologyBarShowsTenths(t *testing.T) {
+	for level, want := range map[int]string{
+		5:   "Technology: [░         ] 0.5%",
+		701: "Technology: [▒▒▒▒▒░    ] 50.4%",
+	} {
+		w := newWorld()
+		p := w.Player()
+		p.Regions = game.RegionMix{Coastal: 999}
+		for i := range p.TechSlots {
+			p.TechSlots[i] = level
+		}
+		if got := statusLines(w); !slices.Contains(got, want) {
+			t.Errorf("level %d: no line %q in:\n%s", level, want, strings.Join(got, "\n"))
+		}
 	}
 }
 
@@ -190,7 +213,7 @@ func TestStatusBar(t *testing.T) {
 		{100, "▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒", ansi.FgGreen},
 	} {
 		want := "[" + c.color + c.bar + ansi.FgWhite + strings.Repeat(" ", statusBarCells-utf8.RuneCountInString(c.bar)) + "]"
-		if got := statusBar(c.pct); got != want {
+		if got := statusBar(c.pct, statusBarCells); got != want {
 			t.Errorf("statusBar(%d) = %q, want %q", c.pct, got, want)
 		}
 	}

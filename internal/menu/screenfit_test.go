@@ -80,10 +80,13 @@ func TestEmpireStatusFitsTheScreen(t *testing.T) {
 		Waste: 999_999,
 	}
 	p.Protection = 999
+	for i := range p.TechSlots {
+		p.TechSlots[i] = p.Regions.Total()
+	}
 
 	out := empireStatusBlock(&fakeSession{}, w)
-	// One row for the pause prompt that follows the block.
-	if rows := screenRows(out) + 1; rows > ansi.ScreenRows {
+	// Two rows for the pause that follows the block: a blank line and its prompt.
+	if rows := screenRows(out) + 2; rows > ansi.ScreenRows {
 		t.Errorf("the status block and its prompt need %d rows, more than the %d assumed", rows, ansi.ScreenRows)
 	}
 	// Under the last column, not up to it: painting column 80 makes the terminal

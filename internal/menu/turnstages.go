@@ -73,6 +73,10 @@ func paymentStage(s session.Session, w *ctx, bankMenu *Menu) (summarized bool) {
 	}
 
 	if autoPaySilent {
+		// The payment lines print under the status block, and the waste line is
+		// the one that can push the realm's name off a full screen. Measured
+		// before the charge, as the block on screen was drawn.
+		pauseFirst := waste > 0 && statusNameScrollsOff(empireStatusBlock(s, w))
 		var cleaned int
 		if !withPlayer(w, func(p *game.Empire) {
 			w.World.PayForces(p, forces)
@@ -84,6 +88,11 @@ func paymentStage(s session.Session, w *ctx, bankMenu *Menu) (summarized bool) {
 			p.TurnProgress.MaintPaid = true // record the charge atomically so a later boot can't replay it (#10)
 		}) {
 			return false
+		}
+		// Only once the charge is in: the figures above go stale while a player
+		// sits at a pause, and another node may attack the realm meanwhile.
+		if pauseFirst {
+			pause(s)
 		}
 		// BRE's auto-pay summary is a single comma-grouped total ("5,707,154 Gold
 		// paid."), matching the food line under it; the per-item breakdown is what

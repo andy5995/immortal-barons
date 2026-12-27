@@ -16,9 +16,10 @@ import (
 // figure bright cyan, and a field whose figure is zero is left out — so the
 // block is as tall as the realm is rich.
 //
-// The field set, its order, and the two row layouts come from the original's
-// own status routine (BRE.OVR `show_empire_status`, 0x193b2, whose string table
-// declares the labels in display order).
+// The field set, its order, and the two row layouts (all but Technology, which
+// is IB's own) come from the original's status routine (BRE.OVR
+// `show_empire_status`, 0x193b2, whose string table declares the labels in
+// display order).
 
 // statusMilitaryPerLine and statusRegionsPerLine are how many bracketed items
 // the original puts on one line before indenting the rest under the label. Its
@@ -44,8 +45,12 @@ func statusRule() string {
 
 // A percent field carries a statusBarCells-long bar before its figure, filled
 // in shades (shadeCells) inside white brackets that mark the full length. IB's
-// own addition; the original prints the figure alone.
-const statusBarCells = 20
+// own addition; the original prints the figure alone. SDI Strength and
+// Technology take half-length bars, so the two fit on one line.
+const (
+	statusBarCells     = 20
+	statusBarHalfCells = statusBarCells / 2
+)
 
 // statusBarColor bands a percent where 100 is the goal. Plain red is avoided:
 // it measures 2.71:1 on black, below the 3:1 needed for a graphical object.
@@ -61,15 +66,16 @@ func statusBarColor(pct int) string {
 	return ansi.FgGreen
 }
 
-// statusBar draws a percent as a bracketed bar, handing the line back to white.
-func statusBar(pct int) string {
+// statusBar draws a percent as a bracketed bar of cells cells, handing the line
+// back to white.
+func statusBar(pct, cells int) string {
 	pct = min(max(pct, 0), 100)
-	full, part := shadeCells(pct, statusBarCells)
+	full, part := shadeCells(pct, cells)
 	bar := strings.Repeat(shadeFull, full)
 	if part {
 		bar += shadePart
 	}
-	pad := strings.Repeat(" ", statusBarCells-utf8.RuneCountInString(bar))
+	pad := strings.Repeat(" ", cells-utf8.RuneCountInString(bar))
 	return "[" + statusBarColor(pct) + bar + ansi.FgWhite + pad + "]"
 }
 
@@ -130,7 +136,7 @@ func empireStatusBlock(s session.Session, w *ctx) string {
 	}
 	row("%s: %s (%s: %s%%)", tr(s, "Population"), hiFigure(count(p.People)),
 		tr(s, "Tax Rate"), hiFigure(count(p.Tax)))
-	row("%s: %s %s%%", tr(s, "Popular Support"), statusBar(p.Support), hiFigure(count(p.Support)))
+	row("%s: %s %s%%", tr(s, "Popular Support"), statusBar(p.Support, statusBarCells), hiFigure(count(p.Support)))
 	if p.Food > 0 {
 		row("%s: %s", tr(s, "Food"), hiFigure(count(p.Food)))
 	}
@@ -138,7 +144,7 @@ func empireStatusBlock(s session.Session, w *ctx) string {
 		row("%s: %s", tr(s, "Agents"), hiFigure(count(p.Agents)))
 	}
 	if p.HQ > 0 {
-		row("%s: %s %s%% %s", tr(s, "Headquarters"), statusBar(p.HQ), hiFigure(count(p.HQ)), tr(s, "Complete"))
+		row("%s: %s %s%% %s", tr(s, "Headquarters"), statusBar(p.HQ, statusBarCells), hiFigure(count(p.HQ)), tr(s, "Complete"))
 	}
 
 	// Military, then Regions: a label, its cells, and continuation lines indented
@@ -164,10 +170,23 @@ func empireStatusBlock(s session.Session, w *ctx) string {
 		// Morale rides the Military row on a continuation line of its own, as the
 		// original writes it, and is left out entirely when there is nothing to
 		// have morale.
-		row("%s[%s: %s %s%%]", indent, tr(s, "Morale"), statusBar(p.Morale), hiFigure(count(p.Morale)))
+		row("%s[%s: %s %s%%]", indent, tr(s, "Morale"), statusBar(p.Morale, statusBarCells), hiFigure(count(p.Morale)))
 	}
+	// Technology is IB's own field: the Technology advisor's share of its full
+	// potential. It shares the SDI line, since a row of its own would scroll the
+	// realm's name away under the turn's payment lines. The bar takes whole
+	// percents, so the tenths round up: any remainder still shows.
+	var line []string
 	if sdi := w.SDIStrength(&p); sdi > 0 {
-		row("%s: %s %s%%", tr(s, "SDI Strength"), statusBar(sdi), hiFigure(count(sdi)))
+		line = append(line, fmt.Sprintf("%s: %s %s%%", tr(s, "SDI Strength"),
+			statusBar(sdi, statusBarHalfCells), hiFigure(count(sdi))))
+	}
+	if tech := p.TechPotentialTenths(); tech > 0 {
+		line = append(line, fmt.Sprintf("%s: %s %s%%", tr(s, "Technology"),
+			statusBar((tech+9)/10, statusBarHalfCells), hiFigure(game.PctTenths(tech))))
+	}
+	if len(line) > 0 {
+		row("%s", strings.Join(line, "  "))
 	}
 
 	// Regions in the order the rest of the game uses (game.BuyableRegions, the
@@ -192,6 +211,16 @@ func empireStatusBlock(s session.Session, w *ctx) string {
 	row("%s", reignLine(s, &p))
 	fmt.Fprintf(&b, "%s\n", statusRule())
 	return b.String()
+}
+
+// statusNameScrollsOff reports whether Auto-Pay's and Auto-Feed's lines would
+// scroll the block's title away when they include the one for uncleaned waste.
+// Those are six rows: a blank line, the gold paid, the waste, the food, and the
+// pause's blank line and prompt. The title has two rows above it, a blank line
+// and the rule.
+func statusNameScrollsOff(block string) bool {
+	const under, aboveTitle = 6, 2
+	return strings.Count(block, "\n")+under-aboveTitle > ansi.ScreenRows
 }
 
 // statusRowPrefix returns the padded label a Military or Regions row opens with

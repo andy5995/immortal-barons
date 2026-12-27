@@ -9,6 +9,7 @@ Immortal Barons ChangeLog
   * The Civilian advisor no longer gives the chance of a riot
   * The Technology advisor shows the share of land doing research, how much of
     technology's full potential is reached, and the turns to reach 50% or 90%
+  * Empire Status shows how much of technology's full potential is reached
 
 2026-12-25 (v0.3.2)
   * BREAKING: packet protocol 9

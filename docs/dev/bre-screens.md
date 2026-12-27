@@ -1289,20 +1289,28 @@ lead with Coastal (`bre-save-format.md`, `+0x96`).
   cell would reach the 80th column. IB's figures carry thousands separators and
   its region counts have passed 250,000 in a long game, where BRE's single break
   overruns the line and the terminal wraps it on top of the next.
-- **Percent fields carry a bar.** Popular Support, Headquarters, Morale and
-  SDI Strength show a 20-cell bar in white brackets before the figure: one `▒`
-  per full 5%, a lighter `░` for any remainder. Bright red to 10%, yellow to
-  49%, bright yellow to 94%, green from 95%. Plain red is avoided because it
-  measures 2.71:1 on black. Those figures hold per dot in a CP437 bitmap font.
-  A terminal font that blends the shades into a flat tint drops the yellow band
-  below 3:1 and the red and green bands to around it (estimates run 1.7-3.8:1,
-  depending on how the font blends); that was accepted on 2026-10-28. Tax Rate
-  gets none, since a high tax is not the goal. The Morale cell puts its label
-  first to make room for the bar: `[Morale: [bar] 100%]` where BRE writes
-  `[100% Morale]`.
-- **No field is added.** IB shows BRE's field set and no more — no Debt, no net
-  worth. `Score:` is `Empire.Score`, the cumulative score the scores board
-  ranks on (BRE reads it from record `+0x286`), not net worth.
+- **Percent fields carry a bar.** Popular Support, Headquarters and Morale show
+  a 20-cell bar in white brackets before the figure: one `▒` per full 5%, a
+  lighter `░` for any remainder. SDI Strength and Technology show a 10-cell one,
+  a cell per 10%. Technology has tenths, which the bar rounds up to a whole
+  percent. Bright red to 10%, yellow to 49%, bright yellow to 94%, green from
+  95%. Plain red is avoided because it measures 2.71:1 on black. Those figures
+  hold per dot in a CP437 bitmap font. A terminal font that blends the shades
+  into a flat tint drops the yellow band below 3:1 and the red and green bands
+  to around it (estimates run 1.7-3.8:1, depending on how the font blends); that
+  was accepted on 2026-10-28. Tax Rate gets none, since a high tax is not the
+  goal. The Morale cell puts its label first to make room for the bar:
+  `[Morale: [bar] 100%]` where BRE writes `[100% Morale]`.
+- **One field is added: `Technology:`**, on the SDI Strength line: how much of
+  technology's full potential is reached, the figure the Technology advisor
+  gives. A row of its own would scroll the realm's name away under the turn's
+  payment lines. Like the rest, it is left out at zero. IB shows no other field
+  BRE does not, so no Debt and no net worth. `Score:` is `Empire.Score`, the
+  cumulative score the scores board ranks on (BRE reads it from record `+0x286`),
+  not net worth.
+- **A block at its tallest pauses before the payment lines** when Auto-Pay will
+  also report uncleaned waste. That one line more would scroll the realm's name
+  off a 24-row screen.
 
 A pirate raid is reported after the Industrial Zones production lines, at
 column 0. The code resolves it before it pays the day's investments
