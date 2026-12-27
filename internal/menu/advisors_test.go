@@ -36,9 +36,9 @@ func TestTechnologyAdvisorReportsShareAndPotential(t *testing.T) {
 	if out := report(32, 0); !strings.Contains(out, "reach 50% in about 2,600 turns") {
 		t.Errorf("want the turns to 50%%, got:\n%s", out)
 	}
-	if out := report(5, 0); !strings.Contains(out, "too small for our research to advance") ||
-		!strings.Contains(out, "More Technology regions would") || strings.Contains(out, "will build up") {
-		t.Errorf("a share that earns nothing: want it named, with advice and no promise, got:\n%s", out)
+	if out := report(5, 0); !strings.Contains(out, "More Technology regions are needed") ||
+		strings.Contains(out, "will build up") {
+		t.Errorf("a share that earns nothing: want advice and no promise, got:\n%s", out)
 	}
 	// Research land sold: the share goes, the banked potential stays.
 	if out := report(0, 1000); strings.Contains(out, "of our land.") || strings.Contains(out, "At this rate") || !strings.Contains(out, potential) {

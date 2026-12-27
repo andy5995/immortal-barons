@@ -2891,8 +2891,8 @@ on 2026-12-25 and agree with IB: x4 on own research, one point per pass into
 - **Potential reached** — the mean of `1 − exp(−level / (totalRegions + 1))` over
   the six slots that have an effect.
 - **Turns to the next mark** — 50%, then 90% of the potential, at the present
-  research rate (partners included). A share that earns no points is told so
-  instead.
+  research rate (partners included). At a share that earns no points, the
+  advisor says more research regions are needed instead.
 
 The share does not cap the potential. A realm whose size and share hold steady
 gets closer to 100% every turn, slowly at a small share.

@@ -444,7 +444,7 @@ func technologyReport(s session.Session, d advisorData, r *reportLines) {
 		r.add(fmt.Sprintf(tr(s, "We have no %s regions."), regionList(s, d.researchTypes, false)))
 		r.advise(tr(s, "Building some would raise our military strength, income, and food output, and lower our upkeep — a benefit that builds up over time."))
 	case !researched:
-		// A share that earns no points builds up nothing; the lines below say so.
+		// A share that earns no points builds up nothing; the advice below covers it.
 		if !d.techStuck {
 			r.add(fmt.Sprintf(tr(s, "Our %s regions are new. Their benefits will build up as we hold them."), regionList(s, researching, false)))
 		}
@@ -463,14 +463,15 @@ func technologyReport(s session.Session, d advisorData, r *reportLines) {
 	// IB's own lines: the land share sets how fast research goes, and
 	// the potential is how much of it has arrived. The share does not limit
 	// the potential, so no line may say it does. BRE closes with a NOTE that
-	// a larger realm needs more technology; IB says that in the help topic.
+	// a larger realm needs more technology. The help topic says that, and that
+	// a larger share researches faster.
 	if len(researching) > 0 {
 		land := 0
 		for _, g := range researching {
 			land += *g.Count(&p.Regions)
 		}
 		share := int((int64(land)*1000 + int64(p.Regions.Total())/2) / int64(p.Regions.Total()))
-		r.brk(fmt.Sprintf(tr(s, "Our %s regions are %s%% of our land. The larger that share, the faster our research."), regionList(s, researching, true), game.PctTenths(share)))
+		r.brk(fmt.Sprintf(tr(s, "Our %s regions are %s%% of our land."), regionList(s, researching, true), game.PctTenths(share)))
 	}
 	if researched || len(researching) > 0 {
 		r.add(fmt.Sprintf(tr(s, "We have reached %s%% of the {full potential} of technology."), game.PctTenths(p.TechPotentialTenths())))
@@ -478,8 +479,7 @@ func technologyReport(s session.Session, d advisorData, r *reportLines) {
 	switch {
 	case len(researching) == 0:
 	case d.techStuck:
-		r.add(tr(s, "That share is too small for our research to advance."))
-		r.advise(fmt.Sprintf(tr(s, "More %s regions would get our research moving."), regionList(s, d.researchTypes, true)))
+		r.advise(fmt.Sprintf(tr(s, "More %s regions are needed for our research to advance."), regionList(s, d.researchTypes, true)))
 	case d.techGoal > 0:
 		r.add(pluralOf(s, "At this rate, we will reach %[2]d%% in about %[1]s turn.",
 			"At this rate, we will reach %[2]d%% in about %[1]s turns.",
