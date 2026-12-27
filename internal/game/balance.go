@@ -121,6 +121,11 @@ const (
 	// filter on Alive is that same gate.
 )
 
+// AdvisorTechGoals are the marks of technology's potential, in percent, that
+// the Technology advisor estimates the turns to: the first one not yet reached.
+// IB's own; the original gives no estimate.
+var AdvisorTechGoals = []int{50, 90}
+
 // Money ceilings. The money fields are int64 (Empire.Gold and friends), so what
 // a realm may hold is a game rule rather than a machine-word limit: a 32-bit
 // door build holds the same range as a 64-bit one. The ceiling used to be a
