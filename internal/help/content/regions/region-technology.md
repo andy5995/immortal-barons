@@ -29,5 +29,6 @@ Technology helps in several ways:
 - Less of your stored food spoils.
 
 Technology regions produce no gold by themselves. Their worth is the boost they
-give to everything else. They can be costly to keep at first, but over a long
-game they pay off.
+give to everything else. That boost can take hundreds of turns to repay the gold
+that other regions would have earned. It takes longer in a large realm, and
+longer still in a realm that keeps growing.
