@@ -85,6 +85,13 @@ func splashRows() []string {
 	return strings.Split(strings.ReplaceAll(art, "\r\n", "\n"), "\n")
 }
 
+// ShowGameHeader prints the opening menu's header for a caller turned away
+// before reaching that menu, so even a refused caller can tell which build is
+// running and when its game began. It is drawn as the menu engine draws it.
+func ShowGameHeader(s session.Session, f HeaderFacts, lang string) {
+	fmt.Fprintf(s, "\n%s%s%s\n", ansi.FgWhite, hiNumsReset(f.Lines(lang), ansi.FgBrightWhite, ansi.FgWhite), ansi.Reset)
+}
+
 // ShowLeagueFrozen tells a caller the league is frozen for an update, with the
 // League Coordinator's own message beneath, and waits for a key. It runs before
 // the menu engine knows the caller's language, so lang is passed in, as

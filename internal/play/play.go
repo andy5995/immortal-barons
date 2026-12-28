@@ -82,9 +82,27 @@ func Run(s session.Session, id Identity, cfg game.Config, today string) (reason 
 	// always, and two -local terminals can name the same handle; without this the
 	// same realm could spend its daily allowances in two places at once. The lock
 	// is held for the whole session and the OS drops it if the process dies.
+	term := menu.Term{UTF8: session.IsUTF8(s), ASCII: session.IsASCII(s), Plain: !session.HasANSI(s)}
+	lang := menu.FittingLang(term, id.Language)
+	// Read before the realm lock, so a caller turned away because the realm is
+	// in use is still told which build is running and when its game began. A
+	// world that cannot be read gets the build alone, ahead of the reason the
+	// front-end prints.
+	w, err := store.Load(cfg)
+	if err != nil {
+		menu.ShowGameHeader(s, menu.HeaderFacts{}, lang)
+		return "", err
+	}
+	// Gathered once, from the world just read, for every way out of Run before
+	// Session takes over: the realm in use, a lock that cannot be taken, and a
+	// login that cannot be saved. Each tells the caller which build turned them
+	// away before the reason the front-end prints.
+	w.Today = today
+	var facts menu.HeaderFacts
+	w.Read(func() { facts = menu.GameHeaderFacts(w) })
+	showHeader := func() { menu.ShowGameHeader(s, facts, lang) }
 	busy := func() (string, error) {
-		term := menu.Term{UTF8: session.IsUTF8(s), ASCII: session.IsASCII(s), Plain: !session.HasANSI(s)}
-		lang := menu.FittingLang(term, id.Language)
+		showHeader()
 		notice(s, i18n.T(lang, "Your realm is already being played elsewhere."))
 		// The same idle and time-left bounds as a session, so a caller who walks
 		// away from the pause does not hold the node open.
@@ -107,16 +125,13 @@ func Run(s session.Session, id Identity, cfg game.Config, today string) (reason 
 		return busy()
 	}
 	if err != nil {
+		showHeader()
 		return "", err
 	}
 	if held != nil {
 		defer held.Release()
 	}
 
-	w, err := store.Load(cfg)
-	if err != nil {
-		return "", err
-	}
 	// The door/-local path is multi-node: every mutation is its own file-locked
 	// transaction, so there is no session-long lock and no session-end save that
 	// could clobber another node's concurrent changes. Load once for a stable
@@ -136,6 +151,7 @@ func Run(s session.Session, id Identity, cfg game.Config, today string) (reason 
 		if err := held.take(cfg, k); errors.Is(err, store.ErrBusy) {
 			return busy()
 		} else if err != nil {
+			showHeader()
 			return "", err
 		}
 	}
@@ -193,6 +209,7 @@ func Run(s session.Session, id Identity, cfg game.Config, today string) (reason 
 	// A login that could not be saved ends here, before the caller plays a whole
 	// session nothing can record. The deferred check above supplies the error.
 	if w.StoreErr() != nil {
+		showHeader()
 		return "", nil
 	}
 
@@ -335,14 +352,17 @@ func Session(s session.Session, id Identity, w *game.World, cfg game.Config, reb
 	// the maintenance notice, which has nothing to report while frozen.
 	var frozen bool
 	var freezeMsg string
+	var facts menu.HeaderFacts // the opening menu's header, for a caller turned away first
 	lang := id.Language
 	w.Read(func() {
 		frozen, freezeMsg = w.Frozen, w.FreezeMessage
+		facts = menu.GameHeaderFacts(w)
 		if e := findCaller(w, id); e != nil && e.Language != "" {
 			lang = e.Language
 		}
 	})
 	if frozen {
+		menu.ShowGameHeader(s, facts, menu.FittingLang(term, lang))
 		menu.ShowLeagueFrozen(s, menu.FittingLang(term, lang), freezeMsg)
 		return "frozen", save()
 	}
@@ -392,11 +412,13 @@ func Session(s session.Session, id Identity, w *game.World, cfg game.Config, reb
 			refusal = joinRefusal(w, id.Handle, id.Language)
 			joinDate = w.Config.JoinDate
 		}
+		facts = menu.GameHeaderFacts(w)
 	})
 	if e != nil {
 		owner = e.Owner
 	}
 	if dupeLocked != "" {
+		menu.ShowGameHeader(s, facts, menu.FittingLang(term, lockedLang))
 		notice(s, dupeLocked)
 		// BRE offers the way out here, since the baron may be locked out of the
 		// other board too and could otherwise give up neither realm (#323). The
@@ -430,6 +452,7 @@ func Session(s session.Session, id Identity, w *game.World, cfg game.Config, reb
 		return "dupe", save()
 	}
 	if deadToday != "" {
+		menu.ShowGameHeader(s, facts, menu.FittingLang(term, deadLang))
 		if dupeJoin != "" {
 			notice(s, fmt.Sprintf(i18n.T(deadLang, "Your realm %s was destroyed."), deadToday))
 			notice(s, dupeJoin)
@@ -456,11 +479,13 @@ func Session(s session.Session, id Identity, w *game.World, cfg game.Config, reb
 	var created bool // this session founded the realm, not another node
 	if e == nil {
 		if !joinOpen {
+			menu.ShowGameHeader(s, facts, menu.FittingLang(term, id.Language))
 			notice(s, fmt.Sprintf("The game is closed to new barons (join cutoff %s has passed).", joinDate))
 			farewell(s, term, id.Language)
 			return "closed", save()
 		}
 		if refusal != "" {
+			menu.ShowGameHeader(s, facts, menu.FittingLang(term, id.Language))
 			notice(s, refusal)
 			farewell(s, term, id.Language)
 			return "closed", save()
@@ -528,6 +553,7 @@ func Session(s session.Session, id Identity, w *game.World, cfg game.Config, reb
 				// The slot is claimed inside the same lock that checked for one,
 				// so two nodes onboarding at once cannot both take it.
 				if full = joinRefusal(w, id.Handle, lang); full != "" {
+					facts = menu.GameHeaderFacts(w)
 					return
 				}
 				if w.RealmNameTaken(realm) {
@@ -539,6 +565,7 @@ func Session(s session.Session, id Identity, w *game.World, cfg game.Config, reb
 				e.Language = lang
 			})
 			if full != "" {
+				menu.ShowGameHeader(s, facts, menu.FittingLang(term, lang))
 				notice(s, full)
 				farewell(s, term, lang)
 				return "closed", save()

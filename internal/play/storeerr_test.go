@@ -56,4 +56,9 @@ func TestRunReportsASessionWhoseSavesFailed(t *testing.T) {
 	if !strings.Contains(err.Error(), "could not be saved") {
 		t.Errorf("the error should say the session was not recorded, got %q", err)
 	}
+	// The caller is turned away before the opening menu, so they are told which
+	// build did it, once.
+	if n := strings.Count(stripANSI(f.out.String()), game.NameVersion()); n != 1 {
+		t.Errorf("the version is shown %d times, want once:\n%s", n, stripANSI(f.out.String()))
+	}
 }

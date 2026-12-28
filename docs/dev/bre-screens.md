@@ -815,6 +815,14 @@ session: the opening menu is the screen a caller returns to from every submenu,
 and printing the version after the splash alone left every redraw after the
 first without it.
 
+A caller turned away before the opening menu gets the same two lines ahead of
+the reason: a realm already being played on another node, a frozen league, a
+duplicate-user lock, a realm that fell today, the join cutoff, a planet or
+board with no room, or another board already listing the caller. They come from
+the same function as the menu's header (`menu.HeaderFacts`), so the two cannot
+differ, and a world that cannot be read gets the version line alone. Otherwise
+nobody looking at a refusal could tell which build refused them.
+
 **IB's opening menu carries a clock above the title rule; BRE's carries none.**
 A third header line under `Game started on <date>` reads `Planetary time: HH:MM
    New day in H:MM` — the door host's wall clock, marked with its zone (#267),

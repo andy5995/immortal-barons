@@ -827,19 +827,48 @@ func foodMarketStatus(w *ctx) string {
 // the game begins instead.
 func gameMenuStatus(w *ctx) string {
 	lang := playerLang(w)
-	lines := []string{game.NameVersion()}
-	switch {
-	case w.PendingStart() != "":
-		lines = append(lines, fmt.Sprintf(i18n.T(lang, "The game begins %s."), w.PendingStart()))
-	case w.StartedDate == "":
-		// No maintenance has run yet, so the game has not begun.
-	default:
-		lines = append(lines, fmt.Sprintf(i18n.T(lang, "Game started on %s"), w.StartedDate))
+	facts := GameHeaderFacts(w.World)
+	head := facts.Lines(lang)
+	if facts.Pending == "" && facts.Started != "" {
 		// Its own line: one row would run past 80 columns in German or Russian,
 		// and the header is not wrapped.
 		if clock := planetaryClock(game.Now(), w.Today, lang); clock != "" {
-			lines = append(lines, clock)
+			head += "\n" + clock
 		}
+	}
+	return head
+}
+
+// HeaderFacts is what the opening menu's header says about the game: the
+// scheduled start while it is still ahead, otherwise the day the game began.
+// Gathered under the world lock and put into words later, so a caller turned
+// away before the opening menu is told it in whatever language the refusal
+// speaks. The opening menu and every refusal render it through Lines, so the
+// two cannot drift apart.
+type HeaderFacts struct {
+	Pending string // World.PendingStart
+	Started string // World.StartedDate
+}
+
+// GameHeaderFacts gathers the header's facts. Call it under the world lock. A
+// nil world, one that could not be read, has none, and its header is the
+// version alone.
+func GameHeaderFacts(w *game.World) HeaderFacts {
+	if w == nil {
+		return HeaderFacts{}
+	}
+	return HeaderFacts{Pending: w.PendingStart(), Started: w.StartedDate}
+}
+
+// Lines is the header's text: the build on the first line, then when the game
+// begins or began. A game no maintenance has started yet has no second line.
+func (f HeaderFacts) Lines(lang string) string {
+	lines := []string{game.NameVersion()}
+	switch {
+	case f.Pending != "":
+		lines = append(lines, fmt.Sprintf(i18n.T(lang, "The game begins %s."), f.Pending))
+	case f.Started != "":
+		lines = append(lines, fmt.Sprintf(i18n.T(lang, "Game started on %s"), f.Started))
 	}
 	return strings.Join(lines, "\n")
 }
