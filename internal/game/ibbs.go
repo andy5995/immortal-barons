@@ -461,6 +461,12 @@ func (w *World) outboxFor(board string) *Packet {
 		return &w.unroutableSink
 	}
 	for i := range w.Outbox {
+		// Never a batch of echoes QueueReply merged: it was filled up to the
+		// packet limit, and growing it past that would have the whole batch
+		// discarded before sending, along with what was added.
+		if len(w.Outbox[i].TimeChecks) > 1 && echoOnly(w.Outbox[i]) {
+			continue
+		}
 		// Never a bounce: the far board reads its notice and applies nothing
 		// else in it, so a strike or probe added there was discarded unread.
 		// Nor a protection order, which is read ahead of other packets.

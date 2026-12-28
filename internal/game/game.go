@@ -569,6 +569,9 @@ type World struct {
 	// See outboxFor.
 	unroutableSink  Packet
 	unroutableNoted map[string]bool
+	// replySize is the size of the reply QueueReply is merging echoes into.
+	// Unexported, so not saved; it describes this run's outbox only.
+	replySize echoRun
 
 	mu  sync.Mutex // guards concurrent access when a server shares one World
 	rng *rand.Rand
